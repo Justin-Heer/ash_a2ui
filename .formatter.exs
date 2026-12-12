@@ -119,6 +119,7 @@ spark_locals_without_parens = [
   flow_progress: 1,
   flow_step: 1,
   flow_step: 2,
+  follow: 1,
   footer_link: 1,
   footer_note: 1,
   for_resource: 1,

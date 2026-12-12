@@ -215,6 +215,10 @@ defmodule AshA2ui.Info do
       ... page: :back`) to read. A transport passes the same map to
       `build_data_model/2` so refreshes keep it. Omitted, a surface with a
       page header carries an empty `/page`.
+    * `:follow_logs` — `true` from a transport that subscribes to the topics
+      of the surface's `:log_tail` components and sends what
+      `AshA2ui.LogTail.follow/4` returns. Without it a log says that it is
+      not live.
     * `:locale` — the locale to translate the library's own strings and
       the host's labels into (`"fr"`). Always explicit: ash_a2ui never reads the ambient Gettext
       locale. Needed with `:gettext_backend`; passed to `:gettext_fn` as a
@@ -369,6 +373,7 @@ defmodule AshA2ui.Info do
       |> put_diagram_values(resolved_view, selected)
       |> put_tape_values(resolved_view, selected)
       |> put_receipt_values(resolved_view, selected)
+      |> put_log_tail_values(resolved_view, selected)
       |> put_editable_document_values(resolved_view, selected)
       |> put_context_form_state(resolved_view, selected)
 
@@ -458,6 +463,14 @@ defmodule AshA2ui.Info do
 
   defp put_tape_values(opts, resolved_view, selected),
     do: Keyword.put(opts, :tape_values, AshA2ui.Tape.load_all(resolved_view, selected, opts))
+
+  # Each log tail is read once per build: the encoder writes the state to
+  # /log_tail/<name>.
+  defp put_log_tail_values(opts, %{log_tails: []}, _selected), do: opts
+
+  defp put_log_tail_values(opts, resolved_view, selected) do
+    Keyword.put(opts, :log_tail_values, AshA2ui.LogTail.load_all(resolved_view, selected, opts))
+  end
 
   # Each selected receipt is read once per build: the encoder writes the
   # state to /receipt/<name>.

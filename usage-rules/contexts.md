@@ -252,7 +252,42 @@ end
   writes the steps as nested lists.
 - A surface with a `receipt` button has receipts over exactly one context.
 
+## The newest lines of a log: `component :log_tail`
+
+```elixir
+component :log_tail, :output do
+  label "Output"
+  source MyApp.RunLog     # AshA2ui.LogTail.Source
+  context :run            # optional: the log of what is selected there
+  limit 500               # the most lines kept, 500 without it
+  follow true             # the default; false opens the log at its first line
+end
+```
+
+- The source answers `tail/2` with `{:ok, %{lines:, cursor:}}`, the lines
+  oldest first, each `%{text:}` with an optional `at`, `level` and `source`.
+  It gets `%{name:, surface_id:, contexts:}` and `[actor:, tenant:, as_of:,
+  locale:, limit:, cursor:]`. Read as that actor and tenant: the context's
+  value came from a browser.
+- With a `cursor` the next read asks only for what is after it. A source that
+  answers `cursor: nil` is read whole each time.
+- `topic/2` names a `Phoenix.PubSub` topic, or `nil` for a finished log. After
+  writing lines, call `AshA2ui.LogTail.broadcast(MyApp.PubSub, topic)`. Put no
+  line in a message: what it holds is never drawn. The LiveView asks `tail/2`.
+- The surface must be drawn by `AshA2ui.LiveRenderer` with `pubsub: [module:
+  MyApp.PubSub]`. Without it the compiler warns, and the log says that it is
+  not live. The log's topic does not go into `topics:`: that would refresh the
+  whole surface for each line.
+- New lines go to `/log_tail/<name>` and nowhere else.
+- Answer `{:error, reason}` when the log cannot be read. The component says
+  so, and keeps the lines it had. `{:ok, %{lines: []}}` says the log is empty.
+- The admin catalog draws a `logTail`. The basic catalog draws the lines as
+  one block of preformatted text, and does not scroll by itself.
+
 ## Avoid list
+
+- ❌ A log source that answers `{:ok, %{lines: [], cursor: nil}}` when the read
+  failed: the reader is told that nothing was logged.
 
 - ❌ A receipt source that leaves out the steps it could not read, or answers
   `{:ok, receipt}` with no steps for "not found". Say it with a `gap`, or

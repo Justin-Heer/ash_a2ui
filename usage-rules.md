@@ -30,8 +30,9 @@ Sub-rules (addressable as `ash_a2ui:<name>`):
   of one attribute by another).
 - `ash_a2ui:contexts` — surface `context` entities (server-validated
   selections, dependent options, `context_filter`/`require_context`/
-  `select_context`), `:detail` components and the `:receipt` component
-  (where a value came from, `AshA2ui.Receipt.Source`).
+  `select_context`), `:detail` components, the `:receipt` component
+  (where a value came from, `AshA2ui.Receipt.Source`) and the `:log_tail`
+  component (the newest lines of a log, `AshA2ui.LogTail.Source`).
 - `ash_a2ui:dynamic` — agent-composed surfaces (`AshA2ui.Dynamic`): the
   runtime JSON surface spec, the resource allowlist, the server-held
   surface contract, LLM tool integration, and the spec lifecycle

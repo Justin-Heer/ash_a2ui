@@ -28,7 +28,7 @@
  *   formSection, actionBar, statusBanner, confirmDialog, calendarView,
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
  *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber,
- *   receiptDrawer
+ *   receiptDrawer, logTail
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -180,6 +180,9 @@ import {defineTapeElement} from "./ash_admin_tape.js";
 
 // 3.53: the `:receipt` of a value, and the button that opens it.
 import {createReceiptButton, defineReceiptElement, receiptAddress} from "./ash_admin_receipt.js";
+
+// 3.54: the newest lines of a `:log_tail`.
+import {defineLogTailElement} from "./ash_admin_log_tail.js";
 
 // 3.22: the editable document, and the pure helpers a host's swap draws from.
 import {defineEditableDocumentElement} from "./ash_admin_editable_document.js";
@@ -615,7 +618,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.53.0";
+export const ADMIN_CATALOG_VERSION = "3.54.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -714,6 +717,7 @@ const TAGS = {
   chart: "ash-admin-chart",
   timeScrubber: "ash-admin-time-scrubber",
   receiptDrawer: "ash-admin-receipt-drawer",
+  logTail: "ash-admin-log-tail",
   saveBar: "ash-admin-save-bar",
   helpArticle: "ash-admin-help-article",
   editableDocument: "ash-admin-editable-document",
@@ -1434,6 +1438,16 @@ export function buildSchemas(basicCatalog = null) {
       weight: Num.optional(),
     }),
 
+    // 3.54: the newest lines of a log. `log` binds its whole state.
+    logTail: EmptyObject.extend({
+      label: Str.optional(),
+      log: DynamicValueSchema.nullable().optional(),
+      limit: Num.optional(),
+      follow: Bool.optional(),
+      strings: RecordAny.optional(),
+      weight: Num.optional(),
+    }),
+
     // 3.13: a work surface `layout`: the placed sections side by side in
     // `columns` (each with its `childIds` slice of `children`). The element
     // slices by `childIds` — the exact ids the encoder built. `activateOn`
@@ -2071,6 +2085,16 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     renderActionButton,
     adminActionSpec,
     dispatchActionSpec,
+    applyWeight,
+  });
+  defineLogTailElement({
+    A2uiLitElement,
+    A2uiController,
+    lit,
+    api: adminApis.logTail,
+    tag: TAGS.logTail,
+    styles: [shared, buttons, content],
+    renderActionButton,
     applyWeight,
   });
   defineEditableDocumentElement({

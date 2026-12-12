@@ -55,6 +55,8 @@ defmodule AshA2ui.Component do
     :synthetic,
     :source,
     :window,
+    :limit,
+    :follow,
     :alert,
     :review_summary,
     :visible,
@@ -82,7 +84,7 @@ defmodule AshA2ui.Component do
   # `as` is an atom in the DSL; the per-section component copies
   # `AshA2ui.Sections.expand/2` produces carry their runtime string name.
   @type t :: %__MODULE__{
-          name: :table | :form | :detail | :report | :chart | :tape | :receipt,
+          name: :table | :form | :detail | :report | :chart | :tape | :receipt | :log_tail,
           as: atom | String.t() | nil,
           label: String.t() | nil,
           section: String.t() | nil,
@@ -132,6 +134,8 @@ defmodule AshA2ui.Component do
           source: module | nil,
           window: {atom, pos_integer} | nil,
           live_end?: boolean,
+          limit: pos_integer | nil,
+          follow: boolean | nil,
           nested_forms: [AshA2ui.NestedForm.t()],
           groups: [AshA2ui.Group.t()],
           steps: [AshA2ui.Step.t()],

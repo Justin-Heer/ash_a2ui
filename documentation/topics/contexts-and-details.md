@@ -248,6 +248,15 @@ reader may not see and an answer that was cut short are each said in words; see
 [ADR 0024](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0024-a-receipt-says-what-it-does-not-know.md)
 for why.
 
+### Log tails
+
+A `:log_tail` component draws the newest lines of a log, of the record a
+context has selected or of no record at all. An `AshA2ui.LogTail.Source`
+answers with the lines, and names the `Phoenix.PubSub` topic that says there
+are newer ones. New lines are read by the LiveView as its own actor and go to
+`/log_tail/<name>` and nowhere else. See `AshA2ui.LogTail` for what is bounded
+and what the reader is told.
+
 Surfaces without `context` entities are byte-for-byte unchanged (no
 `"context"`/`"detail"` keys, no `"contexts"` bindings — frozen contract).
 

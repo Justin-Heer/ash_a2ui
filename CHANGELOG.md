@@ -12,6 +12,26 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: the newest lines of a log (admin catalog 3.54.0)
+
+`component :log_tail` draws the end of a log and the lines that are written
+while the page is open. They come from an `AshA2ui.LogTail.Source`, read as the
+surface's actor and tenant. `AshA2ui.LiveRenderer` subscribes to the source's
+topic through its `pubsub:` option; `AshA2ui.LogTail.broadcast/2` says there
+are newer lines. What was added is read by the LiveView, not taken from the
+message, and is sent to `/log_tail/<name>` and nowhere else.
+
+`limit` bounds the lines on the server and in the browser. `follow` keeps the
+newest one in view until the reader scrolls up. A log with no lines, one that
+could not be read, lines left out and a log that is not live are each said in
+words. The admin catalog draws the new `logTail` component; the basic catalog
+draws the lines as one block of preformatted text. A `:log_tail` can be placed
+in a `layout` column.
+
+A `LiveRenderer` whose surface has a `:log_tail` that follows, and that has no
+`pubsub:`, gets a compiler warning. `AshA2ui.Component` has two more fields:
+`limit` and `follow`.
+
 ### Added: a board's totals in one call, and refreshes of single cells
 
 `counts_source` in a board's `sections` names an `AshA2ui.Board.Counts` module

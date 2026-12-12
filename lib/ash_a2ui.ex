@@ -678,8 +678,8 @@ defmodule AshA2ui do
     describe: """
     One column of a work surface `layout` (see `AshA2ui.Layout`). Columns
     hold components the surface already declares — `:table`, `:detail`,
-    `:report`, `:chart` (from catalog 3.13), `:tape` (from 3.52) and
-    `:receipt` (from 3.53) by component name — and
+    `:report`, `:chart` (from catalog 3.13), `:tape` (from 3.52),
+    `:receipt` (from 3.53) and `:log_tail` (from 3.54) by component name — and
     contexts whose picker moves into the column. Exactly one column is
     `expanded`; columns are never equal: each track is
     `minmax(<min>px, <weight>fr)`.
@@ -753,8 +753,8 @@ defmodule AshA2ui do
         default: [],
         doc: """
         The surface's components placed in this column, by component name:
-        every `:table`, `:detail`, `:report`, `:chart`, `:tape` or `:receipt`
-        component key the encoder builds a root id for. No component sits in two columns.
+        every `:table`, `:detail`, `:report`, `:chart`, `:tape`, `:receipt` or
+        `:log_tail` component key the encoder builds a root id for. No component sits in two columns.
         """
       ],
       contexts: [
@@ -4309,9 +4309,11 @@ defmodule AshA2ui do
     a line, a stacked bar, dots or a calibration (see `type`, `x`, `y`,
     `band`, `rules` and `events`); `:tape` is a timeline that moves the
     surface through time (see `source`, `window` and `live_end?`); `:receipt`
-    shows where one value came from (see `AshA2ui.Receipt`). A surface may
-    declare several `:table`, `:detail`, `:report`, `:chart`, `:tape` or
-    `:receipt` components
+    shows where one value came from (see `AshA2ui.Receipt`); `:log_tail`
+    shows the newest lines of a log, and the ones added while the page is
+    open (see `AshA2ui.LogTail`). A surface may
+    declare several `:table`, `:detail`, `:report`, `:chart`, `:tape`,
+    `:receipt` or `:log_tail` components
     (sections) by giving each one a distinguishing name via the optional second argument, e.g.
     `component :table, :new_items do ... end`.
     """,
@@ -4376,10 +4378,10 @@ defmodule AshA2ui do
     ],
     schema: [
       name: [
-        type: {:one_of, [:table, :form, :detail, :report, :chart, :tape, :receipt]},
+        type: {:one_of, [:table, :form, :detail, :report, :chart, :tape, :receipt, :log_tail]},
         required: true,
         doc:
-          "The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart`, `:tape` or `:receipt`."
+          "The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart`, `:tape`, `:receipt` or `:log_tail`."
       ],
       section: [
         type: :string,
@@ -4594,8 +4596,23 @@ defmodule AshA2ui do
         doc: """
         The module a `:tape` reads its moments from (`AshA2ui.Tape.Source`,
         admin catalog 3.52) or a `:receipt` its receipts
-        (`AshA2ui.Receipt.Source`, 3.53), as the actor and tenant of the
-        surface. Required on both.
+        (`AshA2ui.Receipt.Source`, 3.53) or a `:log_tail` its lines
+        (`AshA2ui.LogTail.Source`, 3.54), as the actor and tenant of the
+        surface. Required on all three.
+        """
+      ],
+      limit: [
+        type: :pos_integer,
+        doc: """
+        How many lines a `:log_tail` keeps, the newest ones: 500 without it,
+        at most 5000. Admin catalog 3.54.
+        """
+      ],
+      follow: [
+        type: :boolean,
+        doc: """
+        Whether a `:log_tail` keeps its newest line in view, until the reader
+        scrolls up: `true` without it. Admin catalog 3.54.
         """
       ],
       window: [
@@ -4887,7 +4904,9 @@ defmodule AshA2ui do
         read-only label/value grid. Required on `:detail` components.
 
         On a `:receipt`, the context whose selection is the address of the
-        value the receipt is of. Required there too.
+        value the receipt is of. Required there too. On a `:log_tail`, the
+        context that selects whose log it is: the source is asked only while
+        something is selected.
 
         On a `:form`, the context whose record the form edits (a page about
         one record): the form is open in edit mode, filled from the
@@ -5299,6 +5318,7 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifySurfaceLayout,
     AshA2ui.Verifiers.VerifyCharts,
     AshA2ui.Verifiers.VerifyTapes,
+    AshA2ui.Verifiers.VerifyLogTails,
     AshA2ui.Verifiers.VerifyReceipts
   ]
 

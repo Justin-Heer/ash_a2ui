@@ -279,7 +279,7 @@ defmodule AshA2ui.Encoder do
   # Every other component the encoder emits is a basic-catalog component.
   @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid documentPane
                        documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection
-                       liveDiagram pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber)
+                       liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -614,6 +614,7 @@ defmodule AshA2ui.Encoder do
     |> put_diagram_state(view, opts)
     |> put_tape_state(view, opts)
     |> put_receipt_state(view, opts)
+    |> put_log_tail_state(view, opts)
     |> put_document_state(view, opts)
     |> put_editable_document_state(view, opts)
     |> put_page_values(view, opts)
@@ -802,6 +803,22 @@ defmodule AshA2ui.Encoder do
       end)
 
     Map.put(value, "tape", state)
+  end
+
+  # The reserved /log_tail state (see AshA2ui.LogTail), only on surfaces with
+  # a log tail. Read by AshA2ui.Info; an encoder called without it says that
+  # the log was not read.
+  defp put_log_tail_state(value, %{log_tails: []}, _opts), do: value
+
+  defp put_log_tail_state(value, view, opts) do
+    loaded = Keyword.get(opts, :log_tail_values) || %{}
+
+    state =
+      Map.new(view.log_tails, fn tail ->
+        {to_string(tail.name), loaded[tail.name] || AshA2ui.LogTail.unread(tail, view)}
+      end)
+
+    Map.put(value, "log_tail", state)
   end
 
   # The reserved /receipt state (see AshA2ui.Receipt), only on surfaces with a
@@ -1017,6 +1034,7 @@ defmodule AshA2ui.Encoder do
     diagram_sections = Enum.flat_map(view.diagrams, &basic_diagram_components(view, &1))
     tape_sections = Enum.flat_map(view.tapes, &basic_tape_components(view, &1))
     receipt_sections = Enum.flat_map(view.receipts, &basic_receipt_components(view, &1))
+    log_sections = Enum.flat_map(view.log_tails, &basic_log_tail_components(view, &1))
 
     form_components = (form && form_components(view, form)) || []
     {_ids, section_wrappers} = basic_section_children(view)
@@ -1041,7 +1059,8 @@ defmodule AshA2ui.Encoder do
           table_sections ++
           detail_sections ++
           report_sections ++
-          tape_sections ++ receipt_sections ++ section_wrappers ++ form_components
+          tape_sections ++
+          receipt_sections ++ log_sections ++ section_wrappers ++ form_components
     ] ++
       form_descendants(view, form, options) ++ [status | action_result_components()]
   end
@@ -1101,6 +1120,7 @@ defmodule AshA2ui.Encoder do
     chart_sections = Enum.flat_map(view.charts, &chart_components(view, &1))
     tape_sections = Enum.map(view.tapes, &tape_component(view, &1))
     receipt_sections = Enum.map(view.receipts, &receipt_component(view, &1))
+    log_sections = Enum.map(view.log_tails, &log_tail_component(view, &1))
 
     diagram_sections =
       Enum.map(view.diagrams, &admin_diagram_component(view, &1)) ++
@@ -1164,6 +1184,7 @@ defmodule AshA2ui.Encoder do
           chart_sections ++
           tape_sections ++
           receipt_sections ++
+          log_sections ++
           section_wrappers ++ pane_components ++ split_components ++ form_sections
     ] ++
       [admin_status_banner() | action_result_components()] ++
@@ -1578,6 +1599,7 @@ defmodule AshA2ui.Encoder do
 
   defp card_children(%{name: :tape} = component), do: [tape_id(component)]
   defp card_children(%{name: :receipt} = component), do: [receipt_id(component)]
+  defp card_children(%{name: :log_tail} = component), do: [log_tail_id(component)]
 
   defp card_children(_table_or_form), do: []
 
@@ -3116,6 +3138,9 @@ defmodule AshA2ui.Encoder do
 
   defp component_root_children(_view, %{name: :tape} = component), do: [tape_id(component)]
   defp component_root_children(_view, %{name: :receipt} = component), do: [receipt_id(component)]
+
+  defp component_root_children(_view, %{name: :log_tail} = component),
+    do: [log_tail_id(component)]
 
   defp component_root_children(_view, _form), do: []
 
@@ -6569,6 +6594,60 @@ defmodule AshA2ui.Encoder do
         "action" => ash_action("tape", context, id)
       },
       %{"id" => "#{id}_text", "component" => "Text", "text" => text}
+    ]
+  end
+
+  # --- log tails (see AshA2ui.LogTail) ---
+
+  defp log_tail_id(component), do: "log_tail_#{AshA2ui.Component.key(component)}"
+
+  # The admin catalog's logTail (3.54): the state bound whole. It holds at most
+  # `limit` lines, so an append replaces it.
+  defp log_tail_component(view, tail) do
+    %{
+      "id" => log_tail_id(tail.component),
+      "component" => "logTail",
+      "label" => AshA2ui.Experience.component_label(view, tail.component, tail.name),
+      "log" => %{"@path" => tail.path},
+      "limit" => tail.limit,
+      "follow" => tail.follow,
+      "strings" => AshA2ui.LogTail.strings(view.l10n)
+    }
+  end
+
+  # The basic composition: what the log has to say, and its lines as one
+  # block of preformatted text.
+  defp basic_log_tail_components(view, tail) do
+    base = log_tail_id(tail.component)
+
+    [
+      %{
+        "id" => base,
+        "component" => "Column",
+        "children" => Enum.map(~w(heading readout notices block), &"#{base}_#{&1}")
+      },
+      %{
+        "id" => "#{base}_heading",
+        "component" => "Text",
+        "text" => heading(2, AshA2ui.Experience.component_label(view, tail.component, tail.name))
+      },
+      %{
+        "id" => "#{base}_readout",
+        "component" => "Text",
+        "text" => %{"@path" => "#{tail.path}/readout"},
+        "variant" => "caption"
+      },
+      %{
+        "id" => "#{base}_notices",
+        "component" => "List",
+        "children" => %{"componentId" => "#{base}_notice", "path" => "#{tail.path}/notices"}
+      },
+      %{"id" => "#{base}_notice", "component" => "Text", "text" => %{"@path" => "text"}},
+      %{
+        "id" => "#{base}_block",
+        "component" => "Text",
+        "text" => %{"@path" => "#{tail.path}/block"}
+      }
     ]
   end
 

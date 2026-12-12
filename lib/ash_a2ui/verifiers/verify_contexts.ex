@@ -37,7 +37,7 @@ defmodule AshA2ui.Verifiers.VerifyContexts do
     * context options stay on the components they belong to:
       `context_filter` / `require_context` / `context_record` /
       `select_context` are table-only, `context` is for `:detail`,
-      `:form` and `:receipt` components.
+      `:form`, `:receipt` and `:log_tail` components.
 
   Raises `Spark.Error.DslError` (surfaced by Spark as a compile-time
   diagnostic) on failure.
@@ -312,9 +312,9 @@ defmodule AshA2ui.Verifiers.VerifyContexts do
     end
   end
 
-  # A receipt's own options are AshA2ui.Verifiers.VerifyReceipts'.
+  # VerifyReceipts and VerifyLogTails read the options of their own.
   defp verify_component_context_options(%{name: name}, _by_name, _target, _module)
-       when name in [:detail, :receipt],
+       when name in [:detail, :receipt, :log_tail],
        do: :ok
 
   defp verify_component_context_options(
@@ -357,7 +357,7 @@ defmodule AshA2ui.Verifiers.VerifyContexts do
              "#{option} is not supported on #{inspect(component.name)} components: " <>
                "context_filter/require_context/context_record/select_context are " <>
                "table-only, " <>
-               "context is for :detail, :form and :receipt components"
+               "context is for :detail, :form, :receipt and :log_tail components"
          )}
     end
   end
