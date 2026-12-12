@@ -387,6 +387,7 @@ msgid "Captioned task"
 msgstr ""
 
 #: test/support/secured_lease.ex:117
+#: test/support/world_links.ex:114
 #: test/support/worlds.ex:368
 #: test/support/worlds.ex:436
 #: test/support/worlds.ex:695
@@ -528,6 +529,8 @@ msgstr ""
 #: test/support/agreement_document_ui.ex:427
 #: test/support/agreement_document_ui.ex:459
 #: test/support/agreement_document_ui.ex:75
+#: test/support/world_links.ex:114
+#: test/support/world_links.ex:191
 msgid "Client"
 msgstr ""
 
@@ -539,7 +542,16 @@ msgstr ""
 msgid "Client credit line"
 msgstr ""
 
+#: test/support/world_links.ex:114
+msgid "Client id"
+msgstr ""
+
+#: test/support/world_links.ex:114
+msgid "Client job"
+msgstr ""
+
 #: test/support/secured_lease.ex:117
+#: test/support/world_links.ex:114
 msgid "Client name"
 msgstr ""
 
@@ -778,6 +790,7 @@ msgstr ""
 #: test/support/post.ex:1
 #: test/support/promotion.ex:1
 #: test/support/review_item.ex:1
+#: test/support/world_tenants.ex:179
 #: test/support/worlds.ex:368
 msgid "Destroy"
 msgstr ""
@@ -963,6 +976,14 @@ msgstr ""
 #: test/support/enrollment.ex:1
 #: test/support/enrollment.ex:79
 msgid "Enrollment"
+msgstr ""
+
+#: test/support/world_tenants.ex:213
+msgid "Entry"
+msgstr ""
+
+#: test/support/world_tenants.ex:179
+msgid "Entry count"
 msgstr ""
 
 #: test/support/enum_types.ex:15
@@ -1233,11 +1254,16 @@ msgstr ""
 #: test/support/adoption_ui.ex:57
 #: test/support/adoption_ui.ex:6
 #: test/support/adoption_ui.ex:77
+#: test/support/world_links.ex:114
 msgid "Job"
 msgstr ""
 
 #: test/support/adoption_ui.ex:77
 msgid "Job card"
+msgstr ""
+
+#: test/support/world_links.ex:191
+msgid "Jobs"
 msgstr ""
 
 #: test/support/grouped_bulk_tasks_ui.ex:1
@@ -1272,6 +1298,14 @@ msgstr ""
 
 #: test/support/agreement_document_ui.ex:336
 msgid "Leave without saving?"
+msgstr ""
+
+#: test/support/world_tenants.ex:179
+msgid "Ledger"
+msgstr ""
+
+#: test/support/world_tenants.ex:213
+msgid "Ledger title"
 msgstr ""
 
 #: test/support/word_report_ui.ex:1
@@ -1336,6 +1370,7 @@ msgstr ""
 msgid "Lock"
 msgstr ""
 
+#: test/support/world_tenants.ex:179
 #: test/support/worlds.ex:496
 #: test/support/worlds.ex:559
 msgid "Log"
@@ -1470,6 +1505,7 @@ msgstr ""
 #: test/support/time_travel.ex:47
 #: test/support/value_receipt.ex:137
 #: test/support/value_receipt.ex:75
+#: test/support/world_links.ex:191
 msgid "Name"
 msgstr ""
 
@@ -1994,6 +2030,7 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: test/support/world_tenants.ex:179
 #: test/support/worlds.ex:368
 #: test/support/worlds.ex:695
 msgid "Recount"
@@ -2616,6 +2653,10 @@ msgstr ""
 msgid "Terms"
 msgstr ""
 
+#: test/support/world_tenants.ex:213
+msgid "Text"
+msgstr ""
+
 #: test/support/agreement_document_ui.ex:279
 msgid "The first day the prices apply."
 msgstr ""
@@ -2732,6 +2773,8 @@ msgstr ""
 #: test/support/visit_review_table_ui.ex:1
 #: test/support/visit_review_ui.ex:1
 #: test/support/word_report_ui.ex:78
+#: test/support/world_links.ex:114
+#: test/support/world_tenants.ex:179
 #: test/support/worlds.ex:368
 #: test/support/worlds.ex:436
 #: test/support/worlds.ex:496
@@ -2808,6 +2851,10 @@ msgctxt "one_of:outcome"
 msgid "Unmeasured"
 msgstr ""
 
+#: test/support/world_tenants.ex:179
+msgid "Unsure"
+msgstr ""
+
 #: test/support/word_report_ui.ex:121
 #: test/support/work_surface_ui.ex:1
 msgid "Up to"
@@ -2816,6 +2863,7 @@ msgstr ""
 #: test/support/canvas.ex:172
 #: test/support/kitchen_sink.ex:1
 #: test/support/kitchen_sink_v1_ui.ex:1
+#: test/support/world_tenants.ex:179
 msgid "Update"
 msgstr ""
 

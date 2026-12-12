@@ -248,7 +248,7 @@ defmodule AshA2ui.Receipt do
     ]
 
     case World.source_opt(opts, receipt.source) do
-      {:ok, world} -> answer(receipt, address, source_opts ++ world)
+      {:ok, world} -> answer(receipt, address, Keyword.merge(source_opts, world))
       {:error, reason} -> failed(receipt, reason)
     end
   end

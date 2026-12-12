@@ -76,16 +76,16 @@ defmodule AshA2ui.PageHeader do
       Ash.can?(
         {record, run},
         opts[:actor],
-        [tenant: opts[:tenant], maybe_is: false] ++ world_context(opts, resource, run)
+        Keyword.merge([tenant: opts[:tenant], maybe_is: false], in_world(opts, resource, run))
       ) == true
   rescue
     # What the action must carry in this world is not known: it cannot run.
     AshA2ui.World.Refused -> false
   end
 
-  defp world_context(opts, resource, run) do
+  defp in_world(opts, resource, run) do
     if AshA2ui.World.of(opts),
-      do: opts |> AshA2ui.World.action_opts(resource, run) |> Keyword.take([:context]),
+      do: opts |> AshA2ui.World.action_opts(resource, run) |> Keyword.take([:tenant, :context]),
       else: []
   end
 

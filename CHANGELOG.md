@@ -12,6 +12,29 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: worlds, after a review
+
+- An action taken in a world whose provider names a `:tenant` ran in the
+  surface's own tenant, on the live records. It now runs in the world's, as do a
+  `via` function and the checks of a page header's buttons, and sources are told
+  it.
+- `?world=` on a `AshA2ui.LiveRenderer` without `worlds: true` showed the live
+  records. With a provider configured it now shows none and says so. A page with
+  `worlds: true` and no provider refuses the parameter too, and so does
+  `AshA2ui.World.open/1`.
+- A filter, a search or a facet that goes through a relationship went by the live
+  related records. It goes by the world's.
+- A form, a cell and a card could hand an action a live record that the browser
+  named. It is refused as one that is not offered.
+- A provider's query with a tenant, an instant or errors, options other than
+  `:tenant`, `:context` and `:as_of`, and a label with nothing to read in it refuse
+  the world. The first was read in the live tenant, and errors crashed the page.
+- An action that ran before its world could no longer be read was answered with
+  "This world could not be read." alone. The answer now says that it is done.
+- `:page_fn` is called once the socket has `ash_a2ui_world`.
+- A quiet action or a link on a selected row of the admin data grid had too little
+  contrast (3.63:1 in the dark theme, 3.76:1 in the light one).
+
 ### Added: which world a surface shows, and making one (admin catalog 3.55.0)
 
 The admin catalog draws the line that names a surface's world with the new

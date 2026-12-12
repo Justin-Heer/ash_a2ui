@@ -785,6 +785,23 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       pubsub: [module: AshA2ui.Test.PubSub, topics: ["worlds:changed"]]
   end
 
+  defmodule AshA2ui.Test.WorldsPageLive do
+    @moduledoc "A page whose own values are of the world it shows."
+    use AshA2ui.LiveRenderer,
+      ui: AshA2ui.Test.WorldNotesUI,
+      worlds: true,
+      page_fn: &__MODULE__.page/1
+
+    alias AshA2ui.Test.Worlds
+
+    def page(socket) do
+      ref = socket.assigns.ash_a2ui_world && socket.assigns.ash_a2ui_world.ref
+      # The test endpoint gives the first, static render no query.
+      if Phoenix.LiveView.connected?(socket), do: Worlds.tell({:page, ref})
+      %{world: ref}
+    end
+  end
+
   defmodule AshA2ui.Test.WorldsUnreadLive do
     @moduledoc "A page that does not read `?world=`."
     use AshA2ui.LiveRenderer, ui: AshA2ui.Test.WorldNotesUI, deep_link: true

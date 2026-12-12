@@ -11,11 +11,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Domain: ash_a2ui\n"
 
-#: lib/ash_a2ui/action_handler.ex:3467
+#: lib/ash_a2ui/action_handler.ex:3486
 msgid "%{action} completed."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:3472
+#: lib/ash_a2ui/action_handler.ex:3491
 msgid "%{action} is not available for this record."
 msgstr ""
 
@@ -29,8 +29,8 @@ msgid_plural "%{action}: %{ok} of %{selected} selected records done"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/ash_a2ui/action_handler.ex:3266
-#: lib/ash_a2ui/action_handler.ex:3464
+#: lib/ash_a2ui/action_handler.ex:3285
+#: lib/ash_a2ui/action_handler.ex:3483
 msgid "%{action}: done."
 msgstr ""
 
@@ -56,7 +56,7 @@ msgid_plural "%{count} lines could not be read and are left out."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/ash_a2ui/tape.ex:432
+#: lib/ash_a2ui/tape.ex:435
 msgid "%{count} moment could not be read and is left out."
 msgid_plural "%{count} moments could not be read and are left out."
 msgstr[0] ""
@@ -98,8 +98,8 @@ msgstr ""
 msgid "%{field} to"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4069
-#: lib/ash_a2ui/action_handler.ex:5823
+#: lib/ash_a2ui/action_handler.ex:4112
+#: lib/ash_a2ui/action_handler.ex:5900
 msgid "%{field}: %{message}"
 msgstr ""
 
@@ -107,8 +107,8 @@ msgstr ""
 msgid "%{first}, %{rest}"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4074
-#: lib/ash_a2ui/action_handler.ex:6009
+#: lib/ash_a2ui/action_handler.ex:4117
+#: lib/ash_a2ui/action_handler.ex:6086
 msgid "%{first}; %{rest}"
 msgstr ""
 
@@ -116,11 +116,11 @@ msgstr ""
 msgid "%{first}–%{last} of %{total}"
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:458
+#: lib/ash_a2ui/tape.ex:461
 msgid "%{instant}, after this window"
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:455
+#: lib/ash_a2ui/tape.ex:458
 msgid "%{instant}, before this window"
 msgstr ""
 
@@ -221,7 +221,7 @@ msgid "Apply"
 msgstr ""
 
 #: lib/ash_a2ui/tape.ex:186
-#: lib/ash_a2ui/tape.ex:486
+#: lib/ash_a2ui/tape.ex:489
 msgid "As of %{instant}"
 msgstr ""
 
@@ -243,7 +243,7 @@ msgstr ""
 #: lib/ash_a2ui/encoder.ex:4224
 #: lib/ash_a2ui/encoder.ex:5963
 #: lib/ash_a2ui/resolved_view.ex:1883
-#: lib/ash_a2ui/tape.ex:480
+#: lib/ash_a2ui/tape.ex:483
 msgid "Cancel"
 msgstr ""
 
@@ -251,7 +251,7 @@ msgstr ""
 msgid "Changes saved."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4413
+#: lib/ash_a2ui/action_handler.ex:4456
 msgid "Chart complete: %{count} row."
 msgid_plural "Chart complete: %{count} rows."
 msgstr[0] ""
@@ -354,7 +354,7 @@ msgstr ""
 msgid "Edit %{resource}"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:2707
+#: lib/ash_a2ui/action_handler.ex:2708
 msgid "Editing is not available for this record."
 msgstr ""
 
@@ -382,7 +382,7 @@ msgstr ""
 msgid "Export CSV"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4672
+#: lib/ash_a2ui/action_handler.ex:4715
 msgid "Exported %{filename} (%{count} rows)."
 msgid_plural "Exported %{filename} (%{count} rows)."
 msgstr[0] ""
@@ -412,7 +412,7 @@ msgstr ""
 msgid "It is not known whether there is more than this."
 msgstr ""
 
-#: lib/ash_a2ui/world/notice.ex:77
+#: lib/ash_a2ui/world/notice.ex:80
 msgid "It is not known which records this page shows."
 msgstr ""
 
@@ -433,7 +433,7 @@ msgid "Live: new lines appear here"
 msgstr ""
 
 #: lib/ash_a2ui/tape.ex:183
-#: lib/ash_a2ui/tape.ex:472
+#: lib/ash_a2ui/tape.ex:475
 msgid "Live: now"
 msgstr ""
 
@@ -449,7 +449,7 @@ msgstr ""
 msgid "Moment (UTC)"
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:476
+#: lib/ash_a2ui/tape.ex:479
 #: lib/ash_a2ui/time_scrubber.ex:161
 msgid "Moments"
 msgstr ""
@@ -463,7 +463,7 @@ msgstr ""
 msgid "More actions"
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:475
+#: lib/ash_a2ui/tape.ex:478
 #: lib/ash_a2ui/time_scrubber.ex:159
 msgid "Move through time"
 msgstr ""
@@ -510,11 +510,11 @@ msgstr ""
 msgid "No matches"
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:425
+#: lib/ash_a2ui/tape.ex:428
 msgid "No moments are marked in this window."
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:420
+#: lib/ash_a2ui/tape.ex:423
 msgid "No moments are marked."
 msgstr ""
 
@@ -548,7 +548,7 @@ msgstr ""
 msgid "Not reviewed"
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:487
+#: lib/ash_a2ui/tape.ex:490
 msgid "Not shown yet: %{instant}"
 msgstr ""
 
@@ -556,7 +556,7 @@ msgstr ""
 msgid "Not started"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:3915
+#: lib/ash_a2ui/action_handler.ex:3958
 msgid "Nothing is left in this group."
 msgstr ""
 
@@ -564,7 +564,7 @@ msgstr ""
 msgid "Nothing is selected to show the log of."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:2580
+#: lib/ash_a2ui/action_handler.ex:2581
 msgid "Nothing to save."
 msgstr ""
 
@@ -572,9 +572,9 @@ msgstr ""
 msgid "Notice"
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:463
-#: lib/ash_a2ui/tape.ex:472
-#: lib/ash_a2ui/tape.ex:473
+#: lib/ash_a2ui/tape.ex:466
+#: lib/ash_a2ui/tape.ex:475
+#: lib/ash_a2ui/tape.ex:476
 #: lib/ash_a2ui/time_scrubber.ex:160
 msgid "Now"
 msgstr ""
@@ -657,14 +657,14 @@ msgstr ""
 msgid "Remove row"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4537
+#: lib/ash_a2ui/action_handler.ex:4580
 msgid "Report complete: %{count} row."
 msgid_plural "Report complete: %{count} rows."
 msgstr[0] ""
 msgstr[1] ""
 
 #: lib/ash_a2ui/encoder.ex:6727
-#: lib/ash_a2ui/tape.ex:474
+#: lib/ash_a2ui/tape.ex:477
 #: lib/ash_a2ui/time_scrubber.ex:158
 msgid "Return to now"
 msgstr ""
@@ -688,7 +688,7 @@ msgstr ""
 msgid "Save changes"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:5613
+#: lib/ash_a2ui/action_handler.ex:5690
 msgid "Saved."
 msgstr ""
 
@@ -706,7 +706,7 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4594
+#: lib/ash_a2ui/action_handler.ex:4637
 msgid "Select at least one column to export."
 msgstr ""
 
@@ -728,7 +728,7 @@ msgid_plural "Selected the first %{cap} of %{count} records: a bulk action runs 
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/ash_a2ui/tape.ex:481
+#: lib/ash_a2ui/tape.ex:484
 msgid "Show all moments"
 msgstr ""
 
@@ -736,7 +736,7 @@ msgstr ""
 msgid "Show document"
 msgstr ""
 
-#: lib/ash_a2ui/world/notice.ex:76
+#: lib/ash_a2ui/world/notice.ex:79
 msgid "Show the live records"
 msgstr ""
 
@@ -745,7 +745,7 @@ msgid "Show the newest line"
 msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:6724
-#: lib/ash_a2ui/tape.ex:479
+#: lib/ash_a2ui/tape.ex:482
 msgid "Show this moment"
 msgstr ""
 
@@ -795,8 +795,8 @@ msgstr ""
 
 #: lib/ash_a2ui/action_handler.ex:842
 #: lib/ash_a2ui/action_handler.ex:878
-#: lib/ash_a2ui/action_handler.ex:5932
-#: lib/ash_a2ui/action_handler.ex:5956
+#: lib/ash_a2ui/action_handler.ex:6009
+#: lib/ash_a2ui/action_handler.ex:6033
 msgid "The action failed."
 msgstr ""
 
@@ -804,15 +804,15 @@ msgstr ""
 msgid "The chart could not be drawn."
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:415
+#: lib/ash_a2ui/tape.ex:418
 msgid "The moment shown is after this window."
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:414
+#: lib/ash_a2ui/tape.ex:417
 msgid "The moment shown is before this window."
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:419
+#: lib/ash_a2ui/tape.ex:422
 msgid "The moments could not be read."
 msgstr ""
 
@@ -830,15 +830,15 @@ msgstr ""
 msgid "The selected option was not found."
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:401
+#: lib/ash_a2ui/tape.ex:404
 msgid "The stretch of time this covers could not be read."
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:404
+#: lib/ash_a2ui/tape.ex:407
 msgid "There is no time between the start and the end of this window."
 msgstr ""
 
-#: lib/ash_a2ui/world/notice.ex:70
+#: lib/ash_a2ui/world/notice.ex:73
 msgid "These are the live records."
 msgstr ""
 
@@ -862,7 +862,7 @@ msgstr ""
 msgid "This document can't be shown here."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:5373
+#: lib/ash_a2ui/action_handler.ex:5450
 #: lib/ash_a2ui/editable_document.ex:738
 msgid "This document is unavailable."
 msgstr ""
@@ -900,6 +900,10 @@ msgstr ""
 msgid "This log has no lines yet."
 msgstr ""
 
+#: lib/ash_a2ui/world/notice.ex:67
+msgid "This page only shows the live records, not those of another world."
+msgstr ""
+
 #: lib/ash_a2ui/receipt.ex:297
 msgid "This receipt could not be read in full."
 msgstr ""
@@ -929,7 +933,7 @@ msgstr ""
 msgid "This step was not recorded."
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:482
+#: lib/ash_a2ui/tape.ex:485
 msgid "This timeline could not be read."
 msgstr ""
 
@@ -937,7 +941,7 @@ msgstr ""
 msgid "This view shows an earlier moment, so nothing on it can be changed. Return to now to make changes."
 msgstr ""
 
-#: lib/ash_a2ui/world/notice.ex:66
+#: lib/ash_a2ui/world/notice.ex:69
 msgid "This world could not be opened."
 msgstr ""
 
@@ -976,7 +980,7 @@ msgstr ""
 msgid "Upcoming"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4778
+#: lib/ash_a2ui/action_handler.ex:4825
 msgid "Updated %{field}."
 msgstr ""
 
@@ -984,10 +988,10 @@ msgstr ""
 msgid "Updated successfully."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:5414
-#: lib/ash_a2ui/action_handler.ex:5464
-#: lib/ash_a2ui/action_handler.ex:5472
-#: lib/ash_a2ui/action_handler.ex:5935
+#: lib/ash_a2ui/action_handler.ex:5491
+#: lib/ash_a2ui/action_handler.ex:5541
+#: lib/ash_a2ui/action_handler.ex:5549
+#: lib/ash_a2ui/action_handler.ex:6012
 msgid "Validation failed. Please review the field errors."
 msgstr ""
 
@@ -1043,7 +1047,7 @@ msgstr ""
 msgid "You are looking at the live records."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:5807
+#: lib/ash_a2ui/action_handler.ex:5884
 msgid "You are not authorized to perform this action."
 msgstr ""
 
@@ -1063,11 +1067,11 @@ msgstr ""
 msgid "[cut: this line is longer]"
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:478
+#: lib/ash_a2ui/tape.ex:481
 msgid "after this window"
 msgstr ""
 
-#: lib/ash_a2ui/tape.ex:477
+#: lib/ash_a2ui/tape.ex:480
 msgid "before this window"
 msgstr ""
 

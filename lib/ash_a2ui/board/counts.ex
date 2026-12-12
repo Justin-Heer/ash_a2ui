@@ -157,7 +157,7 @@ defmodule AshA2ui.Board.Counts do
 
     counts =
       case AshA2ui.World.source_opt(opts, source) do
-        {:ok, world} -> call(source, resource, cells, source_opts ++ world)
+        {:ok, world} -> call(source, resource, cells, Keyword.merge(source_opts, world))
         {:error, reason} -> failed(source, reason)
       end
 

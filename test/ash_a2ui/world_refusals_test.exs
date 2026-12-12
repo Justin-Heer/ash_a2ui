@@ -58,7 +58,8 @@ defmodule AshA2ui.WorldRefusalsTest do
     %{
       live: order("Live order", live, "live"),
       planned: order("Planned order", planned, "a"),
-      customer: live
+      customer: live,
+      planned_customer: planned
     }
   end
 
@@ -243,7 +244,7 @@ defmodule AshA2ui.WorldRefusalsTest do
   describe "an action in a world" do
     for ref <- @unrunnable do
       test "#{ref}: is refused when what it must carry is not known", context do
-        %{planned: planned, customer: customer} = context
+        %{planned: planned, planned_customer: customer} = context
 
         for {name, call} <- acts(planned, customer) do
           log =

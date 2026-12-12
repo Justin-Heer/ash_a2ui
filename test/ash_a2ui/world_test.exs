@@ -83,9 +83,17 @@ defmodule AshA2ui.WorldTest do
                World.from_params(%{"world" => "sim:a"})
     end
 
-    test "without a provider every reference is the live world" do
+    test "without a provider nothing says what a reference names, and none is live" do
       Application.delete_env(:ash_a2ui, :world_provider)
-      for ref <- ["sim:a", "nope", "", ["x"]], do: assert(World.open(ref) == nil)
+      assert World.open(nil) == nil
+
+      log =
+        capture_log(fn ->
+          for ref <- ["sim:a", "live", "", ["x"]],
+              do: assert(%World{ref: ^ref, refused: :failed} = World.open(ref))
+        end)
+
+      assert log =~ "no :world_provider is configured"
     end
   end
 
@@ -105,7 +113,7 @@ defmodule AshA2ui.WorldTest do
       assert payloads(world: world("live")) == plain
       Application.delete_env(:ash_a2ui, :world_provider)
       assert payloads([]) == plain
-      assert payloads(world: World.from_params(%{"world" => "sim:a"})) == plain
+      assert payloads(world: World.from_params(%{})) == plain
       refute plain =~ "world_notice"
       refute plain =~ ~s("world":)
     end

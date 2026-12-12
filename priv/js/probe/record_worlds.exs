@@ -60,7 +60,7 @@ record = fn name, ref, selected, catalog ->
   )
 end
 
-record.("worlds_admin", "sim:october", %{}, :admin_v1)
+record.("worlds_admin", "sim:october", %{"order" => order.id}, :admin_v1)
 record.("worlds_basic", "sim:october", %{"order" => order.id}, :basic)
 record.("worlds_long_admin", "sim:" <> long, %{}, :admin_v1)
 record.("worlds_refused_admin", "nope", %{}, :admin_v1)

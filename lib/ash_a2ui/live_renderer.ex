@@ -436,13 +436,26 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     The world is assigned as `:ash_a2ui_world` (`nil` for the live one). When
     `?world=` changes (a link, the surface's own button to the live records,
     back/forward) the LiveView navigates to the new URL, which rebuilds the
-    surface. Without a configured provider the parameter is ignored.
+    surface.
 
-    A LiveView without `worlds: true` does not read the parameter: it shows the
-    live records whatever the address says, so give it to every page a world is
-    linked to. A `:surface_fn`, `:data_model_fn` or `:action_fn` of your own is
+    A LiveView without `worlds: true` shows the live records only. When a
+    provider is configured and the address names a world that is not the live
+    one, it shows none: it says that it cannot show that world, with the button
+    to the live records. Live rows under such an address would be taken for the
+    world's. Give `worlds: true` to every page a world is linked to. Without a
+    provider it ignores the parameter, which a page with `worlds: true` then
+    refuses, as there is nothing to open it.
+
+    A `:surface_fn`, `:data_model_fn` or `:action_fn` of your own is
     given the world as `opts[:world]` and must pass it on. A page another one
     opens (a reference link) is opened on the live records.
+
+    What the page does itself is not the library's to narrow. `:page_fn`,
+    `:inputs_fn`, `:on_form_submit`, `:on_document_submit`, `:open_surface`, the
+    `:context` of an extra surface and the LiveView's own callbacks are given the
+    socket: those that read, show or write records must look at
+    `ash_a2ui_world`. A LiveView nested in the page has no address of its own,
+    and shows the live records unless its session tells it otherwise.
 
     ## Reference links
 
@@ -461,8 +474,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     `mount/3` assigns `:ash_a2ui_ui`, `:ash_a2ui_actor`,
     `:ash_a2ui_tenant`, `:ash_a2ui_locale`, `:ash_a2ui_as_of` (always `nil` without
-    `time_travel: true`) and `:ash_a2ui_world` (always `nil` without
-    `worlds: true`) on the socket, and `:ash_a2ui_surfaces`: each
+    `time_travel: true`) and `:ash_a2ui_world` (`nil` for the
+    live one) on the socket, and `:ash_a2ui_surfaces`: each
     additional surface's `selection`, `query_state` and `context_state`, by
     name (`%{}` without `:surfaces`).
 
@@ -708,8 +721,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       url_state = config.ui |> url_state(params)
       as_of = url_as_of(config, params)
       world_ref = url_world(config, params)
-      world = AshA2ui.World.open(world_ref)
-      page = page_values(config, socket)
+      world = open_world(config, world_ref)
       logs = logs(config, as_of)
       log_opts = logs_opts(logs)
 
@@ -736,11 +748,16 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           ash_a2ui_document_present: %{},
           ash_a2ui_pending_calls: %{},
           ash_a2ui_surfaces: %{},
-          ash_a2ui_page: page,
+          ash_a2ui_page: nil,
           ash_a2ui_page_sent: nil
         )
         |> sync_document_shown()
         |> allow_uploads(config)
+        |> follow_world_uri(config)
+
+      # Once the world is on the socket, for the values to be of it.
+      page = page_values(config, socket)
+      socket = assign(socket, :ash_a2ui_page, page)
 
       socket =
         if connected?(socket) do
@@ -862,12 +879,30 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     defp url_as_of(%{time_travel: true}, params), do: AshA2ui.AsOf.from_params(params)
     defp url_as_of(_config, _params), do: nil
 
-    # worlds: what the URL's ?world= holds, whatever it is, for a provider to
-    # say what it names. `nil` without one, and for none.
-    defp url_world(%{worlds: true}, %{"world" => ref}),
-      do: if(AshA2ui.World.provider(), do: ref)
+    # What the URL's ?world= holds, whatever it is, for a provider to say what it
+    # names; `nil` for none. Without a provider it is only read by a page that
+    # says it shows worlds: to any other it may mean something else.
+    defp url_world(%{worlds: worlds?}, %{"world" => ref}),
+      do: if(worlds? or AshA2ui.World.provider(), do: ref)
 
     defp url_world(_config, _params), do: nil
+
+    defp open_world(%{worlds: true}, ref), do: AshA2ui.World.open(ref)
+    defp open_world(_config, ref), do: AshA2ui.World.open_unread(ref)
+
+    # The button to the live records needs the address. A LiveView that follows
+    # its own has it from handle_params/4; any other is told here, and only
+    # when there is such a button, for a nested one cannot be told at all.
+    defp follow_world_uri(%{assigns: %{ash_a2ui_world: world}} = socket, %{worlds: false})
+         when world != nil do
+      Phoenix.LiveView.attach_hook(socket, :ash_a2ui_world, :handle_params, fn _params,
+                                                                               uri,
+                                                                               socket ->
+        {:cont, assign(socket, :ash_a2ui_world_uri, uri)}
+      end)
+    end
+
+    defp follow_world_uri(socket, _config), do: socket
 
     defp string_map(map) when is_map(map) do
       for {key, value} <- map, is_binary(key) and is_binary(value) and value != "", into: %{} do
@@ -1602,12 +1637,29 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     # The surface's button to the live records, or a world it has just made: the
     # address, and handle_params/4 takes it from there. A page that does not read
-    # ?world= stays where it is.
+    # ?world= stays where it is, unless it was opened with one: then it has only
+    # that button.
     defp maybe_patch_world(socket, %{worlds: true}, :ok, message, messages) do
       case action_name(message) do
         {"world", %{"live" => true}} -> patch_world(socket, nil)
         {"fork_world", _context} -> patch_fork(socket, action_result(messages))
         _other -> socket
+      end
+    end
+
+    defp maybe_patch_world(
+           %{assigns: %{ash_a2ui_world_uri: uri}} = socket,
+           _config,
+           :ok,
+           message,
+           _messages
+         ) do
+      case action_name(message) do
+        {"world", %{"live" => true}} ->
+          push_navigate(socket, to: uri |> request_path() |> AshA2ui.World.put_param(nil))
+
+        _other ->
+          socket
       end
     end
 

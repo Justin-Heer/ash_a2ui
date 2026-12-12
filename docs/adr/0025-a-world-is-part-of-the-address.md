@@ -32,11 +32,16 @@ view-only. A world is the host's own idea of a set of rows, and people act in it
    refused world is carried as such to the surface, which then has no tables, contexts or components:
    there is nothing left that a later change to the library could read live rows with.
 4. **Every read is built in one place** (`AshA2ui.World.for_read/4`, `load/3`, `get/3`), and every
-   action's options in another (`action_opts/3`). Tests read the source and fail for a read or an
+   action's options in another (`action_opts/3`). A condition the library puts on a related
+   record (a filter or a search through a relationship) is narrowed to the world on the way
+   (`related/3`): otherwise a live record decides which rows of a plan are found. Tests read the source and fail for a read or an
    action built beside them.
 5. **An action is told, and cannot run untold.** `action_context/2` is merged into the `context` of
    every action. An empty map, another shape or an exception refuses the action. Where several
-   actions make one save, the context of all of them is settled before the first runs.
+   actions make one save, the context of all of them is settled before the first runs. It runs in
+   the tenant that `read_options/2` names for reads, so that it writes where its record was read; a
+   world that cannot be read is not written to. The records a person picks are looked for in the
+   world before they are handed to it.
 6. **Host code that the library calls has to say that it knows worlds**
    (`AshA2ui.World.Source.worlds?/0`). A source written before there were worlds ignores an option it
    has never heard of, and would show live data. It is not asked. The same holds for a `via`
@@ -48,26 +53,39 @@ view-only. A world is the host's own idea of a set of rows, and people act in it
    and does not act: an action there would change the live record from inside a plan. Where a detail
    shows the live record of a selection, it has a path of its own, `/detail_live/<context>`.
 9. **A page's world does not follow its links.** A page opened from a reference link is live unless
-   its own address says otherwise.
+   its own address says otherwise. A page that does not say it shows worlds (`worlds: true`) and is
+   opened with the reference of one shows no records: it says that it cannot, with a button to the
+   live ones. Ignoring the reference was the first answer here, with a sentence in the
+   documentation. It is the failure this record is about, left to whoever links to the page, who
+   cannot see how the page was declared. A host that has configured a provider has given `?world=`
+   its meaning.
 10. **A world is made by an action of the host, and named by the server.** `action :fork_world` on a
     surface offers its resource's generic action. It gets the reference the server holds for the page,
     so a message from the browser cannot name another, and it answers with the reference of the new
     world, which has to open before anyone is sent to it. A live surface that declares it says that it
     is live. There is no counterpart that makes a world live.
 
-Without a provider the parameter is ignored, and the messages of every surface are what they were.
+11. **What ran is said to have run.** When the world can no longer be read after an action, the answer
+    is that it is done and that the page could not be read again. Answered as a refusal, it would
+    be run twice.
+
+Without a provider the messages of every surface are what they were, and `?world=` means nothing to
+a page. A page that declares `worlds: true` refuses it then: the likely cause is a missing line of
+configuration.
 
 ## Consequences
 
 - A provider that forgets a resource must still answer for it. The documented form returns no rows
   for what it does not know; the library cannot check that a provider does.
-- The library prepares the queries it builds. A calculation, an aggregate or a filter over a
-  relationship inside one of them reads what the resource tells it to.
+- The library prepares the queries it builds. A calculation, an aggregate or a filter that the
+  resource declares reads what the resource tells it to, and the join rows of a `many_to_many` are
+  not narrowed. The provider's documentation says so at `prepare_query/2`.
+- An instant from `read_options/2` is for reads. An action runs now.
 - The library tells an action where it runs. Whether the action then leaves the live records alone is
   the action's code.
 - Hosts change each source and `via` module once before its part works in a world.
-- The search of the shell, the references of a canvas and a LiveView without `worlds: true` read the
-  live records. The last shows them under an address with `?world=` in it. The documentation says so.
+- The search of the shell, the references of a canvas, a LiveView nested in the page and the
+  `render_a2ui` action read the live records. The documentation says so.
 - The provider is not told who asks when it opens a reference, so a label is visible to everyone who
   can open the page. Rows are not: policies apply as anywhere.
 
@@ -81,5 +99,5 @@ Without a provider the parameter is ignored, and the messages of every surface a
 
 ## Reversal
 
-Removing the provider from the configuration turns all of it off. `world :live` on a component has no
+Removing the provider from the configuration, and `worlds: true` from the pages, turns all of it off. `world :live` on a component has no
 effect on a live surface.

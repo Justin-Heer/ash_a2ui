@@ -63,6 +63,9 @@ defmodule AshA2ui.World.Notice do
   def refusal(%{refused: :unrunnable}, l10n),
     do: L10n.t(l10n, msg("This action cannot run in this world. It was not run."))
 
+  def refusal(%{refused: :unsupported}, l10n),
+    do: L10n.t(l10n, msg("This page only shows the live records, not those of another world."))
+
   def refusal(_world, l10n), do: L10n.t(l10n, msg("This world could not be opened."))
 
   @doc "What stands over a component that declares `world :live`, in another world."
