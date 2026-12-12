@@ -41,6 +41,30 @@ defmodule AshA2ui.World do
   does, over the component. It shows and does not act: it takes no actions, no
   form and no editable fields.
 
+  ## Making a world
+
+  A surface that declares `action :fork_world` has a button that makes a new world
+  from the one it shows. The resource's generic action of that name does it:
+
+      action :fork_world, :string do
+        argument :from, :string   # the reference shown, nil for the live world
+        run MyApp.Planning.Fork   # {:ok, "plan:" <> id}
+      end
+
+      # on the surface
+      action :fork_world do
+        label "Plan from here"
+      end
+
+  It answers with the reference of the new world, which `AshA2ui.LiveRenderer`
+  with `worlds: true` puts in the address. `from` is the reference the server
+  holds: the client names none. It runs as the actor, under the resource's
+  policies, and in a world that is not live it carries the world's context as
+  every action does. A live surface that declares it says that it is live, so the
+  button has something to stand beside; every other live surface is unchanged.
+  With `allow_nil? false` on `from` the live one offers none. Nothing here makes
+  a world's records live: that is an action of the host on the live records.
+
   ## Reads
 
   Every read goes through the provider: the rows of tables, boards, calendars

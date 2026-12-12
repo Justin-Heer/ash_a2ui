@@ -66,6 +66,18 @@ world, that every action taken there says so, and that a reader can tell.
   update actions, `editable`, `lead` or a field with a `field_action`, does not
   take it.
 
+## Making a world
+
+- `action :fork_world` on a surface offers its resource's generic action of that
+  name: a public `argument :from, :string`, returning the `:string` reference of
+  the new world. The compiler says so when it does not fit.
+- `from` is the world shown, set by the server, `nil` for the live one. Do not add
+  a field for it. `allow_nil? false` on it: no button on the live records.
+- The actor needs the right to run it. The button is drawn either way, and a
+  refusal is said.
+- There is no button that makes a world's records live. That is an action of the
+  host on the live records, on a page that shows them.
+
 ## What is not of a world
 
 `AshA2ui.Shell.Search`, the references of a canvas document, and a page that a

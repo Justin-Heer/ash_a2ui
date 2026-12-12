@@ -5068,6 +5068,12 @@ defmodule AshA2ui do
         # action itself); the surface only renders the outcome.
         via {MyApp.Tasks, :check_in, ["board"]}
       end
+      """,
+      """
+      action :fork_world do
+        # The surface's own button: a new world from the one shown (AshA2ui.World).
+        label "Plan from here"
+      end
       """
     ],
     target: AshA2ui.Action,
@@ -5078,7 +5084,7 @@ defmodule AshA2ui do
         type: :atom,
         required: true,
         doc:
-          "The Ash action this metadata applies to (a row action, or the form's create/update action)."
+          "The Ash action this metadata applies to (a row action, or the form's create/update action; `:fork_world` is the button that makes a new world, see `AshA2ui.World`)."
       ],
       label: [
         type: :string,

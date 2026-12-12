@@ -403,6 +403,7 @@ defmodule AshA2ui.Experience.AdminCatalogEncoderTest do
       "report",
       "chart",
       "tape",
+      "fork_world",
       "export",
       "edit_cell",
       "save_changes",

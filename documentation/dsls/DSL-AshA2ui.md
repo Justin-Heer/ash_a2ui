@@ -3413,13 +3413,21 @@ end
 
 ```
 
+```
+action :fork_world do
+  # The surface's own button: a new world from the one shown (AshA2ui.World).
+  label "Plan from here"
+end
+
+```
+
 
 
 ### Arguments
 
 | Name | Type | Default | Docs |
 |------|------|---------|------|
-| [`name`](#a2ui-action-name){: #a2ui-action-name .spark-required} | `atom` |  | The Ash action this metadata applies to (a row action, or the form's create/update action). |
+| [`name`](#a2ui-action-name){: #a2ui-action-name .spark-required} | `atom` |  | The Ash action this metadata applies to (a row action, or the form's create/update action; `:fork_world` is the button that makes a new world, see `AshA2ui.World`). |
 ### Options
 
 | Name | Type | Default | Docs |

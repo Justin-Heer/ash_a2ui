@@ -29,6 +29,7 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
 
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.Component
+  alias AshA2ui.World.Fork
   alias Spark.Dsl.Verifier
   alias Spark.Error.DslError
 
@@ -227,7 +228,10 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
   defp verify_action_references(actions, components, dsl_state, module) do
     reachable = reachable_actions(components, dsl_state)
 
-    case Enum.find(actions, &(not MapSet.member?(reachable, &1.name))) do
+    # `action :fork_world` is a button of the surface itself: see VerifyWorlds.
+    reached? = &(MapSet.member?(reachable, &1.name) or &1.name == Fork.action())
+
+    case Enum.reject(actions, reached?) |> List.first() do
       nil ->
         :ok
 
@@ -248,7 +252,8 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
     end
   end
 
-  defp reachable_actions(components, dsl_state) do
+  @doc false
+  def reachable_actions(components, dsl_state) do
     target = target_resource(dsl_state)
     form = Enum.find(components, &(&1.name == :form))
 

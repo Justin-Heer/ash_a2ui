@@ -60,6 +60,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       live("/live-renderer/run-log", AshA2ui.Test.RunLogLive)
       live("/live-renderer/run-log-beside", AshA2ui.Test.RunLogBesideLive)
       live("/live-renderer/worlds", AshA2ui.Test.WorldsLive)
+      live("/live-renderer/world-fork", AshA2ui.Test.WorldForkLive)
+      live("/live-renderer/world-fork-unread", AshA2ui.Test.WorldForkUnreadLive)
       live("/live-renderer/worlds-unread", AshA2ui.Test.WorldsUnreadLive)
 
       # The actor picker, reachable both ways hosts wire it: standalone

@@ -272,6 +272,14 @@ defmodule AshA2ui.ActionHandler do
       surface with no world. The action writes nothing: `AshA2ui.LiveRenderer`
       removes `?world=` from the address. Quiet.
 
+    * `"fork_world"` — makes a new world from the one the surface shows, on a
+      surface that declares `action :fork_world` (see `AshA2ui.World`). It runs
+      the resource's generic action of that name as the actor, with the
+      reference of the world shown as `from` (`nil` on the live one): what the
+      client sends is not read. The success feedback's `"result"` is
+      `%{"world" => ref}`, the reference of the new one, which
+      `AshA2ui.LiveRenderer` puts in the address.
+
     * `"bulk_invoke"` / `"bulk_select"` — bulk actions over a row selection
       on tables declaring `bulk_actions` (see `AshA2ui.Bulk` and the Bulk
       Actions topic). `bulk_invoke` takes `%{"action" => name, "component"
@@ -478,7 +486,7 @@ defmodule AshA2ui.ActionHandler do
   @writes ~w(submit_form invoke field_action page_action save_changes preview_changes bulk_invoke
              prompt edit_cell
              nested_add nested_remove start_create start_edit wizard_next wizard_back
-             document_submit)
+             document_submit fork_world)
 
   @pinned_refusal msg(
                     "This view shows an earlier moment, so nothing on it can be changed. Return to now to make changes."
@@ -1324,6 +1332,12 @@ defmodule AshA2ui.ActionHandler do
 
   defp dispatch("world", context, env), do: world(context, env)
 
+  defp dispatch("fork_world", _context, %{view: view} = env) do
+    if World.Fork.offered?(view),
+      do: fork_world(env),
+      else: {:error, [status(view, "No world can be made from this surface.")]}
+  end
+
   defp dispatch(name, _context, %{view: view}) do
     unknown_action(view, name)
   end
@@ -1384,6 +1398,21 @@ defmodule AshA2ui.ActionHandler do
 
   defp world(_context, %{view: view}),
     do: {:error, [status(view, "This surface has no such world to show.")]}
+
+  defp fork_world(%{view: view, ash_opts: ash_opts} = env) do
+    case World.Fork.run(view, ash_opts) do
+      {:ok, ref} ->
+        text = t(view, msg("The new world was made."))
+        {:ok, success_feedback(env, text, %{"result" => %{"world" => ref}})}
+
+      {:error, :not_opened} ->
+        text = t(view, msg("A world was made, and it cannot be opened."))
+        {:error, [status(view, text, "WORLD_REFUSED")]}
+
+      {:error, error} ->
+        {:error, error_messages(view, error)}
+    end
+  end
 
   defp document_pane_named(view, context) do
     name = Map.get(context, "pane")

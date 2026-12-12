@@ -122,7 +122,7 @@ msgstr ""
 #: test/support/links.ex:267
 #: test/support/links.ex:333
 #: test/support/statement_edit_ui.ex:1
-#: test/support/worlds.ex:356
+#: test/support/worlds.ex:368
 msgid "Amount"
 msgstr ""
 
@@ -287,8 +287,8 @@ msgstr ""
 #: test/support/board_task_ui.ex:132
 #: test/support/board_task_ui.ex:188
 #: test/support/board_task_ui.ex:52
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
 msgid "Board"
 msgstr ""
 
@@ -305,7 +305,7 @@ msgstr ""
 #: test/support/links.ex:135
 #: test/support/locked_note_edit_ui.ex:1
 #: test/support/ticket.ex:1
-#: test/support/worlds.ex:606
+#: test/support/worlds.ex:618
 msgid "Body"
 msgstr ""
 
@@ -322,7 +322,7 @@ msgstr ""
 
 #: test/support/dossier_described_page_ui.ex:1
 #: test/support/dossier_page_ui.ex:1
-#: test/support/worlds.ex:683
+#: test/support/worlds.ex:695
 msgid "Breadcrumb"
 msgstr ""
 
@@ -359,7 +359,7 @@ msgstr ""
 msgid "Bulk task"
 msgstr ""
 
-#: test/support/worlds.ex:606
+#: test/support/worlds.ex:618
 msgid "Calendar"
 msgstr ""
 
@@ -387,9 +387,9 @@ msgid "Captioned task"
 msgstr ""
 
 #: test/support/secured_lease.ex:117
-#: test/support/worlds.ex:356
-#: test/support/worlds.ex:424
-#: test/support/worlds.ex:683
+#: test/support/worlds.ex:368
+#: test/support/worlds.ex:436
+#: test/support/worlds.ex:695
 msgid "Card"
 msgstr ""
 
@@ -555,9 +555,9 @@ msgstr ""
 
 #: test/support/dossier_page_ui.ex:1
 #: test/support/dossier_step_bar_ui.ex:1
-#: test/support/worlds.ex:356
-#: test/support/worlds.ex:424
-#: test/support/worlds.ex:683
+#: test/support/worlds.ex:368
+#: test/support/worlds.ex:436
+#: test/support/worlds.ex:695
 msgid "Close"
 msgstr ""
 
@@ -574,9 +574,9 @@ msgstr ""
 #: test/support/links.ex:267
 #: test/support/links.ex:333
 #: test/support/paginated.ex:1
-#: test/support/worlds.ex:356
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
+#: test/support/worlds.ex:368
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
 msgctxt "one_of:status"
 msgid "Closed"
 msgstr ""
@@ -725,12 +725,12 @@ msgstr ""
 msgid "Currency"
 msgstr ""
 
-#: test/support/worlds.ex:356
+#: test/support/worlds.ex:368
 msgid "Customer id"
 msgstr ""
 
-#: test/support/worlds.ex:356
-#: test/support/worlds.ex:424
+#: test/support/worlds.ex:368
+#: test/support/worlds.ex:436
 msgid "Customer name"
 msgstr ""
 
@@ -778,7 +778,7 @@ msgstr ""
 #: test/support/post.ex:1
 #: test/support/promotion.ex:1
 #: test/support/review_item.ex:1
-#: test/support/worlds.ex:356
+#: test/support/worlds.ex:368
 msgid "Destroy"
 msgstr ""
 
@@ -1104,8 +1104,8 @@ msgstr ""
 #: test/support/diagram_flow.ex:138
 #: test/support/diagram_flow.ex:160
 #: test/support/masked_diagram.ex:40
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
 msgid "Flow"
 msgstr ""
 
@@ -1323,11 +1323,11 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: test/support/worlds.ex:424
+#: test/support/worlds.ex:436
 msgid "Live card"
 msgstr ""
 
-#: test/support/worlds.ex:424
+#: test/support/worlds.ex:436
 msgid "Live log"
 msgstr ""
 
@@ -1336,8 +1336,8 @@ msgstr ""
 msgid "Lock"
 msgstr ""
 
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
 msgid "Log"
 msgstr ""
 
@@ -1570,7 +1570,7 @@ msgstr ""
 #: test/support/dossier_review_ui.ex:1
 #: test/support/referral.ex:1
 #: test/support/ticket.ex:1
-#: test/support/worlds.ex:606
+#: test/support/worlds.ex:618
 msgid "Notes"
 msgstr ""
 
@@ -1643,9 +1643,9 @@ msgstr ""
 #: test/support/paginated.ex:1
 #: test/support/sort_only_ui.ex:1
 #: test/support/tabbed_presets_ui.ex:1
-#: test/support/worlds.ex:356
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
+#: test/support/worlds.ex:368
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
 msgctxt "one_of:status"
 msgid "Open"
 msgstr ""
@@ -1668,20 +1668,21 @@ msgid "Opens the file"
 msgstr ""
 
 #: test/support/work_order_document.ex:152
-#: test/support/worlds.ex:356
-#: test/support/worlds.ex:424
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
-#: test/support/worlds.ex:606
-#: test/support/worlds.ex:683
+#: test/support/worlds.ex:368
+#: test/support/worlds.ex:436
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
+#: test/support/worlds.ex:618
+#: test/support/worlds.ex:695
+#: test/support/worlds.ex:745
 msgid "Order"
 msgstr ""
 
-#: test/support/worlds.ex:424
+#: test/support/worlds.ex:436
 msgid "Orders"
 msgstr ""
 
-#: test/support/worlds.ex:424
+#: test/support/worlds.ex:436
 msgid "Orders now"
 msgstr ""
 
@@ -1761,8 +1762,8 @@ msgstr ""
 msgid "Pair"
 msgstr ""
 
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
 msgid "Paper"
 msgstr ""
 
@@ -1984,8 +1985,8 @@ msgstr ""
 
 #: test/support/value_receipt.ex:137
 #: test/support/value_receipt.ex:75
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
 msgid "Receipt"
 msgstr ""
 
@@ -1993,8 +1994,8 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
-#: test/support/worlds.ex:356
-#: test/support/worlds.ex:683
+#: test/support/worlds.ex:368
+#: test/support/worlds.ex:695
 msgid "Recount"
 msgstr ""
 
@@ -2032,7 +2033,7 @@ msgstr ""
 msgid "Remark"
 msgstr ""
 
-#: test/support/worlds.ex:683
+#: test/support/worlds.ex:695
 msgid "Rename"
 msgstr ""
 
@@ -2242,7 +2243,7 @@ msgctxt "select_context"
 msgid "Select note"
 msgstr ""
 
-#: test/support/worlds.ex:424
+#: test/support/worlds.ex:436
 msgctxt "select_context"
 msgid "Select order"
 msgstr ""
@@ -2487,8 +2488,8 @@ msgstr ""
 #: test/support/visit_review_table_ui.ex:1
 #: test/support/visit_review_ui.ex:1
 #: test/support/word_report_ui.ex:78
-#: test/support/worlds.ex:356
-#: test/support/worlds.ex:424
+#: test/support/worlds.ex:368
+#: test/support/worlds.ex:436
 msgid "Status"
 msgstr ""
 
@@ -2578,8 +2579,8 @@ msgstr ""
 msgid "Take it"
 msgstr ""
 
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
 msgid "Tape"
 msgstr ""
 
@@ -2731,12 +2732,13 @@ msgstr ""
 #: test/support/visit_review_table_ui.ex:1
 #: test/support/visit_review_ui.ex:1
 #: test/support/word_report_ui.ex:78
-#: test/support/worlds.ex:356
-#: test/support/worlds.ex:424
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
-#: test/support/worlds.ex:606
-#: test/support/worlds.ex:683
+#: test/support/worlds.ex:368
+#: test/support/worlds.ex:436
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
+#: test/support/worlds.ex:618
+#: test/support/worlds.ex:695
+#: test/support/worlds.ex:745
 msgid "Title"
 msgstr ""
 
@@ -2776,7 +2778,7 @@ msgstr ""
 msgid "Total contract value"
 msgstr ""
 
-#: test/support/worlds.ex:356
+#: test/support/worlds.ex:368
 msgid "Totals"
 msgstr ""
 
@@ -2927,8 +2929,8 @@ msgstr ""
 msgid "Who looks after it"
 msgstr ""
 
-#: test/support/worlds.ex:484
-#: test/support/worlds.ex:547
+#: test/support/worlds.ex:496
+#: test/support/worlds.ex:559
 msgid "Why"
 msgstr ""
 
