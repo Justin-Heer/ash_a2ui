@@ -82,6 +82,7 @@ defmodule AshA2ui.ResolvedView do
   alias AshA2ui.L10n
   alias AshA2ui.Label
   alias AshA2ui.Masked
+  alias AshA2ui.World
 
   import AshA2ui.Gettext, only: [msg: 1]
 
@@ -371,7 +372,7 @@ defmodule AshA2ui.ResolvedView do
           tapes: [AshA2ui.Tape.t()],
           log_tails: [AshA2ui.LogTail.t()],
           receipts: [AshA2ui.Receipt.resolved()],
-          world: AshA2ui.World.t() | nil,
+          world: World.t() | nil,
           l10n: AshA2ui.L10n.t()
         }
 
@@ -424,10 +425,10 @@ defmodule AshA2ui.ResolvedView do
   @spec resolve(module | Spark.Dsl.t(), keyword) :: t()
   def resolve(resource_or_ui_module, opts \\ []) do
     Keyword.validate!(opts, @resolve_opts)
-    world = AshA2ui.World.of(opts)
+    world = World.of(opts)
     view = %{resolve_surface(resource_or_ui_module, opts) | world: world}
 
-    if AshA2ui.World.refused?(world), do: without_content(view), else: view
+    if World.refused?(world), do: without_content(view), else: view
   end
 
   # What is left of a surface whose world was refused: its names. With no
@@ -671,7 +672,7 @@ defmodule AshA2ui.ResolvedView do
 
   @doc false
   # Where a component's own fields of `context`'s record are.
-  def detail_path(%{world: :live}, context), do: AshA2ui.World.Baseline.path(context)
+  def detail_path(%{world: :live}, context), do: World.Baseline.path(context)
   def detail_path(_component, context), do: "/detail/#{context}"
 
   @doc """

@@ -238,12 +238,12 @@ msgstr ""
 #: lib/ash_a2ui/encoder.ex:2486
 #: lib/ash_a2ui/encoder.ex:4187
 #: lib/ash_a2ui/encoder.ex:5926
-#: lib/ash_a2ui/resolved_view.ex:1882
+#: lib/ash_a2ui/resolved_view.ex:1883
 #: lib/ash_a2ui/tape.ex:480
 msgid "Cancel"
 msgstr ""
 
-#: lib/ash_a2ui/resolved_view.ex:1867
+#: lib/ash_a2ui/resolved_view.ex:1868
 msgid "Changes saved."
 msgstr ""
 
@@ -331,7 +331,7 @@ msgstr ""
 msgid "Discard and leave"
 msgstr ""
 
-#: lib/ash_a2ui/resolved_view.ex:1865
+#: lib/ash_a2ui/resolved_view.ex:1866
 msgid "Discard changes"
 msgstr ""
 
@@ -672,7 +672,7 @@ msgid "Run"
 msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:5303
-#: lib/ash_a2ui/resolved_view.ex:1883
+#: lib/ash_a2ui/resolved_view.ex:1884
 msgid "Save"
 msgstr ""
 

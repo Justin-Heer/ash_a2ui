@@ -56,6 +56,7 @@ defmodule AshA2ui.World do
   address has no `?world=`.
   """
 
+  alias Ash.Error.Query.NotFound
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.World.Refused
 
@@ -243,7 +244,7 @@ defmodule AshA2ui.World do
         {:ok, record}
       else
         {:ok, nil} ->
-          {:error, Ash.Error.Query.NotFound.exception(primary_key: id, resource: resource)}
+          {:error, NotFound.exception(primary_key: id, resource: resource)}
 
         {:error, error} ->
           {:error, error}

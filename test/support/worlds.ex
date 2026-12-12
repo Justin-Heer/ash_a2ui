@@ -9,7 +9,11 @@ defmodule AshA2ui.Test.Worlds do
 
   require Ash.Query
 
+  alias Ash.DataLayer.Ets
   alias AshA2ui.Test.Worlds.{Customer, Note, Order}
+
+  @doc "Forgets every record of the fixtures, in every world."
+  def clear, do: Enum.each([Order, Customer, Note], &Ets.stop/1)
 
   def tell(message) do
     if pid = Process.whereis(:world_test), do: send(pid, message)
@@ -88,6 +92,8 @@ defmodule AshA2ui.Test.Worlds.LiveRows do
 
   use Ash.Resource.Preparation
 
+  alias AshA2ui.Test.Worlds
+
   require Ash.Query
 
   @impl true
@@ -97,7 +103,7 @@ defmodule AshA2ui.Test.Worlds.LiveRows do
         query
 
       _not_prepared ->
-        AshA2ui.Test.Worlds.tell({:live_read, query.resource})
+        Worlds.tell({:live_read, query.resource})
         Ash.Query.filter(query, world == "live")
     end
   end
@@ -108,12 +114,12 @@ defmodule AshA2ui.Test.Worlds.Ran do
 
   use Ash.Resource.Change
 
+  alias AshA2ui.Test.Worlds
+
   @impl true
   def change(changeset, _opts, _context) do
     Ash.Changeset.before_action(changeset, fn changeset ->
-      AshA2ui.Test.Worlds.tell(
-        {:ran, changeset.action.name, changeset.context[:shared][:execution_context]}
-      )
+      Worlds.tell({:ran, changeset.action.name, changeset.context[:shared][:execution_context]})
 
       world =
         case changeset.context[:shared][:world] do
@@ -269,6 +275,8 @@ defmodule AshA2ui.Test.Worlds.Source do
   @behaviour AshA2ui.LogTail.Source
   @behaviour AshA2ui.Board.Counts
 
+  alias AshA2ui.Test.Worlds
+
   @impl AshA2ui.World.Source
   def worlds?, do: true
 
@@ -314,7 +322,7 @@ defmodule AshA2ui.Test.Worlds.Source do
     do: {:ok, %{blocks: [%{kind: :paragraph, text: drawn(context)}], values: %{}}}
 
   defp drawn(opts) do
-    AshA2ui.Test.Worlds.tell({:source, opts[:world]})
+    Worlds.tell({:source, opts[:world]})
     inspect(opts[:world])
   end
 end
@@ -655,11 +663,13 @@ defmodule AshA2ui.Test.Worlds.Delegate do
 
   @behaviour AshA2ui.World.Source
 
+  alias AshA2ui.Test.Worlds
+
   @impl true
   def worlds?, do: true
 
   def run(context) do
-    AshA2ui.Test.Worlds.tell({:delegate, context[:world], context[:action_context]})
+    Worlds.tell({:delegate, context[:world], context[:action_context]})
     :ok
   end
 end

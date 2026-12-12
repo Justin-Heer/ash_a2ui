@@ -11,7 +11,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     import Phoenix.LiveViewTest
 
     alias AshA2ui.Test.{Messages, Surface, Worlds}
-    alias AshA2ui.Test.Worlds.{Customer, Note, Order}
+    alias AshA2ui.Test.Worlds.{Note, Order}
 
     @endpoint AshA2ui.Test.Endpoint
     @path "/live-renderer/worlds"
@@ -19,12 +19,11 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     setup do
       Process.register(self(), :world_test)
       Application.put_env(:ash_a2ui, :world_provider, Worlds)
-      clear = fn -> Enum.each([Order, Customer, Note], &Ash.DataLayer.Ets.stop/1) end
-      clear.()
+      Worlds.clear()
 
       on_exit(fn ->
         Application.delete_env(:ash_a2ui, :world_provider)
-        clear.()
+        Worlds.clear()
       end)
 
       Ash.create!(Note, %{body: "Live note"})

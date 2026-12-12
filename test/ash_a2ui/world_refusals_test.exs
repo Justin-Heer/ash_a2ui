@@ -44,12 +44,11 @@ defmodule AshA2ui.WorldRefusalsTest do
   setup do
     Process.register(self(), :world_test)
     Application.put_env(:ash_a2ui, :world_provider, Worlds)
-    clear = fn -> Enum.each([Order, Customer, Note], &Ash.DataLayer.Ets.stop/1) end
-    clear.()
+    Worlds.clear()
 
     on_exit(fn ->
       Application.delete_env(:ash_a2ui, :world_provider)
-      clear.()
+      Worlds.clear()
     end)
 
     live = customer("Live customer", "live")
