@@ -250,6 +250,7 @@ component :chart, :calibration do
   x :predicted
   y [:observed]                  # exactly one
   rules [:lambda_low, :lambda]   # optional: thresholds on the x axis
+  synthetic false                # required: the rows are real (see below)
 end
 
 # one row
@@ -283,6 +284,7 @@ all of them.
 ```elixir
 simulated true   # the rows come from a simulation
 synthetic true   # the rows were made up, for a test or a demonstration
+synthetic false  # the rows are real; a `:calibration` has to say which
 ```
 
 `simulated` puts the label "Simulated" beside the title and names each series
@@ -291,3 +293,8 @@ set", and adds it to the title. Both are drawn in every state of the chart,
 before a run and after a failed one too, and both are translated. No option
 hides them. Decide it in the declaration: a chart of real rows and a chart of
 simulated ones are two components. ADR 0023.
+
+A `:calibration` without `synthetic true` or `synthetic false` does not
+compile. It shows how often something was right, and an unlabelled made-up set
+would be read as a real result. `false` draws nothing: it is your claim, in the
+source, that the rows are real.

@@ -114,6 +114,9 @@ actions) and `export` blocks (server-generated CSV via a
 - Declare `simulated true` on a chart whose rows come from a simulation, and
   `synthetic true` when they were made up. Nothing hides the labels; do not
   write them into a `field` label yourself.
+- A `:calibration` does not compile without `synthetic true` or `synthetic
+  false`. `false` claims that its predictions and outcomes really happened:
+  write it only when you know that they did, and ask when you do not.
 - A `:calibration` row is a bucket: `x`, the one `y`, and `count`; with
   `rules` also `band_source` and `band_age`. Send a bucket with nothing in
   it with `count: 0`, never with a guessed `observed`: the chart says it has

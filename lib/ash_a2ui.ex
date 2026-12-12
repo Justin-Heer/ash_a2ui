@@ -4547,11 +4547,12 @@ defmodule AshA2ui do
       ],
       synthetic: [
         type: :boolean,
-        default: false,
         doc: """
-        The `:chart`'s rows were made up, for a test or a demonstration. A
-        banner above the plot says "Synthetic set"; no option hides it.
-        Admin catalog 3.51.
+        Whether the `:chart`'s rows were made up, for a test or a
+        demonstration. With `true` a banner above the plot says "Synthetic
+        set"; no option hides it. `false` states that the rows are real.
+        Required on a `:calibration`, where a made-up set could be read as a
+        real result; any other type may leave it out. Admin catalog 3.51.
         """
       ],
       create_action: [
