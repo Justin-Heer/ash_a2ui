@@ -52,7 +52,10 @@ defmodule AshA2ui.LogTail.Source do
           contexts: %{atom => String.t() | nil}
         }
 
-  @typedoc "`[actor:, tenant:, as_of:, locale:, limit:, cursor:]`."
+  @typedoc """
+  `[actor:, tenant:, as_of:, locale:]`, for `tail/2` with `:limit` and
+  `:cursor`, and `:world` in a world that is not live.
+  """
   @type opts :: keyword
 
   @doc """
@@ -63,7 +66,9 @@ defmodule AshA2ui.LogTail.Source do
   it. `cursor: nil` in the answer says that the source cannot go on from a
   place: the whole tail is then read each time.
 
-  `opts[:as_of]` is the moment the surface shows, `nil` for now.
+  `opts[:as_of]` is the moment the surface shows, `nil` for now. In a world
+  that is not the live one `opts[:world]` is that world, and a source is only
+  asked when it is an `AshA2ui.World.Source`.
   """
   @callback tail(context, opts) ::
               {:ok, %{lines: [line], cursor: String.t() | nil}} | {:error, term}

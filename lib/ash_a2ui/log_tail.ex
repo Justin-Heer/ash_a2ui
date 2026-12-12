@@ -83,7 +83,7 @@ defmodule AshA2ui.LogTail do
   import AshA2ui.Gettext, only: [msg: 1, msg_plural: 2]
 
   alias AshA2ui.{AsOf, Component, ContextRunner, Encoder, Experience, L10n, Masked}
-  alias AshA2ui.{ResolvedView, Tape}
+  alias AshA2ui.{ResolvedView, Tape, World}
 
   require Logger
 
@@ -168,6 +168,8 @@ defmodule AshA2ui.LogTail do
   @spec load_all(ResolvedView.t(), map, keyword) :: %{atom => map}
   def load_all(%ResolvedView{log_tails: tails} = view, selected, opts) do
     Map.new(tails, fn tail ->
+      opts = World.for_component(opts, tail)
+
       state =
         if selected?(tail, selected) do
           {_outcome, held} = read(tail, view, selected, nil, opts)
@@ -191,7 +193,7 @@ defmodule AshA2ui.LogTail do
     selected = ContextRunner.selected(view, opts[:context_state])
 
     for tail <- view.log_tails,
-        topic = topic(tail, view, selected, opts),
+        topic = topic(tail, view, selected, World.for_component(opts, tail)),
         into: %{},
         do: {tail.name, topic}
   end
@@ -211,6 +213,8 @@ defmodule AshA2ui.LogTail do
     tail = Enum.find(view.log_tails, &(&1.name == name))
 
     if tail && selected?(tail, selected) do
+      opts = World.for_component(opts, tail)
+
       case read(tail, view, selected, held, opts) do
         {:ok, held} ->
           state = state(held, tail, view, true, opts)
@@ -274,7 +278,7 @@ defmodule AshA2ui.LogTail do
 
   defp topic(tail, view, selected, opts) do
     if selected?(tail, selected) and not AsOf.pinned?(opts) do
-      case call(tail, :topic, [context(tail, view, selected), source_opts(opts)]) do
+      case call(tail, :topic, view, selected, opts, []) do
         {:ok, topic} when is_binary(topic) and topic != "" -> topic
         {:ok, nil} -> nil
         {:ok, _other} -> failed(tail, "topic/2", "it returned something else than it must")
@@ -286,10 +290,9 @@ defmodule AshA2ui.LogTail do
   # `{:ok, held}`, or `{:error, nil}`.
   defp read(tail, view, selected, held, opts) do
     cursor = held && held.cursor
-    asked = source_opts(opts) ++ [limit: tail.limit, cursor: cursor]
 
     with {:ok, {:ok, %{lines: lines} = answer}} when is_list(lines) <-
-           call(tail, :tail, [context(tail, view, selected), asked]),
+           call(tail, :tail, view, selected, opts, limit: tail.limit, cursor: cursor),
          {:ok, next} <- cursor(Map.get(answer, :cursor)) do
       before = if cursor, do: held, else: %{lines: [], unreadable: 0}
       newest = Enum.take(lines, -tail.limit)
@@ -322,8 +325,16 @@ defmodule AshA2ui.LogTail do
   defp source_opts(opts),
     do: [actor: opts[:actor], tenant: opts[:tenant], as_of: opts[:as_of], locale: opts[:locale]]
 
-  defp call(tail, function, arguments) do
-    {:ok, apply(tail.source, function, arguments)}
+  defp call(tail, function, view, selected, opts, more) do
+    case World.source_opt(opts, tail.source) do
+      {:ok, world} ->
+        asked = source_opts(opts) ++ more ++ world
+        {:ok, apply(tail.source, function, [context(tail, view, selected), asked])}
+
+      {:error, reason} ->
+        failed(tail, "#{function}/2", reason)
+        :error
+    end
   catch
     kind, reason ->
       failed(tail, "#{function}/2", Exception.format(kind, reason, __STACKTRACE__))
@@ -424,21 +435,24 @@ defmodule AshA2ui.LogTail do
     %{
       "status" => status,
       "live" => live?,
-      "readout" => readout(status, live?, opts[:as_of], view.l10n),
+      "readout" => readout(status, live?, opts, view.l10n),
       "notices" => [],
       "lines" => []
     }
   end
 
-  defp readout("none", _live?, _as_of, _l10n), do: ""
+  # Away from the live world (`AshA2ui.World`) "live" would say the wrong thing.
+  defp readout("none", _live?, _opts, _l10n), do: ""
 
-  defp readout(_status, true, _as_of, l10n),
-    do: L10n.t(l10n, msg("Live: new lines appear here"))
-
-  defp readout(_status, false, nil, l10n),
-    do: L10n.t(l10n, msg("Not live: open the page again for newer lines"))
-
-  defp readout(_status, false, as_of, l10n), do: Tape.readout(as_of, &Tape.format/1, l10n)
+  defp readout(_status, live?, opts, l10n) do
+    case {live?, opts[:world], opts[:as_of]} do
+      {true, nil, _as_of} -> L10n.t(l10n, msg("Live: new lines appear here"))
+      {true, _world, _as_of} -> L10n.t(l10n, msg("New lines appear here"))
+      {false, nil, nil} -> L10n.t(l10n, msg("Not live: open the page again for newer lines"))
+      {false, _world, nil} -> L10n.t(l10n, msg("Open the page again for newer lines"))
+      {false, _world, as_of} -> Tape.readout(as_of, &Tape.format/1, l10n)
+    end
+  end
 
   defp notices(%{lines: [], unreadable: 0}, _tail, l10n),
     do: [%{"text" => L10n.t(l10n, msg("This log has no lines yet."))}]

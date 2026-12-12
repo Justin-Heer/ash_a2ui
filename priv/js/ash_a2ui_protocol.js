@@ -57,6 +57,7 @@ export const QUIET_ACTIONS = Object.freeze([
   "preview_changes",
   "document_check",
   "tape",
+  "world",
 ]);
 
 /** Whether `ashAction` args name a quiet action (see `QUIET_ACTIONS`). */

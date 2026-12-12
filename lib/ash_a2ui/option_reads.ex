@@ -129,7 +129,7 @@ defmodule AshA2ui.OptionReads do
          ash_opts,
          row
        ) do
-    Ash.Query.for_read(
+    AshA2ui.World.for_read(
       source.destination,
       action,
       %{argument => row_key(row)},
@@ -142,7 +142,7 @@ defmodule AshA2ui.OptionReads do
       Map.get(source, :read_action) ||
         ResourceInfo.primary_action!(source.destination, :read).name
 
-    Ash.Query.for_read(
+    AshA2ui.World.for_read(
       source.destination,
       action,
       %{},

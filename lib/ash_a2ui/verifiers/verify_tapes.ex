@@ -26,7 +26,7 @@ defmodule AshA2ui.Verifiers.VerifyTapes do
   @name ~r/^[a-z][a-z0-9_]*$/
 
   @tape_only ~w(source window live_end?)a
-  @allowed @tape_only ++ ~w(name as label section __struct__ __spark_metadata__)a
+  @allowed @tape_only ++ ~w(name as label section __struct__ __spark_metadata__ world)a
 
   @impl true
   def verify(dsl_state) do

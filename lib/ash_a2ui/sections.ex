@@ -56,6 +56,7 @@ defmodule AshA2ui.Sections do
 
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.ResolvedView
+  alias AshA2ui.World
 
   defstruct [
     :source,
@@ -106,7 +107,9 @@ defmodule AshA2ui.Sections do
   @spec expand(ResolvedView.t(), keyword) :: {:ok, ResolvedView.t()} | {:error, term}
   def expand(%ResolvedView{} = view, opts \\ []) do
     if Enum.any?(view.tables, &Map.get(&1, :sections)) do
-      do_expand(view, &read_sections(&1, opts, view.l10n))
+      do_expand(view, fn table ->
+        read_sections(table.sections, World.for_component(opts, table), view.l10n)
+      end)
     else
       {:ok, view}
     end
@@ -126,8 +129,8 @@ defmodule AshA2ui.Sections do
   def expand_static(%ResolvedView{} = view) do
     {:ok, expanded} =
       do_expand(view, fn
-        %{source: nil} = config -> read_sections(config, [], view.l10n)
-        %{source: :rows} -> {:ok, [%{value: nil, label: nil}]}
+        %{sections: %{source: nil} = config} -> read_sections(config, [], view.l10n)
+        %{sections: %{source: :rows}} -> {:ok, [%{value: nil, label: nil}]}
         _source_backed -> {:ok, []}
       end)
 
@@ -185,7 +188,7 @@ defmodule AshA2ui.Sections do
         {:ok, {table.component, [table]}}
 
       config ->
-        case read.(config) do
+        case read.(table) do
           {:ok, section_records} ->
             {:ok, {table.component, expand_table(table, config, section_records, l10n)}}
 
@@ -402,7 +405,7 @@ defmodule AshA2ui.Sections do
   defp read_sections(%{source: :rows} = config, opts, _l10n) do
     query =
       config.resource
-      |> Ash.Query.for_read(config.read_action, %{}, read_opts(config.resource, opts))
+      |> World.for_read(config.read_action, %{}, read_opts(config.resource, opts))
       |> Ash.Query.filter(not is_nil(^ref(config.scope_by)))
       |> Ash.Query.unset(:sort)
       |> Ash.Query.sort([{config.scope_by, :asc}])
@@ -428,7 +431,7 @@ defmodule AshA2ui.Sections do
     # The opts go to `for_read/4` so the source action's preparations see
     # the actor and tenant (they run when the query is built).
     config.source
-    |> Ash.Query.for_read(
+    |> World.for_read(
       config.read_action,
       %{},
       [
@@ -436,7 +439,7 @@ defmodule AshA2ui.Sections do
         actor: opts[:actor],
         tenant: opts[:tenant],
         authorize?: Keyword.get(opts, :authorize?, true)
-      ] ++ AshA2ui.AsOf.read_opt(opts)
+      ] ++ AshA2ui.AsOf.read_opt(opts) ++ World.read_opt(opts)
     )
     |> Ash.Query.sort([{config.sort, :asc}])
     |> Ash.Query.limit(config.limit)
@@ -462,7 +465,7 @@ defmodule AshA2ui.Sections do
       actor: opts[:actor],
       tenant: opts[:tenant],
       authorize?: Keyword.get(opts, :authorize?, true)
-    ] ++ AshA2ui.AsOf.read_opt(opts)
+    ] ++ AshA2ui.AsOf.read_opt(opts) ++ World.read_opt(opts)
   end
 
   defp section_string(%Date{} = date), do: Date.to_iso8601(date)

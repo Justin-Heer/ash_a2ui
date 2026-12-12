@@ -61,7 +61,7 @@ defmodule AshA2ui.Receipt do
 
   import AshA2ui.Gettext, only: [msg: 1, msg_plural: 2]
 
-  alias AshA2ui.{AsOf, Component, Field, L10n, Masked, ResolvedView, Tape}
+  alias AshA2ui.{AsOf, Component, Field, L10n, Masked, ResolvedView, Tape, World}
 
   require Logger
 
@@ -238,6 +238,8 @@ defmodule AshA2ui.Receipt do
   end
 
   defp explain(receipt, address, opts) do
+    opts = World.for_component(opts, receipt)
+
     source_opts = [
       actor: opts[:actor],
       tenant: opts[:tenant],
@@ -245,6 +247,13 @@ defmodule AshA2ui.Receipt do
       locale: opts[:locale]
     ]
 
+    case World.source_opt(opts, receipt.source) do
+      {:ok, world} -> answer(receipt, address, source_opts ++ world)
+      {:error, reason} -> failed(receipt, reason)
+    end
+  end
+
+  defp answer(receipt, address, source_opts) do
     case receipt.source.explain(address, source_opts) do
       {outcome, %{steps: steps} = answer} when outcome in [:ok, :error] and is_list(steps) ->
         {outcome, answer}

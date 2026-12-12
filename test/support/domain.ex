@@ -60,5 +60,8 @@ defmodule AshA2ui.Test.Domain do
     resource AshA2ui.Test.Receipt
     resource AshA2ui.Test.Signup
     resource AshA2ui.Test.Docket
+    resource AshA2ui.Test.Worlds.Customer
+    resource AshA2ui.Test.Worlds.Note
+    resource AshA2ui.Test.Worlds.Order
   end
 end

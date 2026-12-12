@@ -435,7 +435,10 @@ defmodule AshA2ui.Experience.AdminCatalogEncoderTest do
       "field_action",
       # Catalog 3.5: a page header button that runs an action (the header's
       # declaration names the Ash action)
-      "page_action"
+      "page_action",
+      # The button of a surface in a world that is not live (AshA2ui.World), in
+      # both catalogs
+      "world"
     ]
 
     @tag ac: "A2UI-101B/AC-11"

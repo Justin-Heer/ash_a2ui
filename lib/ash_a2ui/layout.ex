@@ -108,6 +108,22 @@ defmodule AshA2ui.Layout do
   def label(%Column{label: nil, name: name}, _l10n), do: Label.humanize(name)
   def label(%Column{label: label}, l10n) when is_binary(label), do: Label.translate(l10n, label)
 
+  @doc false
+  # The components with the `world` of the column that holds them: a column's
+  # `world :live` is that of everything in it.
+  @spec put_worlds([AshA2ui.Component.t()], t() | nil) :: [AshA2ui.Component.t()]
+  def put_worlds(components, nil), do: components
+
+  def put_worlds(components, %__MODULE__{columns: columns}) do
+    live = for %{world: :live, components: keys} <- columns, key <- keys, do: key
+
+    Enum.map(components, fn component ->
+      if AshA2ui.Component.key(component) in live,
+        do: %{component | world: :live},
+        else: component
+    end)
+  end
+
   @doc """
   The layout's column ids: `layout_<name>_<column>`, the anchors the
   manifest marks as tabs (`l.tab.<column>`).

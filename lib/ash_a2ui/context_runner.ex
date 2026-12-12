@@ -253,7 +253,7 @@ defmodule AshA2ui.ContextRunner do
       context
       |> base_query(view, selected, ash_opts)
       |> Ash.Query.filter(^ref(context.option_value) == ^value)
-      |> Ash.Query.load(loads)
+      |> AshA2ui.World.load(loads, ash_opts)
       |> Ash.Query.limit(1)
 
     case Ash.read(query) do
@@ -356,7 +356,7 @@ defmodule AshA2ui.ContextRunner do
 
   defp base_query(context, view, selected, ash_opts) do
     context.resource
-    |> Ash.Query.for_read(
+    |> AshA2ui.World.for_read(
       ResourceInfo.primary_action!(context.resource, :read).name,
       %{},
       destination_opts(context.resource, ash_opts)

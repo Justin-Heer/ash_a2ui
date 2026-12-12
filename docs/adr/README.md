@@ -31,3 +31,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0022](0022-components-are-developed-and-tested-in-storybook.md) | Components are developed and tested in Storybook, from the messages the server sends | proposed |
 | [0023](0023-a-chart-says-what-its-rows-are.md) | A chart says what its rows are, and an empty calibration is not a good one | proposed |
 | [0024](0024-a-receipt-says-what-it-does-not-know.md) | A receipt is data the drawer draws, gaps included | proposed |
+| [0025](0025-a-world-is-part-of-the-address.md) | A world is part of the address, and one that cannot be read is refused | proposed |

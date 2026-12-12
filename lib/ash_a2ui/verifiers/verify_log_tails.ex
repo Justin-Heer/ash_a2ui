@@ -25,7 +25,8 @@ defmodule AshA2ui.Verifiers.VerifyLogTails do
   @name ~r/^[a-z][a-z0-9_]*$/
 
   @log_only ~w(limit follow)a
-  @allowed @log_only ++ ~w(source context name as label section __struct__ __spark_metadata__)a
+  @allowed @log_only ++
+             ~w(source context name as label section __struct__ __spark_metadata__ world)a
 
   @impl true
   def verify(dsl_state) do

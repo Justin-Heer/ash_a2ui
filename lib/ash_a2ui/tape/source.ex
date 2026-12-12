@@ -23,6 +23,9 @@ defmodule AshA2ui.Tape.Source do
   disappear, and with them the way back to them. It is there for a source
   whose moments depend on it.
 
+  In a world that is not the live one `opts[:world]` is that world, and a
+  source is only asked when it is an `AshA2ui.World.Source`.
+
   An `{:error, reason}`, a raise, or anything that is not what the callback
   returns never fails the page. The tape says in words what it could not
   read, the reason goes to the log, and nothing of it to the reader.
@@ -38,7 +41,7 @@ defmodule AshA2ui.Tape.Source do
           contexts: %{atom => String.t() | nil}
         }
 
-  @typedoc "`[actor:, tenant:, as_of:, locale:]`."
+  @typedoc "`[actor:, tenant:, as_of:, locale:]`, and `:world` in a world that is not live."
   @type opts :: keyword
 
   @doc """

@@ -64,6 +64,11 @@ Sub-rules (addressable as `ash_a2ui:<name>`):
   `?as_of=`, `AshA2ui.AsOf`) over Ash temporal resources, why a pinned
   surface is view-only, the `:tape` component (a timeline on the surface,
   `AshA2ui.Tape.Source`) and the `AshA2ui.TimeScrubber` control.
+- `ash_a2ui:worlds` — the same surface over records that are not the live
+  ones (`?world=`, `AshA2ui.World`): the host's `AshA2ui.World.Provider`,
+  what a refused reference shows, what an action carries, the sources and
+  `via` functions that must say they know worlds (`AshA2ui.World.Source`),
+  and `world :live` for a live baseline.
 - `ash_a2ui:zero-jank` — the Zero Jank Manifesto translated to A2UI
   surfaces: instant feedback is client-side (optimistic data-model writes,
   typed feedback, in-flight action buttons, the bootstrap skeleton), what

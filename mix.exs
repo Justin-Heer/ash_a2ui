@@ -155,6 +155,10 @@ defmodule AshA2ui.MixProject do
           AshA2ui.LogTail.Source,
           AshA2ui.Tape,
           AshA2ui.Tape.Source,
+          AshA2ui.World,
+          AshA2ui.World.Provider,
+          AshA2ui.World.Source,
+          AshA2ui.World.Refused,
           AshA2ui.Manifest
         ],
         Encoding: [

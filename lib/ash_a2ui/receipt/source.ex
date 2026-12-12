@@ -17,7 +17,8 @@ defmodule AshA2ui.Receipt.Source do
   The address is whatever the host uses to name one value. It came from a
   browser: it says which value is asked about, and gives no right to read
   it. Read as `opts[:actor]` and `opts[:tenant]`, as of `opts[:as_of]`
-  (`nil` is now).
+  (`nil` is now). In a world that is not the live one `opts[:world]` is that
+  world, and a source is only asked when it is an `AshA2ui.World.Source`.
 
   Say what is not known. A step that could not be read, was never recorded or
   has been erased is a step with a `gap`, not a step that is left out. An

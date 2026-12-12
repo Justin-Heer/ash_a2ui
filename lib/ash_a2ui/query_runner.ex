@@ -108,6 +108,7 @@ defmodule AshA2ui.QueryRunner do
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.ResolvedView
   alias AshA2ui.Verifiers.VerifyQueries
+  alias AshA2ui.World
 
   @typedoc """
   Validated query parameters, safe to execute. Each `ranges` entry is a
@@ -430,6 +431,7 @@ defmodule AshA2ui.QueryRunner do
         ) ::
           {:ok, [Ash.Resource.record()], map} | {:error, term}
   def run(view, params, ash_opts, scope \\ [], l10n \\ nil) do
+    ash_opts = World.for_component(ash_opts, view)
     query = view.query
     calendar = Map.get(view, :calendar)
     params = with_window(params, view)
@@ -456,7 +458,7 @@ defmodule AshA2ui.QueryRunner do
     paged =
       windowed
       |> Ash.Query.sort(effective_sort ++ tiebreaker(view.resource, effective_sort))
-      |> Ash.Query.load(view.loads)
+      |> World.load(view.loads, ash_opts)
       |> Ash.Query.limit(params.page_size + 1)
       |> Ash.Query.offset((params.page - 1) * params.page_size)
 
@@ -464,7 +466,7 @@ defmodule AshA2ui.QueryRunner do
          has_more = length(rows) > params.page_size,
          records = Enum.take(rows, params.page_size),
          {:ok, marks} <- window_marks(filtered, calendar, params, records, has_more) do
-      options = path_filter_options(base, query)
+      options = path_filter_options(base, query, ash_opts)
 
       state =
         query
@@ -543,15 +545,15 @@ defmodule AshA2ui.QueryRunner do
   # read (preset, actor, tenant, context scope), sorted. One aggregate per
   # path filter: a `list` aggregate of the field (or, through a relationship
   # path, of each record's related values).
-  defp path_filter_options(_base, %{path_filters: []}), do: %{}
+  defp path_filter_options(_base, %{path_filters: []}, _ash_opts), do: %{}
 
-  defp path_filter_options(base, query) do
+  defp path_filter_options(base, query, ash_opts) do
     Map.new(query.path_filters, fn {name, target} ->
-      {name, distinct_values(base, target)}
+      {name, distinct_values(base, target, ash_opts)}
     end)
   end
 
-  defp distinct_values(base, field) when is_atom(field) do
+  defp distinct_values(base, field, _ash_opts) when is_atom(field) do
     case Ash.aggregate(base, {:values, :list, field: field, uniq?: true}) do
       {:ok, %{values: values}} -> sorted_values(values)
       {:error, _error} -> []
@@ -561,7 +563,7 @@ defmodule AshA2ui.QueryRunner do
   # `Ash.Query.aggregate/5` is specced for one relationship, so a path's
   # aggregate is built the way it builds one (over the related resource's
   # primary read) and loaded.
-  defp distinct_values(base, path) do
+  defp distinct_values(base, path, ash_opts) do
     {relationships, [attribute]} = Enum.split(path, -1)
     base = Ash.Query.new(base)
     related = ResourceInfo.related(base.resource, relationships)
@@ -572,7 +574,7 @@ defmodule AshA2ui.QueryRunner do
              path: relationships,
              field: attribute,
              uniq?: true,
-             query: Ash.Query.for_read(related, related_read)
+             query: World.for_read(related, related_read, %{}, World.read_opt(ash_opts))
            ),
          {:ok, records} <- base |> Ash.Query.select([]) |> Ash.Query.load(aggregate) |> Ash.read() do
       records
@@ -735,10 +737,12 @@ defmodule AshA2ui.QueryRunner do
 
     # A related table reads a resource that may live in another domain.
     ash_opts =
-      Keyword.put(ash_opts, :domain, ResourceInfo.domain(view.resource) || ash_opts[:domain])
+      ash_opts
+      |> Keyword.put(:domain, ResourceInfo.domain(view.resource) || ash_opts[:domain])
+      |> World.for_component(view)
 
     view.resource
-    |> Ash.Query.for_read(read_action(view, preset), %{}, ash_opts)
+    |> World.for_read(read_action(view, preset), %{}, ash_opts)
     |> apply_preset(preset)
   end
 

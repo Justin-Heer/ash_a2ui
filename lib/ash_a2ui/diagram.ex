@@ -181,7 +181,11 @@ defmodule AshA2ui.Diagram do
       contexts: Map.new(view.context_order, &{&1, get_in(selected, [&1, :value])})
     }
 
-    case call(diagram.source, context) do
+    answer =
+      with {:ok, world} <- AshA2ui.World.source_opt(opts, diagram.source),
+           do: call(diagram.source, Enum.into(world, context))
+
+    case answer do
       {:ok, %{source: source, markers: markers} = result}
       when is_binary(source) and is_list(markers) ->
         link_context = %{actor: opts[:actor], tenant: opts[:tenant]}
@@ -225,7 +229,7 @@ defmodule AshA2ui.Diagram do
     view =
       ResolvedView.resolve(
         resource_or_ui_module,
-        Keyword.take(opts, [:actor, :tenant | AshA2ui.L10n.option_keys()])
+        Keyword.take(opts, [:actor, :tenant, :world | AshA2ui.L10n.option_keys()])
       )
 
     selected = AshA2ui.ContextRunner.selected(view, opts[:context_state])

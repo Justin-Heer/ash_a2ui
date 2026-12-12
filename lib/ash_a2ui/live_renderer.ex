@@ -69,6 +69,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       * `:time_travel` (optional, default `false`) — read the surface as of
         the URL's `?as_of=` instant (see "Time travel" below). Requires the
         LiveView to be mounted at the router (it injects `handle_params/3`).
+      * `:worlds` (optional, default `false`) — show the world the URL's
+        `?world=` names (see "Worlds" below). Requires the LiveView to be
+        mounted at the router (it injects `handle_params/3`).
       * `:query_in_url` (optional, default `false`) — keep the URL's `q`
         params in step with the surface's `/query` state (see "Deep links"
         below), so going back to the page restores its preset, filters,
@@ -424,6 +427,23 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     which rebuilds the surface: a pinned surface and a live one have
     different controls, not only different data.
 
+    ## Worlds
+
+    With `worlds: true` the surface shows the world the URL's `?world=`
+    parameter names (`AshA2ui.World.from_params/1`): every read of the page,
+    its extra surfaces and its refreshes is of that world, and every action
+    carries its context. A reference no world is opened for shows no records.
+    The world is assigned as `:ash_a2ui_world` (`nil` for the live one). When
+    `?world=` changes (a link, the surface's own button to the live records,
+    back/forward) the LiveView navigates to the new URL, which rebuilds the
+    surface. Without a configured provider the parameter is ignored.
+
+    A LiveView without `worlds: true` does not read the parameter: it shows the
+    live records whatever the address says, so give it to every page a world is
+    linked to. A `:surface_fn`, `:data_model_fn` or `:action_fn` of your own is
+    given the world as `opts[:world]` and must pass it on. A page another one
+    opens (a reference link) is opened on the live records.
+
     ## Reference links
 
     The shipped JS hook pushes `"a2ui:open_surface"` when an admin-catalog
@@ -440,8 +460,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     ## Introspection assigns
 
     `mount/3` assigns `:ash_a2ui_ui`, `:ash_a2ui_actor`,
-    `:ash_a2ui_tenant`, `:ash_a2ui_locale` and `:ash_a2ui_as_of` (always `nil` without
-    `time_travel: true`) on the socket, and `:ash_a2ui_surfaces`: each
+    `:ash_a2ui_tenant`, `:ash_a2ui_locale`, `:ash_a2ui_as_of` (always `nil` without
+    `time_travel: true`) and `:ash_a2ui_world` (always `nil` without
+    `worlds: true`) on the socket, and `:ash_a2ui_surfaces`: each
     additional surface's `selection`, `query_state` and `context_state`, by
     name (`%{}` without `:surfaces`).
 
@@ -549,7 +570,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
         unquote(
           if Keyword.get(opts, :deep_link, false) or Keyword.get(opts, :time_travel, false) or
-               Keyword.get(opts, :query_in_url, false) do
+               Keyword.get(opts, :query_in_url, false) or Keyword.get(opts, :worlds, false) do
             quote do
               @impl true
               def handle_params(params, uri, socket) do
@@ -659,6 +680,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         refresh_debounce_ms: Keyword.get(opts, :refresh_debounce_ms, @default_debounce_ms),
         deep_link: Keyword.get(opts, :deep_link, false),
         time_travel: Keyword.get(opts, :time_travel, false),
+        worlds: Keyword.get(opts, :worlds, false),
         query_in_url: Keyword.get(opts, :query_in_url, false),
         open_surface: Keyword.get(opts, :open_surface),
         open_surface_url: Keyword.get(opts, :open_surface_url),
@@ -685,6 +707,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       locale = config.locale_fn.(socket)
       url_state = config.ui |> url_state(params)
       as_of = url_as_of(config, params)
+      world_ref = url_world(config, params)
+      world = AshA2ui.World.open(world_ref)
       page = page_values(config, socket)
       logs = logs(config, as_of)
       log_opts = logs_opts(logs)
@@ -695,6 +719,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           ash_a2ui_actor: actor,
           ash_a2ui_tenant: tenant,
           ash_a2ui_as_of: as_of,
+          ash_a2ui_world: world,
+          ash_a2ui_world_ref: world_ref,
           ash_a2ui_locale: locale,
           ash_a2ui_l10n: l10n_opts(config, locale),
           ash_a2ui_refresh_scheduled?: false,
@@ -728,7 +754,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           |> start_async(:ash_a2ui_surface, fn ->
             opts =
               [actor: actor, tenant: tenant] ++
-                AshA2ui.AsOf.read_opt(as_of) ++ l10n_opts(config, locale) ++ log_opts
+                AshA2ui.AsOf.read_opt(as_of) ++
+                AshA2ui.World.read_opt(world: world) ++ l10n_opts(config, locale) ++ log_opts
 
             config.surface_fn.(
               config.ui,
@@ -834,6 +861,13 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     # time_travel: the URL's ?as_of= instant, nil (now) otherwise.
     defp url_as_of(%{time_travel: true}, params), do: AshA2ui.AsOf.from_params(params)
     defp url_as_of(_config, _params), do: nil
+
+    # worlds: what the URL's ?world= holds, whatever it is, for a provider to
+    # say what it names. `nil` without one, and for none.
+    defp url_world(%{worlds: true}, %{"world" => ref}),
+      do: if(AshA2ui.World.provider(), do: ref)
+
+    defp url_world(_config, _params), do: nil
 
     defp string_map(map) when is_map(map) do
       for {key, value} <- map, is_binary(key) and is_binary(value) and value != "", into: %{} do
@@ -1038,9 +1072,10 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
            |> assign(ash_a2ui_url_ctx: ctx, ash_a2ui_document_state: documents)
            |> sync_document_shown()}
 
-        # A new instant rebuilds the surface: pinned and live surfaces carry
-        # different controls, so a data-model refresh is not enough.
-        url_as_of(config, params) != socket.assigns[:ash_a2ui_as_of] ->
+        # A new instant or world rebuilds the surface: pinned and live surfaces
+        # carry different controls, so a data-model refresh is not enough.
+        url_as_of(config, params) != socket.assigns[:ash_a2ui_as_of] or
+            url_world(config, params) != socket.assigns[:ash_a2ui_world_ref] ->
           # In place of the entry the patch to this address made, so that Back
           # leaves it.
           {:noreply, push_navigate(socket, to: request_path(uri), replace: true)}
@@ -1260,6 +1295,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         |> push_messages(messages)
         |> follow_logs(config, surface.name, messages)
         |> maybe_patch_as_of(config, outcome, message)
+        |> maybe_patch_world(outcome, message)
         |> maybe_document_submitted(config, outcome, message, messages)
         |> maybe_form_submitted(config)
 
@@ -1309,6 +1345,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             |> maybe_patch_query(config, previous_query)
             |> maybe_patch_document(config, outcome, message)
             |> maybe_patch_as_of(config, outcome, message)
+            |> maybe_patch_world(outcome, message)
             |> maybe_document_submitted(config, outcome, message, messages)
             |> maybe_form_submitted(config)
 
@@ -1562,6 +1599,21 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       socket
     end
 
+    # The surface's button to the live records: out of the address, and
+    # handle_params/4 takes it from there.
+    defp maybe_patch_world(socket, :ok, message) do
+      case action_name(message) do
+        {"world", %{"live" => true}} ->
+          to = AshA2ui.World.put_param(request_path(socket.assigns.ash_a2ui_uri), nil)
+          push_patch(socket, to: to)
+
+        _other ->
+          socket
+      end
+    end
+
+    defp maybe_patch_world(socket, _outcome, _message), do: socket
+
     defp document_path(uri, pane, shown) do
       %URI{path: path, query: query} = URI.parse(uri)
 
@@ -1710,8 +1762,12 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     # The named cells, read as the last pushed /query and /context say. Until
     # the surface has been pushed there is no such state: everything is read.
-    defp refreshed(config, [_ | _] = cells, %{assigns: %{ash_a2ui_query_state: %{}}} = socket),
-      do: AshA2ui.ActionHandler.refresh_tables!(config.ui, cells, refresh_opts(socket))
+    defp refreshed(config, [_ | _] = cells, %{assigns: %{ash_a2ui_query_state: %{}}} = socket) do
+      AshA2ui.ActionHandler.refresh_tables!(config.ui, cells, refresh_opts(socket))
+    rescue
+      # The world can no longer be read: the whole page says so.
+      AshA2ui.World.Refused -> refreshed(config, :all, socket)
+    end
 
     defp refreshed(config, _all, socket),
       do: [config.data_model_fn.(config.ui, refresh_opts(socket))]
@@ -2293,6 +2349,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     defp call_opts(socket) do
       [actor: socket.assigns.ash_a2ui_actor, tenant: socket.assigns.ash_a2ui_tenant] ++
         AshA2ui.AsOf.read_opt(socket.assigns[:ash_a2ui_as_of]) ++
+        AshA2ui.World.read_opt(world: socket.assigns[:ash_a2ui_world]) ++
         Map.get(socket.assigns, :ash_a2ui_l10n, []) ++
         logs_opts(socket.assigns[:ash_a2ui_logs])
     end
