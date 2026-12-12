@@ -420,6 +420,7 @@ defmodule AshA2ui.ActionHandler do
   alias Ash.Error.Unknown.UnknownError
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.Bulk
+  alias AshA2ui.Chart
   alias AshA2ui.Conditions
   alias AshA2ui.ContextForm
   alias AshA2ui.ContextRunner
@@ -4098,15 +4099,11 @@ defmodule AshA2ui.ActionHandler do
   # Runs the chart's declared generic action the way a report runs: the
   # params filtered to the declared allowlist (blanks unset), cast against
   # the action's arguments, actor-scoped. The returned row maps are trimmed
-  # to the chart's row keys ([x | y | band keys]) and written wholesale to
+  # to the chart's row keys (AshA2ui.Chart.row_keys/1) and written wholesale to
   # the reserved /chart/<name>/points path; the feedback carries the count.
   defp run_chart(view, chart, params, ash_opts) do
-    keys = Enum.map(chart.row_keys, &Atom.to_string/1)
-
     case invoke_chart(view, chart, params, ash_opts) do
-      {:ok, rows} ->
-        points = Enum.map(rows, &Map.new(keys, fn key -> {key, Map.get(&1, key)} end))
-
+      {:ok, points} ->
         {:ok,
          [
            update_data_model(view, "#{chart.path}/points", points),
@@ -4124,13 +4121,24 @@ defmodule AshA2ui.ActionHandler do
     end
   end
 
-  # A chart point: the row trimmed to [x | y | band keys], atom or string
-  # row keys accepted.
-  defp chart_row(keys, row) when is_map(row) and not is_struct(row) do
-    Map.new(keys, fn key -> {key, json_value(row_value(row, key))} end)
+  # A chart point: the row trimmed to the chart's row keys, atom or string
+  # row keys accepted. A value the actor's field policies forbid is null and
+  # named under "_masked": the text a masked field has elsewhere would join
+  # the x axis as a category.
+  defp chart_row(view, chart, row) when is_map(row) and not is_struct(row) do
+    values = Map.new(chart.row_keys, &{Atom.to_string(&1), row_value(row, Atom.to_string(&1))})
+    masked = for {key, value} <- values, Masked.masked?(value), do: key
+    events = chart.events && Atom.to_string(chart.events)
+
+    values
+    |> Map.new(fn
+      {^events, value} -> {events, Chart.events(value, &json_value/1)}
+      {key, value} -> {key, json_value(value)}
+    end)
+    |> Map.merge(Masked.row_data(masked, view.l10n))
   end
 
-  defp chart_row(_keys, _not_a_map), do: %{}
+  defp chart_row(view, chart, _not_a_map), do: chart_row(view, chart, %{})
 
   defp row_value(row, key) do
     case Map.fetch(row, key) do
@@ -4158,7 +4166,6 @@ defmodule AshA2ui.ActionHandler do
 
   defp invoke_chart(view, chart, params, ash_opts) do
     allowed = MapSet.new(chart.params, &Atom.to_string/1)
-    keys = Enum.map(chart.row_keys, &Atom.to_string/1)
 
     filtered =
       ((is_map(params) && params) || %{})
@@ -4173,7 +4180,7 @@ defmodule AshA2ui.ActionHandler do
     |> Ash.run_action()
     |> case do
       {:ok, rows} when is_list(rows) ->
-        {:ok, Enum.map(rows, &chart_row(keys, &1))}
+        {:ok, Enum.map(rows, &chart_row(view, chart, &1))}
 
       {:ok, _not_a_list} ->
         {:error,

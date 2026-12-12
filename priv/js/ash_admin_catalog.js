@@ -608,7 +608,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.50.0";
+export const ADMIN_CATALOG_VERSION = "3.51.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1384,6 +1384,16 @@ export function buildSchemas(basicCatalog = null) {
       series: DynamicValueSchema.optional(),
       band: DynamicValueSchema.optional(),
       points: DynamicValueSchema.optional(),
+      // 3.51: calibration's thresholds and bucket count, the events over x,
+      // and what the chart says about its rows.
+      rules: ArrayOf(RecordAny).optional(),
+      count: RecordAny.optional(),
+      bandSource: RecordAny.optional(),
+      bandAge: RecordAny.optional(),
+      events: RecordAny.optional(),
+      simulated: Any.optional(),
+      synthetic: Any.optional(),
+      strings: RecordAny.optional(),
       weight: Num.optional(),
     }),
 
@@ -1992,7 +2002,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     A2uiController,
     apis: adminApis,
     lit,
-    styles: {shared, buttons},
+    styles: {shared, content},
     renderActionButton,
     dispatchActionSpec,
     bindingPath,

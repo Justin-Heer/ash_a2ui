@@ -264,6 +264,7 @@ defmodule AshA2ui.Encoder do
   alias Ash.Resource.Info, as: ResourceInfo
   import AshA2ui.Gettext, only: [msg: 1]
 
+  alias AshA2ui.Chart
   alias AshA2ui.Experience
   alias AshA2ui.L10n
   alias AshA2ui.Label
@@ -6309,11 +6310,11 @@ defmodule AshA2ui.Encoder do
 
   # A :chart component renders as a Card (`chart_<name>`, the root child)
   # over the admin catalog's `chart`: the declared shape (type, x, series,
-  # band), the points bound to the reserved /chart/<name>/points, the
-  # declared params as TextFields, and a Run Button dispatching the
-  # `"chart"` action carried on the chart component itself. The renderer
-  # draws the plot and the captioned, visually hidden data table; the
-  # encoder ships structure only.
+  # band, and from 3.51 events, rules and what the rows are), the points
+  # bound to the reserved /chart/<name>/points, the declared params as
+  # TextFields, and a Run Button dispatching the `"chart"` action carried on
+  # the chart component itself. The renderer draws the plot and the
+  # captioned, visually hidden data table; the encoder ships structure only.
   defp chart_components(view, chart) do
     base = "chart_#{chart.name}"
     title = AshA2ui.Experience.component_label(view, chart.component, chart.name)
@@ -6323,13 +6324,17 @@ defmodule AshA2ui.Encoder do
         "id" => base,
         "component" => "chart",
         "type" => to_string(chart.type),
-        "title" => title,
-        "x" => %{"key" => Atom.to_string(chart.x), "label" => report_field_label(view, chart.x)},
+        "title" => Chart.title(chart.component, title, view.l10n),
+        "x" => chart_key(view, chart.x),
         "series" =>
-          Enum.map(
-            chart.y,
-            &%{"key" => Atom.to_string(&1), "label" => report_field_label(view, &1)}
-          ),
+          Enum.map(chart.y, fn key ->
+            Map.update!(
+              chart_key(view, key),
+              "label",
+              &Chart.series_label(chart.component, &1, view.l10n)
+            )
+          end),
+        "strings" => Chart.strings(view.l10n),
         "points" => %{"@path" => "#{chart.path}/points"},
         # The controls the element draws: one input per declared param,
         # bound to the reserved /chart/<name>/params/<param> paths, and the
@@ -6356,9 +6361,37 @@ defmodule AshA2ui.Encoder do
           }
         }
       }
-      |> maybe_put("band", AshA2ui.Chart.band_shape(chart.band))
+      |> maybe_put("band", Chart.band_shape(chart.band))
+      |> maybe_put("events", chart.events && %{"key" => Atom.to_string(chart.events)})
+      |> put_true("simulated", chart.component.simulated)
+      |> put_true("synthetic", chart.component.synthetic)
+      |> put_calibration(view, chart)
     ]
   end
+
+  # 3.51: a calibration's bucket count, and with `rules` the thresholds and
+  # the row keys that say where they come from and how old they are.
+  defp put_calibration(wire, view, %{type: :calibration, rules: []}),
+    do: Map.put(wire, "count", chart_key(view, Chart.count_key()))
+
+  defp put_calibration(wire, view, %{type: :calibration, rules: rules}) do
+    [source, age] = Chart.band_facts(rules)
+
+    Map.merge(wire, %{
+      "count" => chart_key(view, Chart.count_key()),
+      "rules" => Enum.map(rules, &chart_key(view, &1)),
+      "bandSource" => chart_key(view, source),
+      "bandAge" => chart_key(view, age)
+    })
+  end
+
+  defp put_calibration(wire, _view, _chart), do: wire
+
+  defp put_true(wire, key, true), do: Map.put(wire, key, true)
+  defp put_true(wire, _key, _not_declared), do: wire
+
+  defp chart_key(view, key),
+    do: %{"key" => Atom.to_string(key), "label" => report_field_label(view, key)}
 
   defp table_export_components(_view, %{export: nil}, _sfx), do: []
 

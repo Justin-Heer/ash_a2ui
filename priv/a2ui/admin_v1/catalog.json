@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.50.0",
+        "version": "3.51.0",
         "changelog": {
+          "3.51.0": "Additive: chart takes two more types, dots (one dot per row and series) and calibration (predicted against observed, with count, rules, bandSource and bandAge); events (what happened along the x axis); simulated and synthetic, which the element always labels; and strings, its own words. The labels are also in the series labels and the title, so a renderer that does not know the keys still says them. The catalogId is unchanged.",
           "3.50.0": "Additive: a splitView column may carry row (1 or 2). Each row is a grid of its own columns, stacked in row order; below the wide width there is one tab strip over every column, in declared order. A renderer that does not know row draws every column in one row. A layout with one row sends no row. The catalogId is unchanged.",
           "3.49.0": "Additive, server only: inputs the host supplies to a form's action (and a carried or plain editableDocument's action), passed with each call on the server (AshA2ui.ActionHandler's inputs, AshA2ui.LiveRenderer's inputs_fn) and merged over the client's values, so a client can never set them. Nothing new crosses the wire. No component or property changes; the catalogId is unchanged.",
           "3.48.0": "Additive, server only: a form's success words can follow its action's result (success_from, a key of the returned record's metadata, and success_messages, the words for each of its values), written to /ui/feedback/message as before; the host gets the returned record (AshA2ui.LiveRenderer's on_form_submit). No component or property changes; the catalogId is unchanged.",
@@ -2540,7 +2541,7 @@
     },
     "chart": {
       "type": "object",
-      "description": "A chart (3.13): a generic action's rows drawn as a line or a stacked bar. points binds /chart/<name>/points (row maps trimmed to [x | y | band keys]); x names the x-axis key and series the series in declared order, each {key, label}. band is an optional shaded range on a line's y axis: {low, high} numbers (a constant range) or {lowKey, highKey} row keys (a range per x: a forecast band, percentiles). The stock renderer draws the plot (a time scale when every x parses as a date or time, else a category scale in first-appearance order; series colours from the theme's tone tokens, primary, success, warning, pending, error, gray, accent, repeating; a legend for several series), a captioned, visually hidden data table (one column for x, one per series) for assistive technology, the catalog's skeleton while its engine loads, and a one-line empty text when there are no points. The engine (Observable Plot, ISC) loads on first use; the Run button beside the chart is a standard Button dispatching the chart action.",
+      "description": "A chart (3.13): a generic action's rows drawn as a line, a stacked bar, and from 3.51 dots or a calibration. points binds /chart/<name>/points (row maps trimmed to the keys the component names; _masked names the values the reader may not see); x names the x-axis key and series the series in declared order, each {key, label}. band is an optional shaded range on a line's y axis: {low, high} numbers (a constant range) or {lowKey, highKey} row keys (a range per x: a forecast band, percentiles). The stock renderer draws the plot (a time scale when every x parses as a date or time, else a category scale in first-appearance order; series colours from the theme's tone tokens, primary, success, warning, pending, error, gray, accent, repeating; a legend for several series), a captioned, visually hidden data table (one column for x, one per series) for assistive technology, the catalog's skeleton while its engine loads, and a one-line empty text when there are no points. The engine (Observable Plot, ISC) loads on first use; the Run button beside the chart is a standard Button dispatching the chart action.",
       "properties": {
         "component": {
           "const": "chart",
@@ -2550,7 +2551,9 @@
           "type": "string",
           "enum": [
             "line",
-            "stacked_bar"
+            "stacked_bar",
+            "dots",
+            "calibration"
           ],
           "description": "How the rows draw."
         },
@@ -2605,6 +2608,96 @@
               "$ref": "common_types.json#/$defs/DataBinding"
             }
           ]
+        },
+        "rules": {
+          "description": "A calibration's thresholds (3.51): row keys that hold a value on the x axis. Each is an upright line and is written out below the chart.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key"
+            ]
+          }
+        },
+        "count": {
+          "description": "A calibration's bucket count (3.51), {key, label}. A bucket whose count is 0 is never drawn as a dot: the element says it has no data. One whose count is missing is said to be left out.",
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key"
+          ]
+        },
+        "bandSource": {
+          "description": "The row key that says where the rules come from (3.51), {key, label}. Drawn beside them, or the words for not recorded.",
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key"
+          ]
+        },
+        "bandAge": {
+          "description": "The row key that says how old the rules are (3.51), {key, label}.",
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key"
+          ]
+        },
+        "events": {
+          "description": "The row key that holds events along the x axis (3.51), a list of {at, label, tone}. Each is an upright line with its label and a line of text below the chart; one with no place on the axis is text only.",
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key"
+          ]
+        },
+        "simulated": {
+          "description": "The rows come from a simulation (3.51). The element draws its label for it in every state of the chart. A swap that draws the chart must too.",
+          "type": "boolean"
+        },
+        "synthetic": {
+          "description": "The rows were made up (3.51). The element draws a banner for it outside the plot, in every state of the chart. A swap that draws the chart must too.",
+          "type": "boolean"
+        },
+        "strings": {
+          "description": "The element's own words, translated (3.51). A missing or empty one is read in English.",
+          "type": "object"
         },
         "weight": {
           "type": "number"

@@ -2,8 +2,10 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
   @moduledoc """
   Verifies at compile time that `:chart` components are sound: an `action`,
   a `type`, an `x` and at least one `y`; `params` among the action's
-  arguments; `band` on `:line` charts only, two entries of one kind; no
-  table- or form-only options on a chart.
+  arguments; `band` on `:line` charts only, two entries of one kind;
+  `events` on `:line` and `:dots`; `rules` on `:calibration`, which has one
+  `y`; no table- or form-only options on a chart, and no chart-only option
+  on another component, where `simulated` or `synthetic` would say nothing.
   """
 
   use Spark.Dsl.Verifier
@@ -17,6 +19,8 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
                          column_field cell_field granularity granularities create_action
                          update_action read_action resource)a
 
+  @chart_only ~w(rules events simulated synthetic)a
+
   @impl true
   def verify(dsl_state) do
     module = Verifier.get_persisted(dsl_state, :module)
@@ -25,9 +29,15 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
 
     charts = Enum.filter(entities, &match?(%AshA2ui.Component{name: :chart}, &1))
 
-    case Enum.find_value(charts, fn chart ->
-           chart_error(chart, resource, module) || options_error(chart, module)
-         end) do
+    others = Enum.filter(entities, &(is_struct(&1, AshA2ui.Component) and &1.name != :chart))
+
+    problem =
+      Enum.find_value(others, &misplaced_error(&1, module)) ||
+        Enum.find_value(charts, fn chart ->
+          chart_error(chart, resource, module) || options_error(chart, module)
+        end)
+
+    case problem do
       nil -> :ok
       %DslError{} = e -> {:error, e}
     end
@@ -39,7 +49,7 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
         error(module, chart, "a :chart component must declare an `action`")
 
       is_nil(chart.type) ->
-        error(module, chart, "a :chart component must declare a `type` (:line or :stacked_bar)")
+        error(module, chart, "a :chart component must declare a `type` (#{types()})")
 
       is_nil(chart.x) ->
         error(module, chart, "a :chart component must declare `x`")
@@ -48,9 +58,33 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
         error(module, chart, "a :chart component must declare `y` (at least one series)")
 
       true ->
-        band_error(chart, resource, module)
+        shape_error(chart, module) || band_error(chart, resource, module)
     end
   end
+
+  defp shape_error(chart, module) do
+    cond do
+      chart.type == :calibration and length(chart.y) != 1 ->
+        error(module, chart, "a :calibration chart has one `y`, the observed share")
+
+      chart.rules not in [nil, []] and chart.type != :calibration ->
+        error(module, chart, "`rules` is `:calibration` only")
+
+      not is_nil(chart.events) and chart.type not in [:line, :dots] ->
+        error(module, chart, "`events` is `:line` and `:dots` only")
+
+      true ->
+        nil
+    end
+  end
+
+  defp misplaced_error(component, module) do
+    if option = Enum.find(@chart_only, &(Map.get(component, &1) not in [nil, false, []])) do
+      error(module, component, "`#{option}` is a :chart option")
+    end
+  end
+
+  defp types, do: Enum.map_join(AshA2ui.Chart.types(), ", ", &inspect/1)
 
   defp band_error(chart, resource, module) do
     cond do
@@ -119,7 +153,7 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
         error(
           module,
           chart,
-          "#{inspect(option)} #{inspect(value)} is a table or form option; a :chart carries an `action`, `params`, `type`, `x`, `y` and optionally `band`"
+          "#{inspect(option)} #{inspect(value)} is a table or form option; a :chart carries an `action`, `params`, `type`, `x`, `y` and optionally `band`, `rules`, `events`, `simulated` and `synthetic`"
         )
     end
   end

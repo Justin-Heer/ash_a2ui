@@ -1,6 +1,6 @@
 /**
  * The admin catalog's `chart` element (catalog 3.13): a `:chart`
- * component's figure — the plot area and the captioned, visually hidden
+ * component's title, figure — the plot area — and the captioned, visually hidden
  * data table (one column for x, one per series, for assistive
  * technology). The param TextFields and the Run button are standard
  * catalog components the encoder emits beside it (the report's exact
@@ -9,7 +9,7 @@
  * figure.
  *
  * The plot area shows the catalog's skeleton while the engine loads, a
- * one-line empty text when there are no points, and otherwise the node
+ * one-line empty text when there is nothing to draw, and otherwise the node
  * the engine returns (`window.AshA2uiChart.render(spec)` — see
  * `ash_a2ui_chart.js`, the host-owned Observable Plot bundle). Series
  * colours come from the element's tokens in the order primary, success,
@@ -17,9 +17,36 @@
  * shadow-DOM custom properties the way the canvas graph resolves them and
  * re-resolved when `<html>`'s `data-theme` changes.
  *
- * What is contract is `figure[role="img"]`, the captioned table and the
- * `svg` — no test and no host pins the element's tag name.
+ * What is contract is `figure[role="img"]` around a drawn plot, the
+ * captioned table and the `svg` — no test and no host pins the element's
+ * tag name. Everything a reader must not miss is words outside the figure,
+ * because `role="img"` hides what is inside it: the title, the "Simulated"
+ * and "Synthetic set" labels, the empty text, the events, a calibration's
+ * thresholds with their source and age, and which rows are not drawn.
+ *
+ * `simulated` and `synthetic` (3.51) are drawn whenever they are sent, in
+ * every state of the chart. Nothing on the wire takes them away again: an
+ * empty word in `strings` falls back to English.
  */
+
+import {buckets, dotsOf, eventsOf, fraction, instant, number, rulesOf, xScale} from "./ash_a2ui_chart_data.js";
+import {formatDisplayValue} from "./ash_admin_tokens.js";
+
+const DEFAULT_STRINGS = {
+  run: "Run",
+  empty: "No data for this range.",
+  failed: "The chart could not be drawn.",
+  simulated: "Simulated",
+  synthetic: "Synthetic set",
+  syntheticNote: "These rows were made up. They do not describe real records.",
+  events: "Events",
+  outside: "not on the chart",
+  hidden: "Hidden",
+  noData: "No data",
+  notRecorded: "not recorded",
+  notDrawn: "Left off the chart, because a value is missing, hidden or has no place on it",
+  calibrationNote: "On the diagonal, what was observed matches what was predicted. A larger dot has more behind it.",
+};
 
 export function defineChartElement({
   A2uiLitElement,
@@ -44,6 +71,23 @@ export function defineChartElement({
       catalogId,
     });
   };
+
+  // An event's tone as a colour of the theme. The word beside the line says
+  // what it is; the colour only groups.
+  const TONES = {
+    info: "--am-primary",
+    accent: "--am-accent",
+    success: "--am-success",
+    warning: "--am-warning",
+    danger: "--am-error",
+    pending: "--am-pending",
+    gray: "--am-gray",
+  };
+
+  // A declared label is drawn for anything but an explicit no.
+  const declared = (value) => value !== undefined && value !== null && value !== false;
+
+  const listOf = (value) => (Array.isArray(value) ? value : []);
 
   const dataModel = (element) => element.context?.dataContext?.surface?.dataModel;
 
@@ -99,6 +143,7 @@ export function defineChartElement({
 
       static styles = [
         styles.shared,
+        styles.content,
         css`
           :host {
             display: block;
@@ -106,6 +151,56 @@ export function defineChartElement({
           }
           figure {
             margin: 0;
+          }
+          .heading {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: var(--am-space-2xs) var(--am-space-s);
+          }
+          .title {
+            margin: 0;
+            min-width: 0;
+            overflow-wrap: anywhere;
+          }
+          .synthetic {
+            margin: var(--am-space-xs) 0;
+            padding: var(--am-space-xs) var(--am-space-s);
+            border: var(--am-border-width) solid var(--am-warning);
+            border-radius: var(--am-radius-s);
+            background: var(--am-warning-subtle);
+            color: var(--am-text);
+            font-size: var(--am-font-size-s);
+          }
+          .notes {
+            color: var(--am-text-muted);
+            font-size: var(--am-font-size-s);
+            overflow-wrap: anywhere;
+          }
+          .notes p,
+          .notes ul {
+            margin: var(--am-space-2xs) 0 0;
+            padding: 0;
+          }
+          .notes .facts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 var(--am-space-m);
+            color: var(--am-text);
+          }
+          .notes li {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 0 var(--am-space-xs);
+          }
+          .notes .event-label {
+            color: var(--am-text);
+          }
+          .swatch {
+            width: 0.1875rem;
+            height: 0.875em;
+            margin-top: 0.25em;
+            background: var(--am-text-muted);
           }
           .params {
             display: flex;
@@ -127,7 +222,8 @@ export function defineChartElement({
             font-size: var(--am-font-size-s);
             padding: var(--am-space-s) 0;
           }
-          table.visually-hidden {
+          /* Around the table: a table is as wide as its words, whatever its own width says. */
+          .visually-hidden {
             position: absolute;
             width: 1px;
             height: 1px;
@@ -153,20 +249,28 @@ export function defineChartElement({
           if (this._svg) this.load();
         });
         this._observer.observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+        // A plot is drawn at the width it has, so its words keep their size in a narrow column.
+        if (typeof ResizeObserver === "function") {
+          this._resize = new ResizeObserver(() => {
+            if (this._svg && this.plotWidth() !== this._width) this.load();
+          });
+          this._resize.observe(this);
+        }
       }
 
       disconnectedCallback() {
         this._observer?.disconnect();
+        this._resize?.disconnect();
         super.disconnectedCallback();
       }
 
       updated() {
         super.updated();
-        const points = Array.isArray(this.props?.points) ? this.props.points : [];
 
-        if (points.length === 0) {
-          // No points: the empty text, whatever the engine's state. A run
-          // that found nothing rewrites points to [] and clears the plot.
+        if (!this.props || this.drawable() === 0) {
+          // Nothing to draw: the empty text, whatever the engine's state. A
+          // run that found nothing rewrites points to [] and clears the plot.
+          this._shown = undefined;
           if (this._svg || this._engine === "loading") {
             this._svg = null;
             if (this._engine === "loading") this._engine = "ready";
@@ -174,36 +278,74 @@ export function defineChartElement({
           return;
         }
 
-        // The engine loads ONCE: when points exist and it never tried
-        // (`undefined`). A failed load stays failed — no retry loop —
-        // until a deliberate new trigger (the theme observer, or a run's
-        // points arriving after an empty state). The data table carries
-        // the rows meanwhile.
-        if (!this._svg && this._engine === undefined) this.load();
+        // One draw per set of rows: the first, and again when a run's rows
+        // or the chart's shape change. A failed load stays failed — no
+        // retry loop — until then, or until the theme changes. The data
+        // table carries the rows meanwhile.
+        const {type, x, series, band, rules, events, count, points} = this.props;
+        const shown = JSON.stringify([type, x, series, band, rules, events, count, points]);
+        if (shown !== this._shown) {
+          this._shown = shown;
+          this.load();
+        }
+      }
+
+      // How many buckets or values the plot would show.
+      drawable() {
+        return this.props.type === "calibration" ? this.calibration().drawn.length : this.marks().drawn.length;
+      }
+
+      calibration() {
+        const {x, series, count, points} = this.props;
+        return buckets(points, {x: x?.key, y: listOf(series)[0]?.key, count: count?.key});
+      }
+
+      // The values with a place on the plot, for every type but a calibration.
+      marks() {
+        const {type, x, series, points} = this.props;
+        return dotsOf(points, x?.key, series, xScale(points, x?.key, {numeric: type === "dots"}));
+      }
+
+      words() {
+        const sent = this.props?.strings ?? {};
+        const said = Object.entries(sent).filter(([, text]) => typeof text === "string" && text.trim() !== "");
+        return {...DEFAULT_STRINGS, ...Object.fromEntries(said)};
       }
 
       load() {
-        const props = this.props;
-        if (!props) return Promise.resolve();
+        if (!this.props) return Promise.resolve();
 
         this._engine = "loading";
         return loadEngine()
           .then((engine) => {
-            const points = Array.isArray(props.points) ? props.points : [];
-            if (points.length === 0) {
+            // Read when the engine is there, not when it was asked for: a
+            // run may have changed the rows in between.
+            const props = this.props;
+            if (!props || this.drawable() === 0) {
               this._svg = null;
               this._engine = "ready";
               return;
             }
 
-            const series = Array.isArray(props.series) ? props.series : [];
+            const points = listOf(props.points);
+            const series = listOf(props.series);
+            this._width = this.plotWidth();
             const spec = {
+              width: this._width,
               type: props.type,
               points,
               x: props.x,
               series,
               band: props.band,
               colors: colors(this, series.length),
+              muted: getHostProp(this, "--am-text-muted") || "currentColor",
+              rules: rulesOf(points, props.rules),
+              count: props.count,
+              noData: this.words().noData,
+              events: this.events().map((event) => ({
+                ...event,
+                color: TONES[event.tone] && getHostProp(this, TONES[event.tone]),
+              })),
             };
 
             this._svg = engine.render(spec);
@@ -215,39 +357,132 @@ export function defineChartElement({
           });
       }
 
+      plotWidth() {
+        return Math.min(Math.max(this.clientWidth || 640, 240), 640);
+      }
+
+      events() {
+        return eventsOf(this.props?.points, this.props?.events?.key);
+      }
+
       render() {
         const props = this.props;
         if (!props) return nothing;
-        const points = Array.isArray(props.points) ? props.points : [];
-        const series = Array.isArray(props.series) ? props.series : [];
+        const points = listOf(props.points);
+        const series = listOf(props.series);
         const engine = this._engine;
-        const label = `${props.title ?? ""}: ${points.length} points, ${series.length} series`;
+        const words = this.words();
+        const drawable = this.drawable();
+        const label = `${props.title ?? ""}: ${props.type === "calibration" ? drawable : points.length} points, ${series.length} series`;
+        const status = drawable === 0 ? "empty" : this._svg ? "ready" : String(engine);
 
-        // Empty points (before a run, or a run that found nothing) read as
-        // the empty text; the skeleton is only the engine's pending load
-        // behind points that exist.
+        // Nothing to draw (before a run, a run that found nothing, rows
+        // with no value that can be drawn) reads as the empty text; the
+        // skeleton is only the engine's pending load behind rows that exist.
         const plot =
-          points.length === 0
-            ? html`<p class="empty">${this.emptyText()}</p>`
-            : this._svg
+          status === "empty"
+            ? html`<p class="empty">${words.empty}</p>`
+            : status === "ready"
               ? html`${this._svg}`
-              : engine === "failed"
-                ? html`<p class="empty">${this.emptyText()}</p>`
+              : status === "failed"
+                ? html`<p class="empty">${words.failed}</p>`
                 : html`<div class="skeleton" aria-hidden="true"></div>`;
+        const area = html`<div class="plot" data-status=${status}>${plot}</div>`;
 
-        // The table sits OUTSIDE the figure: role="img" makes its
-        // descendants presentational, and the data table is what
-        // assistive technology reads.
+        // The title, the notes and the table sit OUTSIDE the figure:
+        // role="img" makes its descendants presentational, and a figure
+        // with a figcaption may not have the role at all.
         return html`<div>
           ${this.renderControls()}
-          <figure role="img" aria-label=${label}>
-            <figcaption>${props.title}</figcaption>
-            <div class="plot" data-status=${points.length === 0 ? "empty" : this._svg ? "ready" : String(engine)}>${plot}</div>
-          </figure>
-          ${this.renderTable(props.title, points, series)}
+          <div class="heading">
+            <p class="title">${props.title}</p>
+            ${declared(props.simulated)
+              ? html`<span class="am-badge" data-tone="warning" data-role="simulated">${words.simulated}</span>`
+              : nothing}
+          </div>
+          ${declared(props.synthetic)
+            ? html`<p class="synthetic" data-role="synthetic"><strong>${words.synthetic}.</strong> ${words.syntheticNote}</p>`
+            : nothing}
+          ${status === "ready" ? html`<figure role="img" aria-label=${label}>${area}</figure>` : area}
+          ${this.renderNotes(words)} ${this.renderTable(props.title, points, series, words)}
         </div>`;
       }
 
+      renderNotes(words) {
+        const {type} = this.props;
+        const notes = [
+          type === "calibration" ? this.renderCalibrationNotes(words) : nothing,
+          type === "dots" ? this.renderNotDrawn(this.marks().unreadable, words) : nothing,
+          this.renderEvents(words),
+        ].filter((note) => note !== nothing);
+        return notes.length > 0 ? html`<div class="notes">${notes}</div>` : nothing;
+      }
+
+      renderNotDrawn(count, words) {
+        if (count === 0) return nothing;
+        return html`<p data-role="not-drawn">${words.notDrawn}: ${count}</p>`;
+      }
+
+      // A calibration is only as good as the rows behind it, so what is
+      // missing is said in words: the buckets with nothing in them, those
+      // that could not be read, and the thresholds with where they come
+      // from and how old they are.
+      renderCalibrationNotes(words) {
+        const {points, x, bandSource, bandAge} = this.props;
+        const rules = rulesOf(points, this.props.rules);
+        const {drawn, noData, unreadable} = this.calibration();
+        const missing = (key) => (listOf(points).some((row) => row?._masked?.[key]) ? words.hidden : words.notRecorded);
+        const value = ({key}) => {
+          const row = listOf(points).find((each) => each && !["", null, undefined].includes(each[key]));
+          return row ? String(row[key]) : missing(key);
+        };
+        const facts =
+          rules.length === 0 || listOf(points).length === 0
+            ? []
+            : [
+                ...rules.map(({key, label, values}) => [label, values.length > 0 ? values.join(", ") : missing(key)]),
+                ...[bandSource, bandAge].filter(Boolean).map((entry) => [entry.label ?? entry.key, value(entry)]),
+              ];
+
+        return html`
+          ${facts.length > 0
+            ? html`<p class="facts" data-role="thresholds">
+                ${facts.map(([label, text]) => html`<span>${label}: <strong>${text}</strong></span>`)}
+              </p>`
+            : nothing}
+          ${drawn.length > 0 ? html`<p>${words.calibrationNote}</p>` : nothing}
+          ${noData.length > 0
+            ? html`<p data-role="no-data">
+                ${words.noData} (${x?.label ?? x?.key}): ${noData.map((at) => at ?? words.notRecorded).join(", ")}
+              </p>`
+            : nothing}
+          ${this.renderNotDrawn(unreadable, words)}
+        `;
+      }
+
+      renderEvents(words) {
+        const {type, x} = this.props;
+        const events = this.events();
+        if (events.length === 0) {
+          // No events is not the same as events the reader may not see.
+          const hidden = listOf(this.props.points).some((row) => row?._masked?.[this.props.events?.key]);
+          return hidden ? html`<p data-role="events">${words.events}: ${words.hidden}</p>` : nothing;
+        }
+        const scale = xScale(this.props.points, x?.key, {numeric: type === "dots"});
+
+        return html`<ul aria-label=${words.events} data-role="events">
+          ${events.map(
+            ({at, label, tone}) => html`<li>
+              <span class="swatch" aria-hidden="true" style=${TONES[tone] ? `background: var(${TONES[tone]})` : nothing}></span>
+              <span>
+                <span class="event-label">${label}</span>
+                ${at ? (instant(at) ? formatDisplayValue(at, "datetime") : at) : words.notRecorded}
+                ${fraction(scale, at) === null ? html`(${words.outside})` : nothing}
+              </span>
+            </li>`,
+          )}
+        </ul>`;
+      }
 
       // The declared params as inputs bound to the chart's reserved
       // /chart/<name>/params/<param> paths (the report's TextFields, drawn
@@ -262,7 +497,7 @@ export function defineChartElement({
         const model = dataModel(this);
         const runButton = run
           ? renderActionButton({
-              label: this.runLabel(),
+              label: this.words().run,
               size: "sm",
               onClick: () => send(this, run),
             })
@@ -285,38 +520,34 @@ export function defineChartElement({
         </div>`;
       }
 
-      runLabel() {
-        return this.strings?.().run ?? "Run";
-      }
+      renderTable(title, points, series, words) {
+        const {type, x, count} = this.props;
+        const keys = [...series, ...(type === "calibration" && count ? [count] : [])];
+        // A forbidden value is "Hidden", a bucket with nothing in it has no
+        // observed value to read out, whatever the row says.
+        const cell = (point, key) => {
+          if (point?._masked?.[key]) return words.hidden;
+          const observed = type === "calibration" && key !== x?.key && key !== count?.key;
+          return observed && number(point?.[count?.key]) === 0 ? words.noData : (point?.[key] ?? "");
+        };
 
-      renderTable(title, points, series) {
-        const xKey = this.props?.x?.key;
-
-        return html`<table class="visually-hidden">
+        return html`<div class="visually-hidden"><table>
           <caption>${title}</caption>
           <thead>
             <tr>
-              <th scope="col">${this.xLabel()}</th>
-              ${series.map((s) => html`<th scope="col">${s.label ?? s.key}</th>`)}
+              <th scope="col">${x?.label ?? ""}</th>
+              ${keys.map(({key, label}) => html`<th scope="col">${label ?? key}</th>`)}
             </tr>
           </thead>
           <tbody>
             ${points.map(
               (point) => html`<tr>
-                <th scope="row">${point[xKey] ?? ""}</th>
-                ${series.map((s) => html`<td>${point[s.key] ?? ""}</td>`)}
+                <th scope="row">${[null, undefined, ""].includes(cell(point, x?.key)) ? words.notRecorded : cell(point, x?.key)}</th>
+                ${keys.map(({key}) => html`<td>${cell(point, key)}</td>`)}
               </tr>`,
             )}
           </tbody>
-        </table>`;
-      }
-
-      xLabel() {
-        return this.props?.x?.label ?? "";
-      }
-
-      emptyText() {
-        return this.strings?.().empty ?? "No data for this range.";
+        </table></div>`;
       }
     }
 
