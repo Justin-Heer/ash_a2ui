@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.52.0",
+        "version": "3.53.0",
         "changelog": {
+          "3.53.0": "Additive: the receiptDrawer component, where one value came from, and receipt with receiptAddress on fieldDisplay and a dataGrid column: a button beside the value that chooses its address (context_select). receipt binds the whole state at /receipt/<name>, all of it in words: the steps, what is not known and why, and where the receipt was cut. A surface without a receipt is unchanged. The catalogId is unchanged.",
           "3.52.0": "Additive: the timeScrubber component, the timeline of a :tape. tape binds its whole state at /tape/<name> (the window, whether its end is now, the moment shown, the moments marked, and what there is to say in words); moveAction is the bare tape event, sent with at (an instant) or now. A surface without a tape is unchanged. The catalogId is unchanged.",
           "3.51.0": "Additive: chart takes two more types, dots (one dot per row and series) and calibration (predicted against observed, with count, rules, bandSource and bandAge); events (what happened along the x axis); simulated and synthetic, which the element always labels; and strings, its own words. The labels are also in the series labels and the title, so a renderer that does not know the keys still says them. The catalogId is unchanged.",
           "3.50.0": "Additive: a splitView column may carry row (1 or 2). Each row is a grid of its own columns, stacked in row order; below the wide width there is one tab strip over every column, in declared order. A renderer that does not know row draws every column in one row. A layout with one row sends no row. The catalogId is unchanged.",
@@ -466,6 +467,46 @@
                   "label",
                   "action",
                   "context"
+                ],
+                "additionalProperties": false
+              },
+              "receipt": {
+                "type": "object",
+                "description": "Optional (3.53): the button that opens the receipt of the row's value in this column, in the surface's receiptDrawer. Shaped like a rowActions entry and dispatched the same way, its context bindings resolved against the row. Drawn only on a row whose receiptAddress is a text.",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "The button's name in words (translated), its accessible name and tooltip."
+                  },
+                  "action": {
+                    "type": "string",
+                    "description": "The client action name dispatched: context_select."
+                  },
+                  "context": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "$ref": "common_types.json#/$defs/DynamicValue"
+                    },
+                    "description": "The action context: context (the receipt's), value (bound to the address), and query and contexts (bound to /query and /context on surfaces that have them)."
+                  }
+                },
+                "required": [
+                  "label",
+                  "action",
+                  "context"
+                ],
+                "additionalProperties": false
+              },
+              "receiptAddress": {
+                "type": "object",
+                "description": "Optional (3.53): row-relative binding ({path: \"_receipt_<field>/0/address\"}) to the address of the row's value. Absent on a row that has none.",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
                 ],
                 "additionalProperties": false
               },
@@ -1269,6 +1310,37 @@
             "context"
           ],
           "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "description": "Optional (3.53): the button that opens the receipt of this value in the surface's receiptDrawer. Shaped like action and dispatched the same way. Drawn only while receiptAddress is a text.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "description": "The button's name in words (translated), its accessible name and tooltip."
+            },
+            "action": {
+              "type": "string",
+              "description": "The client action name dispatched: context_select."
+            },
+            "context": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "common_types.json#/$defs/DynamicValue"
+              },
+              "description": "The action context: context (the receipt's), value (bound to the address), and query and contexts (bound to /query and /context on surfaces that have them)."
+            }
+          },
+          "required": [
+            "label",
+            "action",
+            "context"
+          ],
+          "additionalProperties": false
+        },
+        "receiptAddress": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Optional (3.53): binding to the address of the value (/detail/<context>/_receipt_<field>/0/address). Absent while the record has none."
         },
         "actionVisible": {
           "$ref": "common_types.json#/$defs/DataBinding",
@@ -2540,6 +2612,69 @@
         "columns"
       ]
     },
+    "receiptDrawer": {
+      "type": "object",
+      "description": "Where one value came from, step by step (3.53). receipt binds /receipt/<name>, the whole state: {status: none|complete|incomplete|failed, address, subject, notices: [{text}], steps: [{title, mark: admitted|proposed|unknown, gap, rows: [{kind: relation|value|mark|gap|fact, label, text, state, at}]}], cut}. status is none while no value is chosen. Everything there is to say is in words. A renderer draws a step with a gap, or with a mark it does not know, as unknown; draws the notices whenever there are any; draws cut, when it is not empty, as the last step; and writes the mark in words, not only as a line or a pattern. The state of a value row is value, empty, none or masked, and each is drawn with its text.",
+      "properties": {
+        "component": {
+          "const": "receiptDrawer"
+        },
+        "label": {
+          "type": "string",
+          "description": "The receipt's heading."
+        },
+        "receipt": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Binding to the state ({\"@path\": \"/receipt/<name>\"})."
+        },
+        "presentation": {
+          "type": "string",
+          "enum": [
+            "pane",
+            "drawer"
+          ],
+          "description": "pane: placed in a column of a splitView, always drawn there. drawer: over the page, drawn while status is not none."
+        },
+        "closeAction": {
+          "type": "object",
+          "description": "The way back, a rowActions-shaped entry: context_clear for the receipt's context.",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "context": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "common_types.json#/$defs/DynamicValue"
+              }
+            }
+          },
+          "required": [
+            "label",
+            "action",
+            "context"
+          ],
+          "additionalProperties": false
+        },
+        "strings": {
+          "description": "The element's own words, translated. A missing or empty one is read in English.",
+          "type": "object"
+        },
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "receipt",
+        "presentation",
+        "closeAction"
+      ]
+    },
     "timeScrubber": {
       "type": "object",
       "description": "A timeline (3.52): the reader moves along a window of time, or picks a moment marked on it, and the page shows what it was then. tape binds /tape/<name>, the whole state: {status: ok|empty|failed, from, to, asOf (the moment shown, \"\" for now), liveEnd, notices: [{text}], marks: [{at, label, description, tone, when}], readout, input}. Instants are ISO 8601 in UTC. A track is drawn only when status is ok and from is before to; the notices are always drawn, so an empty window, moments that could not be read and a moment outside the window are said in words. The right-hand end is the present only when liveEnd is true. The element previews a move and sends moveAction with at (the instant it showed; an instant the state gave is sent as it was written) or now: true. The server moves the address (?as_of=) and the page is rebuilt at that moment.",
@@ -2998,7 +3133,7 @@
       "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
     },
     "anyComponent": {
-      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}]
+      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}]
     },
     "anyFunction": {
       "oneOf": [

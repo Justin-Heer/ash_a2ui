@@ -12,6 +12,27 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: where a value came from (admin catalog 3.53.0)
+
+`component :receipt` draws the receipt of one value: the steps it came from,
+each with how far it is settled, and what is not known at its place. `receipt
+true` on a `field`, or `receipt` in a `row_layout`, puts a button beside the
+value that opens it. The receipt comes from an `AshA2ui.Receipt.Source`, read
+as the surface's actor and tenant; its context selects the address, so an open
+receipt has a URL with `deep_link: true`.
+
+The server decides what may be drawn, whatever the source says. A step with a
+gap is unknown and says why. A hidden value, an empty one and one that was not
+given are three different things in words. A receipt that was cut short says so
+and gives its bounds. A source that fails, an `{:error, receipt}` and a
+malformed step are drawn as failures, never as a complete receipt.
+
+The admin catalog draws the new `receiptDrawer` component, as a pane in a
+`layout` column or as a drawer, and `fieldDisplay` and the `dataGrid` columns
+take an optional `receipt` and `receiptAddress`. The basic catalog writes the
+steps as nested lists. `AshA2ui.Field` and `AshA2ui.RowLayout` have one more
+field, `receipt`.
+
 ### Added: a timeline on a surface (admin catalog 3.52.0)
 
 `component :tape` draws a window of time and the moments marked on it. Moving

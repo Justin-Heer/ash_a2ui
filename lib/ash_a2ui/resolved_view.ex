@@ -132,6 +132,7 @@ defmodule AshA2ui.ResolvedView do
     layout: nil,
     charts: [],
     tapes: [],
+    receipts: [],
     uploads: %{},
     l10n: nil
   ]
@@ -362,6 +363,7 @@ defmodule AshA2ui.ResolvedView do
           layout: AshA2ui.Layout.t() | nil,
           charts: [map],
           tapes: [AshA2ui.Tape.t()],
+          receipts: [AshA2ui.Receipt.resolved()],
           l10n: AshA2ui.L10n.t()
         }
 
@@ -522,6 +524,7 @@ defmodule AshA2ui.ResolvedView do
       layout: AshA2ui.Layout.layout(resource_or_ui_module),
       charts: resolve_charts(resource, components),
       tapes: AshA2ui.Tape.resolve(components),
+      receipts: AshA2ui.Receipt.resolve(components),
       uploads: uploads,
       l10n: l10n
     }
@@ -746,6 +749,17 @@ defmodule AshA2ui.ResolvedView do
         into: %{},
         do: {"_action_#{name}", field_action_offered?(field, record)}
   end
+
+  @doc """
+  The addresses a `:detail` record, or a table row, carries for its fields
+  that have a receipt: `_receipt_<field>` (`AshA2ui.Receipt.row_data/2`).
+  Shared by the initial render, the context refreshes and every row a table
+  sends.
+  """
+  @spec receipt_data(t(), struct(), [atom], AshA2ui.RowLayout.t() | nil) ::
+          %{String.t() => [map]}
+  def receipt_data(%__MODULE__{} = view, record, fields, layout \\ nil),
+    do: view.fields |> AshA2ui.Receipt.sources(fields, layout) |> AshA2ui.Receipt.row_data(record)
 
   @doc """
   The pairs data a table row carries for its `pairs` fields (catalog 3.10):
@@ -2036,9 +2050,10 @@ defmodule AshA2ui.ResolvedView do
   # entry per relationship prefix of a `source` column ([:user, :email] ->
   # :user; [:a, :b, :attr] -> {:a, [:b]}) plus the name of every field that
   # is a public calculation or aggregate of the resource.
-  defp loads(resource, table, fields), do: field_loads(resource, table.fields, fields)
+  defp loads(resource, table, fields),
+    do: field_loads(resource, table.fields, fields, Map.get(table, :row_layout))
 
-  defp field_loads(resource, field_names, fields) do
+  defp field_loads(resource, field_names, fields, layout \\ nil) do
     source_loads =
       field_names
       |> Enum.map(&(fields[&1] && fields[&1].source))
@@ -2063,10 +2078,17 @@ defmodule AshA2ui.ResolvedView do
           calculation_or_aggregate?(resource, visible),
           do: visible
 
+    receipt_loads =
+      for {_field, source} <- AshA2ui.Receipt.sources(fields, field_names, layout),
+          calculation_or_aggregate?(resource, source),
+          do: source
+
     Enum.uniq(
       source_loads ++
         calc_loads ++
-        review_loads ++ action_loads ++ AshA2ui.Links.loads(resource, field_names, fields)
+        review_loads ++
+        action_loads ++
+        receipt_loads ++ AshA2ui.Links.loads(resource, field_names, fields)
     )
   end
 

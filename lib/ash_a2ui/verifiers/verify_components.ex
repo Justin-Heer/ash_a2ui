@@ -52,7 +52,8 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
   defp verify_named_tables_only(components, module) do
     case Enum.find(
            components,
-           &(&1.name not in [:table, :detail, :report, :chart, :tape] and not is_nil(&1.as))
+           &(&1.name not in [:table, :detail, :report, :chart, :tape, :receipt] and
+               not is_nil(&1.as))
          ) do
       nil ->
         :ok
@@ -64,7 +65,8 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
            path: [:a2ui, :component, component.name],
            message:
              "component #{inspect(component.name)} cannot be named #{inspect(component.as)}: " <>
-               "only :table, :detail, :report, :chart and :tape components may carry a distinguishing name"
+               "only :table, :detail, :report, :chart, :tape and :receipt components may carry " <>
+               "a distinguishing name"
          )}
     end
   end

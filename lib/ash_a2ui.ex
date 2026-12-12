@@ -271,6 +271,17 @@ defmodule AshA2ui do
         alone.
         """
       ],
+      receipt: [
+        type: {:or, [{:literal, true}, {:tuple, [{:literal, :calc}, :atom]}]},
+        doc: """
+        Puts a button beside this field's value, in tables and on `:detail`
+        cards, that opens the receipt of where it came from in the surface's
+        `:receipt` component (see `AshA2ui.Receipt`). The address of the value
+        is read from another public field of the same record: `receipt true`
+        from `<field>_receipt`, `receipt {:calc, :name}` from `:name`. A record
+        with no address there has no button. Admin catalog 3.53.
+        """
+      ],
       field_action: [
         type: :atom,
         doc: """
@@ -667,8 +678,8 @@ defmodule AshA2ui do
     describe: """
     One column of a work surface `layout` (see `AshA2ui.Layout`). Columns
     hold components the surface already declares — `:table`, `:detail`,
-    `:report`, `:chart` (from catalog 3.13) and `:tape` (from 3.52) by
-    component name — and
+    `:report`, `:chart` (from catalog 3.13), `:tape` (from 3.52) and
+    `:receipt` (from 3.53) by component name — and
     contexts whose picker moves into the column. Exactly one column is
     `expanded`; columns are never equal: each track is
     `minmax(<min>px, <weight>fr)`.
@@ -742,8 +753,8 @@ defmodule AshA2ui do
         default: [],
         doc: """
         The surface's components placed in this column, by component name:
-        every `:table`, `:detail`, `:report`, `:chart` or `:tape` component
-        key the encoder builds a root id for. No component sits in two columns.
+        every `:table`, `:detail`, `:report`, `:chart`, `:tape` or `:receipt`
+        component key the encoder builds a root id for. No component sits in two columns.
         """
       ],
       contexts: [
@@ -2621,6 +2632,14 @@ defmodule AshA2ui do
         column carries `"placement": "groupSubtitle"`.
         """
       ],
+      receipt: [
+        type: {:or, [{:literal, true}, {:tuple, [{:literal, :calc}, :atom]}]},
+        doc: """
+        A receipt for the record: a button beside its `title` that opens it,
+        as a field's `receipt` does. `true` reads the address from
+        `<title>_receipt`, `{:calc, :name}` from `:name`. Admin catalog 3.53.
+        """
+      ],
       group_icon: [
         type: :string,
         doc: """
@@ -4279,8 +4298,10 @@ defmodule AshA2ui do
     `action` and `params` options); `:chart` draws a generic action's rows as
     a line, a stacked bar, dots or a calibration (see `type`, `x`, `y`,
     `band`, `rules` and `events`); `:tape` is a timeline that moves the
-    surface through time (see `source`, `window` and `live_end?`). A surface may
-    declare several `:table`, `:detail`, `:report`, `:chart` or `:tape` components
+    surface through time (see `source`, `window` and `live_end?`); `:receipt`
+    shows where one value came from (see `AshA2ui.Receipt`). A surface may
+    declare several `:table`, `:detail`, `:report`, `:chart`, `:tape` or
+    `:receipt` components
     (sections) by giving each one a distinguishing name via the optional second argument, e.g.
     `component :table, :new_items do ... end`.
     """,
@@ -4345,10 +4366,10 @@ defmodule AshA2ui do
     ],
     schema: [
       name: [
-        type: {:one_of, [:table, :form, :detail, :report, :chart, :tape]},
+        type: {:one_of, [:table, :form, :detail, :report, :chart, :tape, :receipt]},
         required: true,
         doc:
-          "The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart` or `:tape`."
+          "The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart`, `:tape` or `:receipt`."
       ],
       section: [
         type: :string,
@@ -4561,9 +4582,10 @@ defmodule AshA2ui do
       source: [
         type: :atom,
         doc: """
-        The module a `:tape` reads its moments from, as the actor and tenant
-        of the surface (`AshA2ui.Tape.Source`). Required on `:tape`
-        components. Admin catalog 3.52.
+        The module a `:tape` reads its moments from (`AshA2ui.Tape.Source`,
+        admin catalog 3.52) or a `:receipt` its receipts
+        (`AshA2ui.Receipt.Source`, 3.53), as the actor and tenant of the
+        surface. Required on both.
         """
       ],
       window: [
@@ -4853,6 +4875,9 @@ defmodule AshA2ui do
         The declared context a `:detail` component renders: its selected
         record's fields are written to `/detail/<context>` and displayed as a
         read-only label/value grid. Required on `:detail` components.
+
+        On a `:receipt`, the context whose selection is the address of the
+        value the receipt is of. Required there too.
 
         On a `:form`, the context whose record the form edits (a page about
         one record): the form is open in edit mode, filled from the
@@ -5260,7 +5285,8 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifyEditableDocuments,
     AshA2ui.Verifiers.VerifySurfaceLayout,
     AshA2ui.Verifiers.VerifyCharts,
-    AshA2ui.Verifiers.VerifyTapes
+    AshA2ui.Verifiers.VerifyTapes,
+    AshA2ui.Verifiers.VerifyReceipts
   ]
 
   @moduledoc """

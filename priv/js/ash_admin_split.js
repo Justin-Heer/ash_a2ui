@@ -29,7 +29,13 @@
  * `listColumn` (3.22) names the column the element rests on while
  * `activateOn` is empty — the list beside the record; below the wide
  * breakpoint a cleared selection returns to it.
+ *
+ * A component in a column can ask for its column with `REVEAL_EVENT` (3.53, a
+ * receipt): below the wide breakpoint the column is shown, and left again for
+ * the one the reader came from.
  */
+
+import {REVEAL_EVENT} from "./ash_admin_receipt.js";
 
 export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, styles, childRefs, str}) {
   const {html, css, nothing} = lit;
@@ -172,12 +178,33 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
         this._observer = new ResizeObserver(() => this.remode());
         this._observer.observe(this);
         this.remode();
+        this.addEventListener(REVEAL_EVENT, this.onReveal);
       }
 
       disconnectedCallback() {
         this._observer?.disconnect();
+        this.removeEventListener(REVEAL_EVENT, this.onReveal);
         super.disconnectedCallback();
       }
+
+      // 3.53: a section asks to be shown, or to be left. `preventDefault` says
+      // that it was behind a tab and that this element moves the focus.
+      onReveal = (event) => {
+        const {shown, focus} = event.detail;
+        const panel = event.composedPath().find((node) => node.dataset?.a2uiTabpanel !== undefined);
+        const name = panel?.dataset.a2uiTabpanel;
+        if (!name || this._mode === "wide") return;
+        if (shown && panel.hidden) {
+          event.preventDefault();
+          this._cameFrom = this._active;
+          this.activate(name);
+        } else if (!shown && this._cameFrom && this._active === name) {
+          event.preventDefault();
+          this.activate(this._cameFrom);
+          this._cameFrom = null;
+          if (focus) this.updateComplete.then(() => focus.isConnected && focus.focus());
+        }
+      };
 
       // The active column follows the container: the expanded column is the
       // default, and it stays default until a tab click or an activateOn
