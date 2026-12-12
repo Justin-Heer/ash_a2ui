@@ -265,6 +265,49 @@ export const WithHeadingAndPager = {
 };
 
 /** Long labels and values, and one token with no break in it. */
+const ADDRESS = "_receipt_amount/0/address";
+
+/** A value with a receipt has a button beside it, on the rows that have its address. It does not open the row. */
+export const Receipts = {
+  args: {
+    ...BASE,
+    columns: COLUMNS.map((column) =>
+      column.path === "amount"
+        ? {
+            ...column,
+            receipt: {
+              label: "Receipt for Amount",
+              action: "context_select",
+              context: {context: "receipt", value: at(ADDRESS), contexts: at("/context")},
+            },
+            receiptAddress: {path: ADDRESS},
+          }
+        : column,
+    ),
+    rowClick: VIEW,
+  },
+  parameters: {
+    data: {
+      records: CASES.map((row, index) => ({...row, _receipt_amount: index === 1 ? [] : [{address: `amount/${row.id}`}]})),
+      context: {},
+    },
+  },
+  play: async ({canvasElement, args}) => {
+    const surface = await drawn(canvasElement);
+    // The table and the cards are both there, one of them drawn.
+    const buttons = deepElements(surface).filter(
+      (element) => element.matches("[data-a2ui-action='context_select'] button") && element.checkVisibility(),
+    );
+    await expect(buttons).toHaveLength(2);
+    await userEvent.click(buttons[1]);
+    await expect(args.onAction).toHaveBeenCalledTimes(1);
+    await expect(args.onAction).toHaveBeenCalledWith({
+      name: "context_select",
+      context: {context: "receipt", value: "amount/case-1044", contexts: {}},
+    });
+  },
+};
+
 export const LongText = {
   args: {
     columns: [

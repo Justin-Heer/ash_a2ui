@@ -1,6 +1,6 @@
-import {expect} from "storybook/test";
+import {expect, userEvent} from "storybook/test";
 
-import {at, componentMeta, drawn, find} from "../../support/surface.js";
+import {at, componentMeta, deepElements, drawn, find} from "../../support/surface.js";
 
 export default {title: "Catalog/fieldDisplay", ...componentMeta("fieldDisplay")};
 
@@ -60,6 +60,52 @@ export const EditRefused = {
       ui: {edits: {facts: {values: {title: "A"}}}, edit_errors: {facts: {title: "must be at least 3 characters"}}},
     },
   },
+};
+
+const RECEIPT = {
+  label: "Receipt for Risk score",
+  action: "context_select",
+  context: {context: "receipt", value: at("/detail/case/_receipt_score/0/address"), contexts: at("/context")},
+};
+
+/** A value that can say where it came from has a button beside it. */
+export const WithReceipt = {
+  args: {
+    label: "Risk score",
+    value: at("/detail/case/score"),
+    receipt: RECEIPT,
+    receiptAddress: at("/detail/case/_receipt_score/0/address"),
+  },
+  parameters: {data: {detail: {case: {score: 72, _receipt_score: [{address: "score/1042"}]}}, context: {}}},
+  play: async ({canvasElement, args}) => {
+    const button = await find(canvasElement, "[data-a2ui-action='context_select'] button");
+    await expect(button).toHaveAccessibleName("Receipt for Risk score");
+    await userEvent.click(button);
+    await expect(args.onAction).toHaveBeenCalledWith({
+      name: "context_select",
+      context: {context: "receipt", value: "score/1042", contexts: {}},
+    });
+  },
+};
+
+/** The record has no address for the value, so there is no button. */
+export const WithoutAddress = {
+  args: WithReceipt.args,
+  parameters: {data: {detail: {case: {score: 72, _receipt_score: []}}, context: {}}},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await expect(deepElements(surface).filter((element) => element.matches("button"))).toHaveLength(0);
+  },
+};
+
+/** Where the label sits over the value. */
+export const NarrowReceipt = {
+  args: {
+    ...WithReceipt.args,
+    label: "The score of the supplier as the review first recorded it",
+    value: "Seventy-two, and not settled until the second certificate has been compared with the first",
+  },
+  parameters: {...WithReceipt.parameters, width: 360},
 };
 
 export const LongText = {

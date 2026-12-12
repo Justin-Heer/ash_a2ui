@@ -243,10 +243,11 @@ defmodule AshA2ui.Experience do
   a splitView column's `row` (a layout of two rows); 3.51 the chart's
   `dots` and `calibration`, its `events`, and the labels for `simulated`
   and `synthetic` rows; 3.52 the `timeScrubber` component (the timeline of a
-  `:tape`).
+  `:tape`); 3.53 the `receiptDrawer` component (a `:receipt`) and the
+  `receipt` button of a fieldDisplay and a dataGrid column.
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.52.0"
+  def admin_catalog_version, do: "3.53.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

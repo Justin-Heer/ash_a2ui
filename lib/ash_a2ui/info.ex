@@ -367,6 +367,7 @@ defmodule AshA2ui.Info do
       |> put_context_values(resolved_view, selected, fetched)
       |> put_diagram_values(resolved_view, selected)
       |> put_tape_values(resolved_view, selected)
+      |> put_receipt_values(resolved_view, selected)
       |> put_editable_document_values(resolved_view, selected)
       |> put_context_form_state(resolved_view, selected)
 
@@ -456,6 +457,14 @@ defmodule AshA2ui.Info do
 
   defp put_tape_values(opts, resolved_view, selected),
     do: Keyword.put(opts, :tape_values, AshA2ui.Tape.load_all(resolved_view, selected, opts))
+
+  # Each selected receipt is read once per build: the encoder writes the
+  # state to /receipt/<name>.
+  defp put_receipt_values(opts, %{receipts: []}, _selected), do: opts
+
+  defp put_receipt_values(opts, resolved_view, selected) do
+    Keyword.put(opts, :receipt_values, AshA2ui.Receipt.load_all(resolved_view, selected, opts))
+  end
 
   # Each editable document's source is called once per build, as the actor:
   # the encoder writes its blocks, values and checks to its three paths. Its
@@ -673,6 +682,7 @@ defmodule AshA2ui.Info do
         |> Map.merge(ResolvedView.detail_steps_data(resolved_view, record, fields))
         |> Map.merge(ResolvedView.detail_review_data(resolved_view, record, fields, context_name))
         |> Map.merge(ResolvedView.detail_field_action_data(resolved_view, record, fields))
+        |> Map.merge(ResolvedView.receipt_data(resolved_view, record, fields))
         |> Map.merge(ResolvedView.detail_edit_data(resolved_view, details, record))
         |> Map.merge(
           ResolvedView.detail_document_data(resolved_view, context_name, record, fields)

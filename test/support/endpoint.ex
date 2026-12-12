@@ -55,6 +55,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       live("/live-renderer/time-travel", AshA2ui.Test.TimeTravelLive)
       live("/live-renderer/tape", AshA2ui.Test.TapeLive)
       live("/live-renderer/tape-beside", AshA2ui.Test.TapeBesideLive)
+      live("/live-renderer/value-receipt", AshA2ui.Test.ValueReceiptLive)
 
       # The actor picker, reachable both ways hosts wire it: standalone
       # (its own live_session — links from surfaces reload the document)

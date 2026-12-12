@@ -6,6 +6,9 @@ defmodule AshA2ui.Field do
   outside an integration commit.
   """
 
+  # One key per option of the `field` DSL entity (Spark sets each by name), so
+  # the struct is as wide as the DSL.
+  # credo:disable-for-next-line Credo.Check.Warning.StructFieldAmount
   defstruct [
     :name,
     :label,
@@ -27,6 +30,7 @@ defmodule AshA2ui.Field do
     :note,
     :recalculate,
     :review,
+    :receipt,
     :field_action,
     :field_action_visible,
     :edit,
@@ -63,6 +67,7 @@ defmodule AshA2ui.Field do
           note: String.t() | nil,
           recalculate: boolean | nil,
           review: atom | nil,
+          receipt: true | {:calc, atom} | nil,
           field_action: atom | nil,
           field_action_visible: atom | nil,
           edit: atom | [atom] | nil,

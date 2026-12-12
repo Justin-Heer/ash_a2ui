@@ -649,7 +649,8 @@ defmodule AshA2ui.ActionHandler do
     transport = %{
       uploads: uploads || %{},
       inputs: host_inputs!(inputs),
-      on_form_submit: on_form_submit
+      on_form_submit: on_form_submit,
+      locale: opts[:locale]
     }
 
     case message |> drop_transport_keys() |> parse() do
@@ -735,7 +736,8 @@ defmodule AshA2ui.ActionHandler do
           row_groups: row_group_templates(unexpanded),
           uploads: transport.uploads,
           inputs: transport.inputs,
-          on_form_submit: transport.on_form_submit
+          on_form_submit: transport.on_form_submit,
+          locale: transport.locale
         }
 
         dispatch(name, context, env)
@@ -1888,17 +1890,29 @@ defmodule AshA2ui.ActionHandler do
          detail_messages ++
          form_messages ++
          table_messages ++
-         tape_messages(view, change.selected, env.ash_opts) ++
+         tape_messages(view, change.selected, source_opts(env)) ++
+         receipt_messages(view, change, source_opts(env)) ++
          [update_data_model(view, "/ui/feedback", Experience.clear_feedback())]}
     else
       {:error, error} -> {:error, error_messages(view, error)}
     end
   end
 
+  # What a source of the host's is asked as: the reader, and their language.
+  defp source_opts(env), do: [locale: env.locale] ++ env.ash_opts
+
   # A tape's source is given the selection, so it is read again.
-  defp tape_messages(view, selected, ash_opts) do
-    states = AshA2ui.Tape.load_all(view, selected, ash_opts)
+  defp tape_messages(view, selected, opts) do
+    states = AshA2ui.Tape.load_all(view, selected, opts)
     for tape <- view.tapes, do: update_data_model(view, tape.path, states[tape.name])
+  end
+
+  # The receipts of the contexts that changed: read for the new address, or
+  # emptied with the selection.
+  defp receipt_messages(view, change, opts) do
+    receipts = Enum.filter(view.receipts, &(&1.context in change.changed))
+    states = AshA2ui.Receipt.load_all(%{view | receipts: receipts}, change.selected, opts)
+    for receipt <- receipts, do: update_data_model(view, receipt.path, states[receipt.name])
   end
 
   # A context form follows its context: filled from the newly selected
@@ -1962,6 +1976,7 @@ defmodule AshA2ui.ActionHandler do
              |> Map.merge(ResolvedView.detail_steps_data(view, record, fields))
              |> Map.merge(ResolvedView.detail_review_data(view, record, fields, context_name))
              |> Map.merge(ResolvedView.detail_field_action_data(view, record, fields))
+             |> Map.merge(ResolvedView.receipt_data(view, record, fields))
              |> Map.merge(ResolvedView.detail_edit_data(view, details, record))
              |> Map.merge(ResolvedView.detail_document_data(view, context_name, record, fields))
              |> Map.merge(ResolvedView.detail_context_data(view, context_name, record, ash_opts))}

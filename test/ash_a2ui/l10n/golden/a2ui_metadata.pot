@@ -372,6 +372,10 @@ msgstr ""
 msgid "Card"
 msgstr ""
 
+#: test/support/value_receipt.ex:75
+msgid "Case"
+msgstr ""
+
 #: test/support/table_displays.ex:101
 #: test/support/table_displays.ex:132
 msgid "Case name"
@@ -1385,6 +1389,8 @@ msgstr ""
 #: test/support/signup.ex:54
 #: test/support/tape.ex:32
 #: test/support/time_travel.ex:47
+#: test/support/value_receipt.ex:137
+#: test/support/value_receipt.ex:75
 msgid "Name"
 msgstr ""
 
@@ -1859,6 +1865,11 @@ msgstr ""
 msgid "Reassign"
 msgstr ""
 
+#: test/support/value_receipt.ex:137
+#: test/support/value_receipt.ex:75
+msgid "Receipt"
+msgstr ""
+
 #: test/support/tape.ex:32
 msgid "Recent"
 msgstr ""
@@ -1958,6 +1969,10 @@ msgstr ""
 msgid "Reviewing the statement"
 msgstr ""
 
+#: test/support/value_receipt.ex:75
+msgid "Risk score"
+msgstr ""
+
 #: test/support/enrollment.ex:1
 #: test/support/enrollment.ex:79
 msgid "Role"
@@ -2032,6 +2047,7 @@ msgstr ""
 #: test/support/live_filters_ui.ex:1
 #: test/support/sort_only_ui.ex:1
 #: test/support/tabbed_presets_ui.ex:1
+#: test/support/value_receipt.ex:137
 msgid "Score"
 msgstr ""
 
@@ -2070,6 +2086,11 @@ msgstr ""
 #: test/support/appointments_ui.ex:1
 msgctxt "select_context"
 msgid "Select appointment"
+msgstr ""
+
+#: test/support/value_receipt.ex:75
+msgctxt "select_context"
+msgid "Select case"
 msgstr ""
 
 #: test/support/hub_ui.ex:1
@@ -2315,6 +2336,7 @@ msgstr ""
 #: test/support/referral.ex:1
 #: test/support/sort_only_ui.ex:1
 #: test/support/tabbed_presets_ui.ex:1
+#: test/support/value_receipt.ex:75
 #: test/support/visit_document_ui.ex:1
 #: test/support/visit_review_table_ui.ex:1
 #: test/support/visit_review_ui.ex:1
@@ -2634,6 +2656,11 @@ msgstr ""
 msgid "Value"
 msgstr ""
 
+#: test/support/value_receipt.ex:137
+#: test/support/value_receipt.ex:75
+msgid "Value receipt case"
+msgstr ""
+
 #: test/support/hub_ui.ex:1
 msgid "Vendor"
 msgstr ""
@@ -2703,6 +2730,10 @@ msgstr ""
 
 #: test/support/hub_ui.ex:1
 msgid "Where the work happens.\n\n**Portfolio** — every property of the account."
+msgstr ""
+
+#: test/support/value_receipt.ex:75
+msgid "Where this came from"
 msgstr ""
 
 #: test/support/enrollment.ex:1

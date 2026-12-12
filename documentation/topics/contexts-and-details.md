@@ -237,6 +237,17 @@ components (typed formatting, reference links bound to
 Details may render declared `source`/`link`/`links` fields when their
 context selects the surface's own resource.
 
+### Receipts
+
+A `:receipt` component draws where one value came from. Its context's
+selection is the address of the value, and an `AshA2ui.Receipt.Source` answers
+the address with a list of steps. `receipt true` on a `field` puts the button
+that selects the address beside the value. Steps that are not known, values the
+reader may not see and an answer that was cut short are each said in words; see
+`AshA2ui.Receipt` for what is enforced and for the shape of the state, and
+[ADR 0024](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0024-a-receipt-says-what-it-does-not-know.md)
+for why.
+
 Surfaces without `context` entities are byte-for-byte unchanged (no
 `"context"`/`"detail"` keys, no `"contexts"` bindings — frozen contract).
 

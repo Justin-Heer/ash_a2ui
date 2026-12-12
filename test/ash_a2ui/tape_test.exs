@@ -359,8 +359,8 @@ defmodule AshA2ui.TapeTest do
       test = self()
 
       actor = %{
-        marks: fn context, _opts ->
-          send(test, {:selected, context.name, context.contexts.plan})
+        marks: fn context, opts ->
+          send(test, {:selected, context.name, context.contexts.plan, opts[:locale]})
           []
         end
       }
@@ -368,11 +368,12 @@ defmodule AshA2ui.TapeTest do
       assert {:ok, messages} =
                handle("context_select", %{"context" => "plan", "value" => plan.id},
                  actor: actor,
-                 authorize?: false
+                 authorize?: false,
+                 locale: "fr"
                )
 
       id = plan.id
-      assert_received {:selected, :history, ^id}
+      assert_received {:selected, :history, ^id, "fr"}
 
       paths = for %{"updateDataModel" => %{"path" => "/tape/" <> name}} <- messages, do: name
       assert paths == ["history", "recent"]

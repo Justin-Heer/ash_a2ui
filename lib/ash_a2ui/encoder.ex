@@ -279,7 +279,7 @@ defmodule AshA2ui.Encoder do
   # Every other component the encoder emits is a basic-catalog component.
   @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid documentPane
                        documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection
-                       liveDiagram pagination recordPanel saveBar splitView statusBanner stepBar timeScrubber)
+                       liveDiagram pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -613,6 +613,7 @@ defmodule AshA2ui.Encoder do
     |> put_wizard_state(view)
     |> put_diagram_state(view, opts)
     |> put_tape_state(view, opts)
+    |> put_receipt_state(view, opts)
     |> put_document_state(view, opts)
     |> put_editable_document_state(view, opts)
     |> put_page_values(view, opts)
@@ -801,6 +802,22 @@ defmodule AshA2ui.Encoder do
       end)
 
     Map.put(value, "tape", state)
+  end
+
+  # The reserved /receipt state (see AshA2ui.Receipt), only on surfaces with a
+  # receipt. Read by AshA2ui.Info; an encoder called without it says that the
+  # receipt was not read.
+  defp put_receipt_state(value, %{receipts: []}, _opts), do: value
+
+  defp put_receipt_state(value, view, opts) do
+    loaded = Keyword.get(opts, :receipt_values) || %{}
+
+    state =
+      Map.new(view.receipts, fn receipt ->
+        {to_string(receipt.name), loaded[receipt.name] || AshA2ui.Receipt.unread(view.l10n)}
+      end)
+
+    Map.put(value, "receipt", state)
   end
 
   # The reserved /diagram state: each diagram's markers and node list (see
@@ -999,6 +1016,7 @@ defmodule AshA2ui.Encoder do
     report_sections = Enum.flat_map(view.reports, &report_components(view, &1))
     diagram_sections = Enum.flat_map(view.diagrams, &basic_diagram_components(view, &1))
     tape_sections = Enum.flat_map(view.tapes, &basic_tape_components(view, &1))
+    receipt_sections = Enum.flat_map(view.receipts, &basic_receipt_components(view, &1))
 
     form_components = (form && form_components(view, form)) || []
     {_ids, section_wrappers} = basic_section_children(view)
@@ -1022,7 +1040,8 @@ defmodule AshA2ui.Encoder do
           diagram_sections ++
           table_sections ++
           detail_sections ++
-          report_sections ++ tape_sections ++ section_wrappers ++ form_components
+          report_sections ++
+          tape_sections ++ receipt_sections ++ section_wrappers ++ form_components
     ] ++
       form_descendants(view, form, options) ++ [status | action_result_components()]
   end
@@ -1081,6 +1100,7 @@ defmodule AshA2ui.Encoder do
     report_sections = Enum.flat_map(view.reports, &report_components(view, &1))
     chart_sections = Enum.flat_map(view.charts, &chart_components(view, &1))
     tape_sections = Enum.map(view.tapes, &tape_component(view, &1))
+    receipt_sections = Enum.map(view.receipts, &receipt_component(view, &1))
 
     diagram_sections =
       Enum.map(view.diagrams, &admin_diagram_component(view, &1)) ++
@@ -1143,6 +1163,7 @@ defmodule AshA2ui.Encoder do
           report_sections ++
           chart_sections ++
           tape_sections ++
+          receipt_sections ++
           section_wrappers ++ pane_components ++ split_components ++ form_sections
     ] ++
       [admin_status_banner() | action_result_components()] ++
@@ -1556,6 +1577,7 @@ defmodule AshA2ui.Encoder do
     do: ["chart_#{AshA2ui.Component.key(component)}"]
 
   defp card_children(%{name: :tape} = component), do: [tape_id(component)]
+  defp card_children(%{name: :receipt} = component), do: [receipt_id(component)]
 
   defp card_children(_table_or_form), do: []
 
@@ -1804,6 +1826,7 @@ defmodule AshA2ui.Encoder do
   defp admin_columns(view, table) do
     layout = table.component.row_layout
     columns = Map.new(table.component.columns, &{&1.name, &1})
+    receipts = receipt_sources(view, table)
 
     table
     |> grid_column_fields()
@@ -1819,6 +1842,7 @@ defmodule AshA2ui.Encoder do
       |> put_column_cells(columns[field], view.l10n)
       |> put_column_review(view, field, columns[field])
       |> put_column_field_action(view, table, field)
+      |> put_receipt_action(view, receipts, field, "path", "")
       |> put_masked_binding(view, table.resource, field, %{"path" => "_masked/#{field}"})
     end)
   end
@@ -2618,6 +2642,7 @@ defmodule AshA2ui.Encoder do
   defp admin_detail_components(view, detail) do
     base = "detail_#{detail.name}"
     resource = view.contexts[detail.context].resource
+    receipts = receipt_sources(view, detail)
 
     fields =
       Enum.map(detail.fields, fn field ->
@@ -2636,6 +2661,7 @@ defmodule AshA2ui.Encoder do
         |> put_detail_steps(view, field, "/detail/#{detail.context}/")
         |> put_detail_review(view, field, "/detail/#{detail.context}/")
         |> put_field_action(view, detail, field)
+        |> put_receipt_action(view, receipts, field, "@path", "/detail/#{detail.context}/")
         |> put_edit(view, detail, field)
         |> put_preview(view, detail, field)
         |> put_empty_text(view, field)
@@ -3089,6 +3115,7 @@ defmodule AshA2ui.Encoder do
     do: ["chart_#{AshA2ui.Component.key(component)}"]
 
   defp component_root_children(_view, %{name: :tape} = component), do: [tape_id(component)]
+  defp component_root_children(_view, %{name: :receipt} = component), do: [receipt_id(component)]
 
   defp component_root_children(_view, _form), do: []
 
@@ -4833,7 +4860,10 @@ defmodule AshA2ui.Encoder do
             ""
           )
 
-        {["#{base}_meta_label_#{field}", value_id],
+        {receipt_ids, receipt} =
+          basic_receipt_button(view, table, field, "#{base}_meta_#{field}", "")
+
+        {["#{base}_meta_label_#{field}", value_id | receipt_ids],
          [
            %{
              "id" => "#{base}_meta_label_#{field}",
@@ -4841,7 +4871,7 @@ defmodule AshA2ui.Encoder do
              "text" => view.fields[field].label,
              "variant" => "caption"
            }
-           | value_components
+           | value_components ++ receipt
          ]}
       end)
 
@@ -4857,6 +4887,9 @@ defmodule AshA2ui.Encoder do
         },
         ""
       )
+
+    {receipt_ids, receipt} =
+      basic_receipt_button(view, table, layout.title, "#{base}_title", "")
 
     [
       %{"id" => base, "component" => "Card", "child" => "#{base}_body"},
@@ -4879,9 +4912,9 @@ defmodule AshA2ui.Encoder do
           "id" => "#{base}_header_right",
           "component" => "Row",
           "align" => "center",
-          "children" => Enum.map(badge, & &1["id"]) ++ action_ids
+          "children" => Enum.map(badge, & &1["id"]) ++ receipt_ids ++ action_ids
         }
-      ] ++ badge ++ meta_components
+      ] ++ badge ++ receipt ++ meta_components
   end
 
   # The basic card has no leading or trailing slot, disclosure or group
@@ -5006,6 +5039,7 @@ defmodule AshA2ui.Encoder do
     else
       field = view.fields[field_name]
       base = cell_base(field_name, sfx)
+      {receipt_ids, receipt} = basic_receipt_button(view, table, field_name, base, "")
 
       {value_id, value_components} =
         linked_value(
@@ -5019,7 +5053,7 @@ defmodule AshA2ui.Encoder do
         %{
           "id" => cell_id(field_name, sfx),
           "component" => "Row",
-          "children" => ["#{base}_label", value_id]
+          "children" => ["#{base}_label", value_id | receipt_ids]
         },
         %{
           "id" => "#{base}_label",
@@ -5027,7 +5061,7 @@ defmodule AshA2ui.Encoder do
           "text" => Label.resolve(view.l10n, nil, field_name),
           "variant" => "caption"
         }
-        | value_components
+        | value_components ++ receipt
       ]
     end
   end
@@ -5098,13 +5132,14 @@ defmodule AshA2ui.Encoder do
   defp editable_cell(view, table, field_name, sfx) do
     field = view.fields[field_name]
     base = cell_base(field_name, sfx)
+    {receipt_ids, receipt} = basic_receipt_button(view, table, field_name, base, "")
 
     [
       %{
         "id" => cell_id(field_name, sfx),
         "component" => "Row",
         "align" => "center",
-        "children" => ["#{base}_input", "#{base}_save_button", "#{base}_error"]
+        "children" => ["#{base}_input", "#{base}_save_button", "#{base}_error" | receipt_ids]
       },
       %{
         "id" => "#{base}_input",
@@ -5137,6 +5172,7 @@ defmodule AshA2ui.Encoder do
         "text" => %{"@path" => "_error_#{field_name}"},
         "variant" => "caption"
       }
+      | receipt
     ]
   end
 
@@ -6087,18 +6123,27 @@ defmodule AshA2ui.Encoder do
       Enum.flat_map(detail.fields, fn field ->
         {value_id, value_components} = detail_value(view, detail, base, field)
 
+        {receipt_ids, receipt} =
+          basic_receipt_button(
+            view,
+            detail,
+            field,
+            "#{base}_field_#{field}",
+            "/detail/#{detail.context}/"
+          )
+
         [
           %{
             "id" => "#{base}_field_#{field}",
             "component" => "Row",
-            "children" => ["#{base}_label_#{field}", value_id]
+            "children" => ["#{base}_label_#{field}", value_id | receipt_ids]
           },
           %{
             "id" => "#{base}_label_#{field}",
             "component" => "Text",
             "text" => heading(5, detail_field_label(view, field))
           }
-          | value_components
+          | value_components ++ receipt
         ]
       end)
 
@@ -6524,6 +6569,183 @@ defmodule AshA2ui.Encoder do
         "action" => ash_action("tape", context, id)
       },
       %{"id" => "#{id}_text", "component" => "Text", "text" => text}
+    ]
+  end
+
+  # --- receipts (see AshA2ui.Receipt) ---
+
+  defp receipt_id(component), do: "receipt_#{AshA2ui.Component.key(component)}"
+
+  # The admin catalog's receiptDrawer (3.53): the state bound whole. Placed in
+  # a layout's column it is a pane there; anywhere else it opens over the page.
+  defp receipt_component(view, receipt) do
+    placed? =
+      view.layout && Enum.any?(view.layout.columns, &(receipt.name in (&1.components || [])))
+
+    %{
+      "id" => receipt_id(receipt.component),
+      "component" => "receiptDrawer",
+      "label" => receipt_label(view, receipt),
+      "receipt" => %{"@path" => receipt.path},
+      "presentation" => if(placed?, do: "pane", else: "drawer"),
+      "closeAction" => %{
+        "label" => t(view, msg("Close")),
+        "action" => "context_clear",
+        "context" => receipt_context(view, %{"context" => to_string(receipt.context)})
+      },
+      "strings" => AshA2ui.Receipt.strings(view.l10n)
+    }
+  end
+
+  defp receipt_label(view, receipt),
+    do: AshA2ui.Experience.component_label(view, receipt.component, receipt.name)
+
+  defp receipt_context(view, context),
+    do: context |> put_query_binding(view) |> put_contexts_binding(view)
+
+  defp receipt_select(view, address) do
+    # The compiler checked that every receipt of the surface has one context.
+    [%{context: context} | _same] = view.receipts
+    receipt_context(view, %{"context" => to_string(context), "value" => %{"@path" => address}})
+  end
+
+  defp receipt_button_label(view, field) do
+    t(view, msg("Receipt for %{field}"), field: detail_field_label(view, field))
+  end
+
+  defp receipt_sources(view, %{component: component} = scope) do
+    names = Map.get(scope, :fields) || component.fields
+    AshA2ui.Receipt.sources(view.fields, names, component.row_layout)
+  end
+
+  # Catalog 3.53: a field with a receipt is drawn with a button that selects
+  # its address: `receipt` is the entry, shaped like a rowActions entry, and
+  # `receiptAddress` binds the address, without which there is no button.
+  defp put_receipt_action(display, view, sources, field, binding, base) do
+    if Map.has_key?(sources, field) do
+      address = "#{base}_receipt_#{field}/0/address"
+
+      Map.merge(display, %{
+        "receipt" => %{
+          "label" => receipt_button_label(view, field),
+          "action" => "context_select",
+          "context" => receipt_select(view, address)
+        },
+        "receiptAddress" => %{binding => address}
+      })
+    else
+      display
+    end
+  end
+
+  # The basic composition's button, in a slot the record fills when the value
+  # has an address: the ids for the value's row, and the components.
+  defp basic_receipt_button(view, scope, field, owner, base) do
+    if Map.has_key?(receipt_sources(view, scope), field) do
+      id = "#{owner}_receipt"
+
+      {[id],
+       [
+         %{
+           "id" => id,
+           "component" => "List",
+           "children" => %{
+             "componentId" => "#{id}_button",
+             "path" => "#{base}_receipt_#{field}"
+           }
+         },
+         %{
+           "id" => "#{id}_button",
+           "component" => "Button",
+           "variant" => "borderless",
+           "child" => "#{id}_text",
+           "action" =>
+             ash_action("context_select", receipt_select(view, "address"), "#{id}_button")
+         },
+         %{
+           "id" => "#{id}_text",
+           "component" => "Text",
+           "text" => receipt_button_label(view, field)
+         }
+       ]}
+    else
+      {[], []}
+    end
+  end
+
+  # The basic composition: what the receipt has to say as a whole, its steps
+  # as a list, each with its rows under it, where it was cut, and the way back.
+  defp basic_receipt_components(view, receipt) do
+    base = receipt_id(receipt.component)
+    path = receipt.path
+
+    [
+      %{
+        "id" => base,
+        "component" => "Column",
+        "children" => Enum.map(~w(heading subject notices steps cut close), &"#{base}_#{&1}")
+      },
+      %{
+        "id" => "#{base}_heading",
+        "component" => "Text",
+        "text" => heading(2, receipt_label(view, receipt))
+      },
+      %{
+        "id" => "#{base}_subject",
+        "component" => "Text",
+        "text" => %{"@path" => "#{path}/subject"}
+      },
+      %{
+        "id" => "#{base}_notices",
+        "component" => "List",
+        "children" => %{"componentId" => "#{base}_notice", "path" => "#{path}/notices"}
+      },
+      %{"id" => "#{base}_notice", "component" => "Text", "text" => %{"@path" => "text"}},
+      %{
+        "id" => "#{base}_steps",
+        "component" => "List",
+        "children" => %{"componentId" => "#{base}_step", "path" => "#{path}/steps"}
+      },
+      %{
+        "id" => "#{base}_step",
+        "component" => "Column",
+        "children" => ["#{base}_step_title", "#{base}_step_rows"]
+      },
+      %{
+        "id" => "#{base}_step_title",
+        "component" => "Text",
+        "text" => heading(3, %{"@path" => "title"})
+      },
+      %{
+        "id" => "#{base}_step_rows",
+        "component" => "List",
+        "children" => %{"componentId" => "#{base}_row", "path" => "rows"}
+      },
+      %{
+        "id" => "#{base}_row",
+        "component" => "Row",
+        "children" => ["#{base}_row_label", "#{base}_row_text"]
+      },
+      %{
+        "id" => "#{base}_row_label",
+        "component" => "Text",
+        "text" => %{"@path" => "label"},
+        "variant" => "caption"
+      },
+      %{"id" => "#{base}_row_text", "component" => "Text", "text" => %{"@path" => "text"}},
+      %{"id" => "#{base}_cut", "component" => "Text", "text" => %{"@path" => "#{path}/cut"}},
+      %{
+        "id" => "#{base}_close",
+        "component" => "Button",
+        "child" => "#{base}_close_text",
+        "action" =>
+          ash_action(
+            "context_clear",
+            receipt_context(view, %{"context" => to_string(receipt.context)}),
+            "#{base}_close"
+          )
+      },
+      %{"id" => "#{base}_close_text", "component" => "Text", "text" => t(view, msg("Close"))}
     ]
   end
 
@@ -7242,7 +7464,11 @@ defmodule AshA2ui.Encoder do
     |> Map.merge(review_row_data(view, field_names, record))
     |> Map.merge(ResolvedView.detail_field_action_data(view, record, field_names))
     |> Map.merge(ResolvedView.pairs_data(view, record, field_names))
+    |> Map.merge(ResolvedView.receipt_data(view, record, field_names, row_layout(table)))
   end
+
+  defp row_layout(%{component: component}), do: component.row_layout
+  defp row_layout(_no_table), do: nil
 
   # Catalog 3.39: the row's own address for the table's `row_link`.
   defp row_link_data(%{component: component}, record),

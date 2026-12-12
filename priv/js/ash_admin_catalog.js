@@ -27,7 +27,8 @@
  *   entityPage, dataGrid, emptyState, pagination, recordPanel, fieldDisplay,
  *   formSection, actionBar, statusBanner, confirmDialog, calendarView,
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
- *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber
+ *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber,
+ *   receiptDrawer
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -176,6 +177,9 @@ import {defineChartElement} from "./ash_admin_chart.js";
 
 // 3.52: the timeline of a `:tape`.
 import {defineTapeElement} from "./ash_admin_tape.js";
+
+// 3.53: the `:receipt` of a value, and the button that opens it.
+import {createReceiptButton, defineReceiptElement, receiptAddress} from "./ash_admin_receipt.js";
 
 // 3.22: the editable document, and the pure helpers a host's swap draws from.
 import {defineEditableDocumentElement} from "./ash_admin_editable_document.js";
@@ -611,7 +615,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.52.0";
+export const ADMIN_CATALOG_VERSION = "3.53.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -709,6 +713,7 @@ const TAGS = {
   splitView: "ash-admin-split-view",
   chart: "ash-admin-chart",
   timeScrubber: "ash-admin-time-scrubber",
+  receiptDrawer: "ash-admin-receipt-drawer",
   saveBar: "ash-admin-save-bar",
   helpArticle: "ash-admin-help-article",
   editableDocument: "ash-admin-editable-document",
@@ -1018,6 +1023,10 @@ export function buildSchemas(basicCatalog = null) {
           // the row's offer of it ({path}, row-relative).
           action: RecordAny.optional(),
           actionVisible: RecordAny.optional(),
+          // 3.53: the button that opens the value's receipt and the row's
+          // address of it ({path}, row-relative).
+          receipt: RecordAny.optional(),
+          receiptAddress: RecordAny.optional(),
           // 3.12: the row's masked-field reason ({path}, row-relative); a
           // non-empty one draws the cell as plain text (the masked word).
           masked: RecordAny.optional(),
@@ -1210,6 +1219,9 @@ export function buildSchemas(basicCatalog = null) {
       // whether the record offers it.
       action: RecordAny.optional(),
       actionVisible: DynamicValueSchema.nullable().optional(),
+      // 3.53: the button that opens the value's receipt, and its address.
+      receipt: RecordAny.optional(),
+      receiptAddress: DynamicValueSchema.nullable().optional(),
       // 3.11: editing in place: the card, field and input (static), the
       // stored value, whether the record offers editing, the unsaved change
       // and a refused save's message (bindings).
@@ -1407,6 +1419,17 @@ export function buildSchemas(basicCatalog = null) {
       label: Str.optional(),
       tape: DynamicValueSchema.nullable().optional(),
       moveAction: bareEvent().optional(),
+      strings: RecordAny.optional(),
+      weight: Num.optional(),
+    }),
+
+    // 3.53: a value's receipt. `receipt` binds its whole state;
+    // `closeAction` is a rowActions-shaped entry.
+    receiptDrawer: EmptyObject.extend({
+      label: Str.optional(),
+      receipt: DynamicValueSchema.nullable().optional(),
+      presentation: Str.optional(),
+      closeAction: RecordAny.optional(),
       strings: RecordAny.optional(),
       weight: Num.optional(),
     }),
@@ -1791,6 +1814,9 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     return stockActionButton(opts);
   }
 
+  // 3.53: the button beside a value that has a receipt.
+  const renderReceiptButton = createReceiptButton({html, renderActionButton});
+
   // --- shared read-only content: links, values -------------------------------
 
   /** Renders reference link(s) (see linkEntries): one link inline, several
@@ -2034,6 +2060,18 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     dispatchActionSpec,
     applyWeight,
     catalogId: ASH_A2UI_CATALOG_ID,
+  });
+  defineReceiptElement({
+    A2uiLitElement,
+    A2uiController,
+    lit,
+    api: adminApis.receiptDrawer,
+    tag: TAGS.receiptDrawer,
+    styles: [shared, buttons, content],
+    renderActionButton,
+    adminActionSpec,
+    dispatchActionSpec,
+    applyWeight,
   });
   defineEditableDocumentElement({
     A2uiLitElement,
@@ -4787,6 +4825,25 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.dispatchRowAction(spec, this.rowBasePath(index));
       }
 
+      /** 3.53: the button that opens the receipt of a row's value, on a row
+       * that has its address. A click never reaches the row's own click. */
+      renderCellReceipt(row, column) {
+        const path = column.receiptAddress?.path;
+        const address = typeof path === "string" ? getByPath(row, path) : undefined;
+        if (!receiptAddress(column.receipt, address)) return nothing;
+        return html`<span class="am-cell-action" data-a2ui-action="context_select">${renderReceiptButton(
+          column.receipt,
+          () => this.onCellReceipt(row, column),
+        )}</span>`;
+      }
+
+      /** 3.53: chooses the row's value, the row's bindings resolved now. */
+      onCellReceipt(row, column) {
+        const index = (this.controller?.props?.rows || []).indexOf(row);
+        const spec = adminActionSpec(column.receipt);
+        if (spec && index >= 0) this.dispatchRowAction(spec, this.rowBasePath(index));
+      }
+
       /**
        * 3.10: a pairs column bound to its row's items: one labeled line per
        * item, its value followed by its own review and, while the item
@@ -4866,7 +4923,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           !column.detail &&
           !column.caption &&
           !column.review &&
-          !column.action
+          !column.action &&
+          !column.receipt
         )
           return value;
 
@@ -4959,7 +5017,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                   >${tagText}</span
                 >`
               : nothing}
-            ${renderCellReview(review)} ${this.renderCellAction(row, column)}
+            ${renderCellReview(review)} ${this.renderCellAction(row, column)}${this.renderCellReceipt(row, column)}
             ${more > 0 && revealKey !== null
               ? html`<span
                   class="am-badge"
@@ -6381,6 +6439,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     class AshAdminFieldDisplay extends A2uiLitElement {
       static styles = [
         shared,
+        buttons,
         content,
         css`
           :host {
@@ -6735,11 +6794,27 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             <dd class="field-value">${this._amEditing
               ? this.renderEditInput(props)
               : html`<button type="button" class="field-edit" data-a2ui-edit=${editEntry(props.edit).field}
-                  aria-label=${name} @click=${() => this.openEdit()} @focus=${() => this.openEdit()}>${shown}</button>`}</dd>
+                  aria-label=${name} @click=${() => this.openEdit()} @focus=${() => this.openEdit()}>${shown}</button>`}${this.renderReceipt(props)}</dd>
             ${error ? html`<dd class="field-edit-error"><span role="alert">${error}</span></dd>` : nothing}
             ${renderReview(review)}${this.renderFieldAction(props)}
           </dl>
         `;
+      }
+
+      /** 3.53: the button that opens the value's receipt, after the value,
+       * while the record has its address. */
+      renderReceipt(props) {
+        if (!receiptAddress(props.receipt, props.receiptAddress)) return nothing;
+        return html` <span class="field-receipt" data-a2ui-action="context_select">${renderReceiptButton(
+          props.receipt,
+          () => this.onReceipt(props.receipt),
+        )}</span>`;
+      }
+
+      /** 3.53: chooses the value (the entry's bindings resolved now). */
+      onReceipt(entry) {
+        const spec = adminActionSpec(entry);
+        if (spec && this.context?.componentModel) dispatchActionSpec(this.context, spec);
       }
 
       /** 3.2: the field action's button, while the record offers it. */
@@ -6786,7 +6861,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                 title=${maskedReason}
                 aria-description=${maskedReason}
               >
-                ${str(props.value)}
+                ${str(props.value)}${this.renderReceipt(props)}
               </dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
@@ -6819,7 +6894,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return html`
             <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
-              <dd class="field-value field-value-empty">${str(props.emptyText)}</dd>
+              <dd class="field-value field-value-empty">${str(props.emptyText)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
           `;
@@ -6834,7 +6909,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
               <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
               <dd class="field-value">
                 <span class="am-badge" data-tone=${tone} title=${help || nothing}
-                  aria-description=${help || nothing}>${badge}</span>
+                  aria-description=${help || nothing}>${badge}</span>${this.renderReceipt(props)}
               </dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
@@ -6845,7 +6920,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return html`
             <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
-              <dd class="field-value">${renderSteps(steps)}</dd>
+              <dd class="field-value">${renderSteps(steps)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
           `;
@@ -6855,7 +6930,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return html`
             <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
-              <dd class="field-value">${renderLinks(this, links)}</dd>
+              <dd class="field-value">${renderLinks(this, links)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
           `;
@@ -6869,7 +6944,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
               <dd
                 class="field-value field-value-boolean ${value === "Yes" ? "is-true" : "is-false"}"
               >
-                ${value}
+                ${value}${this.renderReceipt(props)}
               </dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
@@ -6879,7 +6954,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         return html`
           <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
             <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
-            <dd class="field-value">${renderValue(props.value, props.format)}</dd>
+            <dd class="field-value">${renderValue(props.value, props.format)}${this.renderReceipt(props)}</dd>
           ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
         `;

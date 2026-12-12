@@ -82,7 +82,7 @@ defmodule AshA2ui.Component do
   # `as` is an atom in the DSL; the per-section component copies
   # `AshA2ui.Sections.expand/2` produces carry their runtime string name.
   @type t :: %__MODULE__{
-          name: :table | :form | :detail | :report | :chart | :tape,
+          name: :table | :form | :detail | :report | :chart | :tape | :receipt,
           as: atom | String.t() | nil,
           label: String.t() | nil,
           section: String.t() | nil,
@@ -189,4 +189,13 @@ defmodule AshA2ui.Component do
       do: resource != surface_resource
 
   def related?(%__MODULE__{}, _surface_resource), do: false
+
+  @doc false
+  # The first of `options` the component sets to something else than its
+  # default: how a verifier finds an option that its kind does not take.
+  @spec set_option(t, [atom]) :: atom | nil
+  def set_option(component, options) do
+    defaults = %__MODULE__{}
+    Enum.find(options, &(Map.get(component, &1) not in [nil, [], Map.get(defaults, &1)]))
+  end
 end

@@ -237,6 +237,7 @@ spark_locals_without_parens = [
   range_filters: 1,
   read_action: 1,
   recalculate: 1,
+  receipt: 1,
   record_argument: 1,
   record_choice: 1,
   record_choice: 2,

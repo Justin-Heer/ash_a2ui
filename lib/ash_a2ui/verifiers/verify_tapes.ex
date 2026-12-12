@@ -57,7 +57,7 @@ defmodule AshA2ui.Verifiers.VerifyTapes do
 
   defp tape_problem(tape) do
     key = Component.key(tape)
-    option = set_option(tape, Map.keys(%Component{}) -- @allowed)
+    option = Component.set_option(tape, Map.keys(%Component{}) -- @allowed)
 
     cond do
       not Regex.match?(@name, to_string(key)) ->
@@ -88,13 +88,10 @@ defmodule AshA2ui.Verifiers.VerifyTapes do
   end
 
   defp misplaced_option(component) do
-    if option = set_option(component, @tape_only),
-      do: {component, "`#{option}` is an option of :tape components only"}
-  end
+    # A receipt has a source too.
+    options = if component.name == :receipt, do: @tape_only -- [:source], else: @tape_only
 
-  # The first of `options` the component sets to something else than its default.
-  defp set_option(component, options) do
-    defaults = %Component{}
-    Enum.find(options, &(Map.get(component, &1) not in [nil, [], Map.get(defaults, &1)]))
+    if option = Component.set_option(component, options),
+      do: {component, "`#{option}` is an option of :tape components only"}
   end
 end
