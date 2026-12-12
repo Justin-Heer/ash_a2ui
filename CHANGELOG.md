@@ -35,6 +35,19 @@ Requires Elixir 1.20 or later.
 - A quiet action or a link on a selected row of the admin data grid had too little
   contrast (3.63:1 in the dark theme, 3.76:1 in the light one).
 
+### Fixed: the object canvas
+
+`<ash-canvas-graph>` draws through `priv/js/ash_a2ui_graph_engine.js`, the one copy of
+the package's graph engine, which a host needs no new dependency for. On the way:
+
+- Areas and their resources stood in one row. The canvas now places each depth of
+  containment below the one before it, in the order of the outline.
+- Under a theme whose tokens are written with `light-dark()`, `oklch()` or another
+  variable, every node was grey. Colours are resolved before they are painted, and painted
+  again when the page's theme changes.
+- The name of an area is readable on a dark surface, and a long name without spaces
+  stays in its box.
+
 ### Added: two sides of one thing, line by line (admin catalog 3.57.0)
 
 `component :diff` compares what its `context` has selected. An `AshA2ui.Diff.Source`
