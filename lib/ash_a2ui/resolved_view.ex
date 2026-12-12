@@ -1216,22 +1216,14 @@ defmodule AshA2ui.ResolvedView do
   # table's resource, a hidden field's `source` path). Only the export's
   # read adds them; the table's own query and rows are unchanged.
   defp resolve_table_export(component, resource, fields) do
-    shown = component.fields || public_attribute_names(resource)
-
-    case resolve_export(component, shown) do
+    case resolve_export(component, component.fields) do
       nil ->
         nil
 
       export ->
-        extra = Enum.reject(export.columns, &(&1 in shown))
+        extra = Enum.reject(export.columns, &(&1 in component.fields))
         Map.put(export, :loads, field_loads(resource, extra, fields))
     end
-  end
-
-  defp public_attribute_names(resource) do
-    resource
-    |> ResourceInfo.public_attributes()
-    |> Enum.map(& &1.name)
   end
 
   # The resolved inline-cell-editing config of a table: the editable field
