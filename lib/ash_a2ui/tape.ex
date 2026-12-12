@@ -248,12 +248,15 @@ defmodule AshA2ui.Tape do
     }
 
     source_opts =
-      [
-        actor: opts[:actor],
-        tenant: opts[:tenant],
-        as_of: opts[:as_of],
-        locale: opts[:locale]
-      ] ++ world
+      Keyword.merge(
+        [
+          actor: opts[:actor],
+          tenant: opts[:tenant],
+          as_of: opts[:as_of],
+          locale: opts[:locale]
+        ],
+        world
+      )
 
     state(
       tape,

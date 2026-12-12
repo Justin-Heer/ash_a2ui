@@ -89,7 +89,8 @@ end
 - `build_surface/2` / `build_data_model/2` / `handle_action/3` take the
   standard `:actor` / `:tenant` / `:authorize?` options; authorization is
   actor-based with `authorize?: true` by default, exactly as on declared
-  surfaces.
+  surfaces. On a page that shows worlds give all three its `:world`
+  (`AshA2ui.World`): without it they show and change the live records.
 
 ## The spec lifecycle (persist / diff / promote)
 

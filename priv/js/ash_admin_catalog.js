@@ -3842,6 +3842,16 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             background: var(--am-grid-row-active);
             box-shadow: inset 3px 0 0 var(--am-primary);
           }
+          /* The accent on its own tint is too faint to read: what is written
+           * in it takes on the text colour there. */
+          :is(tr, .card):is(.is-current, .is-selected) {
+            --am-on-active: color-mix(in srgb, var(--am-primary) 50%, var(--am-text));
+            --am-link: var(--am-on-active);
+            --am-link-hover: var(--am-on-active);
+          }
+          :is(tr, .card):is(.is-current, .is-selected) .am-btn-quiet:not(.am-btn-danger) {
+            color: var(--am-on-active);
+          }
           .grid-table tbody tr.is-clickable:focus-visible {
             outline: 2px solid var(--am-focus);
             outline-offset: -2px;

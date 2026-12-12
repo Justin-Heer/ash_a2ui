@@ -563,7 +563,14 @@ defmodule AshA2ui.QueryRunner do
   # `Ash.Query.aggregate/5` is specced for one relationship, so a path's
   # aggregate is built the way it builds one (over the related resource's
   # primary read) and loaded.
+  # In a world the related read is the world's, so it is told who reads, as the
+  # provider expects of every read.
   defp distinct_values(base, path, ash_opts) do
+    related_opts =
+      if World.of(ash_opts),
+        do: Keyword.take(ash_opts, [:actor, :tenant, :as_of, :world]),
+        else: []
+
     {relationships, [attribute]} = Enum.split(path, -1)
     base = Ash.Query.new(base)
     related = ResourceInfo.related(base.resource, relationships)
@@ -574,7 +581,8 @@ defmodule AshA2ui.QueryRunner do
              path: relationships,
              field: attribute,
              uniq?: true,
-             query: World.for_read(related, related_read, %{}, World.read_opt(ash_opts))
+             join_filters: World.join_filters(base.resource, relationships, ash_opts),
+             query: World.for_read(related, related_read, %{}, related_opts)
            ),
          {:ok, records} <- base |> Ash.Query.select([]) |> Ash.Query.load(aggregate) |> Ash.read() do
       records
@@ -649,7 +657,7 @@ defmodule AshA2ui.QueryRunner do
       values
       |> Enum.with_index()
       |> Enum.map(fn {value, index} ->
-        {facet_key(index), :count, query: [filter: filter_condition(query, name, value)]}
+        {facet_key(index), :count, query: [filter: filter_condition(counted, query, name, value)]}
       end)
 
     with {:ok, counts} <- Ash.aggregate(counted, aggregates) do
@@ -1123,34 +1131,23 @@ defmodule AshA2ui.QueryRunner do
 
   defp apply_filters(ash_query, ui_query, filters) do
     Enum.reduce(filters, ash_query, fn {name, value}, ash_query ->
-      Ash.Query.filter(ash_query, ^filter_condition(ui_query, name, value))
+      Ash.Query.filter(ash_query, ^filter_condition(ash_query, ui_query, name, value))
     end)
   end
 
   # A filter's condition: equality (membership for a list) on the field, on
   # a path filter's single field, or on the terminal attribute through a
   # path filter's relationship path (any related value matches).
-  defp filter_condition(ui_query, name, value) do
-    target = filter_ref(ui_query, name)
-
-    if is_list(value),
-      do: expr(^target in ^value),
-      else: expr(^target == ^value)
+  defp filter_condition(ash_query, ui_query, name, value) do
+    World.related(ash_query, filter_path(ui_query, name), fn target ->
+      if is_list(value),
+        do: expr(^target in ^value),
+        else: expr(^target == ^value)
+    end)
   end
 
-  defp filter_ref(ui_query, name) do
-    case Keyword.get(ui_query.path_filters, name) do
-      nil ->
-        ref(name)
-
-      field when is_atom(field) ->
-        ref(field)
-
-      path ->
-        {relationships, [attribute]} = Enum.split(path, -1)
-        ref(relationships, attribute)
-    end
-  end
+  defp filter_path(ui_query, name),
+    do: ui_query.path_filters |> Keyword.get(name, name) |> List.wrap()
 
   defp apply_ranges(query, ranges) do
     Enum.reduce(ranges, query, fn range, query ->
@@ -1175,7 +1172,7 @@ defmodule AshA2ui.QueryRunner do
 
     condition =
       ui_query.search_fields
-      |> Enum.map(&search_condition(&1, ci_search))
+      |> Enum.map(&search_condition(query, &1, ci_search))
       |> Enum.reduce(&expr(^&2 or ^&1))
 
     Ash.Query.filter(query, ^condition)
@@ -1184,14 +1181,8 @@ defmodule AshA2ui.QueryRunner do
   # A plain attribute matches directly; a relationship path references the
   # terminal attribute through the path (Ash data layers apply exists
   # semantics to to-many paths in filters).
-  defp search_condition(field, ci_search) when is_atom(field) do
-    expr(contains(^ref(field), ^ci_search))
-  end
-
-  defp search_condition(path, ci_search) when is_list(path) do
-    {relationship_path, [attribute]} = Enum.split(path, -1)
-    expr(contains(^ref(relationship_path, attribute), ^ci_search))
-  end
+  defp search_condition(query, field, ci_search),
+    do: World.related(query, List.wrap(field), &expr(contains(^&1, ^ci_search)))
 
   defp effective_sort(query, params) do
     case params.sort do

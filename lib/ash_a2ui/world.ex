@@ -22,12 +22,11 @@ defmodule AshA2ui.World do
 
   `open/1` answers with one of three things:
 
-    * `nil`: the live world. No reference, no provider, or one the provider
-      calls live. Nothing about the surface is different then: the messages are
+    * `nil`: the live world. No reference, or one the provider calls live. Nothing about the surface is different then: the messages are
       the ones it had before there were worlds.
     * an opened world. Every read goes through the provider.
     * a refused one: the reference is unknown or malformed, or the provider
-      failed. The surface says so and has no records. It is never the live
+      failed, or there is none. The surface says so and has no records. It is never the live
       surface under that reference's address.
 
   ## What a surface in a world shows
@@ -71,16 +70,29 @@ defmodule AshA2ui.World do
   and dynamic sections, their counts, facets and filter values, the record of a
   context and its options, relationship options, loaded relationships, the
   record an action is taken on, the rows of an export and of a refresh, and the
-  values of reports and charts. Sources written by the host are given the world
+  values of reports and charts. A filter or a search through a relationship goes
+  by the related records of the world. Sources written by the host are given the world
   (`AshA2ui.World.Source`).
 
   These are not part of a surface and read the live records: the search of the
   shell (`AshA2ui.Shell.Search`), the references of a canvas document
-  (`AshA2ui.Canvas.ObjectResolver`), and a surface another page opens, whose
-  address has no `?world=`.
+  (`AshA2ui.Canvas.ObjectResolver`), the `render_a2ui` action of a resource,
+  which is given no world, and a surface another page opens, whose address has
+  no `?world=`.
+
+  ## Actions
+
+  An action runs in the tenant the world is read in, with the provider's
+  `action_context/2`. The record it is taken on, and every record a form, a cell or a
+  prompt picks, is first looked for in the world, so that one of the live records the
+  browser names is not found. An action that ran on a page whose world is then gone is
+  said to be done, and the page not to have been read again.
   """
 
+  import Ash.Expr, only: [expr: 1, ref: 1, ref: 2]
+
   alias Ash.Error.Query.NotFound
+  alias Ash.Query.Exists
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.World.Refused
 
@@ -93,7 +105,8 @@ defmodule AshA2ui.World do
   A world that is not live. `value` is the provider's own term and `label` what
   it calls it. `refused` says why it is not read: the provider's reason, or
   `:malformed` (the reference is not a text), `:failed` (the provider could not
-  open it), `:unreadable` (it could not say how to read it) or `:unrunnable` (it
+  open it), `:unsupported` (the page shows the live one only),
+  `:unreadable` (it could not say how to read it) or `:unrunnable` (it
   could not say what an action must carry). `nil` is the live world.
   """
   @type t :: %__MODULE__{
@@ -101,22 +114,34 @@ defmodule AshA2ui.World do
           provider: module | nil,
           value: term,
           label: String.t() | nil,
-          refused: nil | {:reason, String.t()} | :malformed | :failed | :unreadable | :unrunnable
+          refused:
+            nil
+            | {:reason, String.t()}
+            | :malformed
+            | :failed
+            | :unsupported
+            | :unreadable
+            | :unrunnable
         }
 
   # --- opening ---------------------------------------------------------------
 
   @doc """
-  The world a `?world=` value names: `nil` for the live one, else an opened or
-  a refused world (see the moduledoc). Without a provider it is always `nil`.
+  The world a `?world=` value names: `nil` for the live one, and for no value,
+  else an opened or a refused world (see the moduledoc). Without a provider
+  nothing can say what a value names, so every one is refused.
   """
   @spec open(term) :: t | nil
   def open(nil), do: nil
 
   def open(ref) do
     case provider() do
-      nil -> nil
-      provider -> open(provider, ref)
+      nil ->
+        Logger.error("world #{inspect(ref)}: no :world_provider is configured; refused")
+        %__MODULE__{ref: ref, refused: :failed}
+
+      provider ->
+        open(provider, ref)
     end
   end
 
@@ -130,13 +155,22 @@ defmodule AshA2ui.World do
          {:ok, value} <- parsed(ask(world, :parse, fn -> provider.parse(ref) end)),
          {:ok, live?} when is_boolean(live?) <-
            ask(world, :live?, fn -> provider.live?(value) end),
-         {:ok, label} when is_binary(label) and label != "" <-
-           ask(world, :label, fn -> provider.label(value) end) do
+         {:ok, label} <- ask(world, :label, fn -> provider.label(value) end),
+         true <- says_something?(label) || :unnamed do
       if live?, do: nil, else: %{world | value: value, label: label}
     else
-      :malformed -> %{world | refused: :malformed}
-      {:reason, reason} -> %{world | refused: {:reason, reason}}
-      _failed -> %{world | refused: :failed}
+      :unnamed ->
+        log(world, :label, "returned no text a person could read")
+        %{world | refused: :failed}
+
+      :malformed ->
+        %{world | refused: :malformed}
+
+      {:reason, reason} ->
+        %{world | refused: {:reason, reason}}
+
+      _failed ->
+        %{world | refused: :failed}
     end
   end
 
@@ -145,10 +179,26 @@ defmodule AshA2ui.World do
 
   defp parsed({:ok, {:ok, value}}), do: {:ok, value}
 
-  defp parsed({:ok, {:error, reason}}) when is_binary(reason) and reason != "",
-    do: {:reason, reason}
+  defp parsed({:ok, {:error, reason}}),
+    do: if(says_something?(reason), do: {:reason, reason}, else: :failed)
 
   defp parsed(_failed), do: :failed
+
+  # A text with at least one character that is drawn. Blanks and characters of
+  # no width would leave "You are looking at , not at the live records."
+  defp says_something?(text),
+    do: is_binary(text) and String.valid?(text) and text =~ ~r/[^\p{Z}\p{C}]/u
+
+  @doc false
+  # The world a page that shows the live records only was asked for: `nil` for the
+  # live one, else it is refused. Its rows would be taken for the world's.
+  @spec open_unread(term) :: t | nil
+  def open_unread(ref) do
+    case open(ref) do
+      %__MODULE__{refused: nil} = world -> %{world | refused: :unsupported}
+      live_or_refused -> live_or_refused
+    end
+  end
 
   @doc "`open/1` for a params map: the world under `\"world\"`."
   @spec from_params(map | term) :: t | nil
@@ -230,6 +280,10 @@ defmodule AshA2ui.World do
 
   # --- reads -----------------------------------------------------------------
 
+  # Where a query built by for_read/4 says which world it reads, for the
+  # conditions the library adds to it.
+  @query_world :ash_a2ui_world
+
   @doc false
   # `Ash.Query.for_read/4` in the world of `opts`: the one way a surface's
   # reads are built. Without a world it is that function.
@@ -242,6 +296,7 @@ defmodule AshA2ui.World do
       resource
       |> Ash.Query.new()
       |> prepare(world)
+      |> Ash.Query.set_context(%{@query_world => world})
       |> Ash.Query.for_read(action, args, merge(opts, read_options(world, opts)))
     else
       Ash.Query.for_read(resource, action, args, opts)
@@ -330,36 +385,126 @@ defmodule AshA2ui.World do
   defp load_nested({_name, nested}), do: List.wrap(nested)
   defp load_nested(_name), do: []
 
+  @doc false
+  # What a condition on a field of related records filters `query` by:
+  # `condition` is given the reference to the field at the end of `path`. In a
+  # world each relationship on the way is narrowed to that world's records, as
+  # a loaded one is, so a live record is no reason for a row to be found.
+  @spec related(Ash.Query.t(), [atom, ...], (term -> term)) :: term
+  def related(%{resource: resource, context: context}, path, condition) do
+    {relationships, [field]} = Enum.split(path, -1)
+
+    case context do
+      %{@query_world => world} when relationships != [] ->
+        exists(resource, relationships, world, condition.(ref(field)))
+
+      _live ->
+        condition.(ref(relationships, field))
+    end
+  end
+
+  defp exists(_resource, [], _world, condition), do: condition
+
+  defp exists(resource, [name | rest], world, condition) do
+    destination = ResourceInfo.related(resource, name)
+    inner = exists(destination, rest, world, condition)
+
+    narrowed =
+      case own_filter(destination, world) do
+        nil -> inner
+        filter -> expr(^filter and ^inner)
+      end
+
+    Exists.new([name], narrowed)
+  end
+
+  @doc false
+  # The same for an aggregate over `path`: the filters of the relationships on
+  # the way to the last one, whose own query is built by for_read/4.
+  @spec join_filters(module, [atom], keyword) :: %{[atom] => term}
+  def join_filters(resource, path, opts) do
+    case of(opts) do
+      nil ->
+        %{}
+
+      world ->
+        for length <- 1..(length(path) - 1)//1,
+            step = Enum.take(path, length),
+            filter = own_filter(ResourceInfo.related(resource, step), world),
+            into: %{},
+            do: {step, filter}
+    end
+  end
+
+  defp own_filter(resource, world) do
+    case resource |> Ash.Query.new() |> prepare(world) do
+      %{filter: %Ash.Filter{expression: expression}} -> expression
+      _unfiltered -> nil
+    end
+  end
+
   defp prepare(%{resource: resource} = query, world) do
     open!(world)
 
     case ask(world, :prepare_query, fn -> world.provider.prepare_query(query, world.value) end) do
-      {:ok, %Ash.Query{resource: ^resource} = prepared} -> prepared
-      {:ok, _} -> refuse!(world, :prepare_query, "did not return a query of #{inspect(resource)}")
-      :failed -> refuse!(world)
+      {:ok, %Ash.Query{resource: ^resource} = prepared} ->
+        case unreadable(prepared) do
+          nil -> prepared
+          problem -> refuse!(world, :prepare_query, problem)
+        end
+
+      {:ok, _} ->
+        refuse!(world, :prepare_query, "did not return a query of #{inspect(resource)}")
+
+      :failed ->
+        refuse!(world)
     end
   end
 
-  @reader_options [:actor, :authorize?, :domain, :scope]
+  # The tenant and the instant of a read are options: the surface's own would
+  # win over those of the query, and an action would be given neither.
+  defp unreadable(%{valid?: false, errors: errors}),
+    do: "returned a query with errors: #{Enum.map_join(errors, "; ", &error_text/1)}"
+
+  defp unreadable(%{tenant: tenant}) when tenant != nil,
+    do: "set the tenant of the query, which read_options/2 names"
+
+  defp unreadable(%{as_of: as_of}) when as_of != nil,
+    do: "set the instant of the query, which read_options/2 names"
+
+  defp unreadable(_query), do: nil
+
+  defp error_text(error) when is_exception(error), do: Exception.message(error)
+  defp error_text(error), do: inspect(error)
 
   defp read_options(world, opts) do
     open!(world)
 
-    case ask(world, :read_options, fn -> world.provider.read_options(world.value, opts) end) do
-      {:ok, options} ->
-        cond do
-          not Keyword.keyword?(options) ->
-            refuse!(world, :read_options, "did not return a keyword list")
+    with {:ok, options} <-
+           ask(world, :read_options, fn -> world.provider.read_options(world.value, opts) end),
+         nil <- misread(options) do
+      options
+    else
+      :failed -> refuse!(world)
+      problem -> refuse!(world, :read_options, problem)
+    end
+  end
 
-          Keyword.take(options, @reader_options) != [] ->
-            refuse!(world, :read_options, "returned one of #{inspect(@reader_options)}")
+  @read_options [:tenant, :context, :as_of]
 
-          true ->
-            options
-        end
-
-      :failed ->
-        refuse!(world)
+  defp misread(options) do
+    if Keyword.keyword?(options) do
+      Enum.find_value(options, fn
+        {:tenant, nil} -> "returned no tenant as the `:tenant`"
+        {:tenant, _tenant} -> nil
+        {:context, %{} = context} when not is_struct(context) -> nil
+        {:context, _other} -> "returned a `:context` that is not a map"
+        {:as_of, as_of} when is_struct(as_of, DateTime) -> nil
+        {:as_of, _other} -> "returned an `:as_of` that is not a DateTime"
+        {name, _} -> "returned #{inspect(name)}; it can return #{inspect(@read_options)}"
+      end)
+    else
+      "did not return a keyword list"
     end
   end
 
@@ -374,8 +519,10 @@ defmodule AshA2ui.World do
 
   @doc false
   # What a source of the host (a module, or a module, function and arguments)
-  # is told of the world: the provider's own term as `:world`, when it has said
-  # that it reads it; nothing in the live world; else why it is not asked.
+  # is told of the world, to be merged over what it is told of the surface: the
+  # provider's own term as `:world`, with the `:tenant` and `:as_of` it names,
+  # when the source has said that it reads worlds; nothing in the live world;
+  # else why it is not asked.
   @spec source_opt(keyword, module | {module, atom, list}) ::
           {:ok, keyword} | {:error, String.t()}
   def source_opt(opts, {source, _function, _arguments}), do: source_opt(opts, source)
@@ -389,33 +536,60 @@ defmodule AshA2ui.World do
         open!(world)
 
         if knows_worlds?(source),
-          do: {:ok, [world: world.value]},
+          do: {:ok, [world: world.value] ++ place(world, opts)},
           else: {:error, "it does not say that it knows worlds (AshA2ui.World.Source)"}
     end
   end
 
+  # One that cannot say is one that does not.
   defp knows_worlds?(source) do
     Code.ensure_loaded?(source) and function_exported?(source, :worlds?, 0) and
       source.worlds?() == true
+  rescue
+    error ->
+      Logger.error("#{inspect(source)}.worlds? raised #{inspect(error.__struct__)}")
+      false
+  catch
+    _kind, _reason -> false
+  end
+
+  # Where the world's records are, as its reads are told.
+  defp place(world, opts) do
+    world
+    |> read_options(Keyword.delete(opts, :world))
+    |> Keyword.take([:tenant, :as_of])
   end
 
   # --- actions --------------------------------------------------------------------
 
   @doc false
   # The options of an action on `resource`: in a world, with the provider's
-  # `action_context/2` in their `context`. The one way a surface's actions get
-  # their options.
+  # `action_context/2` in their `context`, and in the tenant the world is read
+  # in, so that it writes where the row it was taken on was read. The one way a
+  # surface's actions get their options.
   @spec action_opts(keyword, module, atom) :: keyword
   def action_opts(opts, resource, action) do
     world = of(opts)
     opts = Keyword.delete(opts, :world)
 
     if world do
+      opts = Keyword.merge(opts, writable!(world, resource, opts))
       context = action_context(world, [resource: resource, action: action] ++ opts)
       Keyword.update(opts, :context, context, &deep_merge(&1 || %{}, context))
     else
       opts
     end
+  end
+
+  # The tenant an action on `resource` writes in. A world that cannot be read is
+  # not written to either: the page still shows what it read when it could be,
+  # and a create reads nothing that would say so.
+  defp writable!(world, resource, opts) do
+    resource |> Ash.Query.new() |> prepare(world)
+    world |> place(opts) |> Keyword.take([:tenant])
+  rescue
+    _unreadable in Refused ->
+      reraise Refused, [world: %{world | refused: :unrunnable}], __STACKTRACE__
   end
 
   defp action_context(world, opts) do
@@ -442,17 +616,20 @@ defmodule AshA2ui.World do
   # One that does not say that it knows worlds is not called in one.
   @spec delegate_context(keyword, module, module, atom) :: map
   def delegate_context(opts, delegate, resource, action) do
-    case source_opt(opts, delegate) do
-      {:ok, []} ->
+    with world when world != nil <- of(opts),
+         tenant = writable!(world, resource, opts),
+         {:ok, told} <- source_opt(opts, delegate) do
+      own = opts |> Keyword.delete(:world) |> Keyword.merge(tenant)
+
+      told
+      |> Map.new()
+      |> Map.put(
+        :action_context,
+        action_context(world, [resource: resource, action: action] ++ own)
+      )
+    else
+      nil ->
         %{}
-
-      {:ok, [world: value]} ->
-        own = Keyword.delete(opts, :world)
-
-        %{
-          world: value,
-          action_context: action_context(of(opts), [resource: resource, action: action] ++ own)
-        }
 
       {:error, reason} ->
         unrunnable!(of(opts), "#{inspect(action)} runs #{inspect(delegate)}, and #{reason}")

@@ -328,7 +328,7 @@ defmodule AshA2ui.LogTail do
   defp call(tail, function, view, selected, opts, more) do
     case World.source_opt(opts, tail.source) do
       {:ok, world} ->
-        asked = source_opts(opts) ++ more ++ world
+        asked = Keyword.merge(source_opts(opts) ++ more, world)
         {:ok, apply(tail.source, function, [context(tail, view, selected), asked])}
 
       {:error, reason} ->

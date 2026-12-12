@@ -1116,7 +1116,7 @@ defmodule AshA2ui.ActionHandler do
         do: :context,
         else: Map.get(context, "recordId")
 
-    case {upload_problems(env), record_id} do
+    case {upload_problems(env) ++ picked_elsewhere(env, values), record_id} do
       {[_ | _] = problems, _record_id} ->
         after_write({:error, Ash.Error.to_error_class(problems)}, env, nil)
 
@@ -2328,10 +2328,11 @@ defmodule AshA2ui.ActionHandler do
       params = record |> field_action_params(action, field) |> put_item(item)
       result = update_record(record, action, params, env.ash_opts)
 
-      with {:ok, messages} <- after_write(result, env, completed_text(view, action)),
-           {:ok, detail_messages} <- field_action_detail(view, target, record_id, env) do
-        {:ok, detail_messages ++ messages}
-      end
+      text = completed_text(view, action)
+      card = fn -> field_action_detail(view, target, record_id, env) end
+
+      with {:ok, messages} <- after_write(result, env, text),
+           do: followed_by(env, text, messages, card)
     end
   end
 
@@ -2715,9 +2716,10 @@ defmodule AshA2ui.ActionHandler do
            detail.loads
          ) do
       {:ok, record} ->
-        if ResolvedView.editable_offered?(detail.editable, record),
-          do: save_of(view, target, record),
-          else: unavailable
+        if ResolvedView.editable_offered?(detail.editable, record) and
+             related_in_world?(target, record, ash_opts),
+           do: save_of(view, target, record),
+           else: unavailable
 
       :not_found ->
         unavailable
@@ -2725,6 +2727,19 @@ defmodule AshA2ui.ActionHandler do
       {:error, error} ->
         {:error, error_messages(view, error)}
     end
+  end
+
+  # A field edited through a relationship is written to the related record. In a
+  # world that has none, the action would find one of its own: the live one.
+  defp related_in_world?(%{detail: %{editable: editable}, values: values}, record, ash_opts) do
+    World.of(ash_opts) == nil or
+      Enum.all?(editable.edits, fn
+        {field, [relationship, _attribute]} ->
+          not Map.has_key?(values, to_string(field)) or Map.get(record, relationship) != nil
+
+        _own ->
+          true
+      end)
   end
 
   # A save of `record`: the update action it runs (the card's, or the one
@@ -2990,12 +3005,15 @@ defmodule AshA2ui.ActionHandler do
       |> then_record_id(then)
 
     with {:ok, messages} <- success(env, text),
-         {:ok, details} <- saved_details(view, contexts, record_ids, env) do
+         {:ok, messages} <-
+           followed_by(env, text, messages, fn ->
+             saved_details(view, contexts, record_ids, env)
+           end) do
       {:ok,
        [
          update_data_model(view, "/ui/edits", %{}),
          update_data_model(view, "/ui/edit_errors", %{})
-       ] ++ preview_cleared(view) ++ details ++ messages}
+       ] ++ preview_cleared(view) ++ messages}
     end
   end
 
@@ -3206,10 +3224,11 @@ defmodule AshA2ui.ActionHandler do
 
       result = update_record(record, action.run, %{}, env.ash_opts)
 
-      with {:ok, messages} <- after_write(result, env, page_action_done(view, action)),
-           {:ok, detail_messages} <- page_action_detail(view, header, record_id, env) do
-        {:ok, detail_messages ++ messages}
-      end
+      text = page_action_done(view, action)
+      card = fn -> page_action_detail(view, header, record_id, env) end
+
+      with {:ok, messages} <- after_write(result, env, text),
+           do: followed_by(env, text, messages, card)
     end
   end
 
@@ -3565,6 +3584,30 @@ defmodule AshA2ui.ActionHandler do
       do: prompt_row(view, setting, record_id, opts),
       else: {:ok, nil}
   end
+
+  # The records a form picks, on a surface of a world: each is looked for there,
+  # as a prompt's are, for the action could write to it. The form offers none
+  # that is not, so a live one was named by the client.
+  defp picked_elsewhere(%{view: view, ash_opts: ash_opts}, values) when is_map(values) do
+    if World.of(ash_opts) do
+      selects = for {name, select} <- view.selects, do: {name, select, values}
+
+      pickers =
+        for {name, %{mode: :pick_existing} = nested} <- view.nested_forms,
+            do: {name, nested, prepare_nested_values(view, values)}
+
+      for {name, source, values} <- selects ++ pickers,
+          Enum.any?(
+            prompt_option_values(values, name),
+            &(not match?({:ok, _record}, fetch_option(source, &1, ash_opts)))
+          ),
+          do: InvalidAttribute.exception(field: name, message: @unavailable)
+    else
+      []
+    end
+  end
+
+  defp picked_elsewhere(_env, _malformed), do: []
 
   # A prompt field's picked values: a ChoicePicker binds a list, a
   # searchable select a single value; blanks are left to the action's own
@@ -4765,10 +4808,14 @@ defmodule AshA2ui.ActionHandler do
     env = Map.put(env, :invoked, action)
 
     result =
-      with {:ok, record} <- fetch_record(view, record_id, ash_opts) do
+      with {:ok, record} <- fetch_record(view, record_id, ash_opts),
+           {[], _value} <- {picked_elsewhere(env, %{to_string(field) => value}), value} do
         params = cast_values(view.resource, action, %{to_string(field) => value})
 
         update_record(record, action, params, ash_opts)
+      else
+        {:error, error} -> {:error, error}
+        {problems, _value} -> {:error, Ash.Error.to_error_class(problems)}
       end
 
     case result do
@@ -4971,7 +5018,37 @@ defmodule AshA2ui.ActionHandler do
   # the named table components. `extra` is merged into the success
   # feedback: a map-returning generic action's `result` and `resultText`, a
   # bulk run's `result`.
-  defp success(%{view: view} = env, status_text, extra \\ %{}) do
+  defp success(env, status_text, extra \\ %{}) do
+    done(env, status_text, fn -> refreshed(env, status_text, extra) end)
+  end
+
+  # What follows an action that has run. Should its world no longer be readable
+  # (see AshA2ui.World), the action is said to be done all the same, with that
+  # the page could not be read again: answered as a refusal it would be taken
+  # for one that did not run, and run twice.
+  defp done(%{view: view} = env, status_text, follow_up) do
+    follow_up.()
+  rescue
+    refused in World.Refused ->
+      text = status_text <> " " <> World.Notice.refusal(refused.world, view.l10n)
+
+      {:ok,
+       form_reset(env) ++
+         [update_data_model(view, "/errors", %{})] ++
+         select_clear(view) ++
+         prompt_clear(env) ++
+         if(view.form_context, do: [], else: task_success(env, status_text)) ++
+         success_feedback(Map.put(env, :feedback_kind, "warning"), text, %{})}
+  end
+
+  # The messages of a success, after those of the cards it changed.
+  defp followed_by(env, status_text, messages, cards) do
+    done(env, status_text, fn ->
+      with {:ok, details} <- cards.(), do: {:ok, details ++ messages}
+    end)
+  end
+
+  defp refreshed(%{view: view} = env, status_text, extra) do
     case refresh_messages(env) do
       {:ok, refresh} ->
         {:ok,

@@ -8,8 +8,8 @@ world, that every action taken there says so, and that a reader can tell.
 ## The provider
 
 - A host has one, an `AshA2ui.World.Provider`, set with `config :ash_a2ui,
-  :world_provider, MyApp.Worlds`. Without one `?world=` is ignored and nothing
-  on any surface is different.
+  :world_provider, MyApp.Worlds`. Without one no world can be opened: a page with
+  `worlds: true` refuses every `?world=`, and any other ignores it.
 - `prepare_query/2` gets every resource that is read. Give one that has no rows
   of the world `Ash.Query.filter(query, false)`. Never return the query as it
   came for a resource you did not think of: that shows its live rows.
@@ -17,8 +17,14 @@ world, that every action taken there says so, and that a reader can tell.
   with at least one key. The action must look at it: the library cannot stop an
   action that writes to the live records. Raise for an action that is not made
   for worlds, and it is refused.
-- A calculation, an aggregate or a relationship filter inside one query is not
-  prepared apart. Give the resource what it needs through `read_options/2`.
+- A calculation, an aggregate or a filter that the *resource* declares is not
+  prepared apart, nor are the join rows of a `many_to_many`. Give the resource what
+  it needs through the `context:` of `read_options/2`, or do not show the field.
+- A world that is a tenant, or that is read at an instant, says so in
+  `read_options/2` (`:tenant`, `:as_of`), never on the query: that is refused.
+  Actions run in that tenant. They run now, not at that instant.
+- Raise in `prepare_query/2` when the world has ended. An empty page would be
+  taken for an empty plan.
 - `parse/1` and `label/1` are not told who asks. Put nothing in a label or a
   reason that only some people may know. Policies apply in a world as anywhere.
 
@@ -34,12 +40,15 @@ world, that every action taken there says so, and that a reader can tell.
 
 - `use AshA2ui.LiveRenderer, worlds: true` reads `?world=`, rebuilds the page
   when it changes and assigns `:ash_a2ui_world`. Give it to every page a world
-  is linked to: a page without it shows the live records whatever the address
-  says.
+  is linked to: a page without it shows no records under the address of a world,
+  and a button to the live ones.
+- `page_fn`, `inputs_fn`, `on_form_submit`, `on_document_submit`, `open_surface`, the
+  `context` of an extra surface and your own callbacks get the socket. Those that
+  read, show or write records must look at `ash_a2ui_world`.
 - Elsewhere pass `world: AshA2ui.World.open(ref)` to
   `AshA2ui.Info.build_surface/2`, `build_data_model/2` and
-  `AshA2ui.ActionHandler.handle/3`, all three, as `as_of:`. A bare reference
-  raises.
+  `AshA2ui.ActionHandler.handle/3`, all three, as `as_of:`, and to their like in
+  `AshA2ui.Dynamic`. A bare reference raises.
 - A `surface_fn`, `data_model_fn` or `action_fn` of your own must pass
   `opts[:world]` on.
 - `AshA2ui.World.put_param/2` sets or removes `world` on a path and keeps the
@@ -53,7 +62,7 @@ world, that every action taken there says so, and that a reader can tell.
   an `AshA2ui.World.Source`, whose `worlds?/0` returns `true`.
 - It then has the provider's own term as `opts[:world]` (a diagram, a document
   and a `via` function: `context.world`), and must answer only with what is of
-  it. A `via` function also has `context.action_context`, for the action it
+  it. `tenant` and `as_of` are those the world is read with. A `via` function also has `context.action_context`, for the action it
   runs. Two worlds do not share a `topic/2`.
 - One that is not is never asked: its part says that it could not be read, and
   its action is refused.
@@ -80,5 +89,6 @@ world, that every action taken there says so, and that a reader can tell.
 
 ## What is not of a world
 
-`AshA2ui.Shell.Search`, the references of a canvas document, and a page that a
-reference link opens read the live records. Say so where you offer them.
+`AshA2ui.Shell.Search`, the references of a canvas document, the `render_a2ui`
+action, a LiveView nested in the page, and a page that a reference link opens read
+the live records. Say so where you offer them.

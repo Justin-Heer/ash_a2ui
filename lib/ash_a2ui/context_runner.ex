@@ -380,7 +380,10 @@ defmodule AshA2ui.ContextRunner do
             :error -> value
           end
 
-        Ash.Query.filter(query, ^ref(relationship_path, terminal) == ^cast)
+        Ash.Query.filter(
+          query,
+          ^AshA2ui.World.related(query, context.depends_on_path, &expr(^&1 == ^cast))
+        )
     end
   end
 

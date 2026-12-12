@@ -182,15 +182,17 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       assert_redirect(view, @path <> "?world=sim:b")
     end
 
-    test "without a provider the parameter is ignored" do
+    test "without a provider a page that shows worlds shows none, not the live one" do
       Application.delete_env(:ash_a2ui, :world_provider)
-      {view, %{"world_baseline" => surface}} = open(@path <> "?world=sim:a")
-      data = Surface.data_model(surface)
-      refute Map.has_key?(data, "world")
-      assert [%{"title" => "Live order"}] = data["records"]["orders"]
-      assert assigns(view).ash_a2ui_world == nil
-      render_patch(view, @path <> "?world=sim:b")
-      refute_redirected(view, @path <> "?world=sim:b")
+
+      capture_log(fn ->
+        {_view, %{"world_baseline" => surface}} = open(@path <> "?world=sim:a")
+        assert Surface.data_model(surface)["world"]["refused"]
+        assert_nothing_live(surface)
+      end)
+
+      {_view, %{"world_baseline" => surface}} = open(@path)
+      refute Map.has_key?(Surface.data_model(surface), "world")
     end
 
     test "the live world's reference is the live page" do
@@ -198,11 +200,59 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       refute Map.has_key?(Surface.data_model(surface), "world")
     end
 
-    test "a page without `worlds: true` does not read it" do
+    # Live rows under the address of a world would be taken for the world's.
+    test "a page without `worlds: true` shows nothing under the address of a world" do
+      for {path, ui} <- [
+            {"/live-renderer/worlds-unread", :deep_link},
+            {"/live-renderer/world-fork-unread", :no_handle_params}
+          ],
+          ref <- ["sim:a", "nope"] do
+        {:ok, view, _html} = live(build_conn(), path <> "?q[page]=1&world=#{ref}")
+        assert_push_event(view, "a2ui:messages", %{messages: [surface]}, 1_000)
+        assert_nothing_live(surface)
+        world = Surface.data_model(surface)["world"]
+        assert world["refused"], inspect(ui)
+
+        if ref == "sim:a" do
+          assert world["text"] ==
+                   "This page only shows the live records, not those of another world. " <>
+                     "No records are shown."
+        end
+
+        send_call(view, "world", %{"live" => true}, "any")
+        assert_redirect(view, path <> "?q%5Bpage%5D=1")
+      end
+
+      refute_received {:live_read, _resource}
+    end
+
+    test "and shows the live records at its own address, and at theirs" do
+      for query <- ["", "?world=live"] do
+        {:ok, view, _html} = live(build_conn(), "/live-renderer/worlds-unread" <> query)
+        assert_push_event(view, "a2ui:messages", %{messages: [surface]}, 1_000)
+        refute Map.has_key?(Surface.data_model(surface), "world")
+        assert Jason.encode!(surface) =~ "Live note"
+        assert assigns(view).ash_a2ui_world == nil
+
+        render_patch(view, "/live-renderer/worlds-unread?world=sim:a")
+        assert_redirect(view, "/live-renderer/worlds-unread?world=sim:a")
+      end
+    end
+
+    test "and ignores the parameter where there are no worlds" do
+      Application.delete_env(:ash_a2ui, :world_provider)
       {:ok, view, _html} = live(build_conn(), "/live-renderer/worlds-unread?world=sim:a")
       assert_push_event(view, "a2ui:messages", %{messages: [surface]}, 1_000)
-      refute Map.has_key?(Surface.data_model(surface), "world")
+      assert Jason.encode!(surface) =~ "Live note"
       assert assigns(view).ash_a2ui_world == nil
+    end
+
+    test "the values of the host page are asked for once the world is known" do
+      {:ok, view, _html} = live(build_conn(), "/live-renderer/worlds-page?world=sim:a")
+      assert_push_event(view, "a2ui:messages", %{messages: [_surface]}, 1_000)
+      assert assigns(view).ash_a2ui_page["world"] == "sim:a"
+      assert_received {:page, "sim:a"}
+      refute_received {:page, nil}
     end
 
     defp assigns(view), do: :sys.get_state(view.pid).socket.assigns
