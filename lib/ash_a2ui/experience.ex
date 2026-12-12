@@ -239,10 +239,11 @@ defmodule AshA2ui.Experience do
   (the primary action button's icon per row); 3.47 recordPanel's
   `inline` (a form bound to a context's record, part of the page); 3.48 a
   form's success words from its result (server only); 3.49 inputs the
-  host supplies to a form's or a document's action (server only).
+  host supplies to a form's or a document's action (server only); 3.50
+  a splitView column's `row` (a layout of two rows).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.49.0"
+  def admin_catalog_version, do: "3.50.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

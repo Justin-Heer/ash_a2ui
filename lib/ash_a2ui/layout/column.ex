@@ -6,6 +6,7 @@ defmodule AshA2ui.Layout.Column do
   defstruct [
     :name,
     :label,
+    :row,
     :weight,
     :min,
     :expanded,
@@ -18,6 +19,7 @@ defmodule AshA2ui.Layout.Column do
   @type t :: %__MODULE__{
           name: atom(),
           label: String.t() | nil,
+          row: pos_integer(),
           weight: pos_integer(),
           min: non_neg_integer(),
           expanded: boolean(),

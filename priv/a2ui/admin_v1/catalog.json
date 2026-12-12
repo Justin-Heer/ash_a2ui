@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.49.0",
+        "version": "3.50.0",
         "changelog": {
+          "3.50.0": "Additive: a splitView column may carry row (1 or 2). Each row is a grid of its own columns, stacked in row order; below the wide width there is one tab strip over every column, in declared order. A renderer that does not know row draws every column in one row. A layout with one row sends no row. The catalogId is unchanged.",
           "3.49.0": "Additive, server only: inputs the host supplies to a form's action (and a carried or plain editableDocument's action), passed with each call on the server (AshA2ui.ActionHandler's inputs, AshA2ui.LiveRenderer's inputs_fn) and merged over the client's values, so a client can never set them. Nothing new crosses the wire. No component or property changes; the catalogId is unchanged.",
           "3.48.0": "Additive, server only: a form's success words can follow its action's result (success_from, a key of the returned record's metadata, and success_messages, the words for each of its values), written to /ui/feedback/message as before; the host gets the returned record (AshA2ui.LiveRenderer's on_form_submit). No component or property changes; the catalogId is unchanged.",
           "3.47.0": "Additive: recordPanel's optional inline, a panel that is part of the page rather than a task opened from it: a form bound to a context's record (component :form with context), open in edit mode whenever the context has a record, filled from it, and closed when it has none. Opened or closed, an inline panel leaves focus where it is. Its actionBar has no Cancel (no secondary children). submit_form on such a surface updates the context's record, read again as the actor; the recordId the client sends is ignored. A renderer that ignores inline moves focus into the panel when the page opens. No property removed; the catalogId is unchanged.",
@@ -2476,18 +2477,18 @@
       "allowedParents": [
         "entityPage"
       ],
-      "description": "A work surface layout (3.13): the surface's sections side by side in two or three columns. Columns carry {id, name, label, weight, min, expanded, collapse, childIds}; each column draws exactly the children its childIds name, in the order children holds them (the ids the encoder built for the placed components and picker contexts — no suffix matching). By container width: one column below the medium token (48rem), two from it to the wide token (64rem) — the active one and the expanded one — and all columns on one row at and above the wide token, the tracks minmax(min, weight fr), the expanded column's track keeping its weight (columns are never equal; exactly one column is expanded). Below the wide token the element draws a tab strip (one tab per column, roving focus, data-a2ui-tab names it); data-active names the shown column and defaults to the expanded one; nothing is persisted. activateOn binds a context value: when it turns from empty to a value below the wide token, the active column becomes the expanded one and focus moves into that panel. Layout state never reaches the address: selection does, as ctx[<context>].",
+      "description": "A work surface layout (3.13): the surface's sections side by side in two or three columns, and from 3.50 in one or two rows of them. Columns carry {id, name, label, weight, min, expanded, collapse, childIds} and, when the layout has two rows, row; each column draws exactly the children its childIds name, in the order children holds them (the ids the encoder built for the placed components and picker contexts — no suffix matching). By container width: one column below the medium token (48rem), two from it to the wide token (64rem) — the active one and the expanded one — and all columns at and above the wide token, each row a grid of its own columns, the tracks minmax(min, weight fr), the expanded column's track keeping its weight (columns are never equal; exactly one column is expanded). Below the wide token the element draws a tab strip (one tab per column, roving focus, data-a2ui-tab names it); data-active names the shown column and defaults to the expanded one; nothing is persisted. activateOn binds a context value: when it turns from empty to a value below the wide token, the active column becomes the expanded one and focus moves into that panel. Layout state never reaches the address: selection does, as ctx[<context>].",
       "properties": {
         "component": {
           "const": "splitView",
           "description": "The component discriminator."
         },
         "columns": {
-          "description": "The layout's columns, each {id, name, label, weight, min, expanded, collapse, childIds}. Exactly one expanded; columns are never equal.",
+          "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds} and an optional row (3.50): 1, the default, or 2. Exactly one expanded; columns are never equal.",
           "oneOf": [
             {
               "type": "array",
-              "description": "The layout's columns, each {id, name, label, weight, min, expanded, collapse, childIds}. Exactly one expanded; columns are never equal."
+              "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds} and an optional row (3.50): 1, the default, or 2. Exactly one expanded; columns are never equal."
             },
             {
               "$ref": "common_types.json#/$defs/DataBinding"

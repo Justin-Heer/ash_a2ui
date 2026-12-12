@@ -103,6 +103,8 @@ export const Tabs = {
     await expect(split).toHaveAttribute("data-mode", "narrow");
     await expect(split).toHaveAttribute("data-active", "queue");
     await expect(textOf(surface)).toContain("Case 1043: address change");
+    // A tab has the theme's line around it, not the browser's own button edge.
+    await expect(getComputedStyle(await find(split, "button[data-a2ui-tab='evidence']")).borderTopStyle).toBe("solid");
     await userEvent.click(await find(split, "button[data-a2ui-tab='evidence']"));
     await waitFor(() => expect(split).toHaveAttribute("data-active", "evidence"));
     await expect(visiblePanels(surface)).toEqual(["evidence"]);
@@ -116,6 +118,128 @@ export const RecordPicked = {
   play: async ({canvasElement}) => {
     const {split} = await panelsOf(canvasElement);
     await expect(split).toHaveAttribute("data-active", "record");
+  },
+};
+
+const ROW_COLUMNS = [
+  column("queue", "Queue", {min: 240, row: 1}),
+  column("record", "The case", {weight: 2, expanded: true, row: 1}),
+  column("history", "History", {weight: 2, row: 2}),
+  column("evidence", "Evidence", {min: 240, row: 2}),
+  column("notes", "Notes", {min: 200, row: 2}),
+];
+
+const ROW_SECTIONS = {
+  ...SECTIONS,
+  history: ["2026-11-02: opened by the intake team", "2026-11-05: the supplier sent a new certificate"],
+  notes: ["The second reviewer is away until Monday."],
+};
+
+const ROWS = {
+  ...BASE,
+  columns: ROW_COLUMNS,
+  children: ROW_COLUMNS.flatMap(({childIds}) => childIds),
+};
+
+const topOf = async (split, name) =>
+  Math.round((await find(split, `[data-a2ui-tabpanel='${name}']`)).getBoundingClientRect().top);
+
+/** Two rows: each is divided by its own columns, so a row of three sits under a row of two. */
+export const TwoRows = {
+  args: ROWS,
+  parameters: parameters({width: 1200}, ROW_SECTIONS),
+  play: async ({canvasElement}) => {
+    const {surface, split} = await panelsOf(canvasElement);
+    await expect(visiblePanels(surface)).toEqual(["queue", "record", "history", "evidence", "notes"]);
+    const [queue, record, history, notes] = await Promise.all(
+      ["queue", "record", "history", "notes"].map((name) => topOf(split, name)),
+    );
+    await expect(record).toBe(queue);
+    await expect(history).toBeGreaterThan(record);
+    await expect(notes).toBe(history);
+  },
+};
+
+/** A row may be one column over the full width, when there are two rows. */
+export const RowOfOne = {
+  args: {
+    ...BASE,
+    columns: [
+      column("queue", "Queue", {min: 240, row: 1}),
+      column("record", "The case", {weight: 2, expanded: true, row: 1}),
+      column("evidence", "Evidence", {row: 2}),
+    ],
+  },
+  parameters: parameters({width: 1200}),
+};
+
+/** Medium: the active column and the expanded one, stacked when they are in different rows. */
+export const TwoRowsMedium = {
+  args: ROWS,
+  parameters: parameters({width: 900}, ROW_SECTIONS),
+  play: async ({canvasElement}) => {
+    const {surface, split} = await panelsOf(canvasElement);
+    await userEvent.click(await find(split, "button[data-a2ui-tab='history']"));
+    await waitFor(() => expect(visiblePanels(surface)).toEqual(["record", "history"]));
+    await expect(await topOf(split, "history")).toBeGreaterThan(await topOf(split, "record"));
+  },
+};
+
+/** Narrow: one tab strip over both rows, in the order the columns are declared. */
+export const TwoRowsNarrow = {
+  args: ROWS,
+  parameters: parameters({width: 360}, ROW_SECTIONS),
+  play: async ({canvasElement}) => {
+    const {surface, split} = await panelsOf(canvasElement);
+    const tabs = deepElements(surface).filter((element) => element.matches("button[role='tab']"));
+    await expect(tabs.map((tab) => tab.getAttribute("data-a2ui-tab"))).toEqual([
+      "queue",
+      "record",
+      "history",
+      "evidence",
+      "notes",
+    ]);
+    await userEvent.click(await find(split, "button[data-a2ui-tab='notes']"));
+    await waitFor(() => expect(visiblePanels(surface)).toEqual(["notes"]));
+    await expect(await find(split, "button[data-a2ui-tab='notes']")).toHaveAttribute("aria-selected", "true");
+  },
+};
+
+/** Empty and long content in both rows: a row is as tall as its tallest column. */
+export const TwoRowsLongText = {
+  args: {
+    ...ROWS,
+    columns: ROW_COLUMNS.map((each) =>
+      each.name === "history" ? {...each, label: "Everything that happened to the case since it was opened"} : each,
+    ),
+  },
+  parameters: parameters(
+    {width: 1200},
+    {
+      ...ROW_SECTIONS,
+      history: [
+        "2026-11-02: opened by the intake team after the supplier sent a certificate that names a different legal entity from the one on the contract",
+        "Averyveryverylongunbrokenreferencenumber-0000000000000001042-averyveryverylongunbrokenreferencenumber",
+      ],
+      evidence: ["No documents yet."],
+      notes: ["No notes yet."],
+    },
+  ),
+};
+
+/** Five tabs with long labels on a narrow container: they wrap, and nothing is cut off. */
+export const TwoRowsNarrowLongLabels = {
+  args: {
+    ...ROWS,
+    columns: ROW_COLUMNS.map((each) => ({...each, label: `${each.label} of the supplier's annual review`})),
+  },
+  parameters: parameters({width: 360}, ROW_SECTIONS),
+  play: async ({canvasElement}) => {
+    const {surface, split} = await panelsOf(canvasElement);
+    const right = split.getBoundingClientRect().right;
+    for (const tab of deepElements(surface).filter((element) => element.matches("button[role='tab']"))) {
+      await expect(tab.getBoundingClientRect().right).toBeLessThanOrEqual(right + 1);
+    }
   },
 };
 

@@ -12,6 +12,21 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a second row in a work surface (admin catalog 3.50.0)
+
+A `layout` column takes `row: 2`, which puts it in a second row below the
+first. Each row is divided by its own columns' `min` and `weight`. A layout
+has at most two rows; a row has two or three columns, or one when there are
+two rows; one column is `expanded` in the whole layout. On a narrow container
+there is one tab strip over every column, in declared order. A layout without
+`row` compiles and encodes as before: the key is on the wire only when there
+are two rows.
+
+### Fixed: the tabs of a narrow work surface
+
+`splitView`'s tabs had the browser's own button edge instead of the theme's
+line, and a strip of long labels ran out of its container. The tabs wrap.
+
 ### Added: a Storybook of the admin catalog
 
 `storybook/` draws every admin catalog component from real A2UI messages,

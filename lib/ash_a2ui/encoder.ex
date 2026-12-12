@@ -1081,7 +1081,7 @@ defmodule AshA2ui.Encoder do
       )
 
     # 3.13: a declared `layout` places its columns' sections side by side
-    # (one `splitView`); the split view's id takes the first placed entry's
+    # (one `splitView`, in one row or two from 3.50); the split view's id takes the first placed entry's
     # place in the root, the other placed entries drop out of it, and a
     # context the layout places (a picker in a column) leaves the root's
     # context row for its column.
@@ -1220,6 +1220,12 @@ defmodule AshA2ui.Encoder do
       "collapse" => column.collapse,
       "childIds" => component_ids ++ context_ids
     }
+    |> maybe_put("row", split_row(layout, column))
+  end
+
+  # 3.50: the column's row, on the wire only when the layout has two.
+  defp split_row(layout, column) do
+    if length(AshA2ui.Layout.rows(layout)) > 1, do: column.row
   end
 
   # The split view's id takes the first placed entry's place in the root's

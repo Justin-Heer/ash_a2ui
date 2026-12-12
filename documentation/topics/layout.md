@@ -181,8 +181,9 @@ end
 
 Rules (compile-verified):
 
-- Two or three columns; exactly one `expanded: true`; the expanded column
-  cannot `collapse`; column names unique lowercase identifiers.
+- One or two rows of two or three columns (see below); exactly one
+  `expanded: true`; the expanded column cannot `collapse`; column names
+  unique lowercase identifiers.
 - Every `components` entry names a `:table`, `:detail` or `:report`
   component of the surface; no component sits in two columns. Every
   `contexts` entry names a declared context, in at most one column.
@@ -199,6 +200,25 @@ and defaults to the expanded one. `activateOn` binds the first named
 context's value: when it turns from empty to a value below the wide
 breakpoint, the active column becomes the expanded one and focus moves
 into that panel.
+
+A column with `row: 2` sits in a second row, below the first (catalog 3.50):
+
+```elixir
+layout :review do
+  column :queue, weight: 1, min: 280, components: [:table], contexts: [:candidate]
+  column :record, weight: 2, expanded: true, components: [:pair]
+  column :history, row: 2, components: [:events]
+end
+```
+
+Each row is divided by its own columns, so a row of three can sit under a row
+of two. A layout has at most two rows, and with two rows a row may be one
+column over the full width. Still exactly one column is `expanded` in the
+whole layout. Below the wide breakpoint nothing is per row: there is one tab
+strip over every column, in the order they are declared, and at the middle
+width the active column and the expanded one are drawn, one above the other
+when they are in different rows. A renderer older than 3.50 draws every column
+in one row.
 
 Selection stays in the address (`?ctx[<context>]=<id>`); layout state is
 never persisted — a reload keeps the selection and resets the active
