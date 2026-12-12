@@ -45,7 +45,7 @@ export function shippedSources(config, root = join(PACKAGE_ROOT, "storybook")) {
     include: [
       ...(config.optimizeDeps?.include ?? []),
       "lit", "@a2ui/lit", "@a2ui/web_core", "@a2ui/web_core/catalogs/basic/v1", "@a2ui/markdown-it", "@lit/context",
-      "@observablehq/plot", "cytoscape", "mermaid", "pdfjs-dist/build/pdf.mjs", "ajv/dist/2020.js",
+      "@observablehq/plot", "cytoscape", "@dagrejs/dagre", "mermaid", "pdfjs-dist/build/pdf.mjs", "ajv/dist/2020.js",
     ],
   };
   return config;

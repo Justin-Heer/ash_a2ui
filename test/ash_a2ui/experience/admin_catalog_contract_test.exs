@@ -21,7 +21,7 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
   # Kinds added after 1.0, each additive within the catalog id.
   @additive_kinds ~w(calendarView liveDiagram filterPicker documentPane documentViewer alertBanner
                      saveBar helpArticle editableDocument flowProgress splitView chart fileUpload stepBar timeScrubber
-                     receiptDrawer logTail worldPicker treeView diffView)
+                     receiptDrawer logTail worldPicker treeView diffView graphView)
 
   # The pinned property names per kind, straight from the contract.
   @pinned_props %{
@@ -220,8 +220,8 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
     basic = "priv/a2ui/v1_0/catalogs/basic/v1/catalog.json" |> File.read!() |> Jason.decode!()
 
-    assert contract(catalog)["version"] == "3.57.0"
-    assert Experience.admin_catalog_version() == "3.57.0"
+    assert contract(catalog)["version"] == "3.58.0"
+    assert Experience.admin_catalog_version() == "3.58.0"
     assert changelog(catalog)["3.0.0"] =~ "Breaking"
     assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
     assert catalog["$id"] == catalog["catalogId"]
@@ -245,7 +245,7 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     inputs = Regex.scan(~r/"(\w+)"/, list, capture: :all_but_first) |> List.flatten()
     assert Enum.sort(inputs ++ ["Modal"]) == Enum.sort(owned)
     assert source =~ "export const ADMIN_BASIC_KINDS = [...INPUT_OVERRIDE_KINDS, \"Modal\"]"
-    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.57.0")
+    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.58.0")
 
     # the functions state who may call them
     for {name, function} <- catalog["functions"],
@@ -330,6 +330,15 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     refute "submitWhilePending" in document["required"]
   end
 
+  test "catalog 3.58 adds things and what connects them, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.58.0"] =~ "Additive: the graphView component"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+    assert catalog["components"]["graphView"]["required"] == ~w(component graph child)
+    assert %{"$ref" => "#/components/graphView"} in catalog["$defs"]["anyComponent"]["oneOf"]
+  end
+
   test "catalog 3.57 adds the two sides of a comparison, under the same id" do
     catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
 
@@ -346,7 +355,7 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
 
     assert catalog["components"]["treeView"]["required"] ==
-             ~w(component tree openAction selectAction)
+             ~w(component tree selectAction)
 
     assert %{"$ref" => "#/components/treeView"} in catalog["$defs"]["anyComponent"]["oneOf"]
   end

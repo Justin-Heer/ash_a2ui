@@ -265,16 +265,20 @@ export function defineTreeElement({
           margin: 0;
         }
         .facts div {
-          display: flex;
-          gap: var(--am-space-2xs);
           min-width: 0;
+          overflow-wrap: anywhere;
+        }
+        .facts :is(dt, dd) {
+          display: inline;
+          margin: 0;
         }
         .facts dt::after {
-          content: ":";
+          content: ": ";
         }
-        .facts dd {
-          margin: 0;
-          min-width: 0;
+        .line .am-badge {
+          max-width: 100%;
+          box-sizing: border-box;
+          white-space: normal;
         }
         .note {
           margin: 0;

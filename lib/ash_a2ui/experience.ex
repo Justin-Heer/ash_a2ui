@@ -247,10 +247,10 @@ defmodule AshA2ui.Experience do
   `receipt` button of a fieldDisplay and a dataGrid column; 3.54 the `logTail`
   component (a `:log_tail`); 3.55 the `worldPicker` component (which world a
   surface shows); 3.56 the `treeView` component (a `:tree`); 3.57
-  the `diffView` component (a `:diff`).
+  the `diffView` component (a `:diff`); 3.58 the `graphView` component (a `:graph`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.57.0"
+  def admin_catalog_version, do: "3.58.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

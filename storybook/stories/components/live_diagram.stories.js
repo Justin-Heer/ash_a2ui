@@ -55,7 +55,8 @@ const flow = (markers, error = "") => ({diagram: {flow: {error, markers, nodes: 
 const badges = async (canvasElement) => {
   const surface = await drawn(canvasElement);
   const diagram = await find(surface, ".diagram-frame");
-  await waitFor(() => expect(diagram.querySelector("svg")).toBeTruthy(), {timeout: 8000});
+  // The first diagram of a run waits for Mermaid to load: some seconds, more beside other tests.
+  await waitFor(() => expect(diagram.querySelector("svg")).toBeTruthy(), {timeout: 13_000});
   await waitFor(() => expect(diagram.querySelector(".diagram-markers .marker")).toBeTruthy(), {timeout: 8000});
   return diagram;
 };

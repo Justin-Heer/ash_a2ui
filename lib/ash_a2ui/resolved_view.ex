@@ -136,6 +136,7 @@ defmodule AshA2ui.ResolvedView do
     log_tails: [],
     trees: [],
     diffs: [],
+    graphs: [],
     receipts: [],
     uploads: %{},
     world: nil,
@@ -375,6 +376,7 @@ defmodule AshA2ui.ResolvedView do
           log_tails: [AshA2ui.LogTail.t()],
           trees: [AshA2ui.Tree.resolved()],
           diffs: [AshA2ui.Diff.resolved()],
+          graphs: [AshA2ui.Graph.resolved()],
           receipts: [AshA2ui.Receipt.resolved()],
           world: World.t() | nil,
           l10n: AshA2ui.L10n.t()
@@ -594,6 +596,7 @@ defmodule AshA2ui.ResolvedView do
       log_tails: AshA2ui.LogTail.resolve(components),
       trees: AshA2ui.Tree.resolve(components),
       diffs: AshA2ui.Diff.resolve(components),
+      graphs: AshA2ui.Graph.resolve(components),
       receipts: AshA2ui.Receipt.resolve(components),
       uploads: uploads,
       l10n: l10n

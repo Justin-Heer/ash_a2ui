@@ -2019,6 +2019,7 @@ defmodule AshA2ui.ActionHandler do
          receipt_messages(view, change, source_opts(env)) ++
          log_tail_messages(view, change.selected, source_opts(env)) ++
          diff_messages(view, change, source_opts(env)) ++
+         graph_messages(view, change.selected, source_opts(env)) ++
          [update_data_model(view, "/ui/feedback", Experience.clear_feedback())]}
     else
       {:error, error} -> {:error, error_messages(view, error)}
@@ -2053,6 +2054,12 @@ defmodule AshA2ui.ActionHandler do
     diffs = Enum.filter(view.diffs, &(&1.context in change.changed))
     states = AshA2ui.Diff.load_all(%{view | diffs: diffs}, change.selected, opts)
     for diff <- diffs, do: update_data_model(view, diff.path, states[diff.name])
+  end
+
+  # As with a tape: a graph's source is given the selection.
+  defp graph_messages(view, selected, opts) do
+    states = AshA2ui.Graph.load_all(view, selected, opts)
+    for graph <- view.graphs, do: update_data_model(view, graph.path, states[graph.name])
   end
 
   # A context form follows its context: filled from the newly selected

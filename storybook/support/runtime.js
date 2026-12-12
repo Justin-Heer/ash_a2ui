@@ -24,6 +24,7 @@ export const adminCatalog = createAshAdminCatalog({
   basicCatalog: ashCatalog,
   loadChart: () => import("../../priv/js/ash_a2ui_chart.js").then(() => globalThis.AshA2uiChart),
   loadMermaid: () => import("../../priv/js/ash_a2ui_mermaid.js").then((module) => module.default),
+  loadGraph: () => import("../../priv/js/ash_a2ui_graph.js"),
   loadPdf: async () => {
     const engine = await import("../../priv/js/ash_a2ui_pdf.js");
     const worker = await import("pdfjs-dist/build/pdf.worker.mjs?url");
