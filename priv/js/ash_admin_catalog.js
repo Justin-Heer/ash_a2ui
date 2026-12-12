@@ -28,7 +28,7 @@
  *   formSection, actionBar, statusBanner, confirmDialog, calendarView,
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
  *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber,
- *   receiptDrawer, logTail, worldPicker
+ *   receiptDrawer, logTail, worldPicker, treeView
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -186,6 +186,9 @@ import {defineLogTailElement} from "./ash_admin_log_tail.js";
 
 // 3.55: which world a surface shows.
 import {defineWorldPickerElement} from "./ash_admin_world_picker.js";
+
+// 3.56: the entries of a `:tree`.
+import {defineTreeElement} from "./ash_admin_tree.js";
 
 // 3.22: the editable document, and the pure helpers a host's swap draws from.
 import {defineEditableDocumentElement} from "./ash_admin_editable_document.js";
@@ -621,7 +624,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.55.0";
+export const ADMIN_CATALOG_VERSION = "3.56.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -722,6 +725,7 @@ const TAGS = {
   receiptDrawer: "ash-admin-receipt-drawer",
   logTail: "ash-admin-log-tail",
   worldPicker: "ash-admin-world-picker",
+  treeView: "ash-admin-tree-view",
   saveBar: "ash-admin-save-bar",
   helpArticle: "ash-admin-help-article",
   editableDocument: "ash-admin-editable-document",
@@ -1443,6 +1447,16 @@ export function buildSchemas(basicCatalog = null) {
     }),
 
     // 3.55: which world the surface shows. `world` binds its state.
+    // 3.56: entries with entries below them. `tree` binds the whole state.
+    treeView: EmptyObject.extend({
+      label: Str.optional(),
+      tree: DynamicValueSchema.nullable().optional(),
+      selected: DynamicValueSchema.nullable().optional(),
+      openAction: RecordAny.optional(),
+      selectAction: RecordAny.optional(),
+      strings: RecordAny.optional(),
+      weight: Num.optional(),
+    }),
     worldPicker: EmptyObject.extend({
       label: Str.optional(),
       world: DynamicValueSchema.nullable().optional(),
@@ -2122,6 +2136,18 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     tag: TAGS.logTail,
     styles: [shared, buttons, content],
     renderActionButton,
+    applyWeight,
+  });
+  defineTreeElement({
+    A2uiLitElement,
+    A2uiController,
+    lit,
+    api: adminApis.treeView,
+    tag: TAGS.treeView,
+    styles: [shared, buttons, content],
+    renderActionButton,
+    adminActionSpec,
+    dispatchActionSpec,
     applyWeight,
   });
   defineEditableDocumentElement({

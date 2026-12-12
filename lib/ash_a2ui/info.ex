@@ -180,6 +180,9 @@ defmodule AshA2ui.Info do
       filtered, `/detail/<context>` records re-fetch, and scoped tables
       keep their context filters (tables with an unmet `require_context`
       load no records).
+    * `:tree_state` — what is open in the surface's `:tree` components, as
+      `%{"<name>" => paths}`, the `open` of their last states (see
+      `AshA2ui.Tree`). Without it only the entries at the top are read.
     * `:as_of` — a `DateTime` to read every table, option list, context
       and detail at (Ash temporal resources' `as_of`; see `AshA2ui.AsOf`).
       Temporal resources return the version valid at that instant; other
@@ -404,6 +407,7 @@ defmodule AshA2ui.Info do
       |> put_tape_values(resolved_view, selected)
       |> put_receipt_values(resolved_view, selected)
       |> put_log_tail_values(resolved_view, selected)
+      |> put_tree_values(resolved_view)
       |> put_editable_document_values(resolved_view, selected)
       |> put_context_form_state(resolved_view, selected)
 
@@ -501,6 +505,13 @@ defmodule AshA2ui.Info do
   defp put_log_tail_values(opts, resolved_view, selected) do
     Keyword.put(opts, :log_tail_values, AshA2ui.LogTail.load_all(resolved_view, selected, opts))
   end
+
+  # Each tree is read once per build, with what `:tree_state` says is open: the
+  # encoder writes the state to /tree/<name>.
+  defp put_tree_values(opts, %{trees: []}), do: opts
+
+  defp put_tree_values(opts, resolved_view),
+    do: Keyword.put(opts, :tree_values, AshA2ui.Tree.load_all(resolved_view, opts))
 
   # Each selected receipt is read once per build: the encoder writes the
   # state to /receipt/<name>.

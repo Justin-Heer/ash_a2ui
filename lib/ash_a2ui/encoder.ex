@@ -280,7 +280,7 @@ defmodule AshA2ui.Encoder do
   # Every other component the encoder emits is a basic-catalog component.
   @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid documentPane
                        documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection
-                       liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber worldPicker)
+                       liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -617,6 +617,7 @@ defmodule AshA2ui.Encoder do
     |> put_tape_state(view, opts)
     |> put_receipt_state(view, opts)
     |> put_log_tail_state(view, opts)
+    |> put_tree_state(view, opts)
     |> put_document_state(view, opts)
     |> put_editable_document_state(view, opts)
     |> put_page_values(view, opts)
@@ -828,6 +829,22 @@ defmodule AshA2ui.Encoder do
       end)
 
     Map.put(value, "log_tail", state)
+  end
+
+  # The reserved /tree state (see AshA2ui.Tree), only on surfaces with a tree.
+  # Read by AshA2ui.Info; an encoder called without it says that the tree was
+  # not read.
+  defp put_tree_state(value, %{trees: []}, _opts), do: value
+
+  defp put_tree_state(value, view, opts) do
+    loaded = Keyword.get(opts, :tree_values) || %{}
+
+    state =
+      Map.new(view.trees, fn tree ->
+        {to_string(tree.name), loaded[tree.name] || AshA2ui.Tree.unread(view.l10n)}
+      end)
+
+    Map.put(value, "tree", state)
   end
 
   # The reserved /receipt state (see AshA2ui.Receipt), only on surfaces with a
@@ -1058,6 +1075,7 @@ defmodule AshA2ui.Encoder do
     tape_sections = Enum.flat_map(view.tapes, &basic_tape_components(view, &1))
     receipt_sections = Enum.flat_map(view.receipts, &basic_receipt_components(view, &1))
     log_sections = Enum.flat_map(view.log_tails, &basic_log_tail_components(view, &1))
+    tree_sections = Enum.flat_map(view.trees, &basic_tree_components(view, &1))
 
     form_components = (form && form_components(view, form)) || []
     {_ids, section_wrappers} = basic_section_children(view)
@@ -1087,7 +1105,8 @@ defmodule AshA2ui.Encoder do
           detail_sections ++
           report_sections ++
           tape_sections ++
-          receipt_sections ++ log_sections ++ section_wrappers ++ form_components
+          receipt_sections ++
+          log_sections ++ tree_sections ++ section_wrappers ++ form_components
     ] ++
       form_descendants(view, form, options) ++ [status | action_result_components()]
   end
@@ -1152,6 +1171,7 @@ defmodule AshA2ui.Encoder do
     tape_sections = Enum.map(view.tapes, &tape_component(view, &1))
     receipt_sections = Enum.map(view.receipts, &receipt_component(view, &1))
     log_sections = Enum.map(view.log_tails, &log_tail_component(view, &1))
+    tree_sections = Enum.map(view.trees, &tree_component(view, &1))
 
     diagram_sections =
       Enum.map(view.diagrams, &admin_diagram_component(view, &1)) ++
@@ -1219,6 +1239,7 @@ defmodule AshA2ui.Encoder do
           tape_sections ++
           receipt_sections ++
           log_sections ++
+          tree_sections ++
           section_wrappers ++ pane_components ++ split_components ++ form_sections
     ] ++
       [admin_status_banner() | action_result_components()] ++
@@ -1738,6 +1759,7 @@ defmodule AshA2ui.Encoder do
   defp card_children(%{name: :tape} = component), do: [tape_id(component)]
   defp card_children(%{name: :receipt} = component), do: [receipt_id(component)]
   defp card_children(%{name: :log_tail} = component), do: [log_tail_id(component)]
+  defp card_children(%{name: :tree} = component), do: [tree_id(component)]
 
   defp card_children(_table_or_form), do: []
 
@@ -3288,6 +3310,8 @@ defmodule AshA2ui.Encoder do
 
   defp component_root_children(_view, %{name: :log_tail} = component),
     do: [log_tail_id(component)]
+
+  defp component_root_children(_view, %{name: :tree} = component), do: [tree_id(component)]
 
   defp component_root_children(_view, _form), do: []
 
@@ -6742,6 +6766,151 @@ defmodule AshA2ui.Encoder do
       },
       %{"id" => "#{id}_text", "component" => "Text", "text" => text}
     ]
+  end
+
+  # --- trees (see AshA2ui.Tree) ---
+
+  defp tree_id(component), do: "tree_#{AshA2ui.Component.key(component)}"
+
+  # The admin catalog's treeView (3.56): the state bound whole, the event that
+  # opens an entry and the one that chooses it.
+  defp tree_component(view, tree) do
+    %{
+      "id" => tree_id(tree.component),
+      "component" => "treeView",
+      "label" => AshA2ui.Experience.component_label(view, tree.component, tree.name),
+      "tree" => %{"@path" => tree.path},
+      "selected" => %{"@path" => "/context/#{tree.context}/value"},
+      "openAction" => %{"action" => "tree", "context" => tree_context(view, tree)},
+      "selectAction" => %{
+        "action" => "context_select",
+        "context" => tree_select_context(view, tree)
+      },
+      "strings" => AshA2ui.Tree.strings(view.l10n)
+    }
+  end
+
+  defp tree_context(view, tree),
+    do: put_contexts_binding(%{"tree" => to_string(tree.name)}, view)
+
+  defp tree_select_context(view, tree) do
+    %{"context" => to_string(tree.context)}
+    |> put_query_binding(view)
+    |> put_contexts_binding(view)
+  end
+
+  # The basic composition: lists in lists. Its templates are written out level by
+  # level, so it has AshA2ui.Tree.basic_levels/0 of them; the state opens no
+  # deeper there, and says so.
+  defp basic_tree_components(view, tree) do
+    base = tree_id(tree.component)
+
+    [
+      %{
+        "id" => base,
+        "component" => "Column",
+        "children" => Enum.map(~w(heading notices nodes), &"#{base}_#{&1}")
+      },
+      %{
+        "id" => "#{base}_heading",
+        "component" => "Text",
+        "text" => heading(2, AshA2ui.Experience.component_label(view, tree.component, tree.name))
+      },
+      basic_tree_list("#{base}_notices", "#{base}_notice", "#{tree.path}/notices"),
+      %{"id" => "#{base}_notice", "component" => "Text", "text" => %{"@path" => "text"}},
+      basic_tree_list("#{base}_nodes", "#{base}_1", "#{tree.path}/nodes")
+      | Enum.flat_map(
+          1..AshA2ui.Tree.basic_levels(),
+          &basic_tree_node(view, tree, "#{base}_#{&1}", "#{base}_#{&1 + 1}", &1)
+        )
+    ]
+  end
+
+  defp basic_tree_list(id, template, path) do
+    %{
+      "id" => id,
+      "component" => "List",
+      "children" => %{"componentId" => template, "path" => path}
+    }
+  end
+
+  defp basic_tree_node(view, tree, id, below, level) do
+    last? = level == AshA2ui.Tree.basic_levels()
+
+    select_context =
+      view |> tree_select_context(tree) |> Map.put("value", %{"@path" => "id"})
+
+    open_context =
+      view
+      |> tree_context(tree)
+      |> Map.merge(%{
+        "open" => %{"@path" => "#{tree.path}/open"},
+        "path" => %{"@path" => "path"},
+        "to" => %{"@path" => "to"}
+      })
+
+    [
+      %{
+        "id" => id,
+        "component" => "Column",
+        "children" =>
+          Enum.map(~w(row link meta notes), &"#{id}_#{&1}") ++
+            if(last?, do: [], else: ["#{id}_below"])
+      },
+      %{
+        "id" => "#{id}_row",
+        "component" => "Row",
+        "align" => "center",
+        "children" => Enum.map(~w(label words toggle select), &"#{id}_#{&1}")
+      },
+      %{"id" => "#{id}_label", "component" => "Text", "text" => %{"@path" => "label"}},
+      basic_tree_list("#{id}_words", "#{id}_word", "words"),
+      %{
+        "id" => "#{id}_word",
+        "component" => "Text",
+        "text" => %{"@path" => "text"},
+        "variant" => "caption"
+      },
+      basic_tree_list("#{id}_toggle", "#{id}_toggle_button", "toggle"),
+      %{
+        "id" => "#{id}_toggle_button",
+        "component" => "Button",
+        "variant" => "borderless",
+        "child" => "#{id}_toggle_text",
+        "action" => ash_action("tree", open_context, "#{id}_toggle_button")
+      },
+      %{"id" => "#{id}_toggle_text", "component" => "Text", "text" => %{"@path" => "text"}},
+      basic_tree_list("#{id}_select", "#{id}_select_button", "select"),
+      %{
+        "id" => "#{id}_select_button",
+        "component" => "Button",
+        "variant" => "borderless",
+        "child" => "#{id}_select_text",
+        "action" => ash_action("context_select", select_context, "#{id}_select_button")
+      },
+      %{
+        "id" => "#{id}_select_text",
+        "component" => "Text",
+        "text" => context_select_label(view, tree.context)
+      },
+      basic_tree_list("#{id}_link", "#{id}_link_text", "link"),
+      %{"id" => "#{id}_link_text", "component" => "Text", "text" => %{"@path" => "markdown"}},
+      basic_tree_list("#{id}_meta", "#{id}_fact", "meta"),
+      %{
+        "id" => "#{id}_fact",
+        "component" => "Row",
+        "children" => ["#{id}_fact_label", "#{id}_fact_text"]
+      },
+      %{
+        "id" => "#{id}_fact_label",
+        "component" => "Text",
+        "text" => %{"@path" => "label"},
+        "variant" => "caption"
+      },
+      %{"id" => "#{id}_fact_text", "component" => "Text", "text" => %{"@path" => "text"}},
+      basic_tree_list("#{id}_notes", "#{id}_note", "notes"),
+      %{"id" => "#{id}_note", "component" => "Text", "text" => %{"@path" => "text"}}
+    ] ++ if(last?, do: [], else: [basic_tree_list("#{id}_below", below, "nodes")])
   end
 
   # --- log tails (see AshA2ui.LogTail) ---

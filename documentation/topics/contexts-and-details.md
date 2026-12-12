@@ -257,6 +257,15 @@ are newer ones. New lines are read by the LiveView as its own actor and go to
 `/log_tail/<name>` and nowhere else. See `AshA2ui.LogTail` for what is bounded
 and what the reader is told.
 
+### Trees
+
+A `:tree` component draws entries with entries below them. An
+`AshA2ui.Tree.Source` answers with those at the top, and with those below one
+when the reader opens it. Choosing an entry selects its id in the component's
+context, through the context's own read. A branch that could not be read says so
+where it is and is never drawn as an end. See `AshA2ui.Tree` for what is bounded,
+for what a cycle or an id used twice does, and for the state at `/tree/<name>`.
+
 ### Worlds
 
 The same surface can show records that are not the live ones: a simulation's, a

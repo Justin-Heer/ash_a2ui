@@ -153,6 +153,8 @@ defmodule AshA2ui.MixProject do
           AshA2ui.Receipt.Source,
           AshA2ui.LogTail,
           AshA2ui.LogTail.Source,
+          AshA2ui.Tree,
+          AshA2ui.Tree.Source,
           AshA2ui.Tape,
           AshA2ui.Tape.Source,
           AshA2ui.World,

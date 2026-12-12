@@ -67,5 +67,6 @@ defmodule AshA2ui.Test.Domain do
     resource AshA2ui.Test.WorldLinks.Job
     resource AshA2ui.Test.WorldTenants.Entry
     resource AshA2ui.Test.WorldTenants.Ledger
+    resource AshA2ui.Test.Part
   end
 end

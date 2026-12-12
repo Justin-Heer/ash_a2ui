@@ -35,6 +35,22 @@ Requires Elixir 1.20 or later.
 - A quiet action or a link on a selected row of the admin data grid had too little
   contrast (3.63:1 in the dark theme, 3.76:1 in the light one).
 
+### Added: entries with entries below them (admin catalog 3.56.0)
+
+`component :tree` draws the entries of an `AshA2ui.Tree.Source` and, when one is
+opened, those below it, read as the surface's actor and tenant. Choosing an entry
+selects it in the component's `context`.
+
+A branch that could not be read says so at its entry and can be tried again: it is
+never drawn as having nothing below it. An entry that is also above itself, an id
+used twice, a branch of more than 500 entries and a tree of more than 32 levels
+end there and say why. The admin catalog draws the new `treeView` component, a
+WAI-ARIA tree that the keyboard drives whole. The basic catalog draws lists in
+lists, to six levels.
+
+`AshA2ui.LiveRenderer` keeps what is open through a refresh. The state is at
+`/tree/<name>`, and the `tree` event opens and closes.
+
 ### Added: which world a surface shows, and making one (admin catalog 3.55.0)
 
 The admin catalog draws the line that names a surface's world with the new

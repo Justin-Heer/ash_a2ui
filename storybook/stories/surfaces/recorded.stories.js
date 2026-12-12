@@ -59,3 +59,15 @@ export const WorldRefused = {
   loaders: [() => load("worlds_refused_admin")],
   play: says("This world could not be opened. No records are shown."),
 };
+
+// A `:tree` (`AshA2ui.Tree`): what could not be read, and an entry that is also above itself, are said in both
+// catalogs. The host's words are drawn as it wrote them.
+export const Tree = {
+  loaders: [() => load("tree_admin")],
+  play: says("What is below this could not be read.", "This entry is also above", "Fuel *pump*"),
+};
+export const TreeBasic = {loaders: [() => load("tree_basic")], play: Tree.play};
+export const TreeBasicNarrow = {
+  loaders: [() => load("tree_basic")],
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};
