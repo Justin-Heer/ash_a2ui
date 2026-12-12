@@ -183,6 +183,9 @@ defmodule AshA2ui.Info do
     * `:tree_state` — what is open in the surface's `:tree` components, as
       `%{"<name>" => paths}`, the `open` of their last states (see
       `AshA2ui.Tree`). Without it only the entries at the top are read.
+    * `:diff_state` — the last states of the surface's `:diff` components, as
+      `%{"<name>" => state}`. With it a comparison that is another than when the
+      reader opened it says so (see `AshA2ui.Diff`).
     * `:as_of` — a `DateTime` to read every table, option list, context
       and detail at (Ash temporal resources' `as_of`; see `AshA2ui.AsOf`).
       Temporal resources return the version valid at that instant; other
@@ -408,6 +411,7 @@ defmodule AshA2ui.Info do
       |> put_receipt_values(resolved_view, selected)
       |> put_log_tail_values(resolved_view, selected)
       |> put_tree_values(resolved_view)
+      |> put_diff_values(resolved_view, selected)
       |> put_editable_document_values(resolved_view, selected)
       |> put_context_form_state(resolved_view, selected)
 
@@ -512,6 +516,13 @@ defmodule AshA2ui.Info do
 
   defp put_tree_values(opts, resolved_view),
     do: Keyword.put(opts, :tree_values, AshA2ui.Tree.load_all(resolved_view, opts))
+
+  # Each selected comparison is made once per build: the encoder writes the state
+  # to /diff/<name>.
+  defp put_diff_values(opts, %{diffs: []}, _selected), do: opts
+
+  defp put_diff_values(opts, resolved_view, selected),
+    do: Keyword.put(opts, :diff_values, AshA2ui.Diff.load_all(resolved_view, selected, opts))
 
   # Each selected receipt is read once per build: the encoder writes the
   # state to /receipt/<name>.

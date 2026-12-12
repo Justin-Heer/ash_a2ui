@@ -71,3 +71,15 @@ export const TreeBasicNarrow = {
   loaders: [() => load("tree_basic")],
   render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
 };
+
+// A `:diff` (`AshA2ui.Diff`): what could not be compared, and that it changed since it was opened, are said in both
+// catalogs. A line is drawn as it is written.
+export const Diff = {
+  loaders: [() => load("diff_admin")],
+  play: says("Not known whether it differs", "This changed since you opened it.", "*FP_22_01* <b>C</b>"),
+};
+export const DiffBasic = {loaders: [() => load("diff_basic")], play: Diff.play};
+export const DiffBasicNarrow = {
+  loaders: [() => load("diff_basic")],
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};

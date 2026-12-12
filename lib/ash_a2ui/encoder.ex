@@ -278,9 +278,7 @@ defmodule AshA2ui.Encoder do
 
   # The admin catalog's own components (priv/a2ui/admin_v1/catalog.json).
   # Every other component the encoder emits is a basic-catalog component.
-  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid documentPane
-                       documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection
-                       liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
+  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -618,6 +616,7 @@ defmodule AshA2ui.Encoder do
     |> put_receipt_state(view, opts)
     |> put_log_tail_state(view, opts)
     |> put_tree_state(view, opts)
+    |> put_diff_state(view, opts)
     |> put_document_state(view, opts)
     |> put_editable_document_state(view, opts)
     |> put_page_values(view, opts)
@@ -845,6 +844,22 @@ defmodule AshA2ui.Encoder do
       end)
 
     Map.put(value, "tree", state)
+  end
+
+  # The reserved /diff state (see AshA2ui.Diff), only on surfaces with a
+  # comparison. Read by AshA2ui.Info; an encoder called without it says that nothing
+  # could be compared.
+  defp put_diff_state(value, %{diffs: []}, _opts), do: value
+
+  defp put_diff_state(value, view, opts) do
+    loaded = Keyword.get(opts, :diff_values) || %{}
+
+    state =
+      Map.new(view.diffs, fn diff ->
+        {to_string(diff.name), loaded[diff.name] || AshA2ui.Diff.unread(view.l10n)}
+      end)
+
+    Map.put(value, "diff", state)
   end
 
   # The reserved /receipt state (see AshA2ui.Receipt), only on surfaces with a
@@ -1076,6 +1091,7 @@ defmodule AshA2ui.Encoder do
     receipt_sections = Enum.flat_map(view.receipts, &basic_receipt_components(view, &1))
     log_sections = Enum.flat_map(view.log_tails, &basic_log_tail_components(view, &1))
     tree_sections = Enum.flat_map(view.trees, &basic_tree_components(view, &1))
+    diff_sections = Enum.flat_map(view.diffs, &basic_diff_components(view, &1))
 
     form_components = (form && form_components(view, form)) || []
     {_ids, section_wrappers} = basic_section_children(view)
@@ -1106,7 +1122,8 @@ defmodule AshA2ui.Encoder do
           report_sections ++
           tape_sections ++
           receipt_sections ++
-          log_sections ++ tree_sections ++ section_wrappers ++ form_components
+          log_sections ++
+          tree_sections ++ diff_sections ++ section_wrappers ++ form_components
     ] ++
       form_descendants(view, form, options) ++ [status | action_result_components()]
   end
@@ -1172,6 +1189,7 @@ defmodule AshA2ui.Encoder do
     receipt_sections = Enum.map(view.receipts, &receipt_component(view, &1))
     log_sections = Enum.map(view.log_tails, &log_tail_component(view, &1))
     tree_sections = Enum.map(view.trees, &tree_component(view, &1))
+    diff_sections = Enum.map(view.diffs, &diff_component(view, &1))
 
     diagram_sections =
       Enum.map(view.diagrams, &admin_diagram_component(view, &1)) ++
@@ -1240,6 +1258,7 @@ defmodule AshA2ui.Encoder do
           receipt_sections ++
           log_sections ++
           tree_sections ++
+          diff_sections ++
           section_wrappers ++ pane_components ++ split_components ++ form_sections
     ] ++
       [admin_status_banner() | action_result_components()] ++
@@ -1760,6 +1779,7 @@ defmodule AshA2ui.Encoder do
   defp card_children(%{name: :receipt} = component), do: [receipt_id(component)]
   defp card_children(%{name: :log_tail} = component), do: [log_tail_id(component)]
   defp card_children(%{name: :tree} = component), do: [tree_id(component)]
+  defp card_children(%{name: :diff} = component), do: [diff_id(component)]
 
   defp card_children(_table_or_form), do: []
 
@@ -3312,6 +3332,7 @@ defmodule AshA2ui.Encoder do
     do: [log_tail_id(component)]
 
   defp component_root_children(_view, %{name: :tree} = component), do: [tree_id(component)]
+  defp component_root_children(_view, %{name: :diff} = component), do: [diff_id(component)]
 
   defp component_root_children(_view, _form), do: []
 
@@ -6768,6 +6789,127 @@ defmodule AshA2ui.Encoder do
     ]
   end
 
+  # --- comparisons (see AshA2ui.Diff) ---
+
+  defp diff_id(component), do: "diff_#{AshA2ui.Component.key(component)}"
+
+  # The admin catalog's diffView (3.57): the state bound whole, and what the button of
+  # a line with a receipt does.
+  defp diff_component(view, diff) do
+    component = %{
+      "id" => diff_id(diff.component),
+      "component" => "diffView",
+      "label" => AshA2ui.Experience.component_label(view, diff.component, diff.name),
+      "diff" => %{"@path" => diff.path},
+      "strings" => AshA2ui.Diff.strings(view.l10n)
+    }
+
+    if diff_receipts?(view, diff),
+      do: Map.put(component, "receiptAction", diff_receipt_action(view)),
+      else: component
+  end
+
+  # A receipt explains a value of the world it reads, as with a field's (see
+  # receipt_sources/2), and one button cannot open receipts of two contexts.
+  defp diff_receipts?(%{receipts: receipts}, %{component: %{world: world}}) do
+    match?([_context], receipts |> Enum.map(& &1.context) |> Enum.uniq()) and
+      Enum.all?(receipts, &(&1.component.world == world))
+  end
+
+  defp diff_receipt_action(%{receipts: [%{context: context} | _same]} = view) do
+    %{
+      "label" => t(view, msg("Where this line came from")),
+      "action" => "context_select",
+      "context" => receipt_context(view, %{"context" => to_string(context)})
+    }
+  end
+
+  # The basic composition: for each part the lines of one side, then of the other.
+  defp basic_diff_components(view, diff) do
+    base = diff_id(diff.component)
+    path = diff.path
+    text = &%{"id" => "#{base}_#{&1}", "component" => "Text", "text" => &2}
+
+    [
+      %{
+        "id" => base,
+        "component" => "Column",
+        "children" => Enum.map(~w(heading title notices counts hunks), &"#{base}_#{&1}")
+      },
+      text.(
+        "heading",
+        heading(2, AshA2ui.Experience.component_label(view, diff.component, diff.name))
+      ),
+      text.("title", %{"@path" => "#{path}/title"}),
+      text.("counts", %{"@path" => "#{path}/counts"}),
+      text.("notice", %{"@path" => "text"}),
+      basic_bound_list("#{base}_notices", "#{base}_notice", "#{path}/notices"),
+      basic_bound_list("#{base}_hunks", "#{base}_hunk", "#{path}/hunks"),
+      %{
+        "id" => "#{base}_hunk",
+        "component" => "Column",
+        "children" => Enum.map(~w(header notes left right), &"#{base}_#{&1}")
+      },
+      text.("header", %{"@path" => "header"}),
+      basic_bound_list("#{base}_notes", "#{base}_notice", "notes")
+      | Enum.flat_map(~w(left right), &basic_diff_side(view, diff, base, &1))
+    ]
+  end
+
+  defp basic_diff_side(view, diff, base, side) do
+    id = "#{base}_#{side}"
+
+    {receipt_ids, receipt} =
+      if diff_receipts?(view, diff), do: basic_diff_receipt(view, id), else: {[], []}
+
+    [
+      %{"id" => id, "component" => "Column", "children" => ["#{id}_top", "#{id}_lines"]},
+      %{
+        "id" => "#{id}_top",
+        "component" => "Row",
+        "children" => ["#{id}_label", "#{id}_links"]
+      },
+      %{
+        "id" => "#{id}_label",
+        "component" => "Text",
+        "text" => %{"@path" => "#{diff.path}/#{side}/label"},
+        "variant" => "caption"
+      },
+      basic_bound_list("#{id}_links", "#{id}_link", "#{diff.path}/#{side}/link"),
+      %{"id" => "#{id}_link", "component" => "Text", "text" => %{"@path" => "markdown"}},
+      basic_bound_list("#{id}_lines", "#{id}_line", side),
+      %{
+        "id" => "#{id}_line",
+        "component" => "Row",
+        "children" => ["#{id}_text" | receipt_ids]
+      },
+      %{"id" => "#{id}_text", "component" => "Text", "text" => %{"@path" => "text"}}
+      | receipt
+    ]
+  end
+
+  defp basic_diff_receipt(view, id) do
+    id = "#{id}_receipt"
+    button = "#{id}_button"
+
+    {[id],
+     [
+       basic_bound_list(id, button, "receipt"),
+       %{
+         "id" => button,
+         "component" => "Button",
+         "variant" => "borderless",
+         "child" => "#{id}_text",
+         "action" => ash_action("context_select", receipt_select(view, "address"), button)
+       },
+       %{
+         "id" => "#{id}_text",
+         "component" => "Text",
+         "text" => diff_receipt_action(view)["label"]
+       }
+     ]}
+  end
+
   # --- trees (see AshA2ui.Tree) ---
 
   defp tree_id(component), do: "tree_#{AshA2ui.Component.key(component)}"
@@ -6816,9 +6958,9 @@ defmodule AshA2ui.Encoder do
         "component" => "Text",
         "text" => heading(2, AshA2ui.Experience.component_label(view, tree.component, tree.name))
       },
-      basic_tree_list("#{base}_notices", "#{base}_notice", "#{tree.path}/notices"),
+      basic_bound_list("#{base}_notices", "#{base}_notice", "#{tree.path}/notices"),
       %{"id" => "#{base}_notice", "component" => "Text", "text" => %{"@path" => "text"}},
-      basic_tree_list("#{base}_nodes", "#{base}_1", "#{tree.path}/nodes")
+      basic_bound_list("#{base}_nodes", "#{base}_1", "#{tree.path}/nodes")
       | Enum.flat_map(
           1..AshA2ui.Tree.basic_levels(),
           &basic_tree_node(view, tree, "#{base}_#{&1}", "#{base}_#{&1 + 1}", &1)
@@ -6826,7 +6968,7 @@ defmodule AshA2ui.Encoder do
     ]
   end
 
-  defp basic_tree_list(id, template, path) do
+  defp basic_bound_list(id, template, path) do
     %{
       "id" => id,
       "component" => "List",
@@ -6864,14 +7006,14 @@ defmodule AshA2ui.Encoder do
         "children" => Enum.map(~w(label words toggle select), &"#{id}_#{&1}")
       },
       %{"id" => "#{id}_label", "component" => "Text", "text" => %{"@path" => "label"}},
-      basic_tree_list("#{id}_words", "#{id}_word", "words"),
+      basic_bound_list("#{id}_words", "#{id}_word", "words"),
       %{
         "id" => "#{id}_word",
         "component" => "Text",
         "text" => %{"@path" => "text"},
         "variant" => "caption"
       },
-      basic_tree_list("#{id}_toggle", "#{id}_toggle_button", "toggle"),
+      basic_bound_list("#{id}_toggle", "#{id}_toggle_button", "toggle"),
       %{
         "id" => "#{id}_toggle_button",
         "component" => "Button",
@@ -6880,7 +7022,7 @@ defmodule AshA2ui.Encoder do
         "action" => ash_action("tree", open_context, "#{id}_toggle_button")
       },
       %{"id" => "#{id}_toggle_text", "component" => "Text", "text" => %{"@path" => "text"}},
-      basic_tree_list("#{id}_select", "#{id}_select_button", "select"),
+      basic_bound_list("#{id}_select", "#{id}_select_button", "select"),
       %{
         "id" => "#{id}_select_button",
         "component" => "Button",
@@ -6893,9 +7035,9 @@ defmodule AshA2ui.Encoder do
         "component" => "Text",
         "text" => context_select_label(view, tree.context)
       },
-      basic_tree_list("#{id}_link", "#{id}_link_text", "link"),
+      basic_bound_list("#{id}_link", "#{id}_link_text", "link"),
       %{"id" => "#{id}_link_text", "component" => "Text", "text" => %{"@path" => "markdown"}},
-      basic_tree_list("#{id}_meta", "#{id}_fact", "meta"),
+      basic_bound_list("#{id}_meta", "#{id}_fact", "meta"),
       %{
         "id" => "#{id}_fact",
         "component" => "Row",
@@ -6908,9 +7050,9 @@ defmodule AshA2ui.Encoder do
         "variant" => "caption"
       },
       %{"id" => "#{id}_fact_text", "component" => "Text", "text" => %{"@path" => "text"}},
-      basic_tree_list("#{id}_notes", "#{id}_note", "notes"),
+      basic_bound_list("#{id}_notes", "#{id}_note", "notes"),
       %{"id" => "#{id}_note", "component" => "Text", "text" => %{"@path" => "text"}}
-    ] ++ if(last?, do: [], else: [basic_tree_list("#{id}_below", below, "nodes")])
+    ] ++ if(last?, do: [], else: [basic_bound_list("#{id}_below", below, "nodes")])
   end
 
   # --- log tails (see AshA2ui.LogTail) ---

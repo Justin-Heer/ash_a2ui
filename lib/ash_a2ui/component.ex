@@ -86,7 +86,16 @@ defmodule AshA2ui.Component do
   # `AshA2ui.Sections.expand/2` produces carry their runtime string name.
   @type t :: %__MODULE__{
           name:
-            :table | :form | :detail | :report | :chart | :tape | :receipt | :log_tail | :tree,
+            :table
+            | :form
+            | :detail
+            | :report
+            | :chart
+            | :tape
+            | :receipt
+            | :log_tail
+            | :tree
+            | :diff,
           as: atom | String.t() | nil,
           label: String.t() | nil,
           section: String.t() | nil,

@@ -185,7 +185,7 @@ Rules (compile-verified):
   `expanded: true`; the expanded column cannot `collapse`; column names
   unique lowercase identifiers.
 - Every `components` entry names a `:table`, `:detail`, `:report`, `:chart`,
-  `:tape`, `:receipt`, `:log_tail` or `:tree` component of the surface; no component sits in two columns. Every
+  `:tape`, `:receipt`, `:log_tail`, `:tree` or `:diff` component of the surface; no component sits in two columns. Every
   `contexts` entry names a declared context, in at most one column.
 - A surface declares either a `layout` or a `document_pane`, never both.
 

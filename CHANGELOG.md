@@ -35,6 +35,21 @@ Requires Elixir 1.20 or later.
 - A quiet action or a link on a selected row of the admin data grid had too little
   contrast (3.63:1 in the dark theme, 3.76:1 in the light one).
 
+### Added: two sides of one thing, line by line (admin catalog 3.57.0)
+
+`component :diff` compares what its `context` has selected. An `AshA2ui.Diff.Source`
+answers with the lines, read as the surface's actor and tenant, and says of each
+which side has it.
+
+A line that could not be compared is drawn as one and says so in words; "There are no
+differences." is said only when every line was compared. At most 2000 lines, and 2000
+characters of a line, are drawn, and the page says what is missing. When the
+`fingerprint` is another than when the reader opened the comparison, it says that it
+changed. A line with a `receipt` has a button that opens the surface's `:receipt`.
+
+The admin catalog draws the new `diffView` component, side by side or one below the
+other. The basic catalog draws the lines of one side, then of the other.
+
 ### Added: entries with entries below them (admin catalog 3.56.0)
 
 `component :tree` draws the entries of an `AshA2ui.Tree.Source` and, when one is

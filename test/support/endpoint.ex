@@ -58,6 +58,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       live("/live-renderer/tape-beside", AshA2ui.Test.TapeBesideLive)
       live("/live-renderer/value-receipt", AshA2ui.Test.ValueReceiptLive)
       live("/live-renderer/run-log", AshA2ui.Test.RunLogLive)
+      live("/live-renderer/part-diff", AshA2ui.Test.PartDiffLive)
       live("/live-renderer/parts-tree", AshA2ui.Test.PartsTreeLive)
       live("/live-renderer/parts-tree-beside", AshA2ui.Test.PartsTreeBesideLive)
       live("/live-renderer/run-log-beside", AshA2ui.Test.RunLogBesideLive)

@@ -116,7 +116,7 @@ defmodule AshA2ui.Transformers.InferFields do
   defp infer_fields(_target, %AshA2ui.Component{name: :chart}), do: nil
 
   defp infer_fields(_target, %AshA2ui.Component{name: name})
-       when name in [:tape, :receipt, :log_tail, :tree],
+       when name in [:tape, :receipt, :log_tail, :tree, :diff],
        do: nil
 
   defp infer_fields(target, %AshA2ui.Component{name: :detail}) do
