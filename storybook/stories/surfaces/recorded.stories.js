@@ -1,9 +1,9 @@
 // Whole surfaces as the encoder sent them: the wire payloads the browser probes replay, recorded from the test
 // resources by `priv/js/probe/record_*.exs`.
 
-import {expect, fn} from "storybook/test";
+import {expect, fn, waitFor} from "storybook/test";
 
-import {drawn, renderMessages, textOf} from "../../support/surface.js";
+import {deepElements, drawn, renderMessages, textOf} from "../../support/surface.js";
 
 const load = (name) => import(`../../../priv/js/probe/fixtures/${name}_payload.json`).then((module) => module.default);
 
@@ -18,9 +18,15 @@ export default {
 export const RowActions = {loaders: [() => load("adoption_admin")]};
 export const PromptBoard = {loaders: [() => load("adoption_prompt_board_admin")]};
 export const Calendar = {loaders: [() => load("calendar_admin")]};
-// Its badges are links: https://github.com/lukegalea/ash_a2ui/issues/245. They are drawn after the diagram, so the
-// accessibility check saw them on some runs only.
-export const Diagram = {loaders: [() => load("diagram_admin")], parameters: {a11y: {test: "todo"}}};
+// The badges are drawn after the diagram, and the accessibility check has to see them.
+export const Diagram = {
+  loaders: [() => load("diagram_admin")],
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const badge = () => deepElements(surface).find((element) => element.matches(".diagram-markers .marker"));
+    await waitFor(() => expect(badge()).toBeTruthy(), {timeout: 13_000});
+  },
+};
 export const ReviewWithDocument = {loaders: [() => load("document_admin")]};
 export const SearchAndFilters = {loaders: [() => load("hub_admin")]};
 export const NoResults = {loaders: [() => load("hub_admin_no_results")]};
