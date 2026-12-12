@@ -258,6 +258,10 @@ defmodule AshA2ui.ActionHandler do
       action (`AshA2ui.LiveRenderer` writes `shown` to the address). Both
       are quiet and read nothing.
 
+    * `"tree"` — an entry of a `:tree` opened or closed (admin catalog 3.56, see
+      `AshA2ui.Tree`). Context `%{"tree" => name, "open" => paths, "path" =>
+      path, "to" => "open" | "closed"}`, a path being the ids on the way to an
+      entry. Follow-up: `/tree/<name>`, with those open.
     * `"tape"` — a `:tape` moved (admin catalog 3.52, see `AshA2ui.Tape`).
       Context `%{"component" => name, "at" => instant}`, the instant as
       `AshA2ui.AsOf.parse/1` reads it, or `"now" => true`. The tape must be
@@ -1329,6 +1333,17 @@ defmodule AshA2ui.ActionHandler do
   defp dispatch("document_region", context, env), do: document_region(context, env)
 
   defp dispatch("tape", context, env), do: tape(context, env)
+
+  defp dispatch("tree", context, %{view: view} = env) do
+    case Enum.find(view.trees, &(to_string(&1.name) == context["tree"])) do
+      nil ->
+        {:error, [status(view, "Unknown tree component #{inspect(context["tree"])}.")]}
+
+      tree ->
+        state = AshA2ui.Tree.turn(view, tree, context, source_opts(env))
+        {:ok, [update_data_model(view, tree.path, state)]}
+    end
+  end
 
   defp dispatch("world", context, env), do: world(context, env)
 

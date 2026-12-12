@@ -6,7 +6,7 @@ defmodule AshA2ui.World.Notice do
 
   import AshA2ui.Gettext, only: [msg: 1]
 
-  alias AshA2ui.{L10n, ResolvedView, World}
+  alias AshA2ui.{L10n, ResolvedView, World, Written}
 
   @doc "Whether the surface says which world it shows: in another one, and where one can be forked."
   @spec shown?(ResolvedView.t()) :: boolean
@@ -81,12 +81,11 @@ defmodule AshA2ui.World.Notice do
     }
   end
 
-  # The provider's words as they are written. The admin catalog's worldPicker
-  # draws text; the basic catalog's Text reads Markdown.
-  defp written(%{catalog: :admin_v1}), do: &one_line/1
-
-  defp written(_view),
-    do: &(&1 |> one_line() |> String.replace(~r/[\\`*_\[\]<>#~|&!]/, "\\\\\\0"))
+  # The provider's words as they are written.
+  defp written(view) do
+    written = Written.new(view)
+    &Written.write(written, one_line(&1))
+  end
 
   defp one_line(text), do: text |> String.split() |> Enum.join(" ")
 end

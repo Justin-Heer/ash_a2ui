@@ -284,7 +284,44 @@ end
 - The admin catalog draws a `logTail`. The basic catalog draws the lines as
   one block of preformatted text, and does not scroll by itself.
 
+## Entries with entries below them: `component :tree`
+
+```elixir
+context :part do
+  resource MyApp.Parts.Part
+  picker false
+end
+
+component :tree, :parts do
+  label "Parts"
+  source MyApp.PartsTree   # AshA2ui.Tree.Source
+  context :part            # choosing an entry selects it here
+end
+```
+
+- `roots(opts)` answers with the entries at the top and `children(node, opts)`
+  with those below one, as `%{id:, label:}` with an optional `badge: %{text:,
+  tone:}`, `assurance: 0..5`, `meta: %{"Label" => "text"}`, `selectable: true`,
+  `stale?: true` and `href:`. `opts` is `[actor:, tenant:, as_of:, locale:]`. Read as
+  that actor and tenant.
+- `children/2` is called when an entry is opened, and again for every open entry
+  on a refresh. `[]` means that there is nothing below. When it could not be
+  read answer `{:error, reason}`, or let it raise: the entry says so and offers
+  to try again.
+- An `id` is the id of the record the context selects. Only an entry with
+  `selectable: true` can be chosen. It is used once below one parent: a second
+  entry with the same id is drawn, and can be neither opened nor chosen.
+- An entry that is also above itself, the 501st entry of a branch and the 33rd
+  level (the 7th on the basic catalog) are not drawn. The tree says so.
+- `AshA2ui.LiveRenderer` keeps what is open on a refresh. With a transport of
+  your own pass `tree_state: %{"<name>" => open}`, the `open` of the last state.
+- The admin catalog draws a `treeView` with the keyboard of a WAI-ARIA tree. The
+  basic catalog draws lists in lists.
+
 ## Avoid list
+
+- ❌ A tree source that answers `[]` when the read failed: the reader is told
+  that there is nothing below the entry.
 
 - ❌ A log source that answers `{:ok, %{lines: [], cursor: nil}}` when the read
   failed: the reader is told that nothing was logged.

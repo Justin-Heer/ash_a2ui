@@ -1491,7 +1491,7 @@ topics for the full contracts.
   ```
 
 - Columns hold existing `:table` / `:detail` / `:report` / `:chart` /
-  `:tape` / `:receipt` / `:log_tail` components by name and contexts by name; nothing new renders inside them. Exactly one
+  `:tape` / `:receipt` / `:log_tail` / `:tree` components by name and contexts by name; nothing new renders inside them. Exactly one
   column is `expanded`; columns are never equal (`weight` / `min` are the
   track). Two or three columns; a component in two columns, an unknown
   component or context, an expanded collapsing column, or a layout beside

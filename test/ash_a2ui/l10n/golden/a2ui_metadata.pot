@@ -1503,6 +1503,8 @@ msgstr ""
 #: test/support/signup.ex:54
 #: test/support/tape.ex:32
 #: test/support/time_travel.ex:47
+#: test/support/tree.ex:104
+#: test/support/tree.ex:77
 #: test/support/value_receipt.ex:137
 #: test/support/value_receipt.ex:75
 #: test/support/world_links.ex:191
@@ -1803,6 +1805,16 @@ msgstr ""
 msgid "Paper"
 msgstr ""
 
+#: test/support/tree.ex:104
+#: test/support/tree.ex:77
+msgid "Part"
+msgstr ""
+
+#: test/support/tree.ex:104
+#: test/support/tree.ex:77
+msgid "Part card"
+msgstr ""
+
 #: test/support/links.ex:267
 msgid "Participant links"
 msgstr ""
@@ -1815,6 +1827,11 @@ msgstr ""
 #: test/support/links.ex:267
 #: test/support/links.ex:333
 msgid "Participations"
+msgstr ""
+
+#: test/support/tree.ex:104
+#: test/support/tree.ex:77
+msgid "Parts"
 msgstr ""
 
 #: test/support/diagram_flow.ex:114
@@ -2283,6 +2300,12 @@ msgstr ""
 #: test/support/worlds.ex:436
 msgctxt "select_context"
 msgid "Select order"
+msgstr ""
+
+#: test/support/tree.ex:104
+#: test/support/tree.ex:77
+msgctxt "select_context"
+msgid "Select part"
 msgstr ""
 
 #: test/support/links.ex:267
@@ -2853,6 +2876,10 @@ msgstr ""
 
 #: test/support/world_tenants.ex:179
 msgid "Unsure"
+msgstr ""
+
+#: test/support/tree.ex:104
+msgid "Untold"
 msgstr ""
 
 #: test/support/word_report_ui.ex:121

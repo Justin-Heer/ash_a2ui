@@ -107,10 +107,10 @@ defmodule AshA2ui.Verifiers.VerifyFields do
   defp verify_component(%AshA2ui.Component{name: :chart}, _target, _module, _known, _exempt),
     do: :ok
 
-  # :tape, :receipt and :log_tail read no resource (their own verifiers
+  # :tape, :receipt, :log_tail and :tree read no resource (their own verifiers
   # refuse fields).
   defp verify_component(%AshA2ui.Component{name: name}, _target, _module, _known, _exempt)
-       when name in [:tape, :receipt, :log_tail],
+       when name in [:tape, :receipt, :log_tail, :tree],
        do: :ok
 
   # A related table's fields belong to its own resource.

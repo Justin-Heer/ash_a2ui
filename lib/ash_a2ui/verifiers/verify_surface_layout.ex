@@ -11,7 +11,7 @@ defmodule AshA2ui.Verifiers.VerifySurfaceLayout do
     * column names are unique and lowercase identifiers (they appear in
       component ids `layout_<name>_<column>` and anchors `l.tab.<column>`),
     * every `components` entry is the name of a `:table`, `:detail`,
-      `:report`, `:chart`, `:tape`, `:receipt` or `:log_tail` component on the surface, and no
+      `:report`, `:chart`, `:tape`, `:receipt`, `:log_tail` or `:tree` component on the surface, and no
       component sits in two columns,
     * every `contexts` entry names a declared context, in at most one
       column,
@@ -31,7 +31,7 @@ defmodule AshA2ui.Verifiers.VerifySurfaceLayout do
   # The component kinds a column can hold. A kind joins this list in the
   # change that adds its component: `component_roots/1` in the encoder needs
   # a root id for it.
-  @placeable ~w(table detail report chart tape receipt log_tail)a
+  @placeable ~w(table detail report chart tape receipt log_tail tree)a
 
   @impl true
   def verify(dsl_state) do
@@ -147,7 +147,7 @@ defmodule AshA2ui.Verifiers.VerifySurfaceLayout do
         error(
           module,
           column,
-          "component #{inspect(unknown)} is not a declared :table, :detail, :report, :chart, :tape, :receipt or :log_tail component on this surface"
+          "component #{inspect(unknown)} is not a declared :table, :detail, :report, :chart, :tape, :receipt, :log_tail or :tree component on this surface"
         )
 
       shared = shared_component(column, columns) ->
