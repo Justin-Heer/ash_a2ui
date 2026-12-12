@@ -49,6 +49,11 @@ view-only. A world is the host's own idea of a set of rows, and people act in it
    shows the live record of a selection, it has a path of its own, `/detail_live/<context>`.
 9. **A page's world does not follow its links.** A page opened from a reference link is live unless
    its own address says otherwise.
+10. **A world is made by an action of the host, and named by the server.** `action :fork_world` on a
+    surface offers its resource's generic action. It gets the reference the server holds for the page,
+    so a message from the browser cannot name another, and it answers with the reference of the new
+    world, which has to open before anyone is sent to it. A live surface that declares it says that it
+    is live. There is no counterpart that makes a world live.
 
 Without a provider the parameter is ignored, and the messages of every surface are what they were.
 

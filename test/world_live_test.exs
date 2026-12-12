@@ -155,6 +155,27 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       end
     end
 
+    test "a world that is made is opened, from the live page and from another world" do
+      path = "/live-renderer/world-fork"
+
+      for {from, to} <- [{path, "?world=sim%3Aa"}, {path <> "?world=sim:a", "?world=sim%3Ab"}] do
+        {:ok, view, _html} = live(build_conn(), from)
+        assert_push_event(view, "a2ui:messages", %{messages: [_surface]}, 1_000)
+        send_call(view, "fork_world", %{}, "world_fork")
+        assert_redirect(view, path <> to)
+      end
+    end
+
+    test "a page that does not read `?world=` stays where it is when one is made" do
+      path = "/live-renderer/world-fork-unread"
+      {:ok, view, _html} = live(build_conn(), path)
+      assert_push_event(view, "a2ui:messages", %{messages: [_surface]}, 1_000)
+      send_call(view, "fork_world", %{}, "world_fork")
+      assert_push_event(view, "a2ui:messages", %{messages: messages}, 1_000)
+      assert Jason.encode!(messages) =~ "The new world was made."
+      refute_redirected(view, path <> "?world=sim%3Aa")
+    end
+
     test "another world in the address rebuilds the page" do
       {view, _surfaces} = open(@path <> "?world=sim:a")
       render_patch(view, @path <> "?world=sim:b")

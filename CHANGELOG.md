@@ -12,6 +12,18 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: which world a surface shows, and making one (admin catalog 3.55.0)
+
+The admin catalog draws the line that names a surface's world with the new
+`worldPicker` component, in place of a row of basic ones. A state it cannot
+read is said to be unknown, never live.
+
+`action :fork_world` on a surface adds a button that makes a new world from the
+one shown. It runs the resource's generic action of that name, which gets the
+reference as `from` and returns that of the new world; `AshA2ui.LiveRenderer`
+with `worlds: true` then opens it. A live surface that declares it says that it
+shows the live records. `/world` has one more key, `live`.
+
 ### Added: worlds
 
 A surface can show records that are not the live ones: a simulation's, a plan's.

@@ -280,7 +280,7 @@ defmodule AshA2ui.Encoder do
   # Every other component the encoder emits is a basic-catalog component.
   @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid documentPane
                        documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection
-                       liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber)
+                       liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -625,10 +625,11 @@ defmodule AshA2ui.Encoder do
   end
 
   # What the surface says of a world that is not the live one (AshA2ui.World).
-  defp put_world_state(model, %{world: nil}), do: model
-
-  defp put_world_state(model, view),
-    do: Map.put(model, "world", World.Notice.state(view.world, view.l10n))
+  defp put_world_state(model, view) do
+    if World.Notice.shown?(view),
+      do: Map.put(model, "world", World.Notice.state(view)),
+      else: model
+  end
 
   # Catalog 3.23: the flow's steps at /flow, their states read from the
   # host page's values (`:page`), which a step's `skip_when_page` names.
@@ -1227,37 +1228,73 @@ defmodule AshA2ui.Encoder do
   # --- worlds (AshA2ui.World) ---
 
   # In a world that is not the live one the surface says so before anything
-  # else, with the way back. The words are data (`/world/text`): a refresh that
-  # finds that the world can no longer be read says it in the same place.
-  defp world_notice_children(%{world: nil}), do: []
-  defp world_notice_children(_view), do: ["world_notice"]
-
-  defp world_notice_components(%{world: nil}), do: []
+  # else, with the way back; a live one does where a world can be forked from it.
+  # The words are data (`/world/text`): a refresh that finds that the world can
+  # no longer be read says it in the same place.
+  defp world_notice_children(view),
+    do: if(World.Notice.shown?(view), do: ["world_notice"], else: [])
 
   defp world_notice_components(view) do
+    if World.Notice.shown?(view), do: world_notice(view), else: []
+  end
+
+  # The admin catalog's worldPicker (3.55).
+  defp world_notice(%{catalog: :admin_v1} = view) do
+    fork =
+      if World.Fork.offered?(view),
+        do: %{
+          "forkAction" => %{"name" => to_string(World.Fork.action())},
+          "forkLabel" => ResolvedView.action_label(view, World.Fork.action())
+        },
+        else: %{}
+
+    [
+      Map.merge(fork, %{
+        "id" => "world_notice",
+        "component" => "worldPicker",
+        "label" => t(view, msg("World")),
+        "world" => %{"@path" => "/world"},
+        "liveAction" => %{"name" => "world", "context" => %{"live" => true}},
+        "strings" => World.Notice.strings(view.l10n)
+      })
+    ]
+  end
+
+  defp world_notice(view) do
+    fork = World.Fork.action()
+    live = World.Notice.strings(view.l10n)["showLive"]
+
+    buttons =
+      for {true, button} <- [
+            {view.world != nil, {"world_notice_live", live, "world", %{"live" => true}}},
+            {World.Fork.offered?(view),
+             {"world_notice_fork", ResolvedView.action_label(view, fork), to_string(fork), %{}}}
+          ],
+          do: button
+
     [
       %{
         "id" => "world_notice",
         "component" => "Row",
         "align" => "center",
-        "children" => ["world_notice_text", "world_notice_live"]
+        "children" => ["world_notice_text" | Enum.map(buttons, &elem(&1, 0))]
       },
       %{
         "id" => "world_notice_text",
         "component" => "Text",
         "text" => %{"@path" => "/world/text"}
-      },
-      %{
-        "id" => "world_notice_live",
-        "component" => "Button",
-        "child" => "world_notice_live_text",
-        "action" => ash_action("world", %{"live" => true}, "world_notice_live")
-      },
-      %{
-        "id" => "world_notice_live_text",
-        "component" => "Text",
-        "text" => t(view, msg("Show the live records"))
       }
+      | Enum.flat_map(buttons, fn {id, text, name, context} ->
+          [
+            %{
+              "id" => id,
+              "component" => "Button",
+              "child" => "#{id}_text",
+              "action" => ash_action(name, context, id)
+            },
+            %{"id" => "#{id}_text", "component" => "Text", "text" => text}
+          ]
+        end)
     ]
   end
 

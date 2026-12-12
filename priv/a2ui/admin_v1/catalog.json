@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.54.0",
+        "version": "3.55.0",
         "changelog": {
+          "3.55.0": "Additive: the worldPicker component, which world a surface shows when that is not the live one, or where one can be made from it. world binds /world, in words; liveAction goes to the live records and forkAction, when it is there, makes a new world from the one shown. It takes the place of a line of basic components. A surface on the live records that cannot be forked is unchanged. The catalogId is unchanged.",
           "3.54.0": "Additive: the logTail component, the newest lines of a :log_tail. log binds its whole state at /log_tail/<name> (at most limit lines, whether new ones will come, and what there is to say in words); an append writes that path and nothing else. A surface without a log tail is unchanged. The catalogId is unchanged.",
           "3.53.0": "Additive: the receiptDrawer component, where one value came from, and receipt with receiptAddress on fieldDisplay and a dataGrid column: a button beside the value that chooses its address (context_select). receipt binds the whole state at /receipt/<name>, all of it in words: the steps, what is not known and why, and where the receipt was cut. A surface without a receipt is unchanged. The catalogId is unchanged.",
           "3.52.0": "Additive: the timeScrubber component, the timeline of a :tape. tape binds its whole state at /tape/<name> (the window, whether its end is now, the moment shown, the moments marked, and what there is to say in words); moveAction is the bare tape event, sent with at (an instant) or now. A surface without a tape is unchanged. The catalogId is unchanged.",
@@ -2613,6 +2614,47 @@
         "columns"
       ]
     },
+    "worldPicker": {
+      "type": "object",
+      "description": "Which world a surface shows (3.55): its records are the live ones, another world's (a simulation's, a plan's), or none because the world could not be opened. world binds /world: {ref, label, live, refused, text}, and text says it in plain text. A renderer draws the text whatever else it does, and draws a state it cannot read as not known, never as the live records. liveAction is offered on any but the live ones. forkAction is there only where the surface declares action :fork_world; it carries nothing, the server knows the world shown. After either the server moves the address (?world=) and the page is rebuilt.",
+      "properties": {
+        "component": {
+          "const": "worldPicker"
+        },
+        "label": {
+          "type": "string",
+          "description": "The region's name. Without it, World."
+        },
+        "world": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Binding to the state ({\"@path\": \"/world\"})."
+        },
+        "liveAction": {
+          "$ref": "#/$defs/actionEvent",
+          "description": "The world event ({name: world, context: {live: true}})."
+        },
+        "forkAction": {
+          "$ref": "#/$defs/actionEvent",
+          "description": "The fork_world event, with no context. Each one makes a world: a renderer sends no second one before the first is answered."
+        },
+        "forkLabel": {
+          "type": "string",
+          "description": "The text of its button."
+        },
+        "strings": {
+          "description": "The element's own words, translated (showLive, unavailable). A missing or empty one is read in English.",
+          "type": "object"
+        },
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "component",
+        "world",
+        "liveAction"
+      ]
+    },
     "logTail": {
       "type": "object",
       "description": "The newest lines of a log (3.54). log binds /log_tail/<name>, the whole state: {status: none|empty|ok|failed, live, readout, notices: [{text}], lines: [{at, level, levelText, source, text}]}, the lines oldest first and at most limit of them. An append replaces the state. status is none while nothing is selected, and failed when the log, or what is new in it, could not be read: the lines already drawn may still be there. A renderer draws the notices whenever there are any, and never draws a log that could not be read as one with no lines. Text is text: nothing in a line is markup. at is ISO 8601 in UTC, or empty; level is a Logger level, or empty for a word of the host's, which levelText carries. follow keeps the newest line in view until the reader scrolls up, and a renderer does not move a reader who did. New lines are not read out one by one.",
@@ -3171,7 +3213,7 @@
       "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
     },
     "anyComponent": {
-      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}]
+      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}]
     },
     "anyFunction": {
       "oneOf": [

@@ -119,7 +119,7 @@ defmodule AshA2ui.Test.Worlds.Ran do
   @impl true
   def change(changeset, _opts, _context) do
     Ash.Changeset.before_action(changeset, fn changeset ->
-      Worlds.tell({:ran, changeset.action.name, changeset.context[:shared][:execution_context]})
+      Worlds.tell({:ran, changeset.action.name, changeset.context[:execution_context]})
 
       world =
         case changeset.context[:shared][:world] do
@@ -255,10 +255,22 @@ defmodule AshA2ui.Test.Worlds.Order do
       argument :title, :string
       run fn input, _context -> ran(input, {:ok, %{}}) end
     end
+
+    # Simulations start from the live records or from simulation a. The world
+    # made from any other cannot be opened.
+    action :fork_world, :string do
+      argument :from, :string
+
+      run fn %{arguments: arguments} = input, _context ->
+        from = Map.get(arguments, :from)
+        if pid = Process.whereis(:world_test), do: send(pid, {:forked, from})
+        ran(input, {:ok, Map.get(%{nil => "sim:a", "sim:a" => "sim:b"}, from, "sim:made")})
+      end
+    end
   end
 
   defp ran(input, answer) do
-    Worlds.tell({:ran, input.action.name, input.context[:shared][:execution_context]})
+    Worlds.tell({:ran, input.action.name, input.context[:execution_context]})
     answer
   end
 end
@@ -730,7 +742,37 @@ defmodule AshA2ui.Test.WorldDelegatesUI do
   end
 end
 
+defmodule AshA2ui.Test.WorldForkUI do
+  @moduledoc "A surface a world can be made from."
+
+  use AshA2ui.Standalone
+
+  a2ui do
+    for_resource AshA2ui.Test.Worlds.Order
+    surface_id "world_fork"
+    title "Orders"
+
+    component :table do
+      fields [:title]
+    end
+
+    action :fork_world do
+      label "Plan from here"
+    end
+  end
+end
+
 if Code.ensure_loaded?(Phoenix.LiveView) do
+  defmodule AshA2ui.Test.WorldForkLive do
+    @moduledoc false
+    use AshA2ui.LiveRenderer, ui: AshA2ui.Test.WorldForkUI, worlds: true, time_travel: true
+  end
+
+  defmodule AshA2ui.Test.WorldForkUnreadLive do
+    @moduledoc "A page that does not read `?world=`."
+    use AshA2ui.LiveRenderer, ui: AshA2ui.Test.WorldForkUI
+  end
+
   defmodule AshA2ui.Test.WorldsLive do
     @moduledoc false
     use AshA2ui.LiveRenderer,

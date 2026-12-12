@@ -28,7 +28,7 @@
  *   formSection, actionBar, statusBanner, confirmDialog, calendarView,
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
  *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber,
- *   receiptDrawer, logTail
+ *   receiptDrawer, logTail, worldPicker
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -183,6 +183,9 @@ import {createReceiptButton, defineReceiptElement, receiptAddress} from "./ash_a
 
 // 3.54: the newest lines of a `:log_tail`.
 import {defineLogTailElement} from "./ash_admin_log_tail.js";
+
+// 3.55: which world a surface shows.
+import {defineWorldPickerElement} from "./ash_admin_world_picker.js";
 
 // 3.22: the editable document, and the pure helpers a host's swap draws from.
 import {defineEditableDocumentElement} from "./ash_admin_editable_document.js";
@@ -618,7 +621,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.54.0";
+export const ADMIN_CATALOG_VERSION = "3.55.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -718,6 +721,7 @@ const TAGS = {
   timeScrubber: "ash-admin-time-scrubber",
   receiptDrawer: "ash-admin-receipt-drawer",
   logTail: "ash-admin-log-tail",
+  worldPicker: "ash-admin-world-picker",
   saveBar: "ash-admin-save-bar",
   helpArticle: "ash-admin-help-article",
   editableDocument: "ash-admin-editable-document",
@@ -1438,6 +1442,17 @@ export function buildSchemas(basicCatalog = null) {
       weight: Num.optional(),
     }),
 
+    // 3.55: which world the surface shows. `world` binds its state.
+    worldPicker: EmptyObject.extend({
+      label: Str.optional(),
+      world: DynamicValueSchema.nullable().optional(),
+      liveAction: bareEvent().optional(),
+      forkAction: bareEvent().optional(),
+      forkLabel: Str.optional(),
+      strings: RecordAny.optional(),
+      weight: Num.optional(),
+    }),
+
     // 3.54: the newest lines of a log. `log` binds its whole state.
     logTail: EmptyObject.extend({
       label: Str.optional(),
@@ -2086,6 +2101,18 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     adminActionSpec,
     dispatchActionSpec,
     applyWeight,
+  });
+  defineWorldPickerElement({
+    A2uiLitElement,
+    A2uiController,
+    lit,
+    api: adminApis.worldPicker,
+    tag: TAGS.worldPicker,
+    styles: [shared, buttons, content],
+    renderActionButton,
+    dispatchActionSpec,
+    applyWeight,
+    catalogId: ASH_A2UI_CATALOG_ID,
   });
   defineLogTailElement({
     A2uiLitElement,

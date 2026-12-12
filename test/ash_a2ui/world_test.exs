@@ -20,6 +20,7 @@ defmodule AshA2ui.WorldTest do
   alias AshA2ui.Test.{
     WorldBaselineUI,
     WorldDelegatesUI,
+    WorldForkUI,
     WorldNotesUI,
     WorldOrdersUI,
     WorldSilentSourcesUI,
@@ -143,19 +144,43 @@ defmodule AshA2ui.WorldTest do
         assert Surface.data_model(surface)["world"] == %{
                  "ref" => "sim:a",
                  "label" => "Simulation a",
+                 "live" => false,
                  "refused" => false,
                  "text" => "You are looking at Simulation a, not at the live records."
                }
 
         children = component(surface, "root")["children"] -- ["surface_title"]
         assert hd(children) == "world_notice"
-        assert component(surface, "world_notice_text")["text"] == %{"@path" => "/world/text"}
-        button = component(surface, "world_notice_live")
-        args = button["action"]["functionCall"]["args"]
-        assert %{"name" => "world", "context" => %{"live" => true}} = args
-        assert {:ok, messages} = handle(WorldOrdersUI, "world", args["context"], opts_in("sim:a"))
+        action = live_action(surface, catalog)
+        assert %{"name" => "world", "context" => %{"live" => true}} = action
+
+        assert {:ok, messages} =
+                 handle(WorldOrdersUI, "world", action["context"], opts_in("sim:a"))
+
         assert [%{"agentFunctionResponse" => _}] = messages
       end
+    end
+
+    defp live_action(surface, :basic) do
+      assert component(surface, "world_notice_text")["text"] == %{"@path" => "/world/text"}
+      component(surface, "world_notice_live")["action"]["functionCall"]["args"]
+    end
+
+    defp live_action(surface, :admin_v1) do
+      picker = component(surface, "world_notice")
+      assert %{"component" => "worldPicker", "world" => %{"@path" => "/world"}} = picker
+      refute Map.has_key?(picker, "forkAction")
+      picker["liveAction"]
+    end
+
+    test "the host's words are drawn as it wrote them, in both catalogs" do
+      text = fn catalog ->
+        surface = build(WorldOrdersUI, world: world("nope"), catalog: catalog)
+        Surface.data_model(surface)["world"]["text"]
+      end
+
+      assert text.(:admin_v1) =~ "There is no [such](http://example.com) world."
+      assert text.(:basic) =~ ~S"There is no \[such\](http://example.com) world."
     end
 
     test "shows its rows, their relationships, counts and facets" do
@@ -398,6 +423,92 @@ defmodule AshA2ui.WorldTest do
     end
   end
 
+  describe "`action :fork_world`" do
+    defp fork(opts), do: handle(WorldForkUI, "fork_world", %{"from" => "sim:b"}, opts)
+
+    defp offered(opts) do
+      for catalog <- [:basic, :admin_v1] do
+        surface = build(WorldForkUI, opts ++ [catalog: catalog])
+
+        case {catalog, component(surface, "world_notice")} do
+          {_catalog, nil} -> nil
+          {:admin_v1, picker} -> {picker["forkLabel"], picker["forkAction"]["name"]}
+          {:basic, _row} -> basic_fork(surface)
+        end
+      end
+      |> Enum.uniq()
+    end
+
+    defp basic_fork(surface) do
+      if button = component(surface, "world_notice_fork") do
+        {component(surface, button["child"])["text"],
+         button["action"]["functionCall"]["args"]["name"]}
+      else
+        {nil, nil}
+      end
+    end
+
+    test "is offered on the live records too, which then say that they are" do
+      assert offered([]) == [{"Plan from here", "fork_world"}]
+      data = WorldForkUI |> build([]) |> Surface.data_model()
+
+      assert data["world"] == %{
+               "ref" => "",
+               "label" => "",
+               "live" => true,
+               "refused" => false,
+               "text" => "You are looking at the live records."
+             }
+
+      refute component(build(WorldForkUI, []), "world_notice_live")
+      assert offered(world: world("sim:a")) == [{"Plan from here", "fork_world"}]
+    end
+
+    test "is not where it cannot be run" do
+      # Refused, of an earlier moment, and without worlds at all.
+      assert offered(world: world("nope")) == [{nil, nil}]
+      assert offered(as_of: ~U[2026-01-01 00:00:00Z]) == [nil]
+      Application.delete_env(:ash_a2ui, :world_provider)
+      assert offered([]) == [nil]
+
+      assert {:error, _messages} = fork([])
+      Application.put_env(:ash_a2ui, :world_provider, Worlds)
+      assert {:error, _messages} = fork(world: world("nope"))
+      assert {:error, messages} = fork(as_of: ~U[2026-01-01 00:00:00Z])
+      assert Messages.response(messages)["error"]["code"] == "READ_ONLY_AS_OF"
+      assert {:error, _messages} = handle(WorldOrdersUI, "fork_world", %{}, [])
+      refute_received {:forked, _from}
+    end
+
+    test "is given the world shown, whatever the client says, and answers with the new one" do
+      assert {:ok, messages} = fork([])
+      assert_received {:forked, nil}
+      assert_received {:ran, :fork_world, nil}
+      assert %{"kind" => "success", "result" => result} = written(messages)["/ui/feedback"]
+      assert result == %{"world" => "sim:a"}
+
+      assert {:ok, messages} = fork(world: world("sim:a"))
+      assert_received {:forked, "sim:a"}
+      assert_received {:ran, :fork_world, :scenario}
+      assert written(messages)["/ui/feedback"]["result"] == %{"world" => "sim:b"}
+    end
+
+    test "a world that cannot be opened is not answered as one" do
+      assert {:error, messages} = fork(world: world("sim:b"))
+      assert %{"error" => %{"code" => "WORLD_REFUSED"}} = Messages.response(messages)
+      refute Jason.encode!(messages) =~ "sim:made"
+    end
+
+    test "does not run when what it must carry is not known" do
+      capture_log(fn ->
+        assert {:error, messages} = fork(world: world("noaction"))
+        assert Messages.response(messages)["error"]["code"] == "WORLD_REFUSED"
+      end)
+
+      refute_received {:forked, _from}
+    end
+  end
+
   describe "`world :live`" do
     test "shows the live rows beside the world's, and says so", %{planned: planned} do
       for catalog <- [:basic, :admin_v1] do
@@ -492,17 +603,17 @@ defmodule AshA2ui.WorldTest do
   end
 
   describe "what does not compile" do
-    defp warning(declaration) do
+    defp warning(declaration, resource \\ Order) do
       capture_io(:stderr, fn ->
         Code.eval_string("""
         defmodule AshA2ui.Test.Worlds.Refused#{System.unique_integer([:positive])} do
           use AshA2ui.Standalone
           a2ui do
-            for_resource AshA2ui.Test.Worlds.Order
+            for_resource #{inspect(resource)}
             surface_id "refused"
 
             context :order do
-              resource AshA2ui.Test.Worlds.Order
+              resource #{inspect(resource)}
             end
 
             #{declaration}
@@ -510,6 +621,44 @@ defmodule AshA2ui.WorldTest do
         end
         """)
       end)
+    end
+
+    test "an `action :fork_world` a world cannot be made with" do
+      table = "component :table do\n fields [:title]\n row_actions [:recount]\nend\n"
+      assert warning(table <> "action :fork_world") == ""
+      assert warning(table <> "action :recount\naction :fork_wrld") =~ "not reachable"
+
+      fork =
+        "component :table do\n fields [:body]\nend\naction :fork_world do\n label \"Fork\"\nend"
+
+      assert warning(fork, AshA2ui.Test.Worlds.Note) =~ "the resource has no action of that name"
+
+      argument = fn name, options ->
+        struct!(
+          Ash.Resource.Actions.Argument,
+          [name: name, type: Ash.Type.String, public?: true, allow_nil?: true] ++ options
+        )
+      end
+
+      action = fn arguments, returns ->
+        %Ash.Resource.Actions.Action{
+          name: :fork_world,
+          type: :action,
+          arguments: arguments,
+          returns: returns
+        }
+      end
+
+      from = argument.(:from, [])
+      assert World.Fork.problem(action.([from], Ash.Type.String)) == nil
+      assert World.Fork.problem(%Ash.Resource.Actions.Update{type: :update}) =~ "generic"
+      assert World.Fork.problem(action.([], Ash.Type.String)) =~ "argument :from"
+      assert World.Fork.problem(action.([from], Ash.Type.Map)) =~ "returns a `:string`"
+
+      other = argument.(:name, allow_nil?: false)
+      assert World.Fork.problem(action.([from, other], Ash.Type.String)) =~ "no other argument"
+      named = argument.(:name, allow_nil?: false, default: "New")
+      assert World.Fork.problem(action.([from, named], Ash.Type.String)) == nil
     end
 
     test "a `world :live` part that acts" do

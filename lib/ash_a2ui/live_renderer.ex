@@ -1295,7 +1295,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         |> push_messages(messages)
         |> follow_logs(config, surface.name, messages)
         |> maybe_patch_as_of(config, outcome, message)
-        |> maybe_patch_world(outcome, message)
+        |> maybe_patch_world(config, outcome, message, messages)
         |> maybe_document_submitted(config, outcome, message, messages)
         |> maybe_form_submitted(config)
 
@@ -1345,7 +1345,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             |> maybe_patch_query(config, previous_query)
             |> maybe_patch_document(config, outcome, message)
             |> maybe_patch_as_of(config, outcome, message)
-            |> maybe_patch_world(outcome, message)
+            |> maybe_patch_world(config, outcome, message, messages)
             |> maybe_document_submitted(config, outcome, message, messages)
             |> maybe_form_submitted(config)
 
@@ -1381,7 +1381,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
          when is_function(callback, 3) do
       case action_name(message) do
         {"document_submit", %{"document" => name}} when is_binary(name) ->
-          case document_submit_result(messages) do
+          case action_result(messages) do
             nil -> socket
             result -> callback.(result, name, socket)
           end
@@ -1393,7 +1393,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     defp maybe_document_submitted(socket, _config, _outcome, _message, _messages), do: socket
 
-    defp document_submit_result(messages) do
+    # What a successful action answered with (the feedback's "result").
+    defp action_result(messages) do
       Enum.find_value(messages, fn
         %{
           "updateDataModel" => %{
@@ -1599,20 +1600,26 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       socket
     end
 
-    # The surface's button to the live records: out of the address, and
-    # handle_params/4 takes it from there.
-    defp maybe_patch_world(socket, :ok, message) do
+    # The surface's button to the live records, or a world it has just made: the
+    # address, and handle_params/4 takes it from there. A page that does not read
+    # ?world= stays where it is.
+    defp maybe_patch_world(socket, %{worlds: true}, :ok, message, messages) do
       case action_name(message) do
-        {"world", %{"live" => true}} ->
-          to = AshA2ui.World.put_param(request_path(socket.assigns.ash_a2ui_uri), nil)
-          push_patch(socket, to: to)
-
-        _other ->
-          socket
+        {"world", %{"live" => true}} -> patch_world(socket, nil)
+        {"fork_world", _context} -> patch_fork(socket, action_result(messages))
+        _other -> socket
       end
     end
 
-    defp maybe_patch_world(socket, _outcome, _message), do: socket
+    defp maybe_patch_world(socket, _config, _outcome, _message, _messages), do: socket
+
+    defp patch_fork(socket, %{"world" => ref}), do: patch_world(socket, ref)
+    defp patch_fork(socket, _no_result), do: socket
+
+    defp patch_world(socket, ref) do
+      to = AshA2ui.World.put_param(request_path(socket.assigns.ash_a2ui_uri), ref)
+      push_patch(socket, to: to)
+    end
 
     defp document_path(uri, pane, shown) do
       %URI{path: path, query: query} = URI.parse(uri)
