@@ -115,6 +115,8 @@ defmodule AshA2ui.Transformers.InferFields do
 
   defp infer_fields(_target, %AshA2ui.Component{name: :chart}), do: nil
 
+  defp infer_fields(_target, %AshA2ui.Component{name: :tape}), do: nil
+
   defp infer_fields(target, %AshA2ui.Component{name: :detail}) do
     infer_fields(target, %AshA2ui.Component{name: :table})
   end

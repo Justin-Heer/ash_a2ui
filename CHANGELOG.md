@@ -12,6 +12,28 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a timeline on a surface (admin catalog 3.52.0)
+
+`component :tape` draws a window of time and the moments marked on it. Moving
+to one shows the whole page as it was then, through the `?as_of=` address that
+`time_travel: true` already reads. The moments come from an
+`AshA2ui.Tape.Source`; the window is declared (`window {:hours, 24}`) or
+answered by the source; `live_end? true` makes its right-hand end now. An empty
+window, moments outside it and a source that fails are said in words. The admin
+catalog draws the new `timeScrubber` component; the basic catalog has a date
+and time field, the moments as buttons and "Return to now". A `:tape` can be
+placed in a `layout` column.
+
+A `LiveRenderer` whose surface has a `:tape` and that does not set
+`time_travel: true` gets a compiler warning: a move would change nothing.
+`AshA2ui.Component` has three more fields: `source`, `window` and `live_end?`.
+
+### Changed: a change of `?as_of=` adds one entry to the browser history
+
+A `LiveRenderer` with `time_travel: true` patched the address and then
+navigated to it, which left two entries for one move. The navigation replaces
+the patched entry.
+
 ### Added: calibration and dots, events, and labels for rows that are not real (admin catalog 3.51.0)
 
 A `:chart` takes `type :calibration` (what was predicted against what was

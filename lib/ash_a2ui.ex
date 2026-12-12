@@ -667,7 +667,8 @@ defmodule AshA2ui do
     describe: """
     One column of a work surface `layout` (see `AshA2ui.Layout`). Columns
     hold components the surface already declares — `:table`, `:detail`,
-    `:report` (and, from catalog 3.13, `:chart`) by component name — and
+    `:report`, `:chart` (from catalog 3.13) and `:tape` (from 3.52) by
+    component name — and
     contexts whose picker moves into the column. Exactly one column is
     `expanded`; columns are never equal: each track is
     `minmax(<min>px, <weight>fr)`.
@@ -741,8 +742,8 @@ defmodule AshA2ui do
         default: [],
         doc: """
         The surface's components placed in this column, by component name:
-        every `:table`, `:detail` or `:report` component key the encoder
-        builds a root id for. No component sits in two columns.
+        every `:table`, `:detail`, `:report`, `:chart` or `:tape` component
+        key the encoder builds a root id for. No component sits in two columns.
         """
       ],
       contexts: [
@@ -4277,8 +4278,9 @@ defmodule AshA2ui do
     rows of a declared generic action (aggregate/report queries — see the
     `action` and `params` options); `:chart` draws a generic action's rows as
     a line, a stacked bar, dots or a calibration (see `type`, `x`, `y`,
-    `band`, `rules` and `events`). A surface may
-    declare several `:table`, `:detail`, `:report` or `:chart` components
+    `band`, `rules` and `events`); `:tape` is a timeline that moves the
+    surface through time (see `source`, `window` and `live_end?`). A surface may
+    declare several `:table`, `:detail`, `:report`, `:chart` or `:tape` components
     (sections) by giving each one a distinguishing name via the optional second argument, e.g.
     `component :table, :new_items do ... end`.
     """,
@@ -4343,9 +4345,10 @@ defmodule AshA2ui do
     ],
     schema: [
       name: [
-        type: {:one_of, [:table, :form, :detail, :report, :chart]},
+        type: {:one_of, [:table, :form, :detail, :report, :chart, :tape]},
         required: true,
-        doc: "The kind of component. One of `:table`, `:form`, `:detail`, `:report` or `:chart`."
+        doc:
+          "The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart` or `:tape`."
       ],
       section: [
         type: :string,
@@ -4553,6 +4556,31 @@ defmodule AshA2ui do
         set"; no option hides it. `false` states that the rows are real.
         Required on a `:calibration`, where a made-up set could be read as a
         real result; any other type may leave it out. Admin catalog 3.51.
+        """
+      ],
+      source: [
+        type: :atom,
+        doc: """
+        The module a `:tape` reads its moments from, as the actor and tenant
+        of the surface (`AshA2ui.Tape.Source`). Required on `:tape`
+        components. Admin catalog 3.52.
+        """
+      ],
+      window: [
+        type: {:tuple, [{:one_of, AshA2ui.Tape.units()}, :pos_integer]},
+        doc: """
+        The stretch of time a `:tape` covers, up to now: `window {:hours, 24}`
+        (`:minutes`, `:hours`, `:days` or `:weeks`). Without it the source's
+        `window/2` says. Admin catalog 3.52.
+        """
+      ],
+      live_end?: [
+        type: :boolean,
+        default: false,
+        doc: """
+        Whether the right-hand end of a `:tape` is the present: moving there
+        returns to the live page. Without it that end is the moment the window
+        ends at. Admin catalog 3.52.
         """
       ],
       create_action: [
@@ -5231,7 +5259,8 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifyDocumentPanes,
     AshA2ui.Verifiers.VerifyEditableDocuments,
     AshA2ui.Verifiers.VerifySurfaceLayout,
-    AshA2ui.Verifiers.VerifyCharts
+    AshA2ui.Verifiers.VerifyCharts,
+    AshA2ui.Verifiers.VerifyTapes
   ]
 
   @moduledoc """

@@ -373,8 +373,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     view-only: its row and bulk actions are stripped and
     `AshA2ui.ActionHandler` refuses writes. The instant is assigned as
     `:ash_a2ui_as_of` (`nil` for now), so the host can render
-    `AshA2ui.TimeScrubber` above the surface. When `?as_of=` changes (a
-    scrubber patch, back/forward) the LiveView navigates to the new URL,
+    `AshA2ui.TimeScrubber` above the surface. A surface's own `:tape`
+    (`AshA2ui.Tape`) writes the same parameter. When `?as_of=` changes (a
+    scrubber patch, a tape, back/forward) the LiveView navigates to the new URL,
     which rebuilds the surface: a pinned surface and a live one have
     different controls, not only different data.
 
@@ -442,6 +443,22 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           AshA2ui.LiveRenderer.build_config(unquote(opts))
         end
 
+        unquote(
+          if Keyword.get(opts, :time_travel, false) != true do
+            quote do
+              @after_verify {AshA2ui.LiveRenderer, :verify_time_travel}
+
+              # The options the check reads, and no others: it runs while the
+              # host compiles.
+              @doc false
+              def __ash_a2ui_time_travel__ do
+                {unquote(Keyword.get(opts, :time_travel, false)), unquote(Keyword.get(opts, :ui)),
+                 unquote(Keyword.get(opts, :surfaces, []))}
+              end
+            end
+          end
+        )
+
         @impl true
         def mount(params, session, socket) do
           AshA2ui.LiveRenderer.mount(__ash_a2ui_config__(), params, session, socket)
@@ -507,6 +524,38 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
         defoverridable mount: 3, render: 1, handle_event: 3, handle_info: 2, handle_async: 3
       end
+    end
+
+    @doc false
+    # A `:tape` moves the page by its address, which only `time_travel: true`
+    # reads: without it the tape would do nothing. A compile-time warning, as
+    # the DSL's own verifiers give.
+    def verify_time_travel(module) do
+      {time_travel, ui, surfaces} = module.__ash_a2ui_time_travel__()
+
+      for ui <- [ui | Enum.map(normalize_surfaces(surfaces), & &1.ui)],
+          time_travel != true,
+          tape <- tapes(ui) do
+        IO.warn(
+          "#{inspect(module)} draws #{inspect(ui)}, whose :tape #{inspect(tape)} moves the " <>
+            "page through time, but does not read the moment from the address. Add " <>
+            "`time_travel: true` to `use AshA2ui.LiveRenderer`",
+          module.__info__(:compile)[:source]
+          |> then(&[{module, :__ash_a2ui_config__, 0, [file: &1, line: 1]}])
+        )
+      end
+
+      :ok
+    end
+
+    defp tapes(ui) do
+      if is_atom(ui) and Code.ensure_loaded?(ui) and function_exported?(ui, :spark_dsl_config, 0),
+        do:
+          for(
+            %{name: :tape} = component <- AshA2ui.Info.components(ui),
+            do: AshA2ui.Component.key(component)
+          ),
+        else: []
     end
 
     # `:ui` is a resource or UI module of the AshA2ui DSL, or, with a
@@ -908,7 +957,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         # A new instant rebuilds the surface: pinned and live surfaces carry
         # different controls, so a data-model refresh is not enough.
         url_as_of(config, params) != socket.assigns[:ash_a2ui_as_of] ->
-          {:noreply, push_navigate(socket, to: request_path(uri))}
+          # In place of the entry the patch to this address made, so that Back
+          # leaves it.
+          {:noreply, push_navigate(socket, to: request_path(uri), replace: true)}
 
         true ->
           socket
@@ -1122,6 +1173,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         socket
         |> update_surface_state(surface.name, &track_states(&1, messages))
         |> push_messages(messages)
+        |> maybe_patch_as_of(config, outcome, message)
         |> maybe_document_submitted(config, outcome, message, messages)
         |> maybe_form_submitted(config)
 
@@ -1169,6 +1221,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             |> maybe_patch_context(config, previous_context)
             |> maybe_patch_query(config, previous_query)
             |> maybe_patch_document(config, outcome, message)
+            |> maybe_patch_as_of(config, outcome, message)
             |> maybe_document_submitted(config, outcome, message, messages)
             |> maybe_form_submitted(config)
 
@@ -1395,6 +1448,32 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     end
 
     defp maybe_patch_document(socket, _config, _outcome, _message), do: socket
+
+    # A tape moved (AshA2ui.Tape): the moment goes to the address, and
+    # handle_params/4 takes it from there, as from any other link with one.
+    defp maybe_patch_as_of(socket, config, :ok, message) do
+      with {"tape", context} <- action_name(message),
+           {:ok, as_of} <- AshA2ui.Tape.requested(context) do
+        patch_as_of(socket, config, as_of)
+      else
+        _other -> socket
+      end
+    end
+
+    defp maybe_patch_as_of(socket, _config, _outcome, _message), do: socket
+
+    defp patch_as_of(%{assigns: %{ash_a2ui_uri: uri}} = socket, %{time_travel: true}, as_of)
+         when is_binary(uri),
+         do: push_patch(socket, to: AshA2ui.AsOf.put_param(request_path(uri), as_of))
+
+    defp patch_as_of(socket, _config, _as_of) do
+      Logger.error(
+        "a :tape was moved on #{inspect(socket.view)}, which does not read ?as_of=: it needs " <>
+          "`time_travel: true` and a route of its own"
+      )
+
+      socket
+    end
 
     defp document_path(uri, pane, shown) do
       %URI{path: path, query: query} = URI.parse(uri)

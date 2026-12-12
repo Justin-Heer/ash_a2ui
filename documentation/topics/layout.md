@@ -184,8 +184,8 @@ Rules (compile-verified):
 - One or two rows of two or three columns (see below); exactly one
   `expanded: true`; the expanded column cannot `collapse`; column names
   unique lowercase identifiers.
-- Every `components` entry names a `:table`, `:detail` or `:report`
-  component of the surface; no component sits in two columns. Every
+- Every `components` entry names a `:table`, `:detail`, `:report`, `:chart`
+  or `:tape` component of the surface; no component sits in two columns. Every
   `contexts` entry names a declared context, in at most one column.
 - A surface declares either a `layout` or a `document_pane`, never both.
 

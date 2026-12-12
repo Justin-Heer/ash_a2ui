@@ -366,6 +366,7 @@ defmodule AshA2ui.Info do
       |> Keyword.put(:options, load_options!(resolved_view, selected, opts))
       |> put_context_values(resolved_view, selected, fetched)
       |> put_diagram_values(resolved_view, selected)
+      |> put_tape_values(resolved_view, selected)
       |> put_editable_document_values(resolved_view, selected)
       |> put_context_form_state(resolved_view, selected)
 
@@ -448,6 +449,13 @@ defmodule AshA2ui.Info do
   defp put_diagram_values(opts, resolved_view, selected) do
     Keyword.put(opts, :diagram_values, AshA2ui.Diagram.load_all(resolved_view, selected, opts))
   end
+
+  # Each tape's source is read once per build: the encoder writes the state
+  # to /tape/<name>.
+  defp put_tape_values(opts, %{tapes: []}, _selected), do: opts
+
+  defp put_tape_values(opts, resolved_view, selected),
+    do: Keyword.put(opts, :tape_values, AshA2ui.Tape.load_all(resolved_view, selected, opts))
 
   # Each editable document's source is called once per build, as the actor:
   # the encoder writes its blocks, values and checks to its three paths. Its

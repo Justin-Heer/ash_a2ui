@@ -131,6 +131,7 @@ defmodule AshA2ui.ResolvedView do
     editable_documents: [],
     layout: nil,
     charts: [],
+    tapes: [],
     uploads: %{},
     l10n: nil
   ]
@@ -360,6 +361,7 @@ defmodule AshA2ui.ResolvedView do
           editable_documents: [AshA2ui.EditableDocument.t()],
           layout: AshA2ui.Layout.t() | nil,
           charts: [map],
+          tapes: [AshA2ui.Tape.t()],
           l10n: AshA2ui.L10n.t()
         }
 
@@ -519,6 +521,7 @@ defmodule AshA2ui.ResolvedView do
       editable_documents: editable_documents,
       layout: AshA2ui.Layout.layout(resource_or_ui_module),
       charts: resolve_charts(resource, components),
+      tapes: AshA2ui.Tape.resolve(components),
       uploads: uploads,
       l10n: l10n
     }

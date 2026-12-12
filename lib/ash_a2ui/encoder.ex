@@ -279,7 +279,7 @@ defmodule AshA2ui.Encoder do
   # Every other component the encoder emits is a basic-catalog component.
   @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid documentPane
                        documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection
-                       liveDiagram pagination recordPanel saveBar splitView statusBanner stepBar)
+                       liveDiagram pagination recordPanel saveBar splitView statusBanner stepBar timeScrubber)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -612,6 +612,7 @@ defmodule AshA2ui.Encoder do
     |> put_matrix_data(view)
     |> put_wizard_state(view)
     |> put_diagram_state(view, opts)
+    |> put_tape_state(view, opts)
     |> put_document_state(view, opts)
     |> put_editable_document_state(view, opts)
     |> put_page_values(view, opts)
@@ -784,6 +785,22 @@ defmodule AshA2ui.Encoder do
       end)
 
     %{view | diagrams: diagrams}
+  end
+
+  # The reserved /tape state (see AshA2ui.Tape), only on surfaces with a
+  # tape. Read by AshA2ui.Info; an encoder called without it says that the
+  # tape was not read.
+  defp put_tape_state(value, %{tapes: []}, _opts), do: value
+
+  defp put_tape_state(value, view, opts) do
+    loaded = Keyword.get(opts, :tape_values) || %{}
+
+    state =
+      Map.new(view.tapes, fn tape ->
+        {to_string(tape.name), loaded[tape.name] || AshA2ui.Tape.unread(tape, view.l10n)}
+      end)
+
+    Map.put(value, "tape", state)
   end
 
   # The reserved /diagram state: each diagram's markers and node list (see
@@ -981,6 +998,7 @@ defmodule AshA2ui.Encoder do
     detail_sections = Enum.flat_map(view.details, &detail_components(view, &1))
     report_sections = Enum.flat_map(view.reports, &report_components(view, &1))
     diagram_sections = Enum.flat_map(view.diagrams, &basic_diagram_components(view, &1))
+    tape_sections = Enum.flat_map(view.tapes, &basic_tape_components(view, &1))
 
     form_components = (form && form_components(view, form)) || []
     {_ids, section_wrappers} = basic_section_children(view)
@@ -1003,7 +1021,8 @@ defmodule AshA2ui.Encoder do
           context_sections ++
           diagram_sections ++
           table_sections ++
-          detail_sections ++ report_sections ++ section_wrappers ++ form_components
+          detail_sections ++
+          report_sections ++ tape_sections ++ section_wrappers ++ form_components
     ] ++
       form_descendants(view, form, options) ++ [status | action_result_components()]
   end
@@ -1061,6 +1080,7 @@ defmodule AshA2ui.Encoder do
     detail_sections = Enum.flat_map(view.details, &admin_detail_components(view, &1))
     report_sections = Enum.flat_map(view.reports, &report_components(view, &1))
     chart_sections = Enum.flat_map(view.charts, &chart_components(view, &1))
+    tape_sections = Enum.map(view.tapes, &tape_component(view, &1))
 
     diagram_sections =
       Enum.map(view.diagrams, &admin_diagram_component(view, &1)) ++
@@ -1122,6 +1142,7 @@ defmodule AshA2ui.Encoder do
           detail_sections ++
           report_sections ++
           chart_sections ++
+          tape_sections ++
           section_wrappers ++ pane_components ++ split_components ++ form_sections
     ] ++
       [admin_status_banner() | action_result_components()] ++
@@ -1533,6 +1554,8 @@ defmodule AshA2ui.Encoder do
 
   defp card_children(%{name: :chart} = component),
     do: ["chart_#{AshA2ui.Component.key(component)}"]
+
+  defp card_children(%{name: :tape} = component), do: [tape_id(component)]
 
   defp card_children(_table_or_form), do: []
 
@@ -3064,6 +3087,8 @@ defmodule AshA2ui.Encoder do
 
   defp component_root_children(_view, %{name: :chart} = component),
     do: ["chart_#{AshA2ui.Component.key(component)}"]
+
+  defp component_root_children(_view, %{name: :tape} = component), do: [tape_id(component)]
 
   defp component_root_children(_view, _form), do: []
 
@@ -6392,6 +6417,115 @@ defmodule AshA2ui.Encoder do
 
   defp chart_key(view, key),
     do: %{"key" => Atom.to_string(key), "label" => report_field_label(view, key)}
+
+  # --- tapes (see AshA2ui.Tape) ---
+
+  defp tape_id(component), do: "tape_#{AshA2ui.Component.key(component)}"
+
+  # The admin catalog's timeScrubber (3.52): the state bound whole, so a
+  # refresh moves the window, the moments and the words together.
+  defp tape_component(view, tape) do
+    %{
+      "id" => tape_id(tape.component),
+      "component" => "timeScrubber",
+      "label" => AshA2ui.Experience.component_label(view, tape.component, tape.name),
+      "tape" => %{"@path" => tape.path},
+      # A bare event, as the chart's runAction: the element adds the moment.
+      "moveAction" => %{"name" => "tape", "context" => %{"component" => to_string(tape.name)}},
+      "strings" => AshA2ui.Tape.strings(view.l10n)
+    }
+  end
+
+  # The basic composition: the moment shown, what the tape has to say, a
+  # date and time field with its button, the way back to now, and the
+  # moments as a list of buttons.
+  defp basic_tape_components(view, tape) do
+    base = tape_id(tape.component)
+    context = %{"component" => to_string(tape.name)}
+
+    [
+      %{
+        "id" => base,
+        "component" => "Column",
+        "children" => Enum.map(~w(heading readout notices controls moments), &"#{base}_#{&1}")
+      },
+      %{
+        "id" => "#{base}_heading",
+        "component" => "Text",
+        "text" => heading(2, AshA2ui.Experience.component_label(view, tape.component, tape.name))
+      },
+      %{
+        "id" => "#{base}_readout",
+        "component" => "Text",
+        "text" => %{"@path" => "#{tape.path}/readout"}
+      },
+      %{
+        "id" => "#{base}_notices",
+        "component" => "List",
+        "children" => %{"componentId" => "#{base}_notice", "path" => "#{tape.path}/notices"}
+      },
+      %{
+        "id" => "#{base}_notice",
+        "component" => "Text",
+        "text" => %{"@path" => "text"},
+        "variant" => "caption"
+      },
+      %{
+        "id" => "#{base}_controls",
+        "component" => "Row",
+        "align" => "end",
+        "children" => Enum.map(~w(input show now), &"#{base}_#{&1}")
+      },
+      %{
+        "id" => "#{base}_input",
+        "component" => "DateTimeInput",
+        "label" => t(view, msg("Moment (UTC)")),
+        "value" => %{"@path" => "#{tape.path}/input"},
+        "enableDate" => true,
+        "enableTime" => true
+      },
+      %{
+        "id" => "#{base}_moments",
+        "component" => "List",
+        "children" => %{"componentId" => "#{base}_moment", "path" => "#{tape.path}/marks"}
+      },
+      %{
+        "id" => "#{base}_moment",
+        "component" => "Row",
+        "align" => "center",
+        "children" => ["#{base}_mark", "#{base}_mark_when"]
+      },
+      %{
+        "id" => "#{base}_mark_when",
+        "component" => "Text",
+        "text" => %{"@path" => "when"},
+        "variant" => "caption"
+      }
+    ] ++
+      tape_button(
+        "#{base}_show",
+        t(view, msg("Show this moment")),
+        Map.put(context, "at", %{"@path" => "#{tape.path}/input"})
+      ) ++
+      tape_button("#{base}_now", t(view, msg("Return to now")), Map.put(context, "now", true)) ++
+      tape_button(
+        "#{base}_mark",
+        %{"@path" => "label"},
+        Map.put(context, "at", %{"@path" => "at"})
+      )
+  end
+
+  defp tape_button(id, text, context) do
+    [
+      %{
+        "id" => id,
+        "component" => "Button",
+        "child" => "#{id}_text",
+        "action" => ash_action("tape", context, id)
+      },
+      %{"id" => "#{id}_text", "component" => "Text", "text" => text}
+    ]
+  end
 
   defp table_export_components(_view, %{export: nil}, _sfx), do: []
 

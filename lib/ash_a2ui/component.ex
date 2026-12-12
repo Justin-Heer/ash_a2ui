@@ -53,10 +53,13 @@ defmodule AshA2ui.Component do
     :rules,
     :events,
     :synthetic,
+    :source,
+    :window,
     :alert,
     :review_summary,
     :visible,
     simulated: false,
+    live_end?: false,
     lead: false,
     select_row: false,
     hide_when_empty: false,
@@ -79,7 +82,7 @@ defmodule AshA2ui.Component do
   # `as` is an atom in the DSL; the per-section component copies
   # `AshA2ui.Sections.expand/2` produces carry their runtime string name.
   @type t :: %__MODULE__{
-          name: :table | :form | :detail | :report | :chart,
+          name: :table | :form | :detail | :report | :chart | :tape,
           as: atom | String.t() | nil,
           label: String.t() | nil,
           section: String.t() | nil,
@@ -126,6 +129,9 @@ defmodule AshA2ui.Component do
           cell_field: atom | nil,
           granularity: :day | :week | :month | nil,
           granularities: [:day | :week | :month] | nil,
+          source: module | nil,
+          window: {atom, pos_integer} | nil,
+          live_end?: boolean,
           nested_forms: [AshA2ui.NestedForm.t()],
           groups: [AshA2ui.Group.t()],
           steps: [AshA2ui.Step.t()],

@@ -258,6 +258,14 @@ defmodule AshA2ui.ActionHandler do
       action (`AshA2ui.LiveRenderer` writes `shown` to the address). Both
       are quiet and read nothing.
 
+    * `"tape"` — a `:tape` moved (admin catalog 3.52, see `AshA2ui.Tape`).
+      Context `%{"component" => name, "at" => instant}`, the instant as
+      `AshA2ui.AsOf.parse/1` reads it, or `"now" => true`. The tape must be
+      one the surface declares, and an instant that cannot be read is
+      refused. The action writes nothing: `AshA2ui.LiveRenderer` moves
+      `?as_of=` in the address, and another transport reads the moment with
+      `AshA2ui.Tape.requested/1`. Quiet, and allowed on a pinned surface.
+
     * `"bulk_invoke"` / `"bulk_select"` — bulk actions over a row selection
       on tables declaring `bulk_actions` (see `AshA2ui.Bulk` and the Bulk
       Actions topic). `bulk_invoke` takes `%{"action" => name, "component"
@@ -451,7 +459,7 @@ defmodule AshA2ui.ActionHandler do
   # handler leaves /ui/feedback as it was (see quiet_actions/0).
   @quiet_actions ~w(query option_search context_search option_select nested_add nested_remove
                     bulk_select prompt wizard_next wizard_back open_surface document_pane
-                    document_region preview_changes document_check)
+                    document_region preview_changes document_check tape)
 
   # Actions that write, or open a form that would. On a surface pinned to an
   # instant (`:as_of`) every one is refused.
@@ -473,7 +481,7 @@ defmodule AshA2ui.ActionHandler do
   pickers and panel steps (`query`, `option_search`, `context_search`,
   `option_select`, `nested_add`, `nested_remove`, `bulk_select`, `prompt`,
   `wizard_next`, `wizard_back`, `open_surface`, `document_pane`,
-  `document_region`, `preview_changes`, `document_check`).
+  `document_region`, `preview_changes`, `document_check`, `tape`).
 
   A renderer writes no pending feedback for an `ashAction` call to one of
   them, and the handler leaves `/ui/feedback` as it was unless the action
@@ -1247,6 +1255,8 @@ defmodule AshA2ui.ActionHandler do
   defp dispatch("document_pane", context, env), do: document_pane(context, env)
   defp dispatch("document_region", context, env), do: document_region(context, env)
 
+  defp dispatch("tape", context, env), do: tape(context, env)
+
   defp dispatch(name, _context, %{view: view}) do
     unknown_action(view, name)
   end
@@ -1281,6 +1291,24 @@ defmodule AshA2ui.ActionHandler do
 
       _not_an_id ->
         {:error, [status(view, ~s(Malformed document_region action: "regionId" must be text.))]}
+    end
+  end
+
+  # A tape moved: nothing to write, the address is the transport's (see
+  # AshA2ui.Tape.requested/1). A moment that cannot be read is refused: it
+  # must not read as now.
+  defp tape(context, %{view: view}) do
+    name = Map.get(context, "component")
+
+    cond do
+      not Enum.any?(view.tapes, &(to_string(&1.name) == name)) ->
+        {:error, [status(view, "This surface has no such timeline.")]}
+
+      AshA2ui.Tape.requested(context) == :error ->
+        {:error, [status(view, t(view, msg("Choose a date and a time first.")))]}
+
+      true ->
+        {:ok, []}
     end
   end
 
@@ -1860,10 +1888,17 @@ defmodule AshA2ui.ActionHandler do
          detail_messages ++
          form_messages ++
          table_messages ++
+         tape_messages(view, change.selected, env.ash_opts) ++
          [update_data_model(view, "/ui/feedback", Experience.clear_feedback())]}
     else
       {:error, error} -> {:error, error_messages(view, error)}
     end
+  end
+
+  # A tape's source is given the selection, so it is read again.
+  defp tape_messages(view, selected, ash_opts) do
+    states = AshA2ui.Tape.load_all(view, selected, ash_opts)
+    for tape <- view.tapes, do: update_data_model(view, tape.path, states[tape.name])
   end
 
   # A context form follows its context: filled from the newly selected

@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.51.0",
+        "version": "3.52.0",
         "changelog": {
+          "3.52.0": "Additive: the timeScrubber component, the timeline of a :tape. tape binds its whole state at /tape/<name> (the window, whether its end is now, the moment shown, the moments marked, and what there is to say in words); moveAction is the bare tape event, sent with at (an instant) or now. A surface without a tape is unchanged. The catalogId is unchanged.",
           "3.51.0": "Additive: chart takes two more types, dots (one dot per row and series) and calibration (predicted against observed, with count, rules, bandSource and bandAge); events (what happened along the x axis); simulated and synthetic, which the element always labels; and strings, its own words. The labels are also in the series labels and the title, so a renderer that does not know the keys still says them. The catalogId is unchanged.",
           "3.50.0": "Additive: a splitView column may carry row (1 or 2). Each row is a grid of its own columns, stacked in row order; below the wide width there is one tab strip over every column, in declared order. A renderer that does not know row draws every column in one row. A layout with one row sends no row. The catalogId is unchanged.",
           "3.49.0": "Additive, server only: inputs the host supplies to a form's action (and a carried or plain editableDocument's action), passed with each call on the server (AshA2ui.ActionHandler's inputs, AshA2ui.LiveRenderer's inputs_fn) and merged over the client's values, so a client can never set them. Nothing new crosses the wire. No component or property changes; the catalogId is unchanged.",
@@ -2539,6 +2540,39 @@
         "columns"
       ]
     },
+    "timeScrubber": {
+      "type": "object",
+      "description": "A timeline (3.52): the reader moves along a window of time, or picks a moment marked on it, and the page shows what it was then. tape binds /tape/<name>, the whole state: {status: ok|empty|failed, from, to, asOf (the moment shown, \"\" for now), liveEnd, notices: [{text}], marks: [{at, label, description, tone, when}], readout, input}. Instants are ISO 8601 in UTC. A track is drawn only when status is ok and from is before to; the notices are always drawn, so an empty window, moments that could not be read and a moment outside the window are said in words. The right-hand end is the present only when liveEnd is true. The element previews a move and sends moveAction with at (the instant it showed; an instant the state gave is sent as it was written) or now: true. The server moves the address (?as_of=) and the page is rebuilt at that moment.",
+      "properties": {
+        "component": {
+          "const": "timeScrubber"
+        },
+        "label": {
+          "type": "string",
+          "description": "The timeline's name."
+        },
+        "tape": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Binding to the state ({\"@path\": \"/tape/<name>\"})."
+        },
+        "moveAction": {
+          "$ref": "#/$defs/actionEvent",
+          "description": "The tape event ({name: tape, context: {component}}), sent with at or now added."
+        },
+        "strings": {
+          "description": "The element's own words, translated. A missing or empty one is read in English. asOf and preview keep %{instant} for the element to fill.",
+          "type": "object"
+        },
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "component",
+        "tape",
+        "moveAction"
+      ]
+    },
     "chart": {
       "type": "object",
       "description": "A chart (3.13): a generic action's rows drawn as a line, a stacked bar, and from 3.51 dots or a calibration. points binds /chart/<name>/points (row maps trimmed to the keys the component names; _masked names the values the reader may not see); x names the x-axis key and series the series in declared order, each {key, label}. band is an optional shaded range on a line's y axis: {low, high} numbers (a constant range) or {lowKey, highKey} row keys (a range per x: a forecast band, percentiles). The stock renderer draws the plot (a time scale when every x parses as a date or time, else a category scale in first-appearance order; series colours from the theme's tone tokens, primary, success, warning, pending, error, gray, accent, repeating; a legend for several series), a captioned, visually hidden data table (one column for x, one per series) for assistive technology, the catalog's skeleton while its engine loads, and a one-line empty text when there are no points. The engine (Observable Plot, ISC) loads on first use; the Run button beside the chart is a standard Button dispatching the chart action.",
@@ -2964,7 +2998,7 @@
       "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
     },
     "anyComponent": {
-      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}]
+      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}]
     },
     "anyFunction": {
       "oneOf": [

@@ -242,10 +242,11 @@ defmodule AshA2ui.Experience do
   host supplies to a form's or a document's action (server only); 3.50
   a splitView column's `row` (a layout of two rows); 3.51 the chart's
   `dots` and `calibration`, its `events`, and the labels for `simulated`
-  and `synthetic` rows.
+  and `synthetic` rows; 3.52 the `timeScrubber` component (the timeline of a
+  `:tape`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.51.0"
+  def admin_catalog_version, do: "3.52.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders
