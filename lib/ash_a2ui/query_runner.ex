@@ -468,7 +468,8 @@ defmodule AshA2ui.QueryRunner do
 
       state =
         query
-        |> state(params, total_count(windowed), has_more, l10n)
+        |> state(params, nil, has_more, l10n)
+        |> put_total(view, windowed, params, length(records), l10n)
         |> put_marks(marks)
         |> put_path_options(options)
         |> put_facets(facets(base, query, params, calendar, options))
@@ -1202,6 +1203,44 @@ defmodule AshA2ui.QueryRunner do
     |> ResourceInfo.primary_key()
     |> Enum.reject(&(&1 in sorted_fields))
     |> Enum.map(&{&1, :asc})
+  end
+
+  # The total is this query's own count, except on a cell whose board's
+  # `counts_source` was asked for it (`AshA2ui.Board.Counts.put_totals/5`).
+  # What the source did not say is said in words ("totalText"), and so is a
+  # count below the rows just read, which cannot be right.
+  defp put_total(state, %{source_total: total}, _windowed, params, row_count, l10n) do
+    seen = if row_count == 0, do: 0, else: (params.page - 1) * params.page_size + row_count
+
+    case total do
+      {:known, count} when count >= seen ->
+        %{state | "totalCount" => count}
+
+      _not_known ->
+        Map.put(state, "totalText", AshA2ui.Board.unknown_total(l10n))
+    end
+  end
+
+  defp put_total(state, _view, windowed, _params, _row_count, _l10n),
+    do: %{state | "totalCount" => total_count(windowed)}
+
+  @doc false
+  # The number of rows `run/5` would count for `params`, without reading a
+  # page: `{:ok, count}`, or `:error` when the data layer cannot count.
+  @spec count(ResolvedView.table(), params, keyword, [{atom, term}]) ::
+          {:ok, non_neg_integer} | :error
+  def count(table, params, ash_opts, scope) do
+    table
+    |> preset_read(params, ash_opts)
+    |> AshA2ui.ContextRunner.apply_scope(scope)
+    |> apply_filters(table.query, params.filters)
+    |> apply_ranges(params.ranges)
+    |> apply_search(table.query, params.search)
+    |> total_count()
+    |> case do
+      nil -> :error
+      count -> {:ok, count}
+    end
   end
 
   defp total_count(filtered_query) do

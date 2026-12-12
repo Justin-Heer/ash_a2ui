@@ -11,6 +11,7 @@ defmodule AshA2ui.Info do
   use Spark.InfoGenerator, extension: AshA2ui, sections: [:a2ui]
 
   alias Ash.Resource.Info, as: ResourceInfo
+  alias AshA2ui.Board.Counts
   alias AshA2ui.ResolvedView
   alias Spark.Dsl.Extension
 
@@ -509,7 +510,22 @@ defmodule AshA2ui.Info do
   # multi-table surfaces) is handed to the encoder via the `:query_state`
   # option. A table naming a context in `context_record` reads with that
   # context's fetched record (`shared`) in its query context.
+  # A board's `counts_source` is asked once, for every cell, before the cells
+  # are read (see AshA2ui.Board.Counts).
   defp load_records!(resolved_view, selected, shared, opts) do
+    tables =
+      Counts.put_totals(
+        resolved_view,
+        resolved_view.tables,
+        &query_params(resolved_view, &1, opts),
+        selected,
+        opts
+      )
+
+    load_tables!(%{resolved_view | tables: tables}, selected, shared, opts)
+  end
+
+  defp load_tables!(resolved_view, selected, shared, opts) do
     cond do
       ResolvedView.multi_table?(resolved_view) ->
         loaded =

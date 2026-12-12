@@ -403,6 +403,22 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       pubsub: [module: AshA2ui.Test.PubSub, topics: ["ash_a2ui_test:paginated"]]
   end
 
+  defmodule AshA2ui.Test.BoardCellsLive do
+    @moduledoc false
+
+    # Real defaults against a swimlaned board in shared ETS, one topic per
+    # cell, published by the resource's own notifier.
+    use AshA2ui.LiveRenderer,
+      ui: AshA2ui.Test.CountedBoardUI,
+      actor_fn: fn _socket -> %{id: "ada"} end,
+      tenant_fn: fn _socket -> "north" end,
+      pubsub: [
+        module: AshA2ui.Test.PubSub,
+        topics: ["counted:all"],
+        cell_topics: [board: ["counted", :stage, :role]]
+      ]
+  end
+
   defmodule AshA2ui.Test.MultiTableLive do
     @moduledoc false
 

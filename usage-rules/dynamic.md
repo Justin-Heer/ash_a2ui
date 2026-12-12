@@ -41,7 +41,8 @@ end
   `row_layout` and source-less `"sections"`: `scope_by`, `values`,
   `labels`, `swimlanes_by`, `swimlane_values`, `swimlane_labels`,
   `swimlane_tones`). It has no vocabulary for inline editing, file export,
-  wizard steps or bulk actions.
+  wizard steps, bulk actions, a board's `counts_source` or `refreshes` of
+  single lanes.
 - A composed board follows the DSL board rules plus four of its own:
   - no `source`;
   - attribute names and label/tone keys are existing-atom lookups;

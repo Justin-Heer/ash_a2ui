@@ -279,6 +279,9 @@ msgstr ""
 #: test/support/adoption.ex:356
 #: test/support/adoption.ex:394
 #: test/support/adoption_ui.ex:77
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+#: test/support/board_counts.ex:224
 #: test/support/board_task_ui.ex:1
 #: test/support/board_task_ui.ex:132
 #: test/support/board_task_ui.ex:188
@@ -333,6 +336,12 @@ msgstr ""
 #: test/support/paginated.ex:1
 msgctxt "one_of:category"
 msgid "Bug"
+msgstr ""
+
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+msgctxt "one_of:role"
+msgid "Builder"
 msgstr ""
 
 #: test/support/bulk_presets_ui.ex:1
@@ -657,6 +666,12 @@ msgstr ""
 msgid "Count"
 msgstr ""
 
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+#: test/support/board_counts.ex:224
+msgid "Counted task"
+msgstr ""
+
 #: test/support/word_report_ui.ex:121
 #: test/support/work_surface_ui.ex:1
 msgid "Counts"
@@ -763,6 +778,16 @@ msgstr ""
 msgid "Docket"
 msgstr ""
 
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+#: test/support/board_counts.ex:224
+msgctxt "one_of:stage"
+msgid "Doing"
+msgstr ""
+
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+#: test/support/board_counts.ex:224
 #: test/support/manifest_note.ex:1
 msgctxt "one_of:stage"
 msgid "Done"
@@ -1029,6 +1054,8 @@ msgid "Finding"
 msgstr ""
 
 #: test/support/adoption.ex:243
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
 #: test/support/manifest_note.ex:1
 #: test/support/submission.ex:1
 msgid "Finish"
@@ -1343,6 +1370,9 @@ msgstr ""
 #: test/support/action_handler_fixtures.ex:22
 #: test/support/action_handler_fixtures.ex:67
 #: test/support/appointments_ui.ex:1
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+#: test/support/board_counts.ex:224
 #: test/support/board_task_ui.ex:1
 #: test/support/board_task_ui.ex:110
 #: test/support/board_task_ui.ex:132
@@ -1635,6 +1665,11 @@ msgstr ""
 msgid "Owner greeting"
 msgstr ""
 
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+msgid "Owner id"
+msgstr ""
+
 #: test/support/packet.ex:64
 msgid "PDF or text, up to 1 KB each"
 msgstr ""
@@ -1721,6 +1756,12 @@ msgstr ""
 
 #: test/support/tape.ex:32
 msgid "Plan history"
+msgstr ""
+
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+msgctxt "one_of:role"
+msgid "Planner"
 msgstr ""
 
 #: test/support/post.ex:1
@@ -1973,6 +2014,8 @@ msgstr ""
 msgid "Risk score"
 msgstr ""
 
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
 #: test/support/enrollment.ex:1
 #: test/support/enrollment.ex:79
 msgid "Role"
@@ -2228,6 +2271,9 @@ msgstr ""
 msgid "Soft delete"
 msgstr ""
 
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+#: test/support/board_counts.ex:224
 #: test/support/enum_types.ex:15
 #: test/support/manifest_note.ex:1
 msgid "Stage"
@@ -2237,6 +2283,8 @@ msgstr ""
 msgid "Stamp"
 msgstr ""
 
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
 #: test/support/canvas.ex:172
 msgid "Start"
 msgstr ""
@@ -2582,9 +2630,17 @@ msgctxt "enum:Elixir.AshA2ui.Test.Stage"
 msgid "To Do"
 msgstr ""
 
+#: test/support/board_counts.ex:224
 #: test/support/board_task_ui.ex:1
 #: test/support/board_task_ui.ex:132
 msgid "To do"
+msgstr ""
+
+#: test/support/board_counts.ex:132
+#: test/support/board_counts.ex:180
+#: test/support/board_counts.ex:224
+msgctxt "one_of:stage"
+msgid "Todo"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:134

@@ -37,6 +37,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       live("/live-renderer/query", AshA2ui.Test.QueryDefaultsLive)
       live("/live-renderer/query-pubsub", AshA2ui.Test.QueryPubsubLive)
       live("/live-renderer/query-url", AshA2ui.Test.QueryUrlLive)
+      live("/live-renderer/board-cells", AshA2ui.Test.BoardCellsLive)
       live("/live-renderer/multi-table", AshA2ui.Test.MultiTableLive)
       live("/live-renderer/context-pubsub", AshA2ui.Test.ContextPubsubLive)
       live("/live-renderer/deep-link", AshA2ui.Test.DeepLinkLive)

@@ -279,6 +279,19 @@ defmodule AshA2ui.Dynamic.Importer do
     ]
   end
 
+  # A spec is data, and never names a module of the host's.
+  defp from_rows_rejections(%{sections: %{counts_source: source}}, path)
+       when not is_nil(source) do
+    [
+      Rejection.new(
+        "#{path}.sections.counts_source",
+        "counts_source",
+        "declared on this component — a spec cannot name a module of the host; without " <>
+          "it each cell is counted on its own — keep it in the declared surface"
+      )
+    ]
+  end
+
   defp from_rows_rejections(_component, _path), do: []
 
   defp feature_rejections(component, path) do
@@ -564,13 +577,13 @@ defmodule AshA2ui.Dynamic.Importer do
           %{"name" => to_string(action.name)}
           |> put_value("label", action.label)
           |> put_value("icon", action.icon)
-          |> put_list("refreshes", action.refreshes)
+          |> put_list("refreshes", refresh_tables(action.refreshes))
           |> put_list("prompt_fields", action.prompt_fields)
           |> put_value("prompt_title", action.prompt_title)
           |> put_keyword("visible_when", action.visible_when, :raw)
           |> put_via(Map.get(action, :via))
 
-        {[spec], acc}
+        {[spec], acc ++ refresh_rejections(action, path)}
       else
         # A compile-verified declared surface only carries reachable actions,
         # so this can only be an action whose reachability rode on a rejected
@@ -588,6 +601,30 @@ defmodule AshA2ui.Dynamic.Importer do
            ]}
       end
     end)
+  end
+
+  # A spec's `refreshes` names tables only: sections of one are carried as
+  # the whole table, and the narrowing is reported.
+  defp refresh_tables(nil), do: nil
+
+  defp refresh_tables(targets) do
+    targets
+    |> Enum.map(fn
+      {table, _sections} -> table
+      table -> table
+    end)
+    |> Enum.uniq()
+  end
+
+  defp refresh_rejections(action, path) do
+    for {table, _sections} <- List.wrap(action.refreshes) do
+      Rejection.new(
+        "#{path}.refreshes",
+        "refreshes",
+        "names sections of #{inspect(table)} — a spec refreshes whole tables, so the " <>
+          "composed surface refreshes all of #{inspect(table)}"
+      )
+    end
   end
 
   # The action names a spec-declared component can reach: every component's

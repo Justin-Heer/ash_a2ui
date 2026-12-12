@@ -12,6 +12,22 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a board's totals in one call, and refreshes of single cells
+
+`counts_source` in a board's `sections` names an `AshA2ui.Board.Counts` module
+that counts every cell in one call, in place of one `Ash.count/2` per cell. It
+is asked as the surface's actor and tenant. A count it does not give reads "Not
+known" on the cell and on the totals of its row and column; it is never drawn
+as 0.
+
+`refreshes board: [:open, :claimed]` on an `action` re-reads only those lanes.
+`AshA2ui.LiveRenderer`'s `pubsub:` takes `cell_topics`, one topic per cell, and
+a message on one re-reads that cell. In both cases the totals of the rows and
+columns follow.
+
+Boards that declare none of these send the same messages as before. The admin
+catalog does not change.
+
 ### Added: where a value came from (admin catalog 3.53.0)
 
 `component :receipt` draws the receipt of one value: the steps it came from,

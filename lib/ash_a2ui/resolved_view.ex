@@ -207,9 +207,13 @@ defmodule AshA2ui.ResolvedView do
   A board cell of a swimlaned board (`swimlanes_by`) adds `lane:` (the
   stage column's runtime name) and `swimlane:` (`%{value:, label:, tone:,
   name:, filter: {attribute, value}}`) to `section`; its reads AND on both
-  filters.
+  filters. A cell of a board with a `counts_source` has it in `section`, and
+  while it is read carries the source's answer at `source_total` (see
+  `AshA2ui.Board.Counts`).
   """
   @type table :: %{
+          optional(:section) => map,
+          optional(:source_total) => {:known, non_neg_integer} | :unknown,
           name: atom | String.t(),
           component: AshA2ui.Component.t(),
           resource: module,
@@ -342,7 +346,7 @@ defmodule AshA2ui.ResolvedView do
           loads: list,
           tables: [table],
           actions: %{atom => AshA2ui.Action.t()},
-          refreshes: %{atom => [atom] | nil},
+          refreshes: %{atom => [atom | String.t() | {atom, [atom | String.t()]}] | nil},
           nested_forms: %{atom => nested_form},
           contexts: %{atom => context},
           context_order: [atom],
@@ -1271,7 +1275,8 @@ defmodule AshA2ui.ResolvedView do
       values: sections.values,
       labels: sections.labels,
       limit: sections.limit,
-      swimlanes: resolve_swimlanes(sections)
+      swimlanes: resolve_swimlanes(sections),
+      counts_source: sections.counts_source
     }
   end
 

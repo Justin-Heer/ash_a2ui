@@ -31,6 +31,9 @@ defmodule AshA2ui.Verifiers.VerifySections do
       share a runtime name, the `swimlane_*` options require
       `swimlanes_by`, and `limit` is not below the number of cells,
     * `values` and `swimlane_values` are not empty,
+    * `counts_source` (see `AshA2ui.Board.Counts`): only on a
+      `display :board` without a `source` whose table has a `query`, and the
+      module exports `counts/3` (not checked when it cannot be loaded yet),
     * across the surface, a board's runtime names (lanes or cells, swimlane
       rows, stage columns) neither equal another table's key nor extend one
       another at an underscore (`board_high` and `board_high_total`), since
@@ -77,7 +80,8 @@ defmodule AshA2ui.Verifiers.VerifySections do
     with :ok <- verify_table(component, key, module),
          :ok <- verify_no_select_context(component, key, module),
          :ok <- verify_scope_by(component, key, dsl_state, module),
-         :ok <- verify_mode(component, key, dsl_state, module) do
+         :ok <- verify_mode(component, key, dsl_state, module),
+         :ok <- verify_counts_source(component, key, module) do
       verify_swimlanes(component, key, dsl_state, module)
     end
   end
@@ -87,6 +91,44 @@ defmodule AshA2ui.Verifiers.VerifySections do
       %{from_rows?: true} -> verify_from_rows(component, key, dsl_state, module)
       %{source: nil} -> verify_enumerated(component, key, dsl_state, module)
       _source -> verify_source(component, key, module)
+    end
+  end
+
+  # --- counts for every cell in one call (`counts_source`) ---
+
+  defp verify_counts_source(%{sections: %{counts_source: nil}}, _key, _module), do: :ok
+
+  defp verify_counts_source(%{sections: %{counts_source: source}} = component, key, module) do
+    cond do
+      component.display != :board or not is_nil(component.sections.source) ->
+        sections_error(
+          module,
+          key,
+          :counts_source,
+          "counts_source counts a board's cells: table #{inspect(key)} needs display :board " <>
+            "and sections without a source"
+        )
+
+      is_nil(component.query) ->
+        sections_error(
+          module,
+          key,
+          :counts_source,
+          "counts_source needs a query: without one, table #{inspect(key)} reads every row " <>
+            "of each lane, and its totals are the rows it shows"
+        )
+
+      Code.ensure_loaded?(source) and not function_exported?(source, :counts, 3) ->
+        sections_error(
+          module,
+          key,
+          :counts_source,
+          "the counts_source #{inspect(source)} does not export counts/3 " <>
+            "(implement AshA2ui.Board.Counts)"
+        )
+
+      true ->
+        :ok
     end
   end
 
