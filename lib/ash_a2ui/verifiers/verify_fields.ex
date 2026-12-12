@@ -107,6 +107,10 @@ defmodule AshA2ui.Verifiers.VerifyFields do
   defp verify_component(%AshA2ui.Component{name: :chart}, _target, _module, _known, _exempt),
     do: :ok
 
+  # :tape reads no resource (AshA2ui.Verifiers.VerifyTapes refuses fields).
+  defp verify_component(%AshA2ui.Component{name: :tape}, _target, _module, _known, _exempt),
+    do: :ok
+
   # A related table's fields belong to its own resource.
   defp verify_component(
          %AshA2ui.Component{name: :table} = component,

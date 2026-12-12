@@ -1816,7 +1816,8 @@ column name
 
 One column of a work surface `layout` (see `AshA2ui.Layout`). Columns
 hold components the surface already declares — `:table`, `:detail`,
-`:report` (and, from catalog 3.13, `:chart`) by component name — and
+`:report`, `:chart` (from catalog 3.13) and `:tape` (from 3.52) by
+component name — and
 contexts whose picker moves into the column. Exactly one column is
 `expanded`; columns are never equal: each track is
 `minmax(<min>px, <weight>fr)`.
@@ -1857,7 +1858,7 @@ column :history, row: 2, components: [:events]
 | [`min`](#a2ui-layout-column-min){: #a2ui-layout-column-min } | `non_neg_integer` | `0` | The column's minimum width in px: its track is `minmax(min, weight fr)`. |
 | [`expanded`](#a2ui-layout-column-expanded){: #a2ui-layout-column-expanded } | `boolean` | `false` | The column shown wide by default. Exactly one column of a layout is expanded; the expanded column cannot `collapse`. |
 | [`collapse`](#a2ui-layout-column-collapse){: #a2ui-layout-column-collapse } | `boolean` | `false` | The first column hides when there is no room (two-column range) unless it is the active one. The expanded column cannot declare it. |
-| [`components`](#a2ui-layout-column-components){: #a2ui-layout-column-components } | `list(atom)` | `[]` | The surface's components placed in this column, by component name: every `:table`, `:detail` or `:report` component key the encoder builds a root id for. No component sits in two columns. |
+| [`components`](#a2ui-layout-column-components){: #a2ui-layout-column-components } | `list(atom)` | `[]` | The surface's components placed in this column, by component name: every `:table`, `:detail`, `:report`, `:chart` or `:tape` component key the encoder builds a root id for. No component sits in two columns. |
 | [`contexts`](#a2ui-layout-column-contexts){: #a2ui-layout-column-contexts } | `list(atom)` | `[]` | The surface's contexts whose pickers render in this column. A context with `picker false` contributes no picker but still counts for the split view's `activateOn` (its first named context). |
 
 
@@ -2171,8 +2172,9 @@ into a `context` as a read-only field grid; `:report` renders the computed
 rows of a declared generic action (aggregate/report queries — see the
 `action` and `params` options); `:chart` draws a generic action's rows as
 a line, a stacked bar, dots or a calibration (see `type`, `x`, `y`,
-`band`, `rules` and `events`). A surface may
-declare several `:table`, `:detail`, `:report` or `:chart` components
+`band`, `rules` and `events`); `:tape` is a timeline that moves the
+surface through time (see `source`, `window` and `live_end?`). A surface may
+declare several `:table`, `:detail`, `:report`, `:chart` or `:tape` components
 (sections) by giving each one a distinguishing name via the optional second argument, e.g.
 `component :table, :new_items do ... end`.
 
@@ -2239,7 +2241,7 @@ end
 
 | Name | Type | Default | Docs |
 |------|------|---------|------|
-| [`name`](#a2ui-component-name){: #a2ui-component-name .spark-required} | `:table \| :form \| :detail \| :report \| :chart` |  | The kind of component. One of `:table`, `:form`, `:detail`, `:report` or `:chart`. |
+| [`name`](#a2ui-component-name){: #a2ui-component-name .spark-required} | `:table \| :form \| :detail \| :report \| :chart \| :tape` |  | The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart` or `:tape`. |
 | [`as`](#a2ui-component-as){: #a2ui-component-as } | `atom` |  | The distinguishing name of this component on surfaces with several `:table` (or `:detail` / `:report`) components (e.g. `component :table, :new_items`). Optional — an unnamed component is named by its kind. Names must be unique across the surface's components; `:form` components cannot be named. |
 ### Options
 
@@ -2266,6 +2268,9 @@ end
 | [`events`](#a2ui-component-events){: #a2ui-component-events } | `atom` |  | The row key that holds what happened along a `:chart`'s x axis: a list of `%{at: ..., label: ..., tone: ...}` (`events :x_events`). Each is an upright line with its label. `:line` and `:dots` only. Admin catalog 3.51. |
 | [`simulated`](#a2ui-component-simulated){: #a2ui-component-simulated } | `boolean` | `false` | The `:chart`'s rows come from a simulation. The chart is labelled "Simulated" and its series are named so; no option hides it. Admin catalog 3.51. |
 | [`synthetic`](#a2ui-component-synthetic){: #a2ui-component-synthetic } | `boolean` |  | Whether the `:chart`'s rows were made up, for a test or a demonstration. With `true` a banner above the plot says "Synthetic set"; no option hides it. `false` states that the rows are real. Required on a `:calibration`, where a made-up set could be read as a real result; any other type may leave it out. Admin catalog 3.51. |
+| [`source`](#a2ui-component-source){: #a2ui-component-source } | `atom` |  | The module a `:tape` reads its moments from, as the actor and tenant of the surface (`AshA2ui.Tape.Source`). Required on `:tape` components. Admin catalog 3.52. |
+| [`window`](#a2ui-component-window){: #a2ui-component-window } | `{:minutes \| :hours \| :days \| :weeks, pos_integer}` |  | The stretch of time a `:tape` covers, up to now: `window {:hours, 24}` (`:minutes`, `:hours`, `:days` or `:weeks`). Without it the source's `window/2` says. Admin catalog 3.52. |
+| [`live_end?`](#a2ui-component-live_end?){: #a2ui-component-live_end? } | `boolean` | `false` | Whether the right-hand end of a `:tape` is the present: moving there returns to the live page. Without it that end is the moment the window ends at. Admin catalog 3.52. |
 | [`create_action`](#a2ui-component-create_action){: #a2ui-component-create_action } | `atom` |  | The create action submitted by the form. |
 | [`update_action`](#a2ui-component-update_action){: #a2ui-component-update_action } | `atom` |  | The update action submitted by the form. |
 | [`submit_label`](#a2ui-component-submit_label){: #a2ui-component-submit_label } | `String.t` |  | The words of a `:form`'s submit button, in place of "Create <resource>" and "Save changes" (`submit_label "Attach copy"`). Translated in the metadata domain like a field's `label`. |

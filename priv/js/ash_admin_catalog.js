@@ -27,7 +27,7 @@
  *   entityPage, dataGrid, emptyState, pagination, recordPanel, fieldDisplay,
  *   formSection, actionBar, statusBanner, confirmDialog, calendarView,
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
- *   helpArticle, editableDocument, flowProgress, fileUpload
+ *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -173,6 +173,9 @@ import {placeMarkerGroups, separate} from "./ash_a2ui_diagram_layout.js";
 import {defineDocumentElements, REGION_ATTRIBUTE} from "./ash_admin_document.js";
 import {defineSplitElement} from "./ash_admin_split.js";
 import {defineChartElement} from "./ash_admin_chart.js";
+
+// 3.52: the timeline of a `:tape`.
+import {defineTapeElement} from "./ash_admin_tape.js";
 
 // 3.22: the editable document, and the pure helpers a host's swap draws from.
 import {defineEditableDocumentElement} from "./ash_admin_editable_document.js";
@@ -608,7 +611,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.51.0";
+export const ADMIN_CATALOG_VERSION = "3.52.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -705,6 +708,7 @@ const TAGS = {
   documentViewer: "ash-admin-document-viewer",
   splitView: "ash-admin-split-view",
   chart: "ash-admin-chart",
+  timeScrubber: "ash-admin-time-scrubber",
   saveBar: "ash-admin-save-bar",
   helpArticle: "ash-admin-help-article",
   editableDocument: "ash-admin-editable-document",
@@ -1397,6 +1401,16 @@ export function buildSchemas(basicCatalog = null) {
       weight: Num.optional(),
     }),
 
+    // 3.52: a tape's timeline. `tape` binds its whole state; `moveAction` is
+    // the bare tape event, sent with `at` or `now` added.
+    timeScrubber: EmptyObject.extend({
+      label: Str.optional(),
+      tape: DynamicValueSchema.nullable().optional(),
+      moveAction: bareEvent().optional(),
+      strings: RecordAny.optional(),
+      weight: Num.optional(),
+    }),
+
     // 3.13: a work surface `layout`: the placed sections side by side in
     // `columns` (each with its `childIds` slice of `children`). The element
     // slices by `childIds` — the exact ids the encoder built. `activateOn`
@@ -2008,6 +2022,18 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     bindingPath,
     catalogId: ASH_A2UI_CATALOG_ID,
     loadChart: deps.loadChart,
+  });
+  defineTapeElement({
+    A2uiLitElement,
+    A2uiController,
+    lit,
+    api: adminApis.timeScrubber,
+    tag: TAGS.timeScrubber,
+    styles: [shared, buttons, content],
+    renderActionButton,
+    dispatchActionSpec,
+    applyWeight,
+    catalogId: ASH_A2UI_CATALOG_ID,
   });
   defineEditableDocumentElement({
     A2uiLitElement,

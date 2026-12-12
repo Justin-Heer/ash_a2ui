@@ -1383,6 +1383,7 @@ msgstr ""
 #: test/support/shared_owner_visits_ui.ex:1
 #: test/support/signup.ex:36
 #: test/support/signup.ex:54
+#: test/support/tape.ex:32
 #: test/support/time_travel.ex:47
 msgid "Name"
 msgstr ""
@@ -1707,8 +1708,13 @@ msgstr ""
 msgid "Plain visits"
 msgstr ""
 
+#: test/support/tape.ex:32
 #: test/support/time_travel.ex:47
 msgid "Plan"
+msgstr ""
+
+#: test/support/tape.ex:32
+msgid "Plan history"
 msgstr ""
 
 #: test/support/post.ex:1
@@ -1851,6 +1857,10 @@ msgstr ""
 
 #: test/support/prompt_scope.ex:161
 msgid "Reassign"
+msgstr ""
+
+#: test/support/tape.ex:32
+msgid "Recent"
 msgstr ""
 
 #: test/support/referral.ex:1
@@ -2462,6 +2472,7 @@ msgstr ""
 msgid "Ticket"
 msgstr ""
 
+#: test/support/tape.ex:32
 #: test/support/time_travel.ex:47
 msgid "Tier"
 msgstr ""

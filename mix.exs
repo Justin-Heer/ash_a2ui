@@ -147,6 +147,8 @@ defmodule AshA2ui.MixProject do
           AshA2ui.DocumentPane,
           AshA2ui.Editable,
           AshA2ui.Export,
+          AshA2ui.Tape,
+          AshA2ui.Tape.Source,
           AshA2ui.Manifest
         ],
         Encoding: [

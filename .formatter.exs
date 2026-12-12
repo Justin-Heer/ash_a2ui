@@ -174,6 +174,7 @@ spark_locals_without_parens = [
   link_url: 1,
   links: 1,
   live: 1,
+  live_end?: 1,
   max_file_size: 1,
   max_files: 1,
   max_page_size: 1,
@@ -352,6 +353,7 @@ spark_locals_without_parens = [
   when_selected: 1,
   widget: 1,
   width: 1,
+  window: 1,
   x: 1,
   y: 1
 ]
