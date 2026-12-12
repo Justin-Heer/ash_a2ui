@@ -41,7 +41,12 @@ defmodule AshA2ui.Chart do
         x :predicted
         y [:observed]
         rules [:lambda_low, :lambda]
+        synthetic false
       end
+
+  It says whether its set is `synthetic`, `true` or `false`; without one it
+  does not compile. The chart reads as a result, and a made-up set with no
+  label would be read as a real one.
 
   A row is a bucket. Beside x and y it has a `count`, and with `rules` also
   a `band_source` and a `band_age`:
@@ -71,7 +76,8 @@ defmodule AshA2ui.Chart do
   chart carries the label "Simulated" and each series is named "Balance
   (simulated)". `synthetic true` says that the rows were made up, for a test
   or a demonstration: a banner above the plot says "Synthetic set", and so
-  does the title. No option changes or hides either label, a chart draws
+  does the title. `synthetic false` states that the rows are real, and draws
+  nothing; a `:calibration` has to state one or the other. No option changes or hides either label, a chart draws
   them in every state, and both are translated.
   """
 

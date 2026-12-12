@@ -98,7 +98,7 @@ msgstr ""
 msgid "%{first}–%{last} of %{total}"
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:176
+#: lib/ash_a2ui/chart.ex:182
 msgid "%{label} (simulated)"
 msgstr ""
 
@@ -130,7 +130,7 @@ msgstr ""
 msgid "%{status}; %{others}."
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:182
+#: lib/ash_a2ui/chart.ex:188
 msgid "%{title} (synthetic set)"
 msgstr ""
 
@@ -276,7 +276,7 @@ msgstr ""
 msgid "Editing is not available for this record."
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:197
+#: lib/ash_a2ui/chart.ex:203
 msgid "Events"
 msgstr ""
 
@@ -310,7 +310,7 @@ msgstr ""
 msgid "Keep editing"
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:205
+#: lib/ash_a2ui/chart.ex:211
 msgid "Left off the chart, because a value is missing, hidden or has no place on it"
 msgstr ""
 
@@ -361,11 +361,11 @@ msgstr ""
 msgid "No actions available for this record."
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:200
+#: lib/ash_a2ui/chart.ex:206
 msgid "No data"
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:191
+#: lib/ash_a2ui/chart.ex:197
 msgid "No data for this range."
 msgstr ""
 
@@ -403,7 +403,7 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:210
+#: lib/ash_a2ui/chart.ex:216
 msgid "On the diagonal, what was observed matches what was predicted. A larger dot has more behind it."
 msgstr ""
 
@@ -466,7 +466,7 @@ msgstr ""
 msgid "Reviewed"
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:190
+#: lib/ash_a2ui/chart.ex:196
 #: lib/ash_a2ui/encoder.ex:6267
 msgid "Run"
 msgstr ""
@@ -528,7 +528,7 @@ msgstr ""
 msgid "Showing %{first}–%{last}"
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:193
+#: lib/ash_a2ui/chart.ex:199
 msgid "Simulated"
 msgstr ""
 
@@ -544,7 +544,7 @@ msgstr ""
 msgid "Submit"
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:194
+#: lib/ash_a2ui/chart.ex:200
 msgid "Synthetic set"
 msgstr ""
 
@@ -555,7 +555,7 @@ msgstr ""
 msgid "The action failed."
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:192
+#: lib/ash_a2ui/chart.ex:198
 msgid "The chart could not be drawn."
 msgstr ""
 
@@ -565,7 +565,7 @@ msgstr ""
 msgid "The selected option was not found."
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:196
+#: lib/ash_a2ui/chart.ex:202
 msgid "These rows were made up. They do not describe real records."
 msgstr ""
 
@@ -720,11 +720,11 @@ msgstr ""
 msgid "must be picked from the list"
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:198
+#: lib/ash_a2ui/chart.ex:204
 msgid "not on the chart"
 msgstr ""
 
-#: lib/ash_a2ui/chart.ex:201
+#: lib/ash_a2ui/chart.ex:207
 msgid "not recorded"
 msgstr ""
 

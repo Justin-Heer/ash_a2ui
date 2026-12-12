@@ -77,6 +77,7 @@ defmodule AshA2ui.ChartTypesTest.ChartsUI do
       type :calibration
       x :predicted
       y [:observed]
+      synthetic false
     end
 
     component :chart, :samples do
@@ -168,11 +169,27 @@ defmodule AshA2ui.ChartTypesTest do
 
   describe "what compiles" do
     test "each type, with the options that are for it" do
-      assert chart(:calibration, "rules [:lambda_low, :lambda]") == ""
-      assert chart(:calibration, "") == ""
+      assert chart(:calibration, "rules [:lambda_low, :lambda]\nsynthetic false") == ""
+      assert chart(:calibration, "synthetic true") == ""
       assert chart(:dots, "events :x_events", [:a, :b]) == ""
       assert chart(:line, "events :x_events") == ""
       assert chart(:stacked_bar, "simulated true\nsynthetic true") == ""
+      assert chart(:line, "synthetic false") == ""
+    end
+
+    test "a calibration says whether its set is synthetic, and why it has to" do
+      for options <- ["", "rules [:lambda]", "simulated true"] do
+        output = chart(:calibration, options)
+
+        assert output =~ "must declare `synthetic true` or `synthetic false`", options
+        assert output =~ "a made-up set is read as a real result", options
+      end
+    end
+
+    test "the other types may leave it out" do
+      for type <- AshA2ui.Chart.types() -- [:calibration] do
+        assert chart(type, "") == "", inspect(type)
+      end
     end
 
     test "an option of another type does not" do
@@ -191,6 +208,7 @@ defmodule AshA2ui.ChartTypesTest do
       for option <- [
             "simulated true",
             "synthetic true",
+            "synthetic false",
             "events :x_events",
             "rules [:lambda]"
           ] do
@@ -209,6 +227,7 @@ defmodule AshA2ui.ChartTypesTest do
         x :predicted
         y [:observed]
         rules [:lambda]
+        synthetic false
       end
       """
 

@@ -26,13 +26,18 @@ A chart is believed faster than a table. Two kinds of chart can be believed wron
 3. **The words are also in the data.** The encoder writes them into the series labels and the
    title. A legend, the data table and a renderer older than the keys then say it too.
 4. **They are words.** Neither has a pattern, a dash or a colour of its own to learn.
-5. **A calibration bucket is drawn only with a count above 0** and two values from 0 to 1. A count
+5. **A calibration states whether its set is synthetic.** `synthetic true` or `synthetic false`;
+   without one it does not compile. Leaving out the option drew no banner, so forgetting it was the
+   same as claiming a real result. `false` draws nothing and is a claim a reviewer can read in the
+   source. Other types may leave it out: they show rows and do not grade anything. (Added
+   2026-12-12, before any host used the type, so nothing accepts the old form.)
+6. **A calibration bucket is drawn only with a count above 0** and two values from 0 to 1. A count
    of 0 is written as "No data" at its place and named below the plot. Any other bucket that
    cannot be drawn is counted below it.
-6. **Without one bucket to draw there is no plot**, so no diagonal.
-7. **Thresholds carry their source and age.** A missing one is written as "not recorded", a
+7. **Without one bucket to draw there is no plot**, so no diagonal.
+8. **Thresholds carry their source and age.** A missing one is written as "not recorded", a
    forbidden one as "Hidden".
-8. **Which rows are on the plot is decided in one module**, `priv/js/ash_a2ui_chart_data.js`. The
+9. **Which rows are on the plot is decided in one module**, `priv/js/ash_a2ui_chart_data.js`. The
    element's words and the engine's marks both ask it.
 
 ## Consequences
@@ -41,6 +46,7 @@ A chart is believed faster than a table. Two kinds of chart can be believed wron
   between them, and cannot mark one series of several: every series of a `simulated` chart is.
 - A host that replaces the `chart` element has to draw the labels itself. The words in the
   labels and the title still reach it.
+- The package cannot check `synthetic false`. It is as true as the person who wrote it.
 - `count`, `band_source` and `band_age` are fixed row keys. A host maps its own names in the
   action. An option for each can be added when a host needs it.
 

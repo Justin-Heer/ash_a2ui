@@ -4,7 +4,7 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
   a `type`, an `x` and at least one `y`; `params` among the action's
   arguments; `band` on `:line` charts only, two entries of one kind;
   `events` on `:line` and `:dots`; `rules` on `:calibration`, which has one
-  `y`; no table- or form-only options on a chart, and no chart-only option
+  `y` and says whether its set is `synthetic`; no table- or form-only options on a chart, and no chart-only option
   on another component, where `simulated` or `synthetic` would say nothing.
   """
 
@@ -20,6 +20,12 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
                          update_action read_action resource)a
 
   @chart_only ~w(rules events simulated synthetic)a
+
+  @undeclared_set "a :calibration chart must declare `synthetic true` or `synthetic false`. " <>
+                    "A calibration says how often something is right, and without a label a " <>
+                    "made-up set is read as a real result. `synthetic true` draws the " <>
+                    "\"Synthetic set\" banner; `synthetic false` states that the rows are " <>
+                    "predictions and outcomes that really happened"
 
   @impl true
   def verify(dsl_state) do
@@ -58,7 +64,8 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
         error(module, chart, "a :chart component must declare `y` (at least one series)")
 
       true ->
-        shape_error(chart, module) || band_error(chart, resource, module)
+        shape_error(chart, module) || band_error(chart, resource, module) ||
+          undeclared_set_error(chart, module)
     end
   end
 
@@ -78,11 +85,21 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
     end
   end
 
+  defp undeclared_set_error(%{type: :calibration, synthetic: nil} = chart, module),
+    do: error(module, chart, @undeclared_set)
+
+  defp undeclared_set_error(_chart, _module), do: nil
+
   defp misplaced_error(component, module) do
-    if option = Enum.find(@chart_only, &(Map.get(component, &1) not in [nil, false, []])) do
+    if option = Enum.find(@chart_only, &declared?(component, &1)) do
       error(module, component, "`#{option}` is a :chart option")
     end
   end
+
+  # `synthetic false` is a statement about a chart's rows, so it is as wrong as
+  # `true` on a component that has none.
+  defp declared?(component, :synthetic), do: not is_nil(component.synthetic)
+  defp declared?(component, option), do: Map.get(component, option) not in [nil, false, []]
 
   defp types, do: Enum.map_join(AshA2ui.Chart.types(), ", ", &inspect/1)
 

@@ -20,7 +20,9 @@ and series). `events` draws what happened along the x axis of a line or dots.
 `simulated true` and `synthetic true` label a chart whose rows come from a
 simulation or were made up; no option hides the labels. A calibration bucket
 with a count of 0 is said to have no data, and a calibration with nothing to
-draw has no plot. ADR 0023.
+draw has no plot. A `:calibration` states `synthetic true` or `synthetic false`, or
+it does not compile: a made-up set without a label would be read as a real
+result. ADR 0023.
 
 The options do not compile on another component, and `AshA2ui.Component` has
 four more fields: `rules`, `events`, `simulated` and `synthetic`.
