@@ -2170,7 +2170,8 @@ A UI component of the surface. `:table` renders records from a read action;
 into a `context` as a read-only field grid; `:report` renders the computed
 rows of a declared generic action (aggregate/report queries — see the
 `action` and `params` options); `:chart` draws a generic action's rows as
-a line or a stacked bar (see `type`, `x`, `y` and `band`). A surface may
+a line, a stacked bar, dots or a calibration (see `type`, `x`, `y`,
+`band`, `rules` and `events`). A surface may
 declare several `:table`, `:detail`, `:report` or `:chart` components
 (sections) by giving each one a distinguishing name via the optional second argument, e.g.
 `component :table, :new_items do ... end`.
@@ -2257,10 +2258,14 @@ end
 | [`action`](#a2ui-component-action){: #a2ui-component-action } | `atom` |  | The generic Ash action a `:report` component runs (actor-scoped, authorized like any other invocation). Must return a list of row maps; the declared `fields` select and order the rendered columns. Required on `:report` components. |
 | [`params`](#a2ui-component-params){: #a2ui-component-params } | `list(atom)` |  | The arguments of a `:report` component's `action` rendered as inputs (bound to the reserved `/report/<name>/params/<param>` paths and submitted by the Run button). Defaults to all of the action's arguments, in declaration order. Each input is labelled by a `field` or `argument` override of the same name, else by the humanized name. |
 | [`param_placeholders`](#a2ui-component-param_placeholders){: #a2ui-component-param_placeholders } | `keyword` |  | A placeholder per `:report` param, e.g. `param_placeholders search: "Search suppliers", status: "Any status"`. Emitted as that param's TextField `"placeholder"` on the admin catalog (the basic TextField takes none); the field keeps its `"label"` as its accessible name. Keys must be among `params`. |
-| [`type`](#a2ui-component-type){: #a2ui-component-type } | `:line \| :stacked_bar` |  | How a `:chart` draws its rows: `:line` or `:stacked_bar`. Required on `:chart` components. |
+| [`type`](#a2ui-component-type){: #a2ui-component-type } | `:line \| :stacked_bar \| :dots \| :calibration` |  | How a `:chart` draws its rows: `:line`, `:stacked_bar`, and from admin catalog 3.51 `:dots` (a distribution, or the samples of a simulation) and `:calibration` (what was predicted against what was observed). Required on `:chart` components. See `AshA2ui.Chart`. |
 | [`x`](#a2ui-component-x){: #a2ui-component-x } | `atom` |  | The `:chart`'s x-axis row key. Required on `:chart` components. |
 | [`y`](#a2ui-component-y){: #a2ui-component-y } | `list(atom)` |  | The `:chart`'s series, one row key each, in declared order. Required on `:chart` components. |
-| [`band`](#a2ui-component-band){: #a2ui-component-band } | `any` |  | An optional shaded range on a `:chart` `:line`'s y axis: two numbers (`band 70, 180` — a constant range) or two atoms (`band [:p10, :p90]` — row keys of the returned rows, a range per x: a forecast band, percentiles). Never one of each; `:line` only. The band is a range, never advice: a simulated series is labelled as simulated through its `field` label. |
+| [`band`](#a2ui-component-band){: #a2ui-component-band } | `any` |  | An optional shaded range on a `:chart` `:line`'s y axis: two numbers (`band 70, 180` — a constant range) or two atoms (`band [:p10, :p90]` — row keys of the returned rows, a range per x: a forecast band, percentiles). Never one of each; `:line` only. The band is a range, never advice. |
+| [`rules`](#a2ui-component-rules){: #a2ui-component-rules } | `list(atom)` |  | The thresholds of a `:calibration` `:chart`: row keys that hold a value on its x axis (`rules [:lambda_low, :lambda]`). Each is a line and is written out below the chart, with the rows' `band_source` and `band_age`. Admin catalog 3.51. |
+| [`events`](#a2ui-component-events){: #a2ui-component-events } | `atom` |  | The row key that holds what happened along a `:chart`'s x axis: a list of `%{at: ..., label: ..., tone: ...}` (`events :x_events`). Each is an upright line with its label. `:line` and `:dots` only. Admin catalog 3.51. |
+| [`simulated`](#a2ui-component-simulated){: #a2ui-component-simulated } | `boolean` | `false` | The `:chart`'s rows come from a simulation. The chart is labelled "Simulated" and its series are named so; no option hides it. Admin catalog 3.51. |
+| [`synthetic`](#a2ui-component-synthetic){: #a2ui-component-synthetic } | `boolean` | `false` | The `:chart`'s rows were made up, for a test or a demonstration. A banner above the plot says "Synthetic set"; no option hides it. Admin catalog 3.51. |
 | [`create_action`](#a2ui-component-create_action){: #a2ui-component-create_action } | `atom` |  | The create action submitted by the form. |
 | [`update_action`](#a2ui-component-update_action){: #a2ui-component-update_action } | `atom` |  | The update action submitted by the form. |
 | [`submit_label`](#a2ui-component-submit_label){: #a2ui-component-submit_label } | `String.t` |  | The words of a `:form`'s submit button, in place of "Create <resource>" and "Save changes" (`submit_label "Attach copy"`). Translated in the metadata domain like a field's `label`. |

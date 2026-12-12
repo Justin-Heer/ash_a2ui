@@ -182,17 +182,18 @@ row.
 
 ## `:chart` components
 
-A `:chart` draws a generic action's rows as a line or a stacked bar,
-declared like a `:report` (admin catalog 3.13):
+A `:chart` draws a generic action's rows as a line, a stacked bar, dots or
+a calibration, declared like a `:report` (admin catalog 3.13; dots and
+calibration from 3.51):
 
 ```elixir
 component :chart, :curve do
   action :curve          # a generic action returning a list of row maps
   params [:date]         # defaults to all of the action's arguments
-  type :line             # :line | :stacked_bar
+  type :line             # :line | :stacked_bar | :dots | :calibration
   x :at                  # the x-axis row key
   y [:mg_dl]             # the series, in declared order
-  band 70, 180           # optional: a constant range on the y axis
+  band [70, 180]         # optional: a constant range on the y axis
 end
 
 component :chart, :forecast do
@@ -205,25 +206,88 @@ end
 ```
 
 - `action` runs actor-scoped under the surface's `authorize?`, exactly like
-  a report run; rows are trimmed to `[x | y | band keys]` and written to
-  the reserved `/chart/<name>/points`. Params render as inputs bound to
+  a report run; rows are trimmed to the row keys the chart names and
+  written to the reserved `/chart/<name>/points`. Params render as inputs bound to
   `/chart/<name>/params/<param>`; Run dispatches the `"chart"` action and
   the response rewrites the points.
 - `band` takes two numbers (a constant range) or two row keys (a range per
   x: a forecast band, percentiles) — never one of each, and `:line` only
-  (all compile-verified). A band is a range, not advice: a simulated
-  series is labelled as simulated through its `field` label.
-- The element draws a `figure[role="img"]` with the title as its caption
-  and accessible name, and the captioned, visually hidden data table as
-  its SIBLING (`role="img"` makes descendants presentational, and the
-  table is what assistive technology reads). Series colours come from the
+  (all compile-verified). A band is a range, not advice.
+- The element draws the plot in a `figure[role="img"]` whose accessible
+  name starts with the title. The title, the labels, the notes and the
+  captioned, visually hidden data table are outside the figure
+  (`role="img"` makes descendants presentational, and the table is what
+  assistive technology reads). Without a drawing there is no figure. Series colours come from the
   theme's tone tokens (primary, success, warning, pending, error, gray,
   accent, repeating), re-resolved when the theme changes.
 - The engine is Observable Plot (ISC), imported only by the host's
   `ash_a2ui_chart.js` esbuild entry and loaded on first use, like Mermaid
   and pdf.js. The plot draws a time scale when every x parses as a date or
-  time, else a category scale in first-appearance order.
-- More types are additive (`:dots` for a distribution, `:calibration` for
-  a reliability diagram); they are not separate components. Charts cannot
+  time, else a category scale in first-appearance order; `:dots` takes a
+  scale of numbers when every x is a number.
+- A value that is missing or not a number is left out of the plot and stays
+  in the data table. One the actor's field policies forbid never reaches
+  the wire: the table says "Hidden".
+- More types are additive; they are not separate components. Charts cannot
   carry table or form options, `AshA2ui.Dynamic` plans cannot declare one
   (the importer rejects it), and the basic catalog leaves them out.
+
+### Dots
+
+`type :dots` draws one dot for each row and series. Many rows may share an x,
+so it shows a distribution, or the samples of a simulation where a line would
+hide their spread.
+
+### Calibration
+
+`type :calibration` compares what was predicted with what was observed. A row
+is a bucket of predictions:
+
+```elixir
+component :chart, :calibration do
+  action :calibration
+  type :calibration
+  x :predicted
+  y [:observed]                  # exactly one
+  rules [:lambda_low, :lambda]   # optional: thresholds on the x axis
+end
+
+# one row
+%{predicted: 0.85, observed: 0.81, count: 40, lambda_low: 0.55, lambda: 0.72,
+  band_source: "401 labelled replies", band_age: "12 days"}
+```
+
+- `x` and `y` are from 0 to 1. The diagonal is where they are equal, and a
+  dot's area follows its bucket's `count`.
+- `count` is needed. A bucket whose `count` is 0 is never a dot, whatever
+  its `observed` says: the chart writes "No data" at its place and names it
+  below. A bucket whose values cannot be read is counted below. With no
+  bucket to draw there is no plot, so the diagonal never stands alone.
+- Each of `rules` is a line. Below the chart are the thresholds, with the
+  rows' `band_source` (where they come from) and `band_age` (how old they
+  are), or "not recorded".
+- A `field` label names `count`, the rules, `band_source` and `band_age`.
+
+### Events
+
+`events :x_events`, on `:line` and `:dots`, names the row key that holds what
+happened along the x axis: a list of `%{at: ..., label: ..., tone: ...}`.
+`at` is a value of the x axis and `tone` one of `AshA2ui.RowLayout.tones/0`.
+Each event is an upright line with its label, and a line of text below the
+chart. An event with no place on the axis is text only. The same event in
+several rows is drawn once, so an action may put the list on one row or on
+all of them.
+
+### Simulated and synthetic rows
+
+```elixir
+simulated true   # the rows come from a simulation
+synthetic true   # the rows were made up, for a test or a demonstration
+```
+
+`simulated` puts the label "Simulated" beside the title and names each series
+"Balance (simulated)". `synthetic` puts a banner above the plot, "Synthetic
+set", and adds it to the title. Both are drawn in every state of the chart,
+before a run and after a failed one too, and both are translated. No option
+hides them. Decide it in the declaration: a chart of real rows and a chart of
+simulated ones are two components. ADR 0023.

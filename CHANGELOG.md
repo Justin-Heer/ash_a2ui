@@ -12,6 +12,34 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: calibration and dots, events, and labels for rows that are not real (admin catalog 3.51.0)
+
+A `:chart` takes `type :calibration` (what was predicted against what was
+observed, with `rules` for thresholds) and `type :dots` (one dot for each row
+and series). `events` draws what happened along the x axis of a line or dots.
+`simulated true` and `synthetic true` label a chart whose rows come from a
+simulation or were made up; no option hides the labels. A calibration bucket
+with a count of 0 is said to have no data, and a calibration with nothing to
+draw has no plot. ADR 0023.
+
+The options do not compile on another component, and `AshA2ui.Component` has
+four more fields: `rules`, `events`, `simulated` and `synthetic`.
+
+### Fixed: what a chart said and when it was drawn
+
+- The title was a caption inside `role="img"`, which is not allowed, and the
+  empty text was hidden with it (#244). Both are outside the figure, which
+  has the role only around a drawing.
+- A chart was not drawn again when a second run brought other rows, and kept
+  its skeleton when the first run had found none.
+- A chart whose engine did not load said "No data for this range." It says
+  that it could not be drawn.
+- A value that is not a number, and one the actor may not see, is left out of
+  the plot instead of joining an axis. The table says "Hidden" for the second.
+- A word like "Week 1" on the x axis was read as a date.
+- A plot in a narrow column was shrunk until its words could not be read. It
+  is drawn at the width it has, and long names on its axis are cut.
+
 ### Added: a second row in a work surface (admin catalog 3.50.0)
 
 A `layout` column takes `row: 2`, which puts it in a second row below the

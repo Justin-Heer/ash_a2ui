@@ -4276,7 +4276,8 @@ defmodule AshA2ui do
     into a `context` as a read-only field grid; `:report` renders the computed
     rows of a declared generic action (aggregate/report queries — see the
     `action` and `params` options); `:chart` draws a generic action's rows as
-    a line or a stacked bar (see `type`, `x`, `y` and `band`). A surface may
+    a line, a stacked bar, dots or a calibration (see `type`, `x`, `y`,
+    `band`, `rules` and `events`). A surface may
     declare several `:table`, `:detail`, `:report` or `:chart` components
     (sections) by giving each one a distinguishing name via the optional second argument, e.g.
     `component :table, :new_items do ... end`.
@@ -4488,9 +4489,13 @@ defmodule AshA2ui do
         """
       ],
       type: [
-        type: {:one_of, [:line, :stacked_bar]},
-        doc:
-          "How a `:chart` draws its rows: `:line` or `:stacked_bar`. Required on `:chart` components."
+        type: {:one_of, AshA2ui.Chart.types()},
+        doc: """
+        How a `:chart` draws its rows: `:line`, `:stacked_bar`, and from admin
+        catalog 3.51 `:dots` (a distribution, or the samples of a simulation)
+        and `:calibration` (what was predicted against what was observed).
+        Required on `:chart` components. See `AshA2ui.Chart`.
+        """
       ],
       x: [
         type: :atom,
@@ -4510,8 +4515,43 @@ defmodule AshA2ui do
         (`band 70, 180` — a constant range) or two atoms (`band [:p10, :p90]`
         — row keys of the returned rows, a range per x: a forecast band,
         percentiles). Never one of each; `:line` only. The band is a range,
-        never advice: a simulated series is labelled as simulated through
-        its `field` label.
+        never advice.
+        """
+      ],
+      rules: [
+        type: {:list, :atom},
+        doc: """
+        The thresholds of a `:calibration` `:chart`: row keys that hold a
+        value on its x axis (`rules [:lambda_low, :lambda]`). Each is a line
+        and is written out below the chart, with the rows' `band_source` and
+        `band_age`. Admin catalog 3.51.
+        """
+      ],
+      events: [
+        type: :atom,
+        doc: """
+        The row key that holds what happened along a `:chart`'s x axis: a
+        list of `%{at: ..., label: ..., tone: ...}` (`events :x_events`).
+        Each is an upright line with its label. `:line` and `:dots` only.
+        Admin catalog 3.51.
+        """
+      ],
+      simulated: [
+        type: :boolean,
+        default: false,
+        doc: """
+        The `:chart`'s rows come from a simulation. The chart is labelled
+        "Simulated" and its series are named so; no option hides it. Admin
+        catalog 3.51.
+        """
+      ],
+      synthetic: [
+        type: :boolean,
+        default: false,
+        doc: """
+        The `:chart`'s rows were made up, for a test or a demonstration. A
+        banner above the plot says "Synthetic set"; no option hides it.
+        Admin catalog 3.51.
         """
       ],
       create_action: [

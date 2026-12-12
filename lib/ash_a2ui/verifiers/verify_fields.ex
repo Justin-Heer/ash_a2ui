@@ -240,13 +240,14 @@ defmodule AshA2ui.Verifiers.VerifyFields do
   end
 
   # The names a `:chart` puts on screen through `field` overrides: the
-  # chart itself (its title), each series (`y` key) and each rendered param
+  # chart itself (its title), each row key it names (`x`, the `y` series, a
+  # calibration's rules and facts) and each rendered param
   # (`params`, else the action's arguments — ResolvedView's default).
   defp chart_override_names(dsl_state, target) do
     for %AshA2ui.Component{name: :chart} = component <- components(dsl_state),
         name <-
           [AshA2ui.Component.key(component)] ++
-            (component.y || []) ++
+            AshA2ui.Chart.label_keys(component) ++
             (component.params ||
                report_params(target, %AshA2ui.Component{action: component.action})),
         into: MapSet.new(),
@@ -602,11 +603,11 @@ defmodule AshA2ui.Verifiers.VerifyFields do
         do: name
   end
 
-  # A `field` override may label a `:chart` itself, a series (`y` key) or a
+  # A `field` override may label a `:chart` itself, a row key it names or a
   # param — the names a chart's own declarations put on screen.
   defp component_overrides(%AshA2ui.Component{name: :chart} = component, target) do
     [AshA2ui.Component.key(component)] ++
-      (component.y || []) ++
+      AshA2ui.Chart.label_keys(component) ++
       (component.params || report_params(target, %AshA2ui.Component{action: component.action}))
   end
 

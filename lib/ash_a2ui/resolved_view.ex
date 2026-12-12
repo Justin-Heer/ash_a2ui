@@ -1357,8 +1357,9 @@ defmodule AshA2ui.ResolvedView do
         x: component.x,
         y: component.y || [],
         band: normalize_band(component.band),
-        row_keys:
-          AshA2ui.Chart.row_keys(%{x: component.x, y: component.y || [], band: component.band}),
+        rules: component.rules || [],
+        events: component.events,
+        row_keys: AshA2ui.Chart.row_keys(component),
         path: "/chart/#{name}"
       }
     end)
