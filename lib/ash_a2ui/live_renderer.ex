@@ -348,6 +348,16 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     A refused or failed submit never calls it. The same applies to the
     documents of the `:surfaces`.
 
+    ## Log tails
+
+    The topics of a surface's `:log_tail` components (see
+    `AshA2ui.LogTail.Source`) are subscribed to on the `pubsub:` module, and
+    need no entry in `topics:`. They follow the surface's contexts: another
+    selection is another topic. `AshA2ui.LogTail.broadcast/2` on one reads what
+    is new in that log, as this LiveView's actor, and pushes `/log_tail/<name>`
+    and nothing else. Messages within `:refresh_debounce_ms` are one read. A
+    surface pinned to an instant subscribes to none.
+
     ## Form submits
 
     When a form's `"submit_form"` succeeds, the `:on_form_submit` callback,
@@ -466,6 +476,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     @messages_event "a2ui:messages"
     @refresh_message {:ash_a2ui, :refresh}
+    @log_message {:ash_a2ui, :logs}
     @form_submitted :ash_a2ui_form_submitted
     @default_debounce_ms 150
 
@@ -490,6 +501,18 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
                 {unquote(Keyword.get(opts, :time_travel, false)), unquote(Keyword.get(opts, :ui)),
                  unquote(Keyword.get(opts, :surfaces, []))}
               end
+            end
+          end
+        )
+
+        unquote(
+          if is_nil(Keyword.get(opts, :pubsub)) do
+            quote do
+              @after_verify {AshA2ui.LiveRenderer, :verify_log_tails}
+
+              @doc false
+              def __ash_a2ui_drawn__,
+                do: {unquote(Keyword.get(opts, :ui)), unquote(Keyword.get(opts, :surfaces, []))}
             end
           end
         )
@@ -562,6 +585,30 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     end
 
     @doc false
+    # A `:log_tail` that follows its log hears of new lines through PubSub:
+    # without it the log would stand still.
+    def verify_log_tails(module) do
+      {ui, surfaces} = module.__ash_a2ui_drawn__()
+
+      for ui <- [ui | Enum.map(normalize_surfaces(surfaces), & &1.ui)],
+          %{follow: follow} = tail when follow != false <- components(ui, :log_tail) do
+        IO.warn(
+          "#{inspect(module)} draws #{inspect(ui)}, whose :log_tail " <>
+            "#{inspect(AshA2ui.Component.key(tail))} follows its log, but has no PubSub to hear " <>
+            "of new lines from. Add `pubsub: [module: MyApp.PubSub]` to " <>
+            "`use AshA2ui.LiveRenderer`, or `follow false` to the log of something finished",
+          warning_location(module)
+        )
+      end
+
+      :ok
+    end
+
+    defp warning_location(module) do
+      [{module, :__ash_a2ui_config__, 0, [file: module.__info__(:compile)[:source], line: 1]}]
+    end
+
+    @doc false
     # A `:tape` moves the page by its address, which only `time_travel: true`
     # reads: without it the tape would do nothing. A compile-time warning, as
     # the DSL's own verifiers give.
@@ -570,26 +617,24 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
       for ui <- [ui | Enum.map(normalize_surfaces(surfaces), & &1.ui)],
           time_travel != true,
-          tape <- tapes(ui) do
+          tape <- components(ui, :tape) do
         IO.warn(
-          "#{inspect(module)} draws #{inspect(ui)}, whose :tape #{inspect(tape)} moves the " <>
+          "#{inspect(module)} draws #{inspect(ui)}, whose :tape " <>
+            "#{inspect(AshA2ui.Component.key(tape))} moves the " <>
             "page through time, but does not read the moment from the address. Add " <>
             "`time_travel: true` to `use AshA2ui.LiveRenderer`",
-          module.__info__(:compile)[:source]
-          |> then(&[{module, :__ash_a2ui_config__, 0, [file: &1, line: 1]}])
+          warning_location(module)
         )
       end
 
       :ok
     end
 
-    defp tapes(ui) do
+    # The components of a kind a surface declares. A `:ui` that is no module of
+    # the DSL (see fetch_ui!/1) has none.
+    defp components(ui, kind) do
       if is_atom(ui) and Code.ensure_loaded?(ui) and function_exported?(ui, :spark_dsl_config, 0),
-        do:
-          for(
-            %{name: :tape} = component <- AshA2ui.Info.components(ui),
-            do: AshA2ui.Component.key(component)
-          ),
+        do: Enum.filter(AshA2ui.Info.components(ui), &(&1.name == kind)),
         else: []
     end
 
@@ -641,6 +686,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       url_state = config.ui |> url_state(params)
       as_of = url_as_of(config, params)
       page = page_values(config, socket)
+      logs = logs(config, as_of)
+      log_opts = logs_opts(logs)
 
       socket =
         assign(socket,
@@ -653,6 +700,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           ash_a2ui_refresh_scheduled?: false,
           ash_a2ui_refresh_cells: [],
           ash_a2ui_cell_topics: %{},
+          ash_a2ui_logs: logs,
           ash_a2ui_query_state: nil,
           ash_a2ui_context_state: nil,
           ash_a2ui_uri: nil,
@@ -680,7 +728,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           |> start_async(:ash_a2ui_surface, fn ->
             opts =
               [actor: actor, tenant: tenant] ++
-                AshA2ui.AsOf.read_opt(as_of) ++ l10n_opts(config, locale)
+                AshA2ui.AsOf.read_opt(as_of) ++ l10n_opts(config, locale) ++ log_opts
 
             config.surface_fn.(
               config.ui,
@@ -1058,8 +1106,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             |> track_query_state([data_model])
             |> track_context_state([data_model])
             |> track_documents(config, [data_model])
+            |> push_messages([data_model])
 
-          {:noreply, push_messages(socket, [data_model])}
+          {:noreply, follow_logs(socket, config, nil, [data_model])}
       end
     end
 
@@ -1209,6 +1258,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         socket
         |> update_surface_state(surface.name, &track_states(&1, messages))
         |> push_messages(messages)
+        |> follow_logs(config, surface.name, messages)
         |> maybe_patch_as_of(config, outcome, message)
         |> maybe_document_submitted(config, outcome, message, messages)
         |> maybe_form_submitted(config)
@@ -1254,6 +1304,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             |> track_context_state(messages)
             |> track_documents(config, messages)
             |> push_messages(messages)
+            |> follow_logs(config, nil, messages)
             |> maybe_patch_context(config, previous_context)
             |> maybe_patch_query(config, previous_query)
             |> maybe_patch_document(config, outcome, message)
@@ -1563,6 +1614,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         |> push_messages(messages)
         |> assign(:ash_a2ui_page_sent, built_page(messages))
         |> run_url_reports(config, messages)
+        |> follow_logs(config, nil, messages)
 
       {:noreply, push_page(socket, config)}
     end
@@ -1571,13 +1623,13 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       exit(reason)
     end
 
-    def handle_async(_config, {:ash_a2ui_surface, name}, {:ok, messages}, socket) do
+    def handle_async(config, {:ash_a2ui_surface, name}, {:ok, messages}, socket) do
       socket =
         update_surface_state(socket, name, fn state ->
           state |> track_states(messages) |> Map.put(:built?, true)
         end)
 
-      {:noreply, push_messages(socket, messages)}
+      {:noreply, socket |> push_messages(messages) |> follow_logs(config, name, messages)}
     end
 
     def handle_async(_config, {:ash_a2ui_surface, _name}, {:exit, reason}, _socket) do
@@ -1599,7 +1651,35 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
       {socket, surface_models} = refresh_surfaces(config, socket)
 
-      {:noreply, push_messages(socket, messages ++ surface_models)}
+      socket =
+        Enum.reduce(
+          surface_models,
+          socket |> push_messages(messages ++ Enum.map(surface_models, &elem(&1, 1))),
+          fn {name, model}, socket -> follow_logs(socket, config, name, [model]) end
+        )
+
+      {:noreply, follow_logs(socket, config, nil, messages)}
+    end
+
+    def handle_notification(config, @log_message, socket),
+      do: {:noreply, read_logs(socket, config)}
+
+    # A log has newer lines (AshA2ui.LogTail.broadcast/2). One that nothing
+    # here follows any more is left alone.
+    def handle_notification(config, {AshA2ui.LogTail, topic}, socket),
+      do: {:noreply, log_lines_added(socket, config, topic)}
+
+    # So does an endpoint's broadcast on a log's topic, unless the topic is
+    # one the whole surface listens to as well.
+    def handle_notification(
+          %{pubsub: %{topics: topics}} = config,
+          %{topic: topic},
+          %{assigns: %{ash_a2ui_logs: %{topics: logs}}} = socket
+        )
+        when is_map_key(logs, topic) do
+      if topic in topics or is_map_key(socket.assigns.ash_a2ui_cell_topics, topic),
+        do: {:noreply, refresh_for(config, topic, socket)},
+        else: {:noreply, log_lines_added(socket, config, topic)}
     end
 
     def handle_notification(%{pubsub: nil}, _message, socket) do
@@ -1611,17 +1691,18 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     # %Phoenix.Socket.Broadcast{}, or an arbitrary payload) and coalesced into
     # the next scheduled refresh.
     # A message on the topic of a board's cell asks for that cell only.
-    def handle_notification(config, message, socket) do
-      cells =
-        case {message, socket.assigns.ash_a2ui_cell_topics} do
-          {%{topic: topic}, %{} = topics} when is_map_key(topics, topic) -> topics[topic]
-          _any_other -> :all
-        end
+    def handle_notification(config, %{topic: topic}, socket),
+      do: {:noreply, refresh_for(config, topic, socket)}
 
-      {:noreply,
-       config
-       |> schedule_refresh(socket)
-       |> update(:ash_a2ui_refresh_cells, &add_cells(&1, cells))}
+    def handle_notification(config, _message, socket),
+      do: {:noreply, refresh_for(config, nil, socket)}
+
+    defp refresh_for(config, topic, socket) do
+      cells = Map.get(socket.assigns.ash_a2ui_cell_topics, topic, :all)
+
+      config
+      |> schedule_refresh(socket)
+      |> update(:ash_a2ui_refresh_cells, &add_cells(&1, cells))
     end
 
     defp add_cells(scheduled, cells) when scheduled == :all or cells == :all, do: :all
@@ -1647,7 +1728,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             model = config.data_model_fn.(surface.ui, state_opts(call_opts(socket), state))
 
             {update_surface_state(socket, surface.name, &track_states(&1, [model])),
-             models ++ [model]}
+             models ++ [{name, model}]}
 
           _not_built ->
             {socket, models}
@@ -1666,6 +1747,133 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       Enum.each(Map.keys(cell_topics), &Phoenix.PubSub.subscribe(pubsub.module, &1))
       assign(socket, :ash_a2ui_cell_topics, cell_topics)
     end
+
+    # --- log tails (AshA2ui.LogTail) ----------------------------------------
+
+    # What follows the logs of the page: `topics` (`%{topic => [{surface,
+    # name}]}`), what is `held` of each between two reads, and the ones that
+    # are `due` a read. `nil` when nothing here does: no surface has a log
+    # tail, there is no PubSub, or the page shows an instant.
+    defp logs(%{pubsub: %{}} = config, nil) do
+      uis = [config.ui | Enum.map(config.surfaces, & &1.ui)]
+
+      if Enum.any?(uis, &(components(&1, :log_tail) != [])),
+        do: %{topics: %{}, held: %{}, due: [], scheduled?: false}
+    end
+
+    defp logs(_config, _as_of), do: nil
+
+    defp logs_opts(nil), do: []
+    defp logs_opts(_logs), do: [follow_logs: true]
+
+    # After messages that wrote a surface's logs: what was held is of before
+    # them, and the logs may be of something else now. A topic that is
+    # new here is read once more, for the lines written between the read that
+    # was just sent and the subscription.
+    defp follow_logs(%{assigns: %{ash_a2ui_logs: %{} = logs}} = socket, config, surface, messages) do
+      written = messages |> Enum.map(&written_logs/1) |> Enum.reduce(%{}, &Map.merge(&2, &1))
+
+      if written != %{} do
+        {ui, opts} = log_surface(socket, config, surface)
+        others = others_topics(logs.topics, surface)
+
+        tails = AshA2ui.LogTail.topics(ui, opts)
+
+        topics =
+          Enum.reduce(tails, others, fn {name, topic}, topics ->
+            Map.update(topics, topic, [{surface, name}], &[{surface, name} | &1])
+          end)
+
+        shared = config.pubsub.topics ++ Map.keys(socket.assigns.ash_a2ui_cell_topics)
+        new = Map.keys(topics) -- Map.keys(logs.topics)
+        gone = Map.keys(logs.topics) -- Map.keys(topics)
+
+        Enum.each(new -- shared, &Phoenix.PubSub.subscribe(config.pubsub.module, &1))
+        Enum.each(gone -- shared, &Phoenix.PubSub.unsubscribe(config.pubsub.module, &1))
+
+        held =
+          for {name, _topic} <- tails,
+              state = written[Atom.to_string(name)],
+              into: Map.reject(logs.held, fn {{held_by, _name}, _held} -> held_by == surface end),
+              do: {{surface, name}, AshA2ui.LogTail.drawn(state)}
+
+        socket = assign(socket, :ash_a2ui_logs, %{logs | topics: topics, held: held})
+        Enum.reduce(new, socket, &log_lines_added(&2, config, &1))
+      else
+        socket
+      end
+    end
+
+    defp follow_logs(socket, _config, _surface, _messages), do: socket
+
+    defp others_topics(topics, surface) do
+      for {topic, tails} <- topics,
+          others = Enum.reject(tails, &(elem(&1, 0) == surface)),
+          others != [],
+          into: %{},
+          do: {topic, others}
+    end
+
+    # The states of logs in a message, by the name of the log.
+    defp written_logs(%{
+           "updateDataModel" => %{"path" => "/log_tail/" <> name, "value" => state}
+         }),
+         do: %{name => state}
+
+    defp written_logs(message), do: root_value(message, "log_tail", nil) || %{}
+
+    # The UI module of a surface (`nil` is the main one) and what its logs are
+    # read with.
+    defp log_surface(socket, config, nil),
+      do: {config.ui, context_opts(socket, socket.assigns.ash_a2ui_context_state)}
+
+    defp log_surface(socket, config, name) do
+      %{ui: ui} = Enum.find(config.surfaces, &(&1.name == name))
+      {ui, context_opts(socket, socket.assigns.ash_a2ui_surfaces[name].context_state)}
+    end
+
+    defp context_opts(socket, context_state),
+      do: call_opts(socket) ++ [context_state: context_state]
+
+    defp log_lines_added(%{assigns: %{ash_a2ui_logs: %{} = logs}} = socket, config, topic) do
+      case logs.topics do
+        %{^topic => tails} ->
+          if not logs.scheduled?,
+            do: Process.send_after(self(), @log_message, config.refresh_debounce_ms)
+
+          assign(socket, :ash_a2ui_logs, %{
+            logs
+            | due: Enum.uniq(logs.due ++ tails),
+              scheduled?: true
+          })
+
+        _not_followed ->
+          socket
+      end
+    end
+
+    defp log_lines_added(socket, _config, _topic), do: socket
+
+    # The logs that are due, each read on from what is held of it: the
+    # messages write /log_tail/<name> and nothing else.
+    defp read_logs(%{assigns: %{ash_a2ui_logs: %{} = logs}} = socket, config) do
+      followed = logs.topics |> Map.values() |> List.flatten()
+
+      {held, messages} =
+        logs.due
+        |> Enum.filter(&(&1 in followed))
+        |> Enum.reduce({logs.held, []}, fn {surface, name} = tail, {held, messages} ->
+          {ui, opts} = log_surface(socket, config, surface)
+          {now, new} = AshA2ui.LogTail.follow(ui, name, held[tail], opts)
+          {Map.put(held, tail, now), messages ++ new}
+        end)
+
+      socket
+      |> assign(:ash_a2ui_logs, %{logs | held: held, due: [], scheduled?: false})
+      |> push_messages(messages)
+    end
+
+    defp read_logs(socket, _config), do: socket
 
     defp schedule_refresh(config, socket) do
       if socket.assigns.ash_a2ui_refresh_scheduled? do
@@ -2085,7 +2293,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     defp call_opts(socket) do
       [actor: socket.assigns.ash_a2ui_actor, tenant: socket.assigns.ash_a2ui_tenant] ++
         AshA2ui.AsOf.read_opt(socket.assigns[:ash_a2ui_as_of]) ++
-        Map.get(socket.assigns, :ash_a2ui_l10n, [])
+        Map.get(socket.assigns, :ash_a2ui_l10n, []) ++
+        logs_opts(socket.assigns[:ash_a2ui_logs])
     end
 
     defp l10n_opts(config, nil), do: config.l10n

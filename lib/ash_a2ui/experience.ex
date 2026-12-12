@@ -244,10 +244,11 @@ defmodule AshA2ui.Experience do
   `dots` and `calibration`, its `events`, and the labels for `simulated`
   and `synthetic` rows; 3.52 the `timeScrubber` component (the timeline of a
   `:tape`); 3.53 the `receiptDrawer` component (a `:receipt`) and the
-  `receipt` button of a fieldDisplay and a dataGrid column.
+  `receipt` button of a fieldDisplay and a dataGrid column; 3.54 the `logTail`
+  component (a `:log_tail`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.53.0"
+  def admin_catalog_version, do: "3.54.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

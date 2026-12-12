@@ -151,6 +151,8 @@ defmodule AshA2ui.MixProject do
           AshA2ui.Receipt,
           AshA2ui.Receipt.Address,
           AshA2ui.Receipt.Source,
+          AshA2ui.LogTail,
+          AshA2ui.LogTail.Source,
           AshA2ui.Tape,
           AshA2ui.Tape.Source,
           AshA2ui.Manifest

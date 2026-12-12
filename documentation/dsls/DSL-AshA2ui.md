@@ -1816,8 +1816,8 @@ column name
 
 One column of a work surface `layout` (see `AshA2ui.Layout`). Columns
 hold components the surface already declares — `:table`, `:detail`,
-`:report`, `:chart` (from catalog 3.13), `:tape` (from 3.52) and
-`:receipt` (from 3.53) by component name — and
+`:report`, `:chart` (from catalog 3.13), `:tape` (from 3.52),
+`:receipt` (from 3.53) and `:log_tail` (from 3.54) by component name — and
 contexts whose picker moves into the column. Exactly one column is
 `expanded`; columns are never equal: each track is
 `minmax(<min>px, <weight>fr)`.
@@ -1858,7 +1858,7 @@ column :history, row: 2, components: [:events]
 | [`min`](#a2ui-layout-column-min){: #a2ui-layout-column-min } | `non_neg_integer` | `0` | The column's minimum width in px: its track is `minmax(min, weight fr)`. |
 | [`expanded`](#a2ui-layout-column-expanded){: #a2ui-layout-column-expanded } | `boolean` | `false` | The column shown wide by default. Exactly one column of a layout is expanded; the expanded column cannot `collapse`. |
 | [`collapse`](#a2ui-layout-column-collapse){: #a2ui-layout-column-collapse } | `boolean` | `false` | The first column hides when there is no room (two-column range) unless it is the active one. The expanded column cannot declare it. |
-| [`components`](#a2ui-layout-column-components){: #a2ui-layout-column-components } | `list(atom)` | `[]` | The surface's components placed in this column, by component name: every `:table`, `:detail`, `:report`, `:chart`, `:tape` or `:receipt` component key the encoder builds a root id for. No component sits in two columns. |
+| [`components`](#a2ui-layout-column-components){: #a2ui-layout-column-components } | `list(atom)` | `[]` | The surface's components placed in this column, by component name: every `:table`, `:detail`, `:report`, `:chart`, `:tape`, `:receipt` or `:log_tail` component key the encoder builds a root id for. No component sits in two columns. |
 | [`contexts`](#a2ui-layout-column-contexts){: #a2ui-layout-column-contexts } | `list(atom)` | `[]` | The surface's contexts whose pickers render in this column. A context with `picker false` contributes no picker but still counts for the split view's `activateOn` (its first named context). |
 
 
@@ -2174,9 +2174,11 @@ rows of a declared generic action (aggregate/report queries — see the
 a line, a stacked bar, dots or a calibration (see `type`, `x`, `y`,
 `band`, `rules` and `events`); `:tape` is a timeline that moves the
 surface through time (see `source`, `window` and `live_end?`); `:receipt`
-shows where one value came from (see `AshA2ui.Receipt`). A surface may
-declare several `:table`, `:detail`, `:report`, `:chart`, `:tape` or
-`:receipt` components
+shows where one value came from (see `AshA2ui.Receipt`); `:log_tail`
+shows the newest lines of a log, and the ones added while the page is
+open (see `AshA2ui.LogTail`). A surface may
+declare several `:table`, `:detail`, `:report`, `:chart`, `:tape`,
+`:receipt` or `:log_tail` components
 (sections) by giving each one a distinguishing name via the optional second argument, e.g.
 `component :table, :new_items do ... end`.
 
@@ -2243,7 +2245,7 @@ end
 
 | Name | Type | Default | Docs |
 |------|------|---------|------|
-| [`name`](#a2ui-component-name){: #a2ui-component-name .spark-required} | `:table \| :form \| :detail \| :report \| :chart \| :tape \| :receipt` |  | The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart`, `:tape` or `:receipt`. |
+| [`name`](#a2ui-component-name){: #a2ui-component-name .spark-required} | `:table \| :form \| :detail \| :report \| :chart \| :tape \| :receipt \| :log_tail` |  | The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart`, `:tape`, `:receipt` or `:log_tail`. |
 | [`as`](#a2ui-component-as){: #a2ui-component-as } | `atom` |  | The distinguishing name of this component on surfaces with several `:table` (or `:detail` / `:report`) components (e.g. `component :table, :new_items`). Optional — an unnamed component is named by its kind. Names must be unique across the surface's components; `:form` components cannot be named. |
 ### Options
 
@@ -2270,7 +2272,9 @@ end
 | [`events`](#a2ui-component-events){: #a2ui-component-events } | `atom` |  | The row key that holds what happened along a `:chart`'s x axis: a list of `%{at: ..., label: ..., tone: ...}` (`events :x_events`). Each is an upright line with its label. `:line` and `:dots` only. Admin catalog 3.51. |
 | [`simulated`](#a2ui-component-simulated){: #a2ui-component-simulated } | `boolean` | `false` | The `:chart`'s rows come from a simulation. The chart is labelled "Simulated" and its series are named so; no option hides it. Admin catalog 3.51. |
 | [`synthetic`](#a2ui-component-synthetic){: #a2ui-component-synthetic } | `boolean` |  | Whether the `:chart`'s rows were made up, for a test or a demonstration. With `true` a banner above the plot says "Synthetic set"; no option hides it. `false` states that the rows are real. Required on a `:calibration`, where a made-up set could be read as a real result; any other type may leave it out. Admin catalog 3.51. |
-| [`source`](#a2ui-component-source){: #a2ui-component-source } | `atom` |  | The module a `:tape` reads its moments from (`AshA2ui.Tape.Source`, admin catalog 3.52) or a `:receipt` its receipts (`AshA2ui.Receipt.Source`, 3.53), as the actor and tenant of the surface. Required on both. |
+| [`source`](#a2ui-component-source){: #a2ui-component-source } | `atom` |  | The module a `:tape` reads its moments from (`AshA2ui.Tape.Source`, admin catalog 3.52) or a `:receipt` its receipts (`AshA2ui.Receipt.Source`, 3.53) or a `:log_tail` its lines (`AshA2ui.LogTail.Source`, 3.54), as the actor and tenant of the surface. Required on all three. |
+| [`limit`](#a2ui-component-limit){: #a2ui-component-limit } | `pos_integer` |  | How many lines a `:log_tail` keeps, the newest ones: 500 without it, at most 5000. Admin catalog 3.54. |
+| [`follow`](#a2ui-component-follow){: #a2ui-component-follow } | `boolean` |  | Whether a `:log_tail` keeps its newest line in view, until the reader scrolls up: `true` without it. Admin catalog 3.54. |
 | [`window`](#a2ui-component-window){: #a2ui-component-window } | `{:minutes \| :hours \| :days \| :weeks, pos_integer}` |  | The stretch of time a `:tape` covers, up to now: `window {:hours, 24}` (`:minutes`, `:hours`, `:days` or `:weeks`). Without it the source's `window/2` says. Admin catalog 3.52. |
 | [`live_end?`](#a2ui-component-live_end?){: #a2ui-component-live_end? } | `boolean` | `false` | Whether the right-hand end of a `:tape` is the present: moving there returns to the live page. Without it that end is the moment the window ends at. Admin catalog 3.52. |
 | [`create_action`](#a2ui-component-create_action){: #a2ui-component-create_action } | `atom` |  | The create action submitted by the form. |
@@ -2297,7 +2301,7 @@ end
 | [`select_context`](#a2ui-component-select_context){: #a2ui-component-select_context } | `atom` |  | A declared context (over the same resource as this table) the table's per-row "Select <context>" button selects into — the master/detail pattern: the button sends `"context_select"` with the row's record id, and the detail panels and related tables bound to the context follow. On a board (`display :board`) every card carries the button; other sectioned tables do not take `select_context`. |
 | [`hide_when_empty`](#a2ui-component-hide_when_empty){: #a2ui-component-hide_when_empty } | `boolean` | `false` | `:table` components only: leave the table out of the surface while its read returns no rows, its own headings (`heading`, `description`, and the basic catalog's heading from `label`) and empty state included, instead of showing "No … records yet."; it comes back when a re-read returns rows. For optional parts of a page (a record's attachments, its notes). The table's root children sit in a zero-or-one `List` over the `_rows_visible<suffix>` sentinel, so every catalog and swap draws it. A `section` heading the table shares with other components stays. Not with `display :board` or `:calendar`, a `sections` block, or a `query` with search, filters or presets (a search with no results would hide its own box). |
 | [`hide_empty`](#a2ui-component-hide_empty){: #a2ui-component-hide_empty } | `list(atom)` | `[]` | `:detail` components only: fields whose row is left out of the card while the record has no value for them (`nil` or `""`), instead of showing a blank or the field's `empty_text` — "Cancelled by" on an order that was never cancelled. Admin catalog (`fieldDisplay`'s `hideWhenEmpty`); the basic catalog shows the row. |
-| [`context`](#a2ui-component-context){: #a2ui-component-context } | `atom` |  | The declared context a `:detail` component renders: its selected record's fields are written to `/detail/<context>` and displayed as a read-only label/value grid. Required on `:detail` components. On a `:receipt`, the context whose selection is the address of the value the receipt is of. Required there too. On a `:form`, the context whose record the form edits (a page about one record): the form is open in edit mode, filled from the selected record, whenever the context has one, with no table row's Edit and no Cancel. Its submit runs `update_action` on the context's record, read again as the actor through the context's read, never on an id the client sends; after a success the form is filled again from the record and the context's `:detail` components read it again. The context must be over the surface's resource, and the form declares `update_action`, no `create_action` and no steps. Its `label` is the form's heading. |
+| [`context`](#a2ui-component-context){: #a2ui-component-context } | `atom` |  | The declared context a `:detail` component renders: its selected record's fields are written to `/detail/<context>` and displayed as a read-only label/value grid. Required on `:detail` components. On a `:receipt`, the context whose selection is the address of the value the receipt is of. Required there too. On a `:log_tail`, the context that selects whose log it is: the source is asked only while something is selected. On a `:form`, the context whose record the form edits (a page about one record): the form is open in edit mode, filled from the selected record, whenever the context has one, with no table row's Edit and no Cancel. Its submit runs `update_action` on the context's record, read again as the actor through the context's read, never on an id the client sends; after a success the form is filled again from the record and the context's `:detail` components read it again. The context must be over the surface's resource, and the form declares `update_action`, no `create_action` and no steps. Its `label` is the form's heading. |
 | [`lead`](#a2ui-component-lead){: #a2ui-component-lead } | `boolean` | `false` | `:detail` components only: draw it full width right under the page header, before the surface's other sections and beside none of them (admin catalog 3.5, the entityPage's `lead`). Lead components keep their declaration order. The basic catalog draws them in place. |
 | [`visible`](#a2ui-component-visible){: #a2ui-component-visible } | `atom` |  | Lead `:detail` components only: a boolean field of the context's record; the component is drawn only while it is `true` (a notice about some records, a card some records have nothing for). |
 

@@ -1298,6 +1298,10 @@ msgstr ""
 msgid "Lock"
 msgstr ""
 
+#: test/support/log_tail.ex:93
+msgid "Log tail"
+msgstr ""
+
 #: test/support/experience_ui.ex:190
 msgid "Login"
 msgstr ""
@@ -1406,6 +1410,8 @@ msgstr ""
 #: test/support/l10n_review_fixtures.ex:2
 #: test/support/links.ex:267
 #: test/support/links.ex:333
+#: test/support/log_tail.ex:60
+#: test/support/log_tail.ex:93
 #: test/support/minimal.ex:1
 #: test/support/minimal_ui.ex:1
 #: test/support/owner_overview_ui.ex:1
@@ -1621,6 +1627,10 @@ msgstr ""
 #: test/support/table_displays.ex:101
 #: test/support/table_displays.ex:132
 msgid "Outcome"
+msgstr ""
+
+#: test/support/log_tail.ex:60
+msgid "Output"
 msgstr ""
 
 #: test/support/column_task.ex:1
@@ -2021,6 +2031,10 @@ msgstr ""
 msgid "Role"
 msgstr ""
 
+#: test/support/log_tail.ex:60
+msgid "Run"
+msgstr ""
+
 #: test/support/statement_edit_ui.ex:1
 msgid "Save and finish"
 msgstr ""
@@ -2375,6 +2389,8 @@ msgstr ""
 #: test/support/links.ex:267
 #: test/support/links.ex:333
 #: test/support/live_filters_ui.ex:1
+#: test/support/log_tail.ex:60
+#: test/support/log_tail.ex:93
 #: test/support/manifest_task.ex:1
 #: test/support/optional_visits_ui.ex:1
 #: test/support/owner_visits_ui.ex:1
@@ -2453,6 +2469,10 @@ msgstr ""
 
 #: test/support/packet.ex:64
 msgid "Supporting documents"
+msgstr ""
+
+#: test/support/log_tail.ex:60
+msgid "System"
 msgstr ""
 
 #: test/support/links.ex:267
@@ -2712,6 +2732,8 @@ msgstr ""
 msgid "Value"
 msgstr ""
 
+#: test/support/log_tail.ex:60
+#: test/support/log_tail.ex:93
 #: test/support/value_receipt.ex:137
 #: test/support/value_receipt.ex:75
 msgid "Value receipt case"

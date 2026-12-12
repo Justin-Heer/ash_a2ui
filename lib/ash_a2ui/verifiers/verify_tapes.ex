@@ -88,8 +88,9 @@ defmodule AshA2ui.Verifiers.VerifyTapes do
   end
 
   defp misplaced_option(component) do
-    # A receipt has a source too.
-    options = if component.name == :receipt, do: @tape_only -- [:source], else: @tape_only
+    # A receipt and a log tail have a source too.
+    options =
+      if component.name in [:receipt, :log_tail], do: @tape_only -- [:source], else: @tape_only
 
     if option = Component.set_option(component, options),
       do: {component, "`#{option}` is an option of :tape components only"}

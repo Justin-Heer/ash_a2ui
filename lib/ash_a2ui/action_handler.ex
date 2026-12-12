@@ -609,6 +609,8 @@ defmodule AshA2ui.ActionHandler do
       built with.
     * `:catalog` — the catalog the surface was built with (see
       `AshA2ui.Info.build_surface/2`); omitted, the configured one.
+    * `:follow_logs` — the value the surface was built with (see
+      `AshA2ui.Info.build_surface/2`).
     * `:on_function_response` — a 1-arity function called with the body of
       a valid `rendererFunctionResponse` (`%{"functionCallId" => id,
       "value" => value}` or `%{"functionCallId" => id, "error" => %{"code"
@@ -651,7 +653,8 @@ defmodule AshA2ui.ActionHandler do
       uploads: uploads || %{},
       inputs: host_inputs!(inputs),
       on_form_submit: on_form_submit,
-      locale: opts[:locale]
+      locale: opts[:locale],
+      follow_logs: opts[:follow_logs]
     }
 
     case message |> drop_transport_keys() |> parse() do
@@ -765,7 +768,8 @@ defmodule AshA2ui.ActionHandler do
           uploads: transport.uploads,
           inputs: transport.inputs,
           on_form_submit: transport.on_form_submit,
-          locale: transport.locale
+          locale: transport.locale,
+          follow_logs: transport.follow_logs
         }
 
         dispatch(name, context, env)
@@ -1929,6 +1933,7 @@ defmodule AshA2ui.ActionHandler do
          table_messages ++
          tape_messages(view, change.selected, source_opts(env)) ++
          receipt_messages(view, change, source_opts(env)) ++
+         log_tail_messages(view, change.selected, source_opts(env)) ++
          [update_data_model(view, "/ui/feedback", Experience.clear_feedback())]}
     else
       {:error, error} -> {:error, error_messages(view, error)}
@@ -1936,12 +1941,18 @@ defmodule AshA2ui.ActionHandler do
   end
 
   # What a source of the host's is asked as: the reader, and their language.
-  defp source_opts(env), do: [locale: env.locale] ++ env.ash_opts
+  defp source_opts(env),
+    do: [locale: env.locale, follow_logs: env.follow_logs] ++ env.ash_opts
 
   # A tape's source is given the selection, so it is read again.
   defp tape_messages(view, selected, opts) do
     states = AshA2ui.Tape.load_all(view, selected, opts)
     for tape <- view.tapes, do: update_data_model(view, tape.path, states[tape.name])
+  end
+
+  defp log_tail_messages(view, selected, opts) do
+    states = AshA2ui.LogTail.load_all(view, selected, opts)
+    for tail <- view.log_tails, do: update_data_model(view, tail.path, states[tail.name])
   end
 
   # The receipts of the contexts that changed: read for the new address, or

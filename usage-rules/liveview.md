@@ -35,7 +35,8 @@ That is the entire LiveView. `use` options:
   subscribes to one topic per cell of a board (each atom is the cell's value,
   joined with `":"`) and re-reads only the cell a message names. Publish with
   `previous_values?: true`, so the cell a record left hears of it too. Other
-  tables showing the same records need a topic in `topics`.
+  tables showing the same records need a topic in `topics`. The topic of a
+  `:log_tail` is its source's, and is subscribed to without an entry here.
 
 ## A page with no DSL
 
