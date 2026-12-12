@@ -62,7 +62,8 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
                :receipt,
                :log_tail,
                :tree,
-               :diff
+               :diff,
+               :graph
              ] and
                not is_nil(&1.as))
          ) do
@@ -76,7 +77,7 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
            path: [:a2ui, :component, component.name],
            message:
              "component #{inspect(component.name)} cannot be named #{inspect(component.as)}: " <>
-               "only :table, :detail, :report, :chart, :tape, :receipt, :log_tail, :tree and :diff components " <>
+               "only :table, :detail, :report, :chart, :tape, :receipt, :log_tail, :tree, :diff and :graph components " <>
                "may carry a distinguishing name"
          )}
     end

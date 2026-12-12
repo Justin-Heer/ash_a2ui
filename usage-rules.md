@@ -33,8 +33,9 @@ Sub-rules (addressable as `ash_a2ui:<name>`):
   `select_context`), `:detail` components, the `:receipt` component
   (where a value came from, `AshA2ui.Receipt.Source`), the `:log_tail`
   component (the newest lines of a log, `AshA2ui.LogTail.Source`), the
-  `:tree` component (entries with entries below them, `AshA2ui.Tree.Source`)
-  and the `:diff` component (two sides line by line, `AshA2ui.Diff.Source`).
+  `:tree` component (entries with entries below them, `AshA2ui.Tree.Source`),
+  the `:diff` component (two sides line by line, `AshA2ui.Diff.Source`)
+  and the `:graph` component (things and what connects them, `AshA2ui.Graph.Source`).
 - `ash_a2ui:dynamic` — agent-composed surfaces (`AshA2ui.Dynamic`): the
   runtime JSON surface spec, the resource allowlist, the server-held
   surface contract, LLM tool integration, and the spec lifecycle

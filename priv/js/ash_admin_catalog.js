@@ -28,7 +28,7 @@
  *   formSection, actionBar, statusBanner, confirmDialog, calendarView,
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
  *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber,
- *   receiptDrawer, logTail, worldPicker, treeView, diffView
+ *   receiptDrawer, logTail, worldPicker, treeView, diffView, graphView
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -187,6 +187,8 @@ import {defineLogTailElement} from "./ash_admin_log_tail.js";
 // 3.55: which world a surface shows.
 import {defineWorldPickerElement} from "./ash_admin_world_picker.js";
 
+// 3.58: the things of a `:graph` (Cytoscape loaded through deps.loadGraph).
+import {defineGraphElement} from "./ash_admin_graph.js";
 // 3.57: the two sides of a `:diff`.
 import {defineDiffElement} from "./ash_admin_diff.js";
 // 3.56: the entries of a `:tree`.
@@ -626,7 +628,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.57.0";
+export const ADMIN_CATALOG_VERSION = "3.58.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -729,6 +731,7 @@ const TAGS = {
   worldPicker: "ash-admin-world-picker",
   treeView: "ash-admin-tree-view",
   diffView: "ash-admin-diff-view",
+  graphView: "ash-admin-graph-view",
   saveBar: "ash-admin-save-bar",
   helpArticle: "ash-admin-help-article",
   editableDocument: "ash-admin-editable-document",
@@ -804,7 +807,8 @@ function rootRem() {
  * returning a promise of the mermaid engine, called the first time a
  * `liveDiagram` draws; see priv/js/ash_a2ui_mermaid.js), `loadPdf` (a
  * function returning a promise of the pdf.js engine, called the first time
- * a `documentViewer` opens a document; see priv/js/ash_a2ui_pdf.js) and
+ * a `documentViewer` opens a document; see priv/js/ash_a2ui_pdf.js), `loadGraph`
+ * (the same for the engine of a `graphView`; see priv/js/ash_a2ui_graph.js) and
  * `openSurface`, and `renderActionButton(opts)`: every button the catalog
  * draws for an action (row actions, the form's primary button, dialog
  * Cancel/Confirm, pager, calendar tools) is passed to it, and a host that
@@ -1450,6 +1454,17 @@ export function buildSchemas(basicCatalog = null) {
     }),
 
     // 3.55: which world the surface shows. `world` binds its state.
+    // 3.58: things and what connects them. `graph` binds the whole state, `child` is
+    // the treeView of its outline.
+    graphView: EmptyObject.extend({
+      label: Str.optional(),
+      graph: DynamicValueSchema.nullable().optional(),
+      selected: DynamicValueSchema.nullable().optional(),
+      selectAction: RecordAny.optional(),
+      child: Str.optional(),
+      strings: RecordAny.optional(),
+      weight: Num.optional(),
+    }),
     // 3.57: two sides of one thing. `diff` binds the whole state.
     diffView: EmptyObject.extend({
       label: Str.optional(),
@@ -2147,6 +2162,19 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     tag: TAGS.logTail,
     styles: [shared, buttons, content],
     renderActionButton,
+    applyWeight,
+  });
+  defineGraphElement({
+    A2uiLitElement,
+    A2uiController,
+    lit,
+    api: adminApis.graphView,
+    tag: TAGS.graphView,
+    styles: [shared, buttons, content],
+    loadGraph: deps.loadGraph,
+    renderActionButton,
+    adminActionSpec,
+    dispatchActionSpec,
     applyWeight,
   });
   defineDiffElement({

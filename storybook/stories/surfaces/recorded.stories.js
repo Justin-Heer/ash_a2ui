@@ -72,6 +72,17 @@ export const TreeBasicNarrow = {
   render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
 };
 
+// A `:graph` (`AshA2ui.Graph`): what is not resolved, and what is only declared, are said in both catalogs.
+export const Graph = {
+  loaders: [() => load("graph_admin")],
+  play: says("What feeds what", "Not resolved: 2", "(declared, not observed)", "*FP_22_01* <b>C</b>"),
+};
+export const GraphBasic = {loaders: [() => load("graph_basic")], play: Graph.play};
+export const GraphBasicNarrow = {
+  loaders: [() => load("graph_basic")],
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};
+
 // A `:diff` (`AshA2ui.Diff`): what could not be compared, and that it changed since it was opened, are said in both
 // catalogs. A line is drawn as it is written.
 export const Diff = {

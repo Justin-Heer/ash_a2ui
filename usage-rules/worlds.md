@@ -56,7 +56,7 @@ world, that every action taken there says so, and that a reader can tell.
 
 ## Code of the host that the library calls
 
-- The source of a `:tape`, `:receipt`, `:log_tail`, `:tree`, `:diff`, `diagram`,
+- The source of a `:tape`, `:receipt`, `:log_tail`, `:tree`, `:diff`, `:graph`, `diagram`,
   `editable_document` or `counts_source`, and the module of an `action`'s `via`,
   could read or write the live records. In a world one is only called when it is
   an `AshA2ui.World.Source`, whose `worlds?/0` returns `true`.

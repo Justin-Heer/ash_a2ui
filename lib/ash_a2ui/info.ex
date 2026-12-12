@@ -412,6 +412,7 @@ defmodule AshA2ui.Info do
       |> put_log_tail_values(resolved_view, selected)
       |> put_tree_values(resolved_view)
       |> put_diff_values(resolved_view, selected)
+      |> put_graph_values(resolved_view, selected)
       |> put_editable_document_values(resolved_view, selected)
       |> put_context_form_state(resolved_view, selected)
 
@@ -523,6 +524,12 @@ defmodule AshA2ui.Info do
 
   defp put_diff_values(opts, resolved_view, selected),
     do: Keyword.put(opts, :diff_values, AshA2ui.Diff.load_all(resolved_view, selected, opts))
+
+  # Each graph is read once per build: the encoder writes the state to /graph/<name>.
+  defp put_graph_values(opts, %{graphs: []}, _selected), do: opts
+
+  defp put_graph_values(opts, resolved_view, selected),
+    do: Keyword.put(opts, :graph_values, AshA2ui.Graph.load_all(resolved_view, selected, opts))
 
   # Each selected receipt is read once per build: the encoder writes the
   # state to /receipt/<name>.

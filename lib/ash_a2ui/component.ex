@@ -95,7 +95,8 @@ defmodule AshA2ui.Component do
             | :receipt
             | :log_tail
             | :tree
-            | :diff,
+            | :diff
+            | :graph,
           as: atom | String.t() | nil,
           label: String.t() | nil,
           section: String.t() | nil,

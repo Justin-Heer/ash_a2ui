@@ -278,7 +278,7 @@ defmodule AshA2ui.Encoder do
 
   # The admin catalog's own components (priv/a2ui/admin_v1/catalog.json).
   # Every other component the encoder emits is a basic-catalog component.
-  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
+  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -617,6 +617,7 @@ defmodule AshA2ui.Encoder do
     |> put_log_tail_state(view, opts)
     |> put_tree_state(view, opts)
     |> put_diff_state(view, opts)
+    |> put_graph_state(view, opts)
     |> put_document_state(view, opts)
     |> put_editable_document_state(view, opts)
     |> put_page_values(view, opts)
@@ -862,6 +863,21 @@ defmodule AshA2ui.Encoder do
     Map.put(value, "diff", state)
   end
 
+  # The reserved /graph state (see AshA2ui.Graph), only on surfaces with a graph.
+  # Read by AshA2ui.Info; an encoder called without it says that it could not be read.
+  defp put_graph_state(value, %{graphs: []}, _opts), do: value
+
+  defp put_graph_state(value, view, opts) do
+    loaded = Keyword.get(opts, :graph_values) || %{}
+
+    state =
+      Map.new(view.graphs, fn graph ->
+        {to_string(graph.name), loaded[graph.name] || AshA2ui.Graph.unread(view.l10n)}
+      end)
+
+    Map.put(value, "graph", state)
+  end
+
   # The reserved /receipt state (see AshA2ui.Receipt), only on surfaces with a
   # receipt. Read by AshA2ui.Info; an encoder called without it says that the
   # receipt was not read.
@@ -1092,6 +1108,7 @@ defmodule AshA2ui.Encoder do
     log_sections = Enum.flat_map(view.log_tails, &basic_log_tail_components(view, &1))
     tree_sections = Enum.flat_map(view.trees, &basic_tree_components(view, &1))
     diff_sections = Enum.flat_map(view.diffs, &basic_diff_components(view, &1))
+    graph_sections = Enum.flat_map(view.graphs, &basic_graph_components(view, &1))
 
     form_components = (form && form_components(view, form)) || []
     {_ids, section_wrappers} = basic_section_children(view)
@@ -1123,7 +1140,8 @@ defmodule AshA2ui.Encoder do
           tape_sections ++
           receipt_sections ++
           log_sections ++
-          tree_sections ++ diff_sections ++ section_wrappers ++ form_components
+          tree_sections ++
+          diff_sections ++ graph_sections ++ section_wrappers ++ form_components
     ] ++
       form_descendants(view, form, options) ++ [status | action_result_components()]
   end
@@ -1190,6 +1208,7 @@ defmodule AshA2ui.Encoder do
     log_sections = Enum.map(view.log_tails, &log_tail_component(view, &1))
     tree_sections = Enum.map(view.trees, &tree_component(view, &1))
     diff_sections = Enum.map(view.diffs, &diff_component(view, &1))
+    graph_sections = Enum.flat_map(view.graphs, &graph_components(view, &1))
 
     diagram_sections =
       Enum.map(view.diagrams, &admin_diagram_component(view, &1)) ++
@@ -1259,6 +1278,7 @@ defmodule AshA2ui.Encoder do
           log_sections ++
           tree_sections ++
           diff_sections ++
+          graph_sections ++
           section_wrappers ++ pane_components ++ split_components ++ form_sections
     ] ++
       [admin_status_banner() | action_result_components()] ++
@@ -1780,6 +1800,7 @@ defmodule AshA2ui.Encoder do
   defp card_children(%{name: :log_tail} = component), do: [log_tail_id(component)]
   defp card_children(%{name: :tree} = component), do: [tree_id(component)]
   defp card_children(%{name: :diff} = component), do: [diff_id(component)]
+  defp card_children(%{name: :graph} = component), do: [graph_id(component)]
 
   defp card_children(_table_or_form), do: []
 
@@ -3333,6 +3354,7 @@ defmodule AshA2ui.Encoder do
 
   defp component_root_children(_view, %{name: :tree} = component), do: [tree_id(component)]
   defp component_root_children(_view, %{name: :diff} = component), do: [diff_id(component)]
+  defp component_root_children(_view, %{name: :graph} = component), do: [graph_id(component)]
 
   defp component_root_children(_view, _form), do: []
 
@@ -6786,6 +6808,79 @@ defmodule AshA2ui.Encoder do
         "action" => ash_action("tape", context, id)
       },
       %{"id" => "#{id}_text", "component" => "Text", "text" => text}
+    ]
+  end
+
+  # --- graphs (see AshA2ui.Graph) ---
+
+  defp graph_id(component), do: "graph_#{AshA2ui.Component.key(component)}"
+
+  # The outline of a graph is a tree, every branch of it open.
+  defp graph_outline(graph),
+    do: %{name: graph.name, context: graph.context, path: "#{graph.path}/outline"}
+
+  # The admin catalog's graphView (3.58), and the treeView it has beside the drawing.
+  defp graph_components(view, graph) do
+    id = graph_id(graph.component)
+    outline = graph_outline(graph)
+
+    choosing = %{
+      "selected" => %{"@path" => "/context/#{graph.context}/value"},
+      "selectAction" => %{
+        "action" => "context_select",
+        "context" => tree_select_context(view, outline)
+      }
+    }
+
+    [
+      Map.merge(choosing, %{
+        "id" => id,
+        "component" => "graphView",
+        "label" => AshA2ui.Experience.component_label(view, graph.component, graph.name),
+        "graph" => %{"@path" => graph.path},
+        "child" => "#{id}_outline",
+        "strings" => AshA2ui.Graph.strings(view.l10n)
+      }),
+      Map.merge(choosing, %{
+        "id" => "#{id}_outline",
+        "component" => "treeView",
+        "label" => t(view, msg("As a list")),
+        "tree" => %{"@path" => outline.path},
+        "strings" => AshA2ui.Tree.strings(view.l10n)
+      })
+    ]
+  end
+
+  # The basic composition has no drawing: the outline has everything.
+  defp basic_graph_components(view, graph) do
+    base = graph_id(graph.component)
+    outline = graph_outline(graph)
+    text = &%{"id" => "#{base}_#{&1}", "component" => "Text", "text" => &2}
+
+    [
+      %{
+        "id" => base,
+        "component" => "Column",
+        "children" => Enum.map(~w(heading notices counts outline), &"#{base}_#{&1}")
+      },
+      text.(
+        "heading",
+        heading(2, AshA2ui.Experience.component_label(view, graph.component, graph.name))
+      ),
+      basic_bound_list("#{base}_notices", "#{base}_notice", "#{graph.path}/notices"),
+      text.("notice", %{"@path" => "text"}),
+      text.("counts", %{"@path" => "#{graph.path}/counts"}),
+      basic_bound_list("#{base}_outline", "#{base}_outline_1", "#{outline.path}/nodes")
+      | Enum.flat_map(
+          1..AshA2ui.Tree.basic_levels(),
+          &basic_tree_node(
+            view,
+            outline,
+            "#{base}_outline_#{&1}",
+            "#{base}_outline_#{&1 + 1}",
+            &1
+          )
+        )
     ]
   end
 

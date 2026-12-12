@@ -35,6 +35,28 @@ Requires Elixir 1.20 or later.
 - A quiet action or a link on a selected row of the admin data grid had too little
   contrast (3.63:1 in the dark theme, 3.76:1 in the light one).
 
+### Added: things and what connects them (admin catalog 3.58.0)
+
+`component :graph` draws nodes and edges, and choosing a node selects it in the graph's
+`context`. An `AshA2ui.Graph.Source` answers with them, read as the surface's actor and
+tenant.
+
+An edge that was observed and one that is only declared are drawn apart and said in
+words. A node that could not be resolved is drawn, in a group of its own that says how
+many there are, and so is the end of an edge that no node describes. At most 500 nodes and
+1000 connections are drawn, and the page says what is left out.
+
+The admin catalog draws the new `graphView` component: the drawing, placed by containment
+first, and beside it an outline with the same nodes and edges in words. Past 45 connections
+it offers a table of which node connects to which. The basic catalog draws the outline.
+
+To have the drawing, a host adds the npm packages `cytoscape` and `@dagrejs/dagre` and
+passes `loadGraph` to `createAshAdminCatalog`. They are loaded when a graph appears. Without
+them the outline is there alone.
+
+A `treeView` may come without an `openAction`: a tree that is sent whole has nothing to
+ask for. Its facts are text that wraps between words, and a long badge wraps too.
+
 ### Fixed: the object canvas
 
 `<ash-canvas-graph>` draws through `priv/js/ash_a2ui_graph_engine.js`, the one copy of

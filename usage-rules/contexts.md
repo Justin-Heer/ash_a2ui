@@ -347,8 +347,39 @@ end
 - The admin catalog draws a `diffView`, side by side or one below the other. The basic
   catalog draws the lines of one side, then of the other.
 
+## Things and what connects them: `component :graph`
+
+```elixir
+component :graph, :lineage do
+  label "What feeds what"
+  source MyApp.JobGraph   # AshA2ui.Graph.Source
+  context :job            # choosing a node selects it here
+end
+```
+
+- The source answers `graph(context, opts)` with `{:ok, %{nodes: [node], edges: [edge]}}`.
+  `opts` is `[actor:, tenant:, as_of:, locale:]`: read as that actor. It is asked again
+  when a context changes; the same answer leaves the drawing where it is.
+- A node is `%{id:, label:}` with `kind:`, `tone:`, `assurance:` (0 to 5), `href:` and
+  `unresolved:`. **A label names a thing and carries no data value.**
+- An edge is `%{from:, to:, observed:}` with `kind:` and `label:`. `observed: true` is
+  something that was seen to happen, `false` something that is only declared. The two are
+  drawn apart and said in words.
+- `kind: :contains` is containment. The nodes are placed by it, and nested by it in the
+  outline.
+- What could not be found out is part of the answer: `unresolved: true`, or an edge to an
+  id that no node has. Such nodes are drawn in a group of their own. Do not filter them.
+- At most 500 nodes and 1000 connections are drawn, and the page says what is left out.
+  Answer with the part that matters for what is selected rather than with everything.
+- The admin catalog draws a `graphView`, with the outline beside it, and past 45
+  connections offers a table. Pass `loadGraph` to `createAshAdminCatalog` (see the
+  contexts and details topic); without it the outline is there alone. The basic catalog
+  draws the outline.
+
 ## Avoid list
 
+- ❌ A graph that leaves out what it could not resolve, or an edge with `observed: true`
+  that was read from a declaration.
 - ❌ A comparison that answers `hunks: []` when a side could not be read: the page
   says that there are no differences.
 

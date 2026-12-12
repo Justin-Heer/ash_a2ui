@@ -32,3 +32,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0023](0023-a-chart-says-what-its-rows-are.md) | A chart says what its rows are, and an empty calibration is not a good one | proposed |
 | [0024](0024-a-receipt-says-what-it-does-not-know.md) | A receipt is data the drawer draws, gaps included | proposed |
 | [0025](0025-a-world-is-part-of-the-address.md) | A world is part of the address, and one that cannot be read is refused | proposed |
+| [0026](0026-a-graph-is-drawn-and-written.md) | A graph is drawn and written from one answer, by one engine | proposed |

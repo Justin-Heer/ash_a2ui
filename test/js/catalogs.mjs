@@ -37,4 +37,6 @@ export const admin = adminCatalog.createAshAdminCatalog({
   ...deps,
   basicCatalog: mergedCatalog,
   loadPdf,
+  // ash_a2ui_graph.js, as a test puts it there.
+  loadGraph: async () => globalThis.__testGraphEngine,
 });

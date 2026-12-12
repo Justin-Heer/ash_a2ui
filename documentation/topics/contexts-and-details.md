@@ -266,6 +266,45 @@ context, through the context's own read. A branch that could not be read says so
 where it is and is never drawn as an end. See `AshA2ui.Tree` for what is bounded,
 for what a cycle or an id used twice does, and for the state at `/tree/<name>`.
 
+### Graphs
+
+A `:graph` component draws things and what connects them, and selects the one that is
+chosen in its context. An `AshA2ui.Graph.Source` answers with nodes and edges. An edge
+says whether it was observed or is only declared, and a node that could not be resolved
+is drawn in a group of its own. Beside the drawing is an outline with the same nodes and
+edges in words: the keyboard and a screen reader use it, and the basic catalog shows it.
+See `AshA2ui.Graph` for what is bounded and for the state at `/graph/<name>`.
+
+Cytoscape draws it, and dagre lays it out. The host adds the npm packages `cytoscape`
+and `@dagrejs/dagre`, like `lit`. The catalog loads them the first time there is a graph
+to draw, through the `loadGraph` dependency of `createAshAdminCatalog`, and never when no
+graph appears. `priv/js/ash_a2ui_graph.js` is the module to load, bundled separately from
+`app.js`:
+
+- **An ESM bundle with code splitting** (`esbuild --format=esm --splitting`):
+
+  ```js
+  createAshAdminCatalog({
+    // ...the usual deps
+    loadGraph: () => import("../../deps/ash_a2ui/priv/js/ash_a2ui_graph.js"),
+  })
+  ```
+
+- **A classic (IIFE) app.js**: add the file as a second esbuild entry point, keep
+  `/assets/*` external, and load it by URL:
+
+  ```js
+  createAshAdminCatalog({
+    // ...the usual deps
+    loadGraph: () => import("/assets/js/ash_a2ui_graph.js").then(() => window.AshA2uiGraph),
+  })
+  ```
+
+Without `loadGraph`, or when the engine cannot draw, the outline is there alone. The
+engine needs no `unsafe-eval`, no `blob:` and no worker. Cytoscape adds one inline style
+rule to the page. A policy without `'unsafe-inline'` in `style-src` refuses it and reports
+that; the rule is not needed here, and the graph is drawn.
+
 ### Comparisons
 
 A `:diff` component compares two sides of what its context has selected, line by

@@ -393,6 +393,13 @@ defmodule AshA2ui.Tree do
     end
   end
 
+  @doc false
+  # An entry as it goes to the page, for a component that has entries of its own (see
+  # `AshA2ui.Graph`).
+  @spec entry(map, [String.t()], Written.t()) :: map
+  def entry(entry, path, written),
+    do: drawn(%{l10n: written.l10n, written: written}, entry, path)
+
   defp drawn(%{l10n: l10n} = read, entry, path) do
     node = %{
       "key" => Jason.encode!(path),
