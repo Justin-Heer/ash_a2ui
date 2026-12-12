@@ -21,7 +21,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     defp open(path) do
       {:ok, view, _html} = live(Plug.Test.init_test_session(build_conn(), %{}), path)
-      assert_push_event(view, "a2ui:messages", %{messages: _messages}, 1_000)
+      # The surfaces of a page arrive in any order, and nothing can be asked of one
+      # that has not.
+      next(view)
       view
     end
 
@@ -30,17 +32,15 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     defp next(view) do
       assert_push_event(view, "a2ui:messages", %{messages: messages}, 1_000)
 
-      states =
-        for %{"updateDataModel" => update} <- messages,
-            state = state(Map.get(update, "path", "/"), update["value"]),
-            do: state
-
-      List.first(states) || next(view)
+      Enum.find_value(messages, &state/1) || next(view)
     end
 
-    defp state("/tree/parts", state), do: state
-    defp state("/", %{"tree" => %{"parts" => state}}), do: state
-    defp state(_path, _value), do: nil
+    defp state(%{"createSurface" => %{"dataModel" => %{"tree" => %{"parts" => state}}}}),
+      do: state
+
+    defp state(%{"updateDataModel" => %{"path" => "/tree/parts", "value" => state}}), do: state
+    defp state(%{"updateDataModel" => %{"value" => %{"tree" => %{"parts" => state}}}}), do: state
+    defp state(_message), do: nil
 
     defp turn(view, path, to, open) do
       context = %{"tree" => "parts", "open" => open, "path" => path, "to" => to}
