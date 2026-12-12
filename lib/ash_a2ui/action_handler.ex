@@ -427,6 +427,7 @@ defmodule AshA2ui.ActionHandler do
   alias Ash.Error.Query.NotFound
   alias Ash.Error.Unknown.UnknownError
   alias Ash.Resource.Info, as: ResourceInfo
+  alias AshA2ui.Board.Counts
   alias AshA2ui.Bulk
   alias AshA2ui.Chart
   alias AshA2ui.Conditions
@@ -682,6 +683,33 @@ defmodule AshA2ui.ActionHandler do
       {:invalid, reason} ->
         Logger.warning("Refused an A2UI renderer message: #{reason}.")
         {:error, []}
+    end
+  end
+
+  @doc false
+  # The messages that bring the tables named `names` (runtime names) up to
+  # date, read as a refresh after an action reads them: what
+  # `AshA2ui.LiveRenderer` pushes for a message on a board cell's topic.
+  # `opts` are `AshA2ui.Info.build_data_model/2`'s, the carried
+  # `:query_state` and `:context_state` included, and a failed read raises
+  # as it does there.
+  @spec refresh_tables!(module | Spark.Dsl.t(), [atom | String.t()], keyword) :: [map]
+  def refresh_tables!(resource_or_ui_module, names, opts) do
+    unexpanded = ResolvedView.resolve(resource_or_ui_module, opts)
+    ash_opts = ash_opts(unexpanded, opts)
+
+    with {:ok, view} <- AshA2ui.Sections.expand(unexpanded, ash_opts),
+         selected = ContextRunner.selected(view, opts[:context_state]),
+         env = %{
+           view: view,
+           ash_opts: ash_opts,
+           refresh: refresh_params(view, %{"query" => opts[:query_state]})
+         },
+         {:ok, messages} <-
+           view.tables |> Enum.filter(&(&1.name in names)) |> tables_messages(selected, env) do
+      messages
+    else
+      {:error, error} -> raise Ash.Error.to_error_class(error)
     end
   end
 
@@ -1113,12 +1141,12 @@ defmodule AshA2ui.ActionHandler do
     end
   end
 
-  defp dispatch("query", context, %{view: view, ash_opts: ash_opts, selected: selected}) do
+  defp dispatch("query", context, %{view: view, selected: selected} = env) do
     with {:table, {:ok, table}} <- {:table, query_table(view, context)},
          {:parse, {:ok, params}} <- {:parse, QueryRunner.parse(table, context)} do
       case ContextRunner.table_scope(view, table, selected) do
         :require_unmet -> {:ok, require_unmet_messages(view, table, params)}
-        {:ok, scope} -> run_scoped_query(view, table, params, scope, ash_opts)
+        {:ok, scope} -> run_scoped_query(view, table, params, scope, env)
       end
     else
       {:table, {:error, reason}} -> {:error, [status(view, reason)]}
@@ -1850,7 +1878,16 @@ defmodule AshA2ui.ActionHandler do
     records_messages(view, table, []) ++ query_state_messages(view, table, state, [])
   end
 
-  defp run_scoped_query(view, table, params, scope, ash_opts) do
+  defp run_scoped_query(view, table, params, scope, %{ash_opts: ash_opts} = env) do
+    [table] =
+      Counts.put_totals(
+        view,
+        [table],
+        fn _table -> params end,
+        env.selected,
+        ash_opts
+      )
+
     case QueryRunner.run(table, params, ash_opts, scope, view.l10n) do
       {:ok, records, query_state} ->
         rows = rows(view, table, records, ash_opts)
@@ -1996,13 +2033,7 @@ defmodule AshA2ui.ActionHandler do
     |> Enum.filter(fn table ->
       Enum.any?(table.context_filter, fn {_attribute, name} -> name in change.changed end)
     end)
-    |> Enum.reduce_while({:ok, []}, fn table, {:ok, acc} ->
-      case table_refresh(view, table, env.refresh[table.name], env.ash_opts, change.selected) do
-        {:ok, messages} -> {:cont, {:ok, acc ++ messages}}
-        {:error, error} -> {:halt, {:error, error}}
-      end
-    end)
-    |> with_swimlane_totals(view)
+    |> tables_messages(change.selected, env)
   end
 
   # --- submit_form -----------------------------------------------------------
@@ -4900,28 +4931,91 @@ defmodule AshA2ui.ActionHandler do
     end
   end
 
-  defp refresh_messages(%{view: view, ash_opts: ash_opts, refresh: refresh} = env) do
-    view
-    |> refresh_targets(env[:invoked])
-    |> Enum.reduce_while({:ok, []}, fn table, {:ok, acc} ->
-      case table_refresh(view, table, refresh[table.name], ash_opts, env.selected) do
+  defp refresh_messages(%{view: view} = env),
+    do: tables_messages(refresh_targets(view, env[:invoked]), env.selected, env)
+
+  # Re-reads `tables` under `selected`. A board's `counts_source` is asked
+  # once for all of them (see AshA2ui.Board.Counts). Reading some cells of a
+  # swimlaned board moves the totals of the rows and columns they are in, so
+  # the other cells of those boards are counted again, not read.
+  defp tables_messages(tables, selected, %{view: view} = env) do
+    counted = counted_only(view.tables, tables)
+
+    {read, count} =
+      view
+      |> Counts.put_totals(
+        tables ++ counted,
+        &env.refresh[&1.name],
+        selected,
+        env.ash_opts
+      )
+      |> Enum.split(length(tables))
+
+    with {:ok, messages} <-
+           each_table(
+             read,
+             &table_refresh(view, &1, env.refresh[&1.name], env.ash_opts, selected)
+           ),
+         {:ok, totals} <- each_table(count, &recount(&1, selected, env)) do
+      {:ok, with_swimlane_totals(messages ++ totals, view)}
+    end
+  end
+
+  defp each_table(tables, fun) do
+    Enum.reduce_while(tables, {:ok, []}, fn table, {:ok, acc} ->
+      case fun.(table) do
         {:ok, messages} -> {:cont, {:ok, acc ++ messages}}
         {:error, error} -> {:halt, {:error, error}}
       end
     end)
-    |> with_swimlane_totals(view)
+  end
+
+  defp counted_only(all, tables) do
+    names = MapSet.new(tables, & &1.name)
+
+    boards =
+      for table <- tables, AshA2ui.Board.cell?(table), uniq: true, do: table.section.template
+
+    if boards == [] do
+      []
+    else
+      Enum.filter(
+        all,
+        &(AshA2ui.Board.cell?(&1) and &1.section.template in boards and &1.name not in names)
+      )
+    end
+  end
+
+  # One cell's total without its rows. A cell that cannot be counted alone
+  # (no query, or a data layer without counts) is read like the others.
+  defp recount(table, selected, %{view: view, ash_opts: ash_opts} = env) do
+    params = env.refresh[table.name]
+
+    with %{} <- params,
+         {:ok, scope} <- ContextRunner.table_scope(view, table, selected),
+         {:ok, text} <- cell_total(table, params, ash_opts, scope, view.l10n) do
+      {:ok, [update_data_model(view, AshA2ui.Board.total_path(table), text)]}
+    else
+      _not_countable -> table_refresh(view, table, params, ash_opts, selected)
+    end
+  end
+
+  defp cell_total(%{source_total: {:known, count}}, _params, _ash_opts, _scope, _l10n),
+    do: {:ok, Integer.to_string(count)}
+
+  defp cell_total(%{source_total: :unknown}, _params, _ash_opts, _scope, l10n),
+    do: {:ok, AshA2ui.Board.unknown_total(l10n)}
+
+  defp cell_total(table, params, ash_opts, scope, _l10n) do
+    with {:ok, count} <- QueryRunner.count(table, params, ash_opts, scope),
+         do: {:ok, Integer.to_string(count)}
   end
 
   # A swimlaned board's swimlane-row and stage-column totals follow the
   # cell totals a batch rewrote: every row or column whose cells all
   # refreshed gets its sum (see AshA2ui.Board.aggregate_totals/2); the
   # others keep theirs. A no-op without swimlaned boards.
-  defp with_swimlane_totals({:ok, messages}, view),
-    do: {:ok, with_swimlane_totals(messages, view)}
-
-  defp with_swimlane_totals({:error, _error} = error, _view), do: error
-
-  defp with_swimlane_totals(messages, view) when is_list(messages) do
+  defp with_swimlane_totals(messages, view) do
     cell_totals =
       for %{"updateDataModel" => %{"path" => "/_lane_total_" <> name, "value" => text}} <-
             messages,

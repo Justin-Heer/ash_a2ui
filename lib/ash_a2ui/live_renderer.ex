@@ -136,7 +136,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         `pubsub: [module: MyApp.PubSub, topics: ["providers:created", ...]]`.
         Topics are explicit configuration: pass the topics your resource's
         `Ash.Notifier.PubSub` notifier publishes (the extension does not try
-        to introspect them). See "PubSub live refresh".
+        to introspect them). `cell_topics: [board: ["tasks", :status]]`
+        subscribes to one topic per cell of a board. See "PubSub live
+        refresh" and "A board's cells".
 
     ## PubSub live refresh
 
@@ -162,6 +164,39 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     scoping.
 
     Override `handle_info/2` if your LiveView receives unrelated messages.
+
+    ### A board's cells
+
+    A full refresh reads every cell of a board. With `:cell_topics` a change
+    to one task reads only the cells it left and entered:
+
+        pubsub: [
+          module: MyApp.PubSub,
+          cell_topics: [board: ["tasks", :status, :severity]]
+        ]
+
+    The key is the board's component name. The value is the topic as the
+    resource's notifier writes it, an atom standing for the cell's value of
+    the board's `scope_by` or `swimlanes_by` attribute, joined with `":"`:
+
+        pub_sub do
+          module MyAppWeb.Endpoint
+          prefix "tasks"
+          publish_all :update, [:status, :severity], previous_values?: true
+        end
+
+    `previous_values?: true` sends the old cell's topic beside the new one.
+    The message must say which topic it came on, as an endpoint's broadcast
+    does. A notifier that publishes through `Phoenix.PubSub` itself (with
+    `name`) needs `broadcast_type :phoenix_broadcast` or `:broadcast`: the
+    bare `%Ash.Notifier.Notification{}` it sends by default has no topic, and
+    refreshes everything.
+
+    A message on a cell's topic re-reads that cell's rows and the totals of
+    the cells in its row and column, and the additional surfaces; nothing
+    else on the main surface. Other tables that show the same records need a
+    topic in `:topics`, and a message on one of those still refreshes
+    everything. Messages are debounced and coalesced the same way.
 
     ## Additional surfaces
 
@@ -616,6 +651,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           ash_a2ui_locale: locale,
           ash_a2ui_l10n: l10n_opts(config, locale),
           ash_a2ui_refresh_scheduled?: false,
+          ash_a2ui_refresh_cells: [],
+          ash_a2ui_cell_topics: %{},
           ash_a2ui_query_state: nil,
           ash_a2ui_context_state: nil,
           ash_a2ui_uri: nil,
@@ -633,14 +670,13 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
       socket =
         if connected?(socket) do
-          subscribe(config.pubsub)
-
           # Zero jank: the surface build is a DB read (records + options +
           # contexts) and must not block the mount — the container renders
           # now, the JS hook shows its skeleton, and the bootstrap messages
           # hydrate the surface when the task lands. URL-carried state is
           # validated inside the task (authorized context reads).
           socket
+          |> subscribe(config)
           |> start_async(:ash_a2ui_surface, fn ->
             opts =
               [actor: actor, tenant: tenant] ++
@@ -1552,18 +1588,18 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     def handle_notification(config, message, socket)
 
     def handle_notification(config, @refresh_message, socket) do
-      socket = assign(socket, :ash_a2ui_refresh_scheduled?, false)
-      data_model = config.data_model_fn.(config.ui, refresh_opts(socket))
+      messages = refreshed(config, socket.assigns.ash_a2ui_refresh_cells, socket)
 
       socket =
         socket
-        |> track_query_state([data_model])
-        |> track_context_state([data_model])
-        |> track_documents(config, [data_model])
+        |> assign(ash_a2ui_refresh_scheduled?: false, ash_a2ui_refresh_cells: [])
+        |> track_query_state(messages)
+        |> track_context_state(messages)
+        |> track_documents(config, messages)
 
       {socket, surface_models} = refresh_surfaces(config, socket)
 
-      {:noreply, push_messages(socket, [data_model | surface_models])}
+      {:noreply, push_messages(socket, messages ++ surface_models)}
     end
 
     def handle_notification(%{pubsub: nil}, _message, socket) do
@@ -1574,9 +1610,30 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     # on a subscribed topic (an %Ash.Notifier.Notification{}, a
     # %Phoenix.Socket.Broadcast{}, or an arbitrary payload) and coalesced into
     # the next scheduled refresh.
-    def handle_notification(config, _message, socket) do
-      {:noreply, schedule_refresh(config, socket)}
+    # A message on the topic of a board's cell asks for that cell only.
+    def handle_notification(config, message, socket) do
+      cells =
+        case {message, socket.assigns.ash_a2ui_cell_topics} do
+          {%{topic: topic}, %{} = topics} when is_map_key(topics, topic) -> topics[topic]
+          _any_other -> :all
+        end
+
+      {:noreply,
+       config
+       |> schedule_refresh(socket)
+       |> update(:ash_a2ui_refresh_cells, &add_cells(&1, cells))}
     end
+
+    defp add_cells(scheduled, cells) when scheduled == :all or cells == :all, do: :all
+    defp add_cells(scheduled, cells), do: Enum.uniq(scheduled ++ cells)
+
+    # The named cells, read as the last pushed /query and /context say. Until
+    # the surface has been pushed there is no such state: everything is read.
+    defp refreshed(config, [_ | _] = cells, %{assigns: %{ash_a2ui_query_state: %{}}} = socket),
+      do: AshA2ui.ActionHandler.refresh_tables!(config.ui, cells, refresh_opts(socket))
+
+    defp refreshed(config, _all, socket),
+      do: [config.data_model_fn.(config.ui, refresh_opts(socket))]
 
     # The extra surfaces refresh with the main one, each with its own tracked
     # query/context state. One still bootstrapping is skipped: its build is
@@ -1598,10 +1655,16 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       end)
     end
 
-    defp subscribe(nil), do: :ok
+    defp subscribe(socket, %{pubsub: nil}), do: socket
 
-    defp subscribe(%{module: module, topics: topics}) do
-      Enum.each(topics, &Phoenix.PubSub.subscribe(module, &1))
+    # A topic listed for the whole surface is not also one of a cell's.
+    defp subscribe(socket, %{pubsub: pubsub, ui: ui}) do
+      cell_topics =
+        ui |> AshA2ui.Board.cell_topics(pubsub.cell_topics) |> Map.drop(pubsub.topics)
+
+      Enum.each(pubsub.topics, &Phoenix.PubSub.subscribe(pubsub.module, &1))
+      Enum.each(Map.keys(cell_topics), &Phoenix.PubSub.subscribe(pubsub.module, &1))
+      assign(socket, :ash_a2ui_cell_topics, cell_topics)
     end
 
     defp schedule_refresh(config, socket) do
@@ -2077,7 +2140,11 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     defp normalize_pubsub(nil), do: nil
 
     defp normalize_pubsub(opts) do
-      %{module: Keyword.fetch!(opts, :module), topics: Keyword.get(opts, :topics, [])}
+      %{
+        module: Keyword.fetch!(opts, :module),
+        topics: Keyword.get(opts, :topics, []),
+        cell_topics: Keyword.get(opts, :cell_topics, [])
+      }
     end
   end
 end

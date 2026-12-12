@@ -1,9 +1,9 @@
 // Whole surfaces as the encoder sent them: the wire payloads the browser probes replay, recorded from the test
 // resources by `priv/js/probe/record_*.exs`.
 
-import {fn} from "storybook/test";
+import {expect, fn} from "storybook/test";
 
-import {drawn, renderMessages} from "../../support/surface.js";
+import {drawn, renderMessages, textOf} from "../../support/surface.js";
 
 const load = (name) => import(`../../../priv/js/probe/fixtures/${name}_payload.json`).then((module) => module.default);
 
@@ -28,4 +28,12 @@ export const Dossier = {loaders: [() => load("manifest_dossier_admin")]};
 export const Notes = {loaders: [() => load("manifest_notes_admin")]};
 export const PseudoLocale = {loaders: [() => load("manifest_notes_admin_pseudo")]};
 export const Swimlanes = {loaders: [() => load("swimlanes_admin")]};
+// A count its `counts_source` did not give is said in words on the cell, its row and its column, never as 0.
+export const SwimlanesNotCounted = {
+  loaders: [() => load("swimlanes_not_counted_admin")],
+  play: async ({canvasElement}) => {
+    await drawn(canvasElement);
+    expect(textOf(canvasElement).match(/Not known/g)).toHaveLength(3);
+  },
+};
 export const BasicFallback = {loaders: [() => load("manifest_notes_basic")]};

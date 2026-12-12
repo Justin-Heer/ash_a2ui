@@ -58,6 +58,7 @@ spark_locals_without_parens = [
   context_record: 1,
   contexts: 1,
   controls_card: 1,
+  counts_source: 1,
   create_action: 1,
   crumb: 1,
   crumb: 2,

@@ -45,7 +45,7 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
          :ok <- verify_success_messages(components, module),
          :ok <- verify_unique_action_names(actions, module),
          :ok <- verify_action_references(actions, components, dsl_state, module) do
-      verify_refresh_targets(actions, components, module)
+      verify_refresh_targets(actions, components, target_resource(dsl_state), module)
     end
   end
 
@@ -344,14 +344,70 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
     end
   end
 
-  defp verify_refresh_targets(actions, components, module) do
-    table_keys =
-      components
-      |> Enum.filter(&(&1.name == :table))
-      |> MapSet.new(&Component.key/1)
+  defp verify_refresh_targets(actions, components, resource, module) do
+    tables =
+      for %{name: :table} = component <- components,
+          into: %{},
+          do: {Component.key(component), component}
 
+    with :ok <- verify_refresh_tables(actions, tables, module) do
+      verify_refresh_sections(actions, tables, resource, module)
+    end
+  end
+
+  # `refreshes board: [:open]` names lanes: only a set whose sections are
+  # enumerated has names to check, and each must be one of its values.
+  defp verify_refresh_sections(actions, tables, resource, module) do
+    problem =
+      for(
+        %{refreshes: [_ | _] = targets} = action <- actions,
+        {key, values} <- targets,
+        do: {action, key, refresh_sections_problem(tables[key], values, resource)}
+      )
+      |> Enum.find(&elem(&1, 2))
+
+    case problem do
+      nil ->
+        :ok
+
+      {action, key, text} ->
+        {:error,
+         DslError.exception(
+           module: module,
+           path: [:a2ui, :action, action.name, :refreshes],
+           message:
+             "action #{inspect(action.name)} refreshes sections of #{inspect(key)}: #{text}"
+         )}
+    end
+  end
+
+  defp refresh_sections_problem(_table, [], _resource),
+    do: "name at least one of them, or leave the table out to refresh none"
+
+  defp refresh_sections_problem(
+         %{sections: %{source: nil, from_rows?: false} = sections},
+         values,
+         resource
+       ) do
+    with resource when not is_nil(resource) <- resource,
+         {:ok, all} <- AshA2ui.Board.enumerated_values(resource, sections.scope_by),
+         shown = sections.values || all,
+         unknown when not is_nil(unknown) <-
+           Enum.find(values, &is_nil(AshA2ui.Board.match_value(&1, shown))) do
+      "#{inspect(unknown)} is not one of its sections (#{Enum.map_join(shown, ", ", &inspect/1)})"
+    else
+      _sound_or_not_checkable -> nil
+    end
+  end
+
+  defp refresh_sections_problem(_table, _values, _resource),
+    do: "its sections are not the enumerated values of an attribute; name the table alone"
+
+  defp verify_refresh_tables(actions, tables, module) do
     Enum.reduce_while(actions, :ok, fn action, :ok ->
-      case Enum.find(List.wrap(action.refreshes), &(not MapSet.member?(table_keys, &1))) do
+      targets = action.refreshes |> List.wrap() |> Enum.map(&refresh_table/1)
+
+      case Enum.find(targets, &(not is_map_key(tables, &1))) do
         nil ->
           {:cont, :ok}
 
@@ -365,12 +421,15 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
               action #{inspect(action.name)} refreshes unknown table component #{inspect(unknown)}.
 
               Every refreshes entry must name a declared :table component (the unnamed table \
-              is :table). Declared tables: #{inspect(MapSet.to_list(table_keys))}
+              is :table). Declared tables: #{inspect(Map.keys(tables))}
               """
             )}}
       end
     end)
   end
+
+  defp refresh_table({key, _sections}), do: key
+  defp refresh_table(key), do: key
 
   defp entities(dsl_state, struct_module) do
     dsl_state

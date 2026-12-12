@@ -1355,6 +1355,15 @@ topics for the full contracts.
   of the board: 3 stages x 5 swimlanes is 30 reads per transition. `limit`
   caps the cells (default 50); narrow `values` / `swimlane_values` before
   raising it.
+- On a large board, count every cell in one call with `counts_source
+  MyApp.TaskCounts` in `sections` (`AshA2ui.Board.Counts`; the table needs a
+  `query`). The module must count as the `:actor` and `:tenant` it is given,
+  through `:read_action`: a count reveals rows. Leave a cell out, or raise,
+  when its count is not known: it reads "Not known", never 0. Do not return 0
+  for it.
+- Name the lanes an action touches: `refreshes board: [:open, :claimed]` reads
+  those lanes only and keeps the row and column totals true. For changes made
+  elsewhere, `pubsub: [cell_topics: ...]` (liveview rules) re-reads one cell.
 - `swimlanes_by` needs `display :board` and no `source`; its values, labels
   and tones keys must be enumerated values, tones must be from the
   vocabulary, `swimlane_values` may not be empty, no two swimlanes (or

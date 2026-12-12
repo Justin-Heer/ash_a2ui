@@ -2847,6 +2847,16 @@ defmodule AshA2ui do
         `source`). Defaults to the resolved `label`.
         """
       ],
+      counts_source: [
+        type: {:behaviour, AshA2ui.Board.Counts},
+        doc: """
+        Boards with a `query` only: a module counting every cell in one
+        call, in place of one `Ash.count/2` per cell (see
+        `AshA2ui.Board.Counts`). A count the module does not give is shown
+        as "Not known", never as 0. The module must count only the rows the
+        actor and tenant it is given may read.
+        """
+      ],
       limit: [
         type: :pos_integer,
         default: 50,
@@ -5053,11 +5063,14 @@ defmodule AshA2ui do
         """
       ],
       refreshes: [
-        type: {:list, :atom},
+        type: {:list, {:or, [:atom, {:tuple, [:atom, {:list, {:or, [:atom, :string]}}]}]}},
         doc: """
         The table components refreshed after this action succeeds, by
         component name (`refreshes [:new_items]`; the unnamed table is
-        `:table`). `[]` refreshes no table. Omitted (and for actions without
+        `:table`). On a table whose `sections` have no `source`, name the
+        sections the action touches (`refreshes board: [:open, :claimed]`):
+        only their tables are read, in every swimlane. `[]` refreshes no
+        table. Omitted (and for actions without
         an `action` entity) every table is refreshed (the default).
         """
       ],

@@ -462,6 +462,8 @@ Conventions:
   preset *name* — never predicates.
 - `sort` is `{"field": ..., "dir": "asc" | "desc"}` or `null` when unsorted.
 - `totalCount` is an integer, or `null` when the data layer cannot count.
+- `totalText` is there only on a cell whose board has a `counts_source` that
+  did not give its count ("Not known"). `totalCount` is then `null`.
 - `hasMore` says whether a next page exists.
 - The server writes `/query` on the initial render, after every `query`
   action, and alongside query-aware success refreshes — client edits to

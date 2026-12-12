@@ -12,6 +12,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     import Phoenix.ConnTest
     import Phoenix.LiveViewTest
 
+    alias Ash.DataLayer.Ets
+    alias AshA2ui.Test.CountedTask
     alias AshA2ui.Test.Links.NotesUI
     alias AshA2ui.Test.LiveRendererFixtures, as: Fixtures
     alias AshA2ui.Test.{Messages, MinimalUI, SchemaHelper, Surface}
@@ -683,6 +685,89 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         assert opts[:context_state] == %{
                  "owner" => %{"search" => "", "value" => "o-1", "label" => "Ada"}
                }
+      end
+
+      test "a board's cell topics re-read the cells a change left and entered", %{conn: conn} do
+        Ets.stop(CountedTask)
+        on_exit(fn -> Ets.stop(CountedTask) end)
+
+        [task, other] =
+          for name <- ["first", "second"] do
+            Ash.create!(CountedTask, %{name: name, owner_id: "ada"},
+              tenant: "north",
+              authorize?: false
+            )
+          end
+
+        {:ok, view, _html} = live(conn, "/live-renderer/board-cells")
+        assert_push_event(view, "a2ui:messages", %{messages: _initial}, 1_000)
+
+        # The resource's own notifier: the old cell's topic and the new one's,
+        # coalesced into one push.
+        Ash.update!(task, %{}, action: :start, tenant: "north", actor: %{id: "ada"})
+        assert_push_event(view, "a2ui:messages", %{messages: messages}, 1_000)
+        Enum.each(messages, &SchemaHelper.assert_valid_agent_message/1)
+
+        written =
+          for %{"updateDataModel" => %{"path" => path, "value" => value}} <- messages,
+              into: %{},
+              do: {path, value}
+
+        assert for("/records/" <> cell <- Map.keys(written), do: cell) ==
+                 ["board_doing__planner", "board_todo__planner"]
+
+        assert [%{"name" => "first"}] = written["/records/board_doing__planner"]
+        assert written["/_lane_total_board_todo"] == "1"
+        assert written["/_swimlane_total_board__planner"] == "2"
+
+        # A message on a topic of the whole surface still refreshes it all,
+        # also when a cell's message came first.
+        Ash.update!(other, %{}, action: :start, tenant: "north", actor: %{id: "ada"})
+        @endpoint.broadcast("counted:all", "changed", %{})
+
+        assert_push_event(
+          view,
+          "a2ui:messages",
+          %{messages: [%{"updateDataModel" => %{"path" => "/", "value" => value}}]},
+          1_000
+        )
+
+        assert value["_lane_total_board_doing"] == "2"
+      end
+
+      test "a cell's refresh keeps the reader's query on that cell", %{conn: conn} do
+        Ets.stop(CountedTask)
+        on_exit(fn -> Ets.stop(CountedTask) end)
+
+        for name <- ["first", "second"] do
+          Ash.create!(CountedTask, %{name: name, owner_id: "ada"},
+            tenant: "north",
+            authorize?: false
+          )
+        end
+
+        {:ok, view, _html} = live(conn, "/live-renderer/board-cells")
+        assert_push_event(view, "a2ui:messages", %{messages: _initial}, 1_000)
+
+        render_hook(
+          view,
+          "a2ui:message",
+          Messages.call("query", "counted_tasks", %{
+            "component" => "board_todo__planner",
+            "query" => %{"search" => "second"}
+          })
+        )
+
+        assert_push_event(view, "a2ui:messages", %{messages: _queried}, 1_000)
+        @endpoint.broadcast("counted:todo:planner", "changed", %{})
+        assert_push_event(view, "a2ui:messages", %{messages: messages}, 1_000)
+
+        assert [[%{"name" => "second"}]] =
+                 for(
+                   %{"updateDataModel" => %{"path" => "/records/board_todo__planner"} = update} <-
+                     messages,
+                   do: update["value"]
+                 )
       end
 
       test "a PubSub refresh on a multi-table surface rebuilds every table", %{conn: conn} do

@@ -39,6 +39,9 @@ defmodule AshA2ui.Sections do
 
   `refreshes` metadata may target the template key (`refreshes
   [:per_bucket]`): after expansion it covers every runtime table of the set.
+  On a source-less set it may name sections instead
+  (`refreshes board: [:open, :claimed]`): it covers those values' tables, in
+  every swimlane.
 
   Expansion happens after `AshA2ui.ResolvedView.resolve/2` and before
   encoding/dispatch — `AshA2ui.Info.build_surface/2`,
@@ -64,6 +67,7 @@ defmodule AshA2ui.Sections do
     :values,
     :swimlanes_by,
     :swimlane_values,
+    :counts_source,
     labels: [],
     swimlane_labels: [],
     swimlane_tones: [],
@@ -85,6 +89,7 @@ defmodule AshA2ui.Sections do
           swimlane_values: [atom | String.t()] | nil,
           swimlane_labels: keyword,
           swimlane_tones: keyword(atom),
+          counts_source: module | nil,
           from_rows?: boolean,
           limit: pos_integer
         }
@@ -226,20 +231,21 @@ defmodule AshA2ui.Sections do
             table,
             "#{plain_lanes[lane.value] || label} #{plain_swimlanes[swimlane.value] || swimlane.label}"
           ),
-        section: %{
-          value: lane.value,
-          label: label,
-          filter: {config.scope_by, lane.value},
-          template: table.name,
-          lane: section_name(table.name, lane.value),
-          swimlane: %{
-            value: swimlane.value,
-            label: swimlane.label,
-            tone: swimlane.tone,
-            name: AshA2ui.Board.swimlane_name(table.name, swimlane.value),
-            filter: {config.swimlanes.scope_by, swimlane.value}
-          }
-        }
+        section:
+          counted_section(config, %{
+            value: lane.value,
+            label: label,
+            filter: {config.scope_by, lane.value},
+            template: table.name,
+            lane: section_name(table.name, lane.value),
+            swimlane: %{
+              value: swimlane.value,
+              label: swimlane.label,
+              tone: swimlane.tone,
+              name: AshA2ui.Board.swimlane_name(table.name, swimlane.value),
+              filter: {config.swimlanes.scope_by, swimlane.value}
+            }
+          })
       })
     end
   end
@@ -298,7 +304,14 @@ defmodule AshA2ui.Sections do
   # A group over the table's own rows is counted: its heading carries the
   # group's total, like a board lane's (`AshA2ui.Board.counted?/1`).
   defp rows_section(%{source: :rows}, section), do: Map.put(section, :rows?, true)
-  defp rows_section(_config, section), do: section
+  defp rows_section(config, section), do: counted_section(config, section)
+
+  # A board with a `counts_source` carries it on every cell (see
+  # AshA2ui.Board.Counts).
+  defp counted_section(%{counts_source: source}, section) when not is_nil(source),
+    do: Map.put(section, :counts_source, source)
+
+  defp counted_section(_config, section), do: section
 
   # Lane headings are translated for display, but a filename stays an
   # identifier: `%{value => untranslated heading}`, only when translating.
@@ -329,7 +342,8 @@ defmodule AshA2ui.Sections do
   # Rebuilds the view around the expanded table set: `components` swaps each
   # template component for its per-section copies (preserving root order),
   # and `refreshes` targets naming a template key fan out to the runtime
-  # names (nil — refresh everything — stays nil).
+  # names (nil — refresh everything — stays nil); a target naming sections
+  # of a template covers those sections' tables.
   defp rebuild_view(view, replacements) do
     tables = Enum.flat_map(replacements, fn {_component, tables} -> tables end)
     by_component = Map.new(replacements)
@@ -342,11 +356,11 @@ defmodule AshA2ui.Sections do
         end
       end)
 
-    expanded_names =
+    expanded_tables =
       for {component, expanded} <- replacements,
           component.name == :table,
           into: %{},
-          do: {AshA2ui.Component.key(component), Enum.map(expanded, & &1.name)}
+          do: {AshA2ui.Component.key(component), expanded}
 
     refreshes =
       Map.new(view.refreshes, fn
@@ -354,10 +368,25 @@ defmodule AshA2ui.Sections do
           {action, nil}
 
         {action, targets} ->
-          {action, Enum.flat_map(targets, &(Map.get(expanded_names, &1) || [&1]))}
+          {action, Enum.flat_map(targets, &target_names(&1, expanded_tables))}
       end)
 
     %{view | tables: tables, components: components, refreshes: refreshes}
+  end
+
+  defp target_names({template, values}, expanded_tables) do
+    strings = Enum.map(values, &to_string/1)
+
+    for %{section: section} = table <- Map.get(expanded_tables, template, []),
+        section_string(section.value) in strings,
+        do: table.name
+  end
+
+  defp target_names(template, expanded_tables) do
+    case expanded_tables do
+      %{^template => tables} -> Enum.map(tables, & &1.name)
+      _not_expanded -> [template]
+    end
   end
 
   # Source-less sections (boards): the lanes are the enumerated values of

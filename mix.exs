@@ -141,6 +141,7 @@ defmodule AshA2ui.MixProject do
           AshA2ui.Action,
           AshA2ui.Sections,
           AshA2ui.Board,
+          AshA2ui.Board.Counts,
           AshA2ui.Calendar,
           AshA2ui.Diagram,
           AshA2ui.Diagram.Source,

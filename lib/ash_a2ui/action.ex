@@ -49,7 +49,7 @@ defmodule AshA2ui.Action do
           name: atom,
           label: String.t() | nil,
           icon: String.t() | nil,
-          refreshes: [atom] | nil,
+          refreshes: [atom | {atom, [atom | String.t()]}] | nil,
           prompt_fields: [atom],
           prompt_options: [AshA2ui.PromptOptions.t()],
           prompt_title: String.t() | nil,
