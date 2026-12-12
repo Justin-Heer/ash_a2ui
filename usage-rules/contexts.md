@@ -318,7 +318,39 @@ end
 - The admin catalog draws a `treeView` with the keyboard of a WAI-ARIA tree. The
   basic catalog draws lists in lists.
 
+## Two sides line by line: `component :diff`
+
+```elixir
+component :diff, :comparison do
+  label "What changes"
+  source MyApp.ChangeDiff   # AshA2ui.Diff.Source
+  context :change           # what is selected here is compared
+end
+```
+
+- The source answers `load(id, opts)` with `{:ok, %{title:, left: %{label:, href:},
+  right: %{label:, href:}, hunks: [%{header:, lines: [line]}], fingerprint:}}`.
+  `opts` is `[actor:, tenant:, as_of:, locale:]`. The id came from a browser: read as
+  that actor.
+- A line is `%{kind:, left:, right:}`. `:context` is on both sides and the same,
+  `:added` on the right only, `:removed` on the left only. A changed line is one of each.
+- A line that could not be compared is `:unknown`, with what is known of either
+  side. Do not leave it out: fewer lines read as fewer differences.
+- `receipt:` on a line is an address for the surface's `:receipt` component, and puts a
+  button beside the line.
+- `fingerprint` changes when what is compared does, and not otherwise: a hash of both
+  sides or their version numbers. A time would say "changed" on every refresh.
+- `{:error, words}` is drawn as written. Anything that raises is only said to have
+  failed.
+- At most 2000 lines, and 2000 characters of a line, are drawn. The page says so, and
+  counts them all.
+- The admin catalog draws a `diffView`, side by side or one below the other. The basic
+  catalog draws the lines of one side, then of the other.
+
 ## Avoid list
+
+- ❌ A comparison that answers `hunks: []` when a side could not be read: the page
+  says that there are no differences.
 
 - ❌ A tree source that answers `[]` when the read failed: the reader is told
   that there is nothing below the entry.

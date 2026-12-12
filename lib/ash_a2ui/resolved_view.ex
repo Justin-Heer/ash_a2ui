@@ -135,6 +135,7 @@ defmodule AshA2ui.ResolvedView do
     tapes: [],
     log_tails: [],
     trees: [],
+    diffs: [],
     receipts: [],
     uploads: %{},
     world: nil,
@@ -373,6 +374,7 @@ defmodule AshA2ui.ResolvedView do
           tapes: [AshA2ui.Tape.t()],
           log_tails: [AshA2ui.LogTail.t()],
           trees: [AshA2ui.Tree.resolved()],
+          diffs: [AshA2ui.Diff.resolved()],
           receipts: [AshA2ui.Receipt.resolved()],
           world: World.t() | nil,
           l10n: AshA2ui.L10n.t()
@@ -401,7 +403,8 @@ defmodule AshA2ui.ResolvedView do
     :verbatim,
     :document_state,
     :follow_logs,
-    :tree_state
+    :tree_state,
+    :diff_state
   ]
 
   @doc """
@@ -590,6 +593,7 @@ defmodule AshA2ui.ResolvedView do
       tapes: AshA2ui.Tape.resolve(components),
       log_tails: AshA2ui.LogTail.resolve(components),
       trees: AshA2ui.Tree.resolve(components),
+      diffs: AshA2ui.Diff.resolve(components),
       receipts: AshA2ui.Receipt.resolve(components),
       uploads: uploads,
       l10n: l10n

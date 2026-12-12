@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.56.0",
+        "version": "3.57.0",
         "changelog": {
+          "3.57.0": "Additive: the diffView component, the two sides of a :diff line by line. diff binds its whole state at /diff/<name>; receiptAction, on a surface with a receipt, opens the receipt of a line. A line that could not be compared says so in words, and one whose comparison changed since it was opened too. A surface without a comparison is unchanged. The catalogId is unchanged.",
           "3.56.0": "Additive: the treeView component, the entries of a :tree. tree binds its whole state at /tree/<name>; openAction is the tree event, answered with that state and the entry open, and selectAction selects an entry in the tree's context. What could not be read is said at its entry and never drawn as an end. A surface without a tree is unchanged. The catalogId is unchanged.",
           "3.55.0": "Additive: the worldPicker component, which world a surface shows when that is not the live one, or where one can be made from it. world binds /world, in words; liveAction goes to the live records and forkAction, when it is there, makes a new world from the one shown. It takes the place of a line of basic components. A surface on the live records that cannot be forked is unchanged. The catalogId is unchanged.",
           "3.54.0": "Additive: the logTail component, the newest lines of a :log_tail. log binds its whole state at /log_tail/<name> (at most limit lines, whether new ones will come, and what there is to say in words); an append writes that path and nothing else. A surface without a log tail is unchanged. The catalogId is unchanged.",
@@ -2756,6 +2757,58 @@
         "closeAction"
       ]
     },
+    "diffView": {
+      "type": "object",
+      "description": "Two sides of one thing, line by line (3.57). diff binds /diff/<name>, the whole state: {status: none|ok|same|failed, notices: [{text}], title, left: {label, link: [{href, text}]}, right, counts, id, fingerprint, opened, hunks: [{key, header, notes: [{text}], lines: [{kind: context|added|removed|unknown, said, left, right, notes: [{text}], receipt: [{address}]}]}]}. Everything there is to say is in words: a renderer draws the notices and the notes whenever there are any, draws said wherever kind is unknown, and never draws a line it cannot read as the same on both sides. left and right are text as it is, with its spaces and line breaks, null where the line is not on that side. receiptAction is there on a surface with a receipt: a line with an address has a button that sends it with value, the address. How the sides are laid out is the renderer's.",
+      "properties": {
+        "component": {
+          "const": "diffView"
+        },
+        "label": {
+          "type": "string",
+          "description": "The component's heading."
+        },
+        "diff": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Binding to the state ({\"@path\": \"/diff/<name>\"})."
+        },
+        "receiptAction": {
+          "type": "object",
+          "description": "What opens the receipt of a line: context_select for the surface's receipts.",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "context": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "common_types.json#/$defs/DynamicValue"
+              }
+            }
+          },
+          "required": [
+            "label",
+            "action",
+            "context"
+          ],
+          "additionalProperties": false
+        },
+        "strings": {
+          "description": "The element's own words, translated. A missing or empty one is read in English.",
+          "type": "object"
+        },
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "component",
+        "diff"
+      ]
+    },
     "treeView": {
       "type": "object",
       "description": "Entries with entries below them, read when they are opened (3.56). tree binds /tree/<name>, the whole state: {status: ok|empty|failed, notices: [{text}], open: [path], nodes: [node]}, a node being {key, path, label, badge: {text, tone}, assurance, stale, meta: [{label, text}], state: closed|open|leaf|failed|shut, notes: [{text}], toggle: [{to, text, path}], select: [{id}], link: [{href, text}], nodes: [node]}. key is unlike that of any other node, path is the ids on the way to it, and everything there is to say is in words. A node is an end only when its state is leaf or shut: closed means that nobody has looked, and failed that what is below it could not be read, which the notes say and a renderer draws. A renderer draws the notices and the notes whenever there are any, follows no link with a script scheme, and has the keyboard of a WAI-ARIA tree. openAction is sent with open (the paths that are open, without those the reader closed), path (the node's) and to (open); the answer replaces the state. Closing needs no answer. selectAction is sent with value, the id in select; a node without one cannot be chosen.",
@@ -3288,7 +3341,7 @@
       "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
     },
     "anyComponent": {
-      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}]
+      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}]
     },
     "anyFunction": {
       "oneOf": [

@@ -754,7 +754,7 @@ defmodule AshA2ui do
         doc: """
         The surface's components placed in this column, by component name:
         every `:table`, `:detail`, `:report`, `:chart`, `:tape`, `:receipt`,
-        `:log_tail` or `:tree` component key the encoder builds a root id for. No component sits in two columns.
+        `:log_tail`, `:tree` or `:diff` component key the encoder builds a root id for. No component sits in two columns.
         """
       ],
       contexts: [
@@ -4320,9 +4320,10 @@ defmodule AshA2ui do
     shows where one value came from (see `AshA2ui.Receipt`); `:log_tail`
     shows the newest lines of a log, and the ones added while the page is
     open (see `AshA2ui.LogTail`); `:tree` shows entries with entries below
-    them, read when they are opened (see `AshA2ui.Tree`). A surface may
+    them, read when they are opened (see `AshA2ui.Tree`); `:diff` compares
+    the two sides of what is selected (see `AshA2ui.Diff`). A surface may
     declare several `:table`, `:detail`, `:report`, `:chart`, `:tape`,
-    `:receipt`, `:log_tail` or `:tree` components
+    `:receipt`, `:log_tail`, `:tree` or `:diff` components
     (sections) by giving each one a distinguishing name via the optional second argument, e.g.
     `component :table, :new_items do ... end`.
     """,
@@ -4388,10 +4389,11 @@ defmodule AshA2ui do
     schema: [
       name: [
         type:
-          {:one_of, [:table, :form, :detail, :report, :chart, :tape, :receipt, :log_tail, :tree]},
+          {:one_of,
+           [:table, :form, :detail, :report, :chart, :tape, :receipt, :log_tail, :tree, :diff]},
         required: true,
         doc:
-          "The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart`, `:tape`, `:receipt`, `:log_tail` or `:tree`."
+          "The kind of component. One of `:table`, `:form`, `:detail`, `:report`, `:chart`, `:tape`, `:receipt`, `:log_tail`, `:tree` or `:diff`."
       ],
       section: [
         type: :string,
@@ -4607,8 +4609,9 @@ defmodule AshA2ui do
         The module a `:tape` reads its moments from (`AshA2ui.Tape.Source`,
         admin catalog 3.52) or a `:receipt` its receipts
         (`AshA2ui.Receipt.Source`, 3.53), a `:log_tail` its lines
-        (`AshA2ui.LogTail.Source`, 3.54) or a `:tree` its entries
-        (`AshA2ui.Tree.Source`, 3.56), as the actor and tenant of the
+        (`AshA2ui.LogTail.Source`, 3.54), a `:tree` its entries
+        (`AshA2ui.Tree.Source`, 3.56) or a `:diff` its lines
+        (`AshA2ui.Diff.Source`, 3.57), as the actor and tenant of the
         surface. Required on all of them.
         """
       ],
@@ -4928,7 +4931,8 @@ defmodule AshA2ui do
         value the receipt is of. Required there too. On a `:log_tail`, the
         context that selects whose log it is: the source is asked only while
         something is selected. On a `:tree`, the context that choosing an entry
-        selects it in. Required there too.
+        selects it in. Required there too. On a `:diff`, the context that selects
+        what is compared. Required there too.
 
         On a `:form`, the context whose record the form edits (a page about
         one record): the form is open in edit mode, filled from the
@@ -5348,6 +5352,7 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifyTapes,
     AshA2ui.Verifiers.VerifyLogTails,
     AshA2ui.Verifiers.VerifyTrees,
+    AshA2ui.Verifiers.VerifyDiffs,
     AshA2ui.Verifiers.VerifyWorlds,
     AshA2ui.Verifiers.VerifyReceipts
   ]

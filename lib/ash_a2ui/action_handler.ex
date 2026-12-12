@@ -2018,6 +2018,7 @@ defmodule AshA2ui.ActionHandler do
          tape_messages(view, change.selected, source_opts(env)) ++
          receipt_messages(view, change, source_opts(env)) ++
          log_tail_messages(view, change.selected, source_opts(env)) ++
+         diff_messages(view, change, source_opts(env)) ++
          [update_data_model(view, "/ui/feedback", Experience.clear_feedback())]}
     else
       {:error, error} -> {:error, error_messages(view, error)}
@@ -2045,6 +2046,13 @@ defmodule AshA2ui.ActionHandler do
     receipts = Enum.filter(view.receipts, &(&1.context in change.changed))
     states = AshA2ui.Receipt.load_all(%{view | receipts: receipts}, change.selected, opts)
     for receipt <- receipts, do: update_data_model(view, receipt.path, states[receipt.name])
+  end
+
+  # The comparisons of the contexts that changed.
+  defp diff_messages(view, change, opts) do
+    diffs = Enum.filter(view.diffs, &(&1.context in change.changed))
+    states = AshA2ui.Diff.load_all(%{view | diffs: diffs}, change.selected, opts)
+    for diff <- diffs, do: update_data_model(view, diff.path, states[diff.name])
   end
 
   # A context form follows its context: filled from the newly selected

@@ -606,6 +606,10 @@ msgstr ""
 msgid "Comment count"
 msgstr ""
 
+#: test/support/diff.ex:98
+msgid "Comparison"
+msgstr ""
+
 #: test/support/board_task_ui.ex:1
 #: test/support/board_task_ui.ex:132
 #: test/support/canvas.ex:172
@@ -1461,6 +1465,7 @@ msgstr ""
 #: test/support/board_task_ui.ex:188
 #: test/support/board_task_ui.ex:52
 #: test/support/board_task_ui.ex:87
+#: test/support/diff.ex:98
 #: test/support/dossier_described_by_page_ui.ex:1
 #: test/support/dossier_described_ui.ex:1
 #: test/support/dossier_flow_top_bar_ui.ex:1
@@ -1503,8 +1508,8 @@ msgstr ""
 #: test/support/signup.ex:54
 #: test/support/tape.ex:32
 #: test/support/time_travel.ex:47
-#: test/support/tree.ex:104
-#: test/support/tree.ex:77
+#: test/support/tree.ex:101
+#: test/support/tree.ex:74
 #: test/support/value_receipt.ex:137
 #: test/support/value_receipt.ex:75
 #: test/support/world_links.ex:191
@@ -1805,13 +1810,16 @@ msgstr ""
 msgid "Paper"
 msgstr ""
 
-#: test/support/tree.ex:104
-#: test/support/tree.ex:77
+#: test/support/diff.ex:65
+#: test/support/diff.ex:98
+#: test/support/tree.ex:101
+#: test/support/tree.ex:74
 msgid "Part"
 msgstr ""
 
-#: test/support/tree.ex:104
-#: test/support/tree.ex:77
+#: test/support/diff.ex:98
+#: test/support/tree.ex:101
+#: test/support/tree.ex:74
 msgid "Part card"
 msgstr ""
 
@@ -1829,8 +1837,8 @@ msgstr ""
 msgid "Participations"
 msgstr ""
 
-#: test/support/tree.ex:104
-#: test/support/tree.ex:77
+#: test/support/tree.ex:101
+#: test/support/tree.ex:74
 msgid "Parts"
 msgstr ""
 
@@ -2036,6 +2044,7 @@ msgstr ""
 msgid "Reassign"
 msgstr ""
 
+#: test/support/diff.ex:65
 #: test/support/value_receipt.ex:137
 #: test/support/value_receipt.ex:75
 #: test/support/worlds.ex:496
@@ -2302,8 +2311,8 @@ msgctxt "select_context"
 msgid "Select order"
 msgstr ""
 
-#: test/support/tree.ex:104
-#: test/support/tree.ex:77
+#: test/support/tree.ex:101
+#: test/support/tree.ex:74
 msgctxt "select_context"
 msgid "Select part"
 msgstr ""
@@ -2878,7 +2887,8 @@ msgstr ""
 msgid "Unsure"
 msgstr ""
 
-#: test/support/tree.ex:104
+#: test/support/diff.ex:98
+#: test/support/tree.ex:101
 msgid "Untold"
 msgstr ""
 
@@ -2978,6 +2988,10 @@ msgstr ""
 msgid "What"
 msgstr ""
 
+#: test/support/diff.ex:65
+msgid "What changes"
+msgstr ""
+
 #: test/support/diagram_flow.ex:114
 msgid "Where every visit is right now."
 msgstr ""
@@ -3004,6 +3018,7 @@ msgstr ""
 msgid "Who looks after it"
 msgstr ""
 
+#: test/support/diff.ex:65
 #: test/support/worlds.ex:496
 #: test/support/worlds.ex:559
 msgid "Why"

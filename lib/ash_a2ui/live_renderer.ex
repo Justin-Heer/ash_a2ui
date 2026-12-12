@@ -742,6 +742,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           ash_a2ui_query_state: nil,
           ash_a2ui_context_state: nil,
           ash_a2ui_tree_state: %{},
+          ash_a2ui_diff_state: %{},
           ash_a2ui_uri: nil,
           ash_a2ui_url_ctx: url_state.ctx,
           ash_a2ui_document_state: url_state.documents,
@@ -808,7 +809,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         built?: false,
         query_state: nil,
         context_state: nil,
-        tree_state: %{}
+        tree_state: %{},
+        diff_state: %{}
       })
       |> start_async({:ash_a2ui_surface, surface.name}, fn ->
         context =
@@ -2066,7 +2068,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         socket,
         ash_a2ui_context_state:
           fold_context_state(socket.assigns.ash_a2ui_context_state, messages),
-        ash_a2ui_tree_state: fold_tree_state(socket.assigns.ash_a2ui_tree_state, messages)
+        ash_a2ui_tree_state: fold_tree_state(socket.assigns.ash_a2ui_tree_state, messages),
+        ash_a2ui_diff_state: fold_diff_state(socket.assigns.ash_a2ui_diff_state, messages)
       )
     end
 
@@ -2079,6 +2082,19 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
         message, acc ->
           message |> root_value("tree", nil) |> open_in_trees(acc)
+      end)
+    end
+
+    # Which comparison the reader opened, and how it was then (`AshA2ui.Diff`).
+    defp fold_diff_state(opened, messages) do
+      Enum.reduce(messages, opened, fn
+        %{"updateDataModel" => %{"path" => "/diff/" <> name, "value" => value}}, acc ->
+          Map.put(acc, name, Map.take(value, ["id", "opened"]))
+
+        message, acc ->
+          for {name, value} <- root_value(message, "diff", nil) || %{},
+              into: acc,
+              do: {name, Map.take(value, ["id", "opened"])}
       end)
     end
 
@@ -2176,7 +2192,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         state
         | query_state: fold_query_state(state.query_state, messages),
           context_state: fold_context_state(state.context_state, messages),
-          tree_state: fold_tree_state(state.tree_state, messages)
+          tree_state: fold_tree_state(state.tree_state, messages),
+          diff_state: fold_diff_state(state.diff_state, messages)
       }
     end
 
@@ -2442,7 +2459,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         state_opts(call_opts(socket) ++ page_opts(socket.assigns[:ash_a2ui_page]), %{
           query_state: socket.assigns.ash_a2ui_query_state,
           context_state: socket.assigns.ash_a2ui_context_state,
-          tree_state: socket.assigns.ash_a2ui_tree_state
+          tree_state: socket.assigns.ash_a2ui_tree_state,
+          diff_state: socket.assigns.ash_a2ui_diff_state
         })
 
       # A full refresh rewrites /ui: an open document pane stays open.
@@ -2457,6 +2475,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     defp state_opts(opts, state) do
       opts = if state.tree_state == %{}, do: opts, else: [{:tree_state, state.tree_state} | opts]
+      opts = if state.diff_state == %{}, do: opts, else: [{:diff_state, state.diff_state} | opts]
 
       opts =
         case state.query_state do

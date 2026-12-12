@@ -266,6 +266,15 @@ context, through the context's own read. A branch that could not be read says so
 where it is and is never drawn as an end. See `AshA2ui.Tree` for what is bounded,
 for what a cycle or an id used twice does, and for the state at `/tree/<name>`.
 
+### Comparisons
+
+A `:diff` component compares two sides of what its context has selected, line by
+line. An `AshA2ui.Diff.Source` answers with the lines and says of each which side has
+it. A line that could not be compared is drawn as one, and "There are no
+differences." is said only when every line was compared. When the sides change while
+the comparison is open, it says so. See `AshA2ui.Diff` for what is bounded and for the
+state at `/diff/<name>`.
+
 ### Worlds
 
 The same surface can show records that are not the live ones: a simulation's, a

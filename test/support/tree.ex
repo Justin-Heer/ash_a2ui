@@ -57,11 +57,8 @@ end
 
 defmodule AshA2ui.Test.Part do
   @moduledoc false
+  # Not private to a process: a LiveView reads it too.
   use Ash.Resource, domain: AshA2ui.Test.Domain, data_layer: Ash.DataLayer.Ets
-
-  ets do
-    private? true
-  end
 
   attributes do
     attribute :id, :string, primary_key?: true, allow_nil?: false, public?: true
