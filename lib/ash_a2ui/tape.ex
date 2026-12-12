@@ -71,6 +71,7 @@ defmodule AshA2ui.Tape do
   alias AshA2ui.L10n
   alias AshA2ui.Masked
   alias AshA2ui.ResolvedView
+  alias AshA2ui.World
 
   require Logger
 
@@ -227,24 +228,38 @@ defmodule AshA2ui.Tape do
   end
 
   defp load(tape, view, selected, opts) do
+    opts = World.for_component(opts, tape)
+
+    case World.source_opt(opts, tape.source) do
+      {:ok, world} ->
+        load(tape, view, selected, opts, world)
+
+      {:error, reason} ->
+        failed(tape, "marks/2", reason)
+        state(tape, :error, :error, opts, view.l10n)
+    end
+  end
+
+  defp load(tape, view, selected, opts, world) do
     context = %{
       name: tape.name,
       surface_id: view.surface_id,
       contexts: Map.new(view.context_order, &{&1, get_in(selected, [&1, :value])})
     }
 
-    source_opts = [
-      actor: opts[:actor],
-      tenant: opts[:tenant],
-      as_of: opts[:as_of],
-      locale: opts[:locale]
-    ]
+    source_opts =
+      [
+        actor: opts[:actor],
+        tenant: opts[:tenant],
+        as_of: opts[:as_of],
+        locale: opts[:locale]
+      ] ++ world
 
     state(
       tape,
       window(tape, context, source_opts),
       marks(tape, context, source_opts, view.l10n),
-      opts[:as_of],
+      opts,
       view.l10n
     )
   end
@@ -253,7 +268,7 @@ defmodule AshA2ui.Tape do
   # What a tape says when nothing read it (an encoder called without the
   # values a build loads): that it could not be read, never an empty track.
   @spec unread(t, L10n.t()) :: map
-  def unread(tape, l10n), do: state(tape, :error, :error, nil, l10n)
+  def unread(tape, l10n), do: state(tape, :error, :error, [], l10n)
 
   # --- reading the source -------------------------------------------------------
 
@@ -341,7 +356,8 @@ defmodule AshA2ui.Tape do
 
   # --- the state ------------------------------------------------------------------
 
-  defp state(tape, window, marks, as_of, l10n) do
+  defp state(tape, window, marks, opts, l10n) do
+    as_of = opts[:as_of]
     span = span(window)
 
     %{
@@ -350,7 +366,7 @@ defmodule AshA2ui.Tape do
       "to" => instant_text(window, 2),
       "asOf" => AsOf.to_param(as_of) || "",
       "liveEnd" => tape.live_end? and span != nil and live_end?(elem(span, 1)),
-      "readout" => readout(as_of, &format/1, l10n),
+      "readout" => world_readout(as_of, opts[:world], l10n),
       "input" => input(as_of),
       "notices" =>
         Enum.map(notices(window, span, marks, as_of), &%{"text" => L10n.t(l10n, &1)}) ++
@@ -443,13 +459,17 @@ defmodule AshA2ui.Tape do
 
   defp when_text(at, _within, _l10n), do: at
 
+  # Away from the live world (`AshA2ui.World`) now is not live.
+  defp world_readout(nil, %World{}, l10n), do: L10n.t(l10n, msg("Now"))
+  defp world_readout(as_of, _world, l10n), do: readout(as_of, &format/1, l10n)
+
   @doc false
   # The words the admin catalog's element writes itself, translated.
-  @spec strings(L10n.t()) :: map
-  def strings(l10n) do
+  @spec strings(L10n.t(), World.t() | nil) :: map
+  def strings(l10n, world \\ nil) do
     Map.new(
       [
-        live: msg("Live: now"),
+        live: if(world, do: msg("Now"), else: msg("Live: now")),
         now: msg("Now"),
         returnToNow: msg("Return to now"),
         move: msg("Move through time"),

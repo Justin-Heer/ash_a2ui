@@ -357,6 +357,7 @@ spark_locals_without_parens = [
   widget: 1,
   width: 1,
   window: 1,
+  world: 1,
   x: 1,
   y: 1
 ]

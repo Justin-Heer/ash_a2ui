@@ -71,12 +71,22 @@ defmodule AshA2ui.PageHeader do
   decide is a no).
   """
   @spec offered?(Action.t(), struct(), keyword) :: boolean
-  def offered?(%Action{run: run} = action, record, opts) do
+  def offered?(%Action{run: run} = action, %resource{} = record, opts) do
     visible?(action, record) and
-      Ash.can?({record, run}, opts[:actor],
-        tenant: opts[:tenant],
-        maybe_is: false
+      Ash.can?(
+        {record, run},
+        opts[:actor],
+        [tenant: opts[:tenant], maybe_is: false] ++ world_context(opts, resource, run)
       ) == true
+  rescue
+    # What the action must carry in this world is not known: it cannot run.
+    AshA2ui.World.Refused -> false
+  end
+
+  defp world_context(opts, resource, run) do
+    if AshA2ui.World.of(opts),
+      do: opts |> AshA2ui.World.action_opts(resource, run) |> Keyword.take([:context]),
+      else: []
   end
 
   defp visible?(%Action{visible: nil}, _record), do: true

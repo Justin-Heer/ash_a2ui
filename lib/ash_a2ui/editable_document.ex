@@ -517,7 +517,7 @@ defmodule AshA2ui.EditableDocument do
       actor: opts[:actor],
       tenant: opts[:tenant],
       authorize?: Keyword.get(opts, :authorize?, true)
-    ] ++ AshA2ui.AsOf.read_opt(opts)
+    ] ++ AshA2ui.AsOf.read_opt(opts) ++ AshA2ui.World.read_opt(opts)
   end
 
   defp column_input({{:array, item}, constraints}, column) do
@@ -564,7 +564,11 @@ defmodule AshA2ui.EditableDocument do
       contexts: Map.new(view.context_order, &{&1, get_in(selected, [&1, :value])})
     }
 
-    case call(document.source, context) do
+    answer =
+      with {:ok, world} <- AshA2ui.World.source_opt(opts, document.source),
+           do: call(document.source, Enum.into(world, context))
+
+    case answer do
       {:ok, %{blocks: blocks} = result} when is_list(blocks) ->
         {:ok, normalize(document, result)}
 

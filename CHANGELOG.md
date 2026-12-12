@@ -12,6 +12,32 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: worlds
+
+A surface can show records that are not the live ones: a simulation's, a plan's.
+`?world=<ref>` names them. The host says what a reference means in one module,
+an `AshA2ui.World.Provider`, set with `config :ash_a2ui, :world_provider, Mod`.
+`use AshA2ui.LiveRenderer, worlds: true` reads the parameter; elsewhere
+`AshA2ui.World.open/1` gives the `world:` that `AshA2ui.Info.build_surface/2`,
+`AshA2ui.Info.build_data_model/2` and `AshA2ui.ActionHandler.handle/3` take.
+
+Every read of the surface goes through the provider, and every action carries
+its `action_context/2`. The surface says which world it shows and has a button
+to the live records. A reference that is unknown, malformed or refused, and a
+provider that fails, give a surface that says so and has no records; an action
+whose context cannot be had does not run (`WORLD_REFUSED`).
+
+The sources of tapes, receipts, log tails, diagrams, editable documents and
+board counts get the world as `opts[:world]` (a diagram and a document as
+`context.world`). One that does not say that it knows worlds
+(`AshA2ui.World.Source`) is not asked in one, and neither is a `via` function.
+
+`world :live` on a `component` or a layout `column` shows the live records
+beside another world's, and says so. It shows and does not act.
+
+Without a provider the parameter is ignored and every message is as before.
+`AshA2ui.Component` and `AshA2ui.Layout.Column` have one more field, `world`.
+
 ### Added: the newest lines of a log (admin catalog 3.54.0)
 
 `component :log_tail` draws the end of a log and the lines that are written

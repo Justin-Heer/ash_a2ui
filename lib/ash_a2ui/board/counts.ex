@@ -92,7 +92,9 @@ defmodule AshA2ui.Board.Counts do
   The number of rows in each of `cells` of `resource`, by the cell's `key`.
 
   `opts` holds `:actor`, `:tenant`, `:as_of` (`nil` for now) and
-  `:read_action`, the read action the cells' rows come from.
+  `:read_action`, the read action the cells' rows come from. In a world that is
+  not the live one `:world` is that world, and a module is only asked when it is
+  an `AshA2ui.World.Source`; else its totals are not known.
   """
   @callback counts(resource :: module, cells :: [cell], opts :: keyword) ::
               %{String.t() => non_neg_integer} | {:error, term}
@@ -116,8 +118,9 @@ defmodule AshA2ui.Board.Counts do
       tables
       |> Enum.flat_map(&asked(view, &1, params_of, selected))
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-      |> Enum.reduce(%{}, fn {{source, resource, read_action}, cells}, totals ->
-        Map.merge(totals, ask(source, resource, read_action, cells, opts))
+      |> Enum.reduce(%{}, fn {{_source, _resource, _action, world} = read, cells}, totals ->
+        opts = if world == :live, do: Keyword.delete(opts, :world), else: opts
+        Map.merge(totals, ask(read, cells, opts))
       end)
 
     Enum.map(tables, fn table ->
@@ -128,10 +131,12 @@ defmodule AshA2ui.Board.Counts do
     end)
   end
 
+  # The cells of a board that declares `world :live` are asked for apart.
   defp asked(view, %{section: %{counts_source: source}} = table, params_of, selected) do
     with true <- opening?(params_of.(table)),
          {:ok, filter} <- ContextRunner.table_scope(view, table, selected) do
-      [{{source, table.resource, table.read_action}, %{key: table.name, filter: filter}}]
+      read = {source, table.resource, table.read_action, table.component.world}
+      [{read, %{key: table.name, filter: filter}}]
     else
       _narrowed_or_unmet -> []
     end
@@ -142,7 +147,7 @@ defmodule AshA2ui.Board.Counts do
   defp opening?(%{search: "", filters: [], ranges: [], preset: nil}), do: true
   defp opening?(_params), do: false
 
-  defp ask(source, resource, read_action, cells, opts) do
+  defp ask({source, resource, read_action, _world}, cells, opts) do
     source_opts = [
       actor: opts[:actor],
       tenant: opts[:tenant],
@@ -150,7 +155,12 @@ defmodule AshA2ui.Board.Counts do
       read_action: read_action
     ]
 
-    counts = call(source, resource, cells, source_opts)
+    counts =
+      case AshA2ui.World.source_opt(opts, source) do
+        {:ok, world} -> call(source, resource, cells, source_opts ++ world)
+        {:error, reason} -> failed(source, reason)
+      end
+
     Map.new(cells, &{&1.key, total(counts, source, &1.key)})
   end
 

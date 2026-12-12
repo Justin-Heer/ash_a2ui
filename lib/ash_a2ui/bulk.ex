@@ -301,7 +301,7 @@ defmodule AshA2ui.Bulk do
         |> QueryRunner.preset_read(params, ash_opts)
         |> ContextRunner.apply_scope(scope)
         |> Ash.Query.filter(^ref(key) in ^cast)
-        |> Ash.Query.load(loads)
+        |> AshA2ui.World.load(loads, AshA2ui.World.for_component(ash_opts, table))
         |> Ash.read()
     end
   end

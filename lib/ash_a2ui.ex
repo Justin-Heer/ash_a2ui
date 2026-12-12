@@ -765,6 +765,14 @@ defmodule AshA2ui do
         context with `picker false` contributes no picker but still counts
         for the split view's `activateOn` (its first named context).
         """
+      ],
+      world: [
+        type: {:one_of, [:current, :live]},
+        default: :current,
+        doc: """
+        `:live` is `world :live` on every component of the column: the live
+        baseline beside another world (see `AshA2ui.World`).
+        """
       ]
     ]
   }
@@ -4615,6 +4623,16 @@ defmodule AshA2ui do
         scrolls up: `true` without it. Admin catalog 3.54.
         """
       ],
+      world: [
+        type: {:one_of, [:current, :live]},
+        default: :current,
+        doc: """
+        What the component reads when the page shows another world than the live
+        one (see `AshA2ui.World`): that world, or with `:live` the live records
+        as a baseline beside it, which the component then says. A `:live`
+        component shows and does not act: no form, actions or editable fields.
+        """
+      ],
       window: [
         type: {:tuple, [{:one_of, AshA2ui.Tape.units()}, :pos_integer]},
         doc: """
@@ -5319,6 +5337,7 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifyCharts,
     AshA2ui.Verifiers.VerifyTapes,
     AshA2ui.Verifiers.VerifyLogTails,
+    AshA2ui.Verifiers.VerifyWorlds,
     AshA2ui.Verifiers.VerifyReceipts
   ]
 

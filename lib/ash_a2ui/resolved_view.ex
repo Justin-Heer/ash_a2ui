@@ -135,6 +135,7 @@ defmodule AshA2ui.ResolvedView do
     log_tails: [],
     receipts: [],
     uploads: %{},
+    world: nil,
     l10n: nil
   ]
 
@@ -370,6 +371,7 @@ defmodule AshA2ui.ResolvedView do
           tapes: [AshA2ui.Tape.t()],
           log_tails: [AshA2ui.LogTail.t()],
           receipts: [AshA2ui.Receipt.resolved()],
+          world: AshA2ui.World.t() | nil,
           l10n: AshA2ui.L10n.t()
         }
 
@@ -385,6 +387,7 @@ defmodule AshA2ui.ResolvedView do
     :catalog,
     :link_buttons,
     :as_of,
+    :world,
     :header,
     :page,
     :locale,
@@ -421,12 +424,62 @@ defmodule AshA2ui.ResolvedView do
   @spec resolve(module | Spark.Dsl.t(), keyword) :: t()
   def resolve(resource_or_ui_module, opts \\ []) do
     Keyword.validate!(opts, @resolve_opts)
+    world = AshA2ui.World.of(opts)
+    view = %{resolve_surface(resource_or_ui_module, opts) | world: world}
 
+    if AshA2ui.World.refused?(world), do: without_content(view), else: view
+  end
+
+  # What is left of a surface whose world was refused: its names. With no
+  # table, context or component there is nothing to read, show or act on, so
+  # no path through the library can draw the live rows in its place.
+  defp without_content(view) do
+    kept =
+      Map.take(view, [
+        :resource,
+        :surface_id,
+        :title,
+        :record_label,
+        :component_order,
+        :catalog,
+        :world,
+        :l10n
+      ])
+
+    struct!(__MODULE__, kept)
+  end
+
+  # A component that declares `world :live` shows and does not act, whatever
+  # its options say (AshA2ui.Verifiers.VerifyWorlds refuses them).
+  defp baseline(%{world: :live} = component) do
+    %{
+      component
+      | create_action: nil,
+        update_action: nil,
+        row_actions: [],
+        bulk_actions: [],
+        primary_action: nil,
+        editable: nil,
+        context_record: [],
+        review_summary: nil,
+        lead: false
+    }
+  end
+
+  defp baseline(component), do: component
+
+  defp resolve_surface(resource_or_ui_module, opts) do
     # The translator every display label below is resolved with, once.
     l10n = AshA2ui.L10n.new(opts)
 
     resource = AshA2ui.Info.resource!(resource_or_ui_module)
-    components = AshA2ui.Info.components(resource_or_ui_module)
+
+    components =
+      resource_or_ui_module
+      |> AshA2ui.Info.components()
+      |> AshA2ui.Layout.put_worlds(AshA2ui.Layout.layout(resource_or_ui_module))
+      |> Enum.map(&baseline/1)
+
     declared_fields = AshA2ui.Info.fields(resource_or_ui_module)
     declared_arguments = Map.new(AshA2ui.Info.arguments(resource_or_ui_module), &{&1.name, &1})
 
@@ -601,7 +654,25 @@ defmodule AshA2ui.ResolvedView do
   shaped like a detail: its context, its one field and that field's loads).
   """
   @spec detail_sources(t()) :: [detail]
-  def detail_sources(%__MODULE__{details: details, notes: notes}), do: details ++ notes
+  def detail_sources(%__MODULE__{details: details, notes: notes}),
+    do: Enum.reject(details ++ notes, &live_source?/1)
+
+  @doc """
+  `detail_sources/1` for the components that declare `world :live` (see
+  `AshA2ui.World`): what is read with a context's live record, into
+  `/detail_live/<context>`. Empty on every other surface.
+  """
+  @spec live_detail_sources(t()) :: [detail]
+  def live_detail_sources(%__MODULE__{details: details, notes: notes}),
+    do: Enum.filter(details ++ notes, &live_source?/1)
+
+  defp live_source?(%{component: %{world: :live}}), do: true
+  defp live_source?(_source), do: false
+
+  @doc false
+  # Where a component's own fields of `context`'s record are.
+  def detail_path(%{world: :live}, context), do: AshA2ui.World.Baseline.path(context)
+  def detail_path(_component, context), do: "/detail/#{context}"
 
   @doc """
   Serializes `fields` of an Ash `record` to the wire map shape (string keys,
@@ -1500,7 +1571,7 @@ defmodule AshA2ui.ResolvedView do
             field_loads(context.resource, detail_fields, fields) ++
               editable_loads(context.resource, editable)
           ),
-        detail_path: "/detail/#{context.name}",
+        detail_path: detail_path(component, context.name),
         editable: editable
       }
     end)
@@ -1616,7 +1687,7 @@ defmodule AshA2ui.ResolvedView do
         context: context.name,
         fields: [note],
         loads: field_loads(context.resource, [note], fields),
-        detail_path: "/detail/#{context.name}"
+        detail_path: detail_path(component, context.name)
       }
     end
   end
@@ -1686,7 +1757,7 @@ defmodule AshA2ui.ResolvedView do
         context: context,
         fields: read,
         loads: field_loads(resource, read, fields),
-        detail_path: "/detail/#{context}"
+        detail_path: detail_path(component, context)
       }
     end
   end

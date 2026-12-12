@@ -270,6 +270,7 @@ defmodule AshA2ui.Encoder do
   alias AshA2ui.Label
   alias AshA2ui.Masked
   alias AshA2ui.ResolvedView
+  alias AshA2ui.World
 
   @version "1.0"
   @basic_catalog_id "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
@@ -602,6 +603,7 @@ defmodule AshA2ui.Encoder do
     |> put_prompt_state(view)
     |> put_select_state(view)
     |> put_context_data(view, opts)
+    |> put_world_state(view)
     |> put_report_state(view)
     |> put_chart_state(view)
     |> put_export_state(view)
@@ -621,6 +623,12 @@ defmodule AshA2ui.Encoder do
     |> put_selected_rows(view)
     |> put_flow_state(view, opts)
   end
+
+  # What the surface says of a world that is not the live one (AshA2ui.World).
+  defp put_world_state(model, %{world: nil}), do: model
+
+  defp put_world_state(model, view),
+    do: Map.put(model, "world", World.Notice.state(view.world, view.l10n))
 
   # Catalog 3.23: the flow's steps at /flow, their states read from the
   # host page's values (`:page`), which a step's `skip_when_page` names.
@@ -987,6 +995,20 @@ defmodule AshA2ui.Encoder do
 
         Map.put(value, "detail", Map.merge(state, resolved))
     end
+    |> put_live_detail_data(view, opts)
+  end
+
+  # The live records beside another world's (AshA2ui.World.Baseline).
+  defp put_live_detail_data(value, view, opts) do
+    case ResolvedView.live_detail_sources(view) do
+      [] ->
+        value
+
+      sources ->
+        loaded = Keyword.get(opts, :live_detail_values) || %{}
+        state = Map.new(sources, &{to_string(&1.context), loaded[&1.context] || %{}})
+        Map.put(value, "detail_live", state)
+    end
   end
 
   # --- component tree ---
@@ -1039,6 +1061,9 @@ defmodule AshA2ui.Encoder do
     form_components = (form && form_components(view, form)) || []
     {_ids, section_wrappers} = basic_section_children(view)
 
+    world_sections =
+      world_notice_components(view) ++ baseline_note_components(view, basic_pairs(view))
+
     root = %{
       "id" => "root",
       "component" => "Column",
@@ -1054,6 +1079,7 @@ defmodule AshA2ui.Encoder do
     [
       root
       | surface_title_components(view) ++
+          world_sections ++
           context_sections ++
           diagram_sections ++
           table_sections ++
@@ -1111,7 +1137,11 @@ defmodule AshA2ui.Encoder do
 
     table_sections = List.flatten(table_section_lists)
 
-    pairs = admin_section_children(view, Enum.zip(view.tables, table_children_lists))
+    pairs =
+      view
+      |> admin_section_children(Enum.zip(view.tables, table_children_lists))
+      |> with_baseline_notes(view)
+
     {section_children, section_wrappers} = group_sections(pairs, view)
     roots = component_roots(pairs)
 
@@ -1158,7 +1188,8 @@ defmodule AshA2ui.Encoder do
         # front-and-center), the typed-feedback banner right below it (the
         # near-action outcome home), then context pickers, tables, details.
         "children" =>
-          flow_progress_children(view) ++
+          world_notice_children(view) ++
+            flow_progress_children(view) ++
             form_children ++
             ["status_banner"] ++
             (context_children(view) -- placed_contexts) ++
@@ -1175,7 +1206,9 @@ defmodule AshA2ui.Encoder do
 
     [
       root
-      | flow_progress_components(view) ++
+      | world_notice_components(view) ++
+          baseline_note_components(view, pairs) ++
+          flow_progress_components(view) ++
           context_sections ++
           diagram_sections ++
           table_sections ++
@@ -1189,6 +1222,74 @@ defmodule AshA2ui.Encoder do
     ] ++
       [admin_status_banner() | action_result_components()] ++
       save_bar_components(view) ++ step_bar_components(view)
+  end
+
+  # --- worlds (AshA2ui.World) ---
+
+  # In a world that is not the live one the surface says so before anything
+  # else, with the way back. The words are data (`/world/text`): a refresh that
+  # finds that the world can no longer be read says it in the same place.
+  defp world_notice_children(%{world: nil}), do: []
+  defp world_notice_children(_view), do: ["world_notice"]
+
+  defp world_notice_components(%{world: nil}), do: []
+
+  defp world_notice_components(view) do
+    [
+      %{
+        "id" => "world_notice",
+        "component" => "Row",
+        "align" => "center",
+        "children" => ["world_notice_text", "world_notice_live"]
+      },
+      %{
+        "id" => "world_notice_text",
+        "component" => "Text",
+        "text" => %{"@path" => "/world/text"}
+      },
+      %{
+        "id" => "world_notice_live",
+        "component" => "Button",
+        "child" => "world_notice_live_text",
+        "action" => ash_action("world", %{"live" => true}, "world_notice_live")
+      },
+      %{
+        "id" => "world_notice_live_text",
+        "component" => "Text",
+        "text" => t(view, msg("Show the live records"))
+      }
+    ]
+  end
+
+  # There, a component that declares `world :live` says that it is the other
+  # way round, in a line over it. On the live surface every component is live,
+  # and none says so.
+  defp with_baseline_notes(pairs, view) do
+    Enum.map(pairs, fn {component, ids} = pair ->
+      if baseline?(view, pair),
+        do: {component, [baseline_note_id(component) | ids]},
+        else: pair
+    end)
+  end
+
+  defp baseline?(%{world: nil}, _pair), do: false
+  defp baseline?(_view, {component, ids}), do: ids != [] and component.world == :live
+
+  # The world a component reads: none on a live page, and for one that declares
+  # `world :live`.
+  defp world_of(_view, %{component: %{world: :live}}), do: nil
+  defp world_of(view, _component), do: view.world
+
+  defp baseline_note_id(component), do: "world_live_#{AshA2ui.Component.key(component)}"
+
+  defp baseline_note_components(view, pairs) do
+    for {component, _ids} = pair <- pairs, baseline?(view, pair) do
+      %{
+        "id" => baseline_note_id(component),
+        "component" => "Text",
+        "text" => World.Notice.baseline(view.l10n)
+      }
+    end
   end
 
   # 3.13: each placed component's root id, keyed by component name — the
@@ -1459,7 +1560,7 @@ defmodule AshA2ui.Encoder do
           not is_nil(field),
           id <- card_children(component),
           into: %{},
-          do: {id, "/detail/#{component.context}/#{field}"}
+          do: {id, "#{ResolvedView.detail_path(component, component.context)}/#{field}"}
 
     root
     |> Map.put("lead", lead)
@@ -1578,7 +1679,7 @@ defmodule AshA2ui.Encoder do
           %{
             "id" => "#{base}_note",
             "component" => "Text",
-            "text" => %{"@path" => "/detail/#{context}/#{note}"},
+            "text" => %{"@path" => "#{ResolvedView.detail_path(component, context)}/#{note}"},
             "variant" => "caption"
           }
         ]
@@ -1877,6 +1978,8 @@ defmodule AshA2ui.Encoder do
   # Catalog 3.10: on a `pairs` field it is a button per item instead, the
   # column's `pairAction`; a renderer adds the item's key to the context as
   # `item`, and each item says whether it offers it (its `action`).
+  defp put_column_field_action(column, _view, %{component: %{world: :live}}, _field), do: column
+
   defp put_column_field_action(column, view, table, field) do
     case view.fields[field] do
       %{field_action: action} when not is_nil(action) ->
@@ -2006,7 +2109,7 @@ defmodule AshA2ui.Encoder do
     note =
       with field when not is_nil(field) <- Map.get(component, :footer_note),
            context when not is_nil(context) <- AshA2ui.Component.note_context(component) do
-        %{"@path" => "/detail/#{context}/#{field}"}
+        %{"@path" => "#{ResolvedView.detail_path(component, context)}/#{field}"}
       end
 
     link =
@@ -2644,7 +2747,7 @@ defmodule AshA2ui.Encoder do
   # list-aware (multi-line / bulleted text renders as a list).
   # Catalog 3.5: a `:detail` declaring an `alert` is drawn as one.
   defp admin_detail_components(view, %{component: %{alert: %AshA2ui.Alert{} = alert}} = detail) do
-    path = "/detail/#{detail.context}"
+    path = detail.detail_path
 
     [
       %{
@@ -2672,18 +2775,18 @@ defmodule AshA2ui.Encoder do
           "id" => "#{base}_field_#{field}",
           "component" => "fieldDisplay",
           "label" => detail_field_label(view, field),
-          "value" => %{"@path" => "/detail/#{detail.context}/#{field}"}
+          "value" => %{"@path" => "#{detail.detail_path}/#{field}"}
         }
         |> maybe_put("format", display_format(view, resource, field))
-        |> put_link_binding(view, field, "/detail/#{detail.context}/_links/#{field}")
+        |> put_link_binding(view, field, "#{detail.detail_path}/_links/#{field}")
         |> put_masked_binding(view, resource, field, %{
-          "@path" => "/detail/#{detail.context}/_masked/#{field}"
+          "@path" => "#{detail.detail_path}/_masked/#{field}"
         })
-        |> put_detail_badge(view, field, "/detail/#{detail.context}/")
-        |> put_detail_steps(view, field, "/detail/#{detail.context}/")
-        |> put_detail_review(view, field, "/detail/#{detail.context}/")
+        |> put_detail_badge(view, field, "#{detail.detail_path}/")
+        |> put_detail_steps(view, field, "#{detail.detail_path}/")
+        |> put_detail_review(view, field, "#{detail.detail_path}/")
         |> put_field_action(view, detail, field)
-        |> put_receipt_action(view, receipts, field, "@path", "/detail/#{detail.context}/")
+        |> put_receipt_action(view, receipts, field, "@path", "#{detail.detail_path}/")
         |> put_edit(view, detail, field)
         |> put_preview(view, detail, field)
         |> put_empty_text(view, field)
@@ -2789,11 +2892,13 @@ defmodule AshA2ui.Encoder do
   # names the card and the field, never the Ash action (the server finds it
   # in the field's declaration); `actionVisible` binds whether the record
   # offers it.
+  defp put_field_action(display, _view, %{component: %{world: :live}}, _field), do: display
+
   defp put_field_action(display, view, detail, field) do
     case view.fields[field] do
       %{field_action: action} when not is_nil(action) ->
         setting = Map.get(view.actions, action)
-        base = "/detail/#{detail.context}"
+        base = detail.detail_path
 
         context =
           %{
@@ -2828,7 +2933,7 @@ defmodule AshA2ui.Encoder do
   # while there is none) and `editError` a refused save's message for it.
   defp put_edit(display, view, %{editable: %{} = editable} = detail, field) do
     if field in editable.fields do
-      base = "/detail/#{detail.context}"
+      base = detail.detail_path
       resource = view.contexts[detail.context].resource
 
       edit =
@@ -3089,6 +3194,7 @@ defmodule AshA2ui.Encoder do
     form_child = if form, do: ["form_slot"], else: []
 
     title_child(view) ++
+      world_notice_children(view) ++
       form_child ++
       ["status_text"] ++
       context_children ++
@@ -3096,10 +3202,14 @@ defmodule AshA2ui.Encoder do
   end
 
   defp basic_section_children(view) do
-    view.components
-    |> Enum.map(&{&1, component_root_children(view, &1)})
+    view
+    |> basic_pairs()
+    |> with_baseline_notes(view)
     |> group_sections(view)
   end
+
+  defp basic_pairs(view),
+    do: Enum.map(view.components, &{&1, component_root_children(view, &1)})
 
   # The title child — present exactly when surface_title_components/1
   # emits the component (the same guard, so the two can never disagree).
@@ -6125,7 +6235,7 @@ defmodule AshA2ui.Encoder do
           %{
             "id" => "#{base}_message",
             "component" => "Text",
-            "text" => basic_alert_message(view, alert, "/detail/#{detail.context}")
+            "text" => basic_alert_message(view, alert, detail.detail_path)
           }
         ],
         else: []
@@ -6154,7 +6264,7 @@ defmodule AshA2ui.Encoder do
             detail,
             field,
             "#{base}_field_#{field}",
-            "/detail/#{detail.context}/"
+            "#{detail.detail_path}/"
           )
 
         [
@@ -6209,7 +6319,7 @@ defmodule AshA2ui.Encoder do
          "component" => "Column",
          "children" => %{
            "componentId" => "#{base}_step_#{field}",
-           "path" => "/detail/#{detail.context}/_steps_#{field}"
+           "path" => "#{detail.detail_path}/_steps_#{field}"
          }
        },
        %{
@@ -6229,7 +6339,7 @@ defmodule AshA2ui.Encoder do
         "component" => "Text",
         "text" => %{"@path" => detail_value_path(view, detail, field)}
       },
-      "/detail/#{detail.context}/"
+      "#{detail.detail_path}/"
     )
   end
 
@@ -6256,8 +6366,8 @@ defmodule AshA2ui.Encoder do
   # the raw value.
   defp detail_value_path(view, detail, field) do
     if ResolvedView.badge_field?(view.fields[field]),
-      do: "/detail/#{detail.context}/_badge_#{field}",
-      else: "/detail/#{detail.context}/#{field}"
+      do: "#{detail.detail_path}/_badge_#{field}",
+      else: "#{detail.detail_path}/#{field}"
   end
 
   defp detail_field_label(view, field) do
@@ -6502,7 +6612,7 @@ defmodule AshA2ui.Encoder do
       "tape" => %{"@path" => tape.path},
       # A bare event, as the chart's runAction: the element adds the moment.
       "moveAction" => %{"name" => "tape", "context" => %{"component" => to_string(tape.name)}},
-      "strings" => AshA2ui.Tape.strings(view.l10n)
+      "strings" => AshA2ui.Tape.strings(view.l10n, world_of(view, tape))
     }
   end
 
@@ -6692,9 +6802,14 @@ defmodule AshA2ui.Encoder do
     t(view, msg("Receipt for %{field}"), field: detail_field_label(view, field))
   end
 
+  # A receipt explains a value of the world it reads: a component of the other
+  # one (`world :live`) has no button to it.
   defp receipt_sources(view, %{component: component} = scope) do
     names = Map.get(scope, :fields) || component.fields
-    AshA2ui.Receipt.sources(view.fields, names, component.row_layout)
+
+    if Enum.any?(view.receipts, &(&1.component.world != component.world)),
+      do: %{},
+      else: AshA2ui.Receipt.sources(view.fields, names, component.row_layout)
   end
 
   # Catalog 3.53: a field with a receipt is drawn with a button that selects

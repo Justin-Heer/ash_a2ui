@@ -257,7 +257,7 @@ defmodule AshA2ui.ReviewSummary do
     |> QueryRunner.preset_read(nil, opts)
     |> ContextRunner.apply_scope(scope)
     |> Ash.Query.sort(sort)
-    |> Ash.Query.load(loads)
+    |> AshA2ui.World.load(loads, AshA2ui.World.for_component(opts, table))
     |> Ash.read()
   end
 

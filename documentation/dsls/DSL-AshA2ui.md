@@ -1860,6 +1860,7 @@ column :history, row: 2, components: [:events]
 | [`collapse`](#a2ui-layout-column-collapse){: #a2ui-layout-column-collapse } | `boolean` | `false` | The first column hides when there is no room (two-column range) unless it is the active one. The expanded column cannot declare it. |
 | [`components`](#a2ui-layout-column-components){: #a2ui-layout-column-components } | `list(atom)` | `[]` | The surface's components placed in this column, by component name: every `:table`, `:detail`, `:report`, `:chart`, `:tape`, `:receipt` or `:log_tail` component key the encoder builds a root id for. No component sits in two columns. |
 | [`contexts`](#a2ui-layout-column-contexts){: #a2ui-layout-column-contexts } | `list(atom)` | `[]` | The surface's contexts whose pickers render in this column. A context with `picker false` contributes no picker but still counts for the split view's `activateOn` (its first named context). |
+| [`world`](#a2ui-layout-column-world){: #a2ui-layout-column-world } | `:current \| :live` | `:current` | `:live` is `world :live` on every component of the column: the live baseline beside another world (see `AshA2ui.World`). |
 
 
 
@@ -2275,6 +2276,7 @@ end
 | [`source`](#a2ui-component-source){: #a2ui-component-source } | `atom` |  | The module a `:tape` reads its moments from (`AshA2ui.Tape.Source`, admin catalog 3.52) or a `:receipt` its receipts (`AshA2ui.Receipt.Source`, 3.53) or a `:log_tail` its lines (`AshA2ui.LogTail.Source`, 3.54), as the actor and tenant of the surface. Required on all three. |
 | [`limit`](#a2ui-component-limit){: #a2ui-component-limit } | `pos_integer` |  | How many lines a `:log_tail` keeps, the newest ones: 500 without it, at most 5000. Admin catalog 3.54. |
 | [`follow`](#a2ui-component-follow){: #a2ui-component-follow } | `boolean` |  | Whether a `:log_tail` keeps its newest line in view, until the reader scrolls up: `true` without it. Admin catalog 3.54. |
+| [`world`](#a2ui-component-world){: #a2ui-component-world } | `:current \| :live` | `:current` | What the component reads when the page shows another world than the live one (see `AshA2ui.World`): that world, or with `:live` the live records as a baseline beside it, which the component then says. A `:live` component shows and does not act: no form, actions or editable fields. |
 | [`window`](#a2ui-component-window){: #a2ui-component-window } | `{:minutes \| :hours \| :days \| :weeks, pos_integer}` |  | The stretch of time a `:tape` covers, up to now: `window {:hours, 24}` (`:minutes`, `:hours`, `:days` or `:weeks`). Without it the source's `window/2` says. Admin catalog 3.52. |
 | [`live_end?`](#a2ui-component-live_end?){: #a2ui-component-live_end? } | `boolean` | `false` | Whether the right-hand end of a `:tape` is the present: moving there returns to the live page. Without it that end is the moment the window ends at. Admin catalog 3.52. |
 | [`create_action`](#a2ui-component-create_action){: #a2ui-component-create_action } | `atom` |  | The create action submitted by the form. |

@@ -122,6 +122,7 @@ msgstr ""
 #: test/support/links.ex:267
 #: test/support/links.ex:333
 #: test/support/statement_edit_ui.ex:1
+#: test/support/worlds.ex:348
 msgid "Amount"
 msgstr ""
 
@@ -286,6 +287,8 @@ msgstr ""
 #: test/support/board_task_ui.ex:132
 #: test/support/board_task_ui.ex:188
 #: test/support/board_task_ui.ex:52
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
 msgid "Board"
 msgstr ""
 
@@ -302,6 +305,7 @@ msgstr ""
 #: test/support/links.ex:135
 #: test/support/locked_note_edit_ui.ex:1
 #: test/support/ticket.ex:1
+#: test/support/worlds.ex:598
 msgid "Body"
 msgstr ""
 
@@ -318,6 +322,7 @@ msgstr ""
 
 #: test/support/dossier_described_page_ui.ex:1
 #: test/support/dossier_page_ui.ex:1
+#: test/support/worlds.ex:673
 msgid "Breadcrumb"
 msgstr ""
 
@@ -354,6 +359,10 @@ msgstr ""
 msgid "Bulk task"
 msgstr ""
 
+#: test/support/worlds.ex:598
+msgid "Calendar"
+msgstr ""
+
 #: test/support/calendar_event.ex:180
 #: test/support/calendar_event.ex:80
 msgctxt "one_of:status"
@@ -378,6 +387,9 @@ msgid "Captioned task"
 msgstr ""
 
 #: test/support/secured_lease.ex:117
+#: test/support/worlds.ex:348
+#: test/support/worlds.ex:416
+#: test/support/worlds.ex:673
 msgid "Card"
 msgstr ""
 
@@ -543,6 +555,9 @@ msgstr ""
 
 #: test/support/dossier_page_ui.ex:1
 #: test/support/dossier_step_bar_ui.ex:1
+#: test/support/worlds.ex:348
+#: test/support/worlds.ex:416
+#: test/support/worlds.ex:673
 msgid "Close"
 msgstr ""
 
@@ -559,6 +574,9 @@ msgstr ""
 #: test/support/links.ex:267
 #: test/support/links.ex:333
 #: test/support/paginated.ex:1
+#: test/support/worlds.ex:348
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
 msgctxt "one_of:status"
 msgid "Closed"
 msgstr ""
@@ -707,6 +725,15 @@ msgstr ""
 msgid "Currency"
 msgstr ""
 
+#: test/support/worlds.ex:348
+msgid "Customer id"
+msgstr ""
+
+#: test/support/worlds.ex:348
+#: test/support/worlds.ex:416
+msgid "Customer name"
+msgstr ""
+
 #: test/support/referral.ex:1
 msgid "Decline"
 msgstr ""
@@ -751,6 +778,7 @@ msgstr ""
 #: test/support/post.ex:1
 #: test/support/promotion.ex:1
 #: test/support/review_item.ex:1
+#: test/support/worlds.ex:348
 msgid "Destroy"
 msgstr ""
 
@@ -1076,6 +1104,8 @@ msgstr ""
 #: test/support/diagram_flow.ex:138
 #: test/support/diagram_flow.ex:160
 #: test/support/masked_diagram.ex:40
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
 msgid "Flow"
 msgstr ""
 
@@ -1293,9 +1323,22 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
+#: test/support/worlds.ex:416
+msgid "Live card"
+msgstr ""
+
+#: test/support/worlds.ex:416
+msgid "Live log"
+msgstr ""
+
 #: test/support/adoption.ex:243
 #: test/support/adoption_ui.ex:31
 msgid "Lock"
+msgstr ""
+
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
+msgid "Log"
 msgstr ""
 
 #: test/support/log_tail.ex:93
@@ -1527,6 +1570,7 @@ msgstr ""
 #: test/support/dossier_review_ui.ex:1
 #: test/support/referral.ex:1
 #: test/support/ticket.ex:1
+#: test/support/worlds.ex:598
 msgid "Notes"
 msgstr ""
 
@@ -1599,6 +1643,9 @@ msgstr ""
 #: test/support/paginated.ex:1
 #: test/support/sort_only_ui.ex:1
 #: test/support/tabbed_presets_ui.ex:1
+#: test/support/worlds.ex:348
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
 msgctxt "one_of:status"
 msgid "Open"
 msgstr ""
@@ -1621,7 +1668,21 @@ msgid "Opens the file"
 msgstr ""
 
 #: test/support/work_order_document.ex:152
+#: test/support/worlds.ex:348
+#: test/support/worlds.ex:416
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
+#: test/support/worlds.ex:598
+#: test/support/worlds.ex:673
 msgid "Order"
+msgstr ""
+
+#: test/support/worlds.ex:416
+msgid "Orders"
+msgstr ""
+
+#: test/support/worlds.ex:416
+msgid "Orders now"
 msgstr ""
 
 #: test/support/table_displays.ex:101
@@ -1698,6 +1759,11 @@ msgstr ""
 
 #: test/support/work_surface_ui.ex:1
 msgid "Pair"
+msgstr ""
+
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
+msgid "Paper"
 msgstr ""
 
 #: test/support/links.ex:267
@@ -1918,11 +1984,18 @@ msgstr ""
 
 #: test/support/value_receipt.ex:137
 #: test/support/value_receipt.ex:75
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
 msgid "Receipt"
 msgstr ""
 
 #: test/support/tape.ex:32
 msgid "Recent"
+msgstr ""
+
+#: test/support/worlds.ex:348
+#: test/support/worlds.ex:673
+msgid "Recount"
 msgstr ""
 
 #: test/support/referral.ex:1
@@ -1957,6 +2030,10 @@ msgstr ""
 
 #: test/support/grouped_bulk_tasks_ui.ex:1
 msgid "Remark"
+msgstr ""
+
+#: test/support/worlds.ex:673
+msgid "Rename"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:134
@@ -2163,6 +2240,11 @@ msgstr ""
 #: test/support/links.ex:135
 msgctxt "select_context"
 msgid "Select note"
+msgstr ""
+
+#: test/support/worlds.ex:416
+msgctxt "select_context"
+msgid "Select order"
 msgstr ""
 
 #: test/support/links.ex:267
@@ -2405,6 +2487,8 @@ msgstr ""
 #: test/support/visit_review_table_ui.ex:1
 #: test/support/visit_review_ui.ex:1
 #: test/support/word_report_ui.ex:78
+#: test/support/worlds.ex:348
+#: test/support/worlds.ex:416
 msgid "Status"
 msgstr ""
 
@@ -2492,6 +2576,11 @@ msgstr ""
 #: test/support/adoption_ui.ex:31
 #: test/support/adoption_ui.ex:57
 msgid "Take it"
+msgstr ""
+
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
+msgid "Tape"
 msgstr ""
 
 #: test/support/canvas.ex:172
@@ -2642,6 +2731,12 @@ msgstr ""
 #: test/support/visit_review_table_ui.ex:1
 #: test/support/visit_review_ui.ex:1
 #: test/support/word_report_ui.ex:78
+#: test/support/worlds.ex:348
+#: test/support/worlds.ex:416
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
+#: test/support/worlds.ex:598
+#: test/support/worlds.ex:673
 msgid "Title"
 msgstr ""
 
@@ -2679,6 +2774,10 @@ msgstr ""
 
 #: test/support/agreement_document_ui.ex:75
 msgid "Total contract value"
+msgstr ""
+
+#: test/support/worlds.ex:348
+msgid "Totals"
 msgstr ""
 
 #: test/support/action_handler_fixtures.ex:194
@@ -2826,6 +2925,11 @@ msgstr ""
 
 #: test/support/dossier_page_ui.ex:1
 msgid "Who looks after it"
+msgstr ""
+
+#: test/support/worlds.ex:476
+#: test/support/worlds.ex:539
+msgid "Why"
 msgstr ""
 
 #: test/support/action_handler_fixtures.ex:194

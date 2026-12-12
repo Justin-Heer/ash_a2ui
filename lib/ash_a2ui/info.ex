@@ -13,6 +13,7 @@ defmodule AshA2ui.Info do
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.Board.Counts
   alias AshA2ui.ResolvedView
+  alias AshA2ui.World
   alias Spark.Dsl.Extension
 
   @doc """
@@ -188,6 +189,10 @@ defmodule AshA2ui.Info do
       carries no control that would act on the present, and
       `AshA2ui.ActionHandler` refuses writes under `:as_of` as well. `nil`
       reads now.
+    * `:world` — the world the surface shows, as `AshA2ui.World.open/1`
+      returns it (`nil` is the live one). Every read of the surface goes
+      through the world's provider, the surface says which world it is, and a
+      refused world has no records. See `AshA2ui.World`.
     * `:link_buttons` — basic catalog only: `true` renders each to-one
       reference link (`link :relationship` / `link {surface, id_path}`)
       as a borderless `Button` dispatching the `"open_surface"` action
@@ -246,6 +251,18 @@ defmodule AshA2ui.Info do
   """
   @spec build_surface(module | Spark.Dsl.t(), keyword) :: [map]
   def build_surface(resource_or_ui_module, opts \\ []) do
+    in_its_world(opts, &do_build_surface(resource_or_ui_module, &1))
+  end
+
+  # A provider that could not say how to read its world refuses the surface:
+  # it is built again for the refused world, which reads nothing.
+  defp in_its_world(opts, build) do
+    build.(opts)
+  rescue
+    refused in World.Refused -> opts |> Keyword.put(:world, refused.world) |> build.()
+  end
+
+  defp do_build_surface(resource_or_ui_module, opts) do
     resolved_view =
       resource_or_ui_module
       |> ResolvedView.resolve(opts)
@@ -265,6 +282,10 @@ defmodule AshA2ui.Info do
   """
   @spec build_data_model(module | Spark.Dsl.t(), keyword) :: map
   def build_data_model(resource_or_ui_module, opts \\ []) do
+    in_its_world(opts, &do_build_data_model(resource_or_ui_module, &1))
+  end
+
+  defp do_build_data_model(resource_or_ui_module, opts) do
     resolved_view =
       resource_or_ui_module
       |> ResolvedView.resolve(opts)
@@ -292,10 +313,18 @@ defmodule AshA2ui.Info do
   @spec context_state_for(module | Spark.Dsl.t(), %{String.t() => String.t()}, keyword) ::
           %{String.t() => map}
   def context_state_for(resource_or_ui_module, ids, opts \\ []) do
+    selected_state(resource_or_ui_module, ids, opts)
+  rescue
+    # Nothing is selected in a world that cannot be read; the surface built
+    # for it says why.
+    World.Refused -> %{}
+  end
+
+  defp selected_state(resource_or_ui_module, ids, opts) do
     view =
       ResolvedView.resolve(
         resource_or_ui_module,
-        Keyword.take(opts, [:actor, :tenant, :domain, :authorize?, :as_of])
+        Keyword.take(opts, [:actor, :tenant, :domain, :authorize?, :as_of, :world])
       )
 
     if view.contexts == %{} do
@@ -370,6 +399,7 @@ defmodule AshA2ui.Info do
       opts
       |> Keyword.put(:options, load_options!(resolved_view, selected, opts))
       |> put_context_values(resolved_view, selected, fetched)
+      |> put_live_detail_values(resolved_view, selected)
       |> put_diagram_values(resolved_view, selected)
       |> put_tape_values(resolved_view, selected)
       |> put_receipt_values(resolved_view, selected)
@@ -511,6 +541,18 @@ defmodule AshA2ui.Info do
     |> Keyword.put(:detail_values, load_details(resolved_view, fetched, opts))
   end
 
+  # The live records of the `world :live` details (see AshA2ui.World).
+  defp put_live_detail_values(opts, resolved_view, selected) do
+    if ResolvedView.live_detail_sources(resolved_view) == [] do
+      opts
+    else
+      case World.Baseline.load(resolved_view, selected, read_opts(resolved_view, opts)) do
+        {:ok, values} -> Keyword.put(opts, :live_detail_values, values)
+        {:error, error} -> raise Ash.Error.to_error_class(error)
+      end
+    end
+  end
+
   # Loads the surface's records through normal `Ash.read`s (policies apply).
   # Surfaces without a table component render no records; single-table
   # surfaces load a plain record list; multi-table surfaces load one list
@@ -610,13 +652,16 @@ defmodule AshA2ui.Info do
       # so a preparation scoping rows to the actor or tenant must see them
       # there.
       read_opts =
-        resolved_view |> table_read_opts(table, opts) |> with_read_context(table, shared)
+        resolved_view
+        |> table_read_opts(table, opts)
+        |> with_read_context(table, shared)
+        |> World.for_component(table)
 
       records =
         table.resource
-        |> Ash.Query.for_read(table.read_action, %{}, read_opts)
+        |> World.for_read(table.read_action, %{}, read_opts)
         |> AshA2ui.ContextRunner.apply_scope(scope)
-        |> Ash.Query.load(table.loads)
+        |> World.load(table.loads, read_opts)
         |> Ash.read!()
 
       {records, nil}
@@ -659,7 +704,7 @@ defmodule AshA2ui.Info do
       |> Map.new(fn {name, source} ->
         records =
           source.destination
-          |> Ash.Query.for_read(
+          |> World.for_read(
             ResourceInfo.primary_action!(source.destination, :read).name,
             %{},
             option_read_opts(source.destination, opts)
@@ -752,7 +797,7 @@ defmodule AshA2ui.Info do
       actor: opts[:actor],
       tenant: opts[:tenant],
       authorize?: Keyword.get(opts, :authorize?, true)
-    ] ++ AshA2ui.AsOf.read_opt(opts)
+    ] ++ AshA2ui.AsOf.read_opt(opts) ++ World.read_opt(opts)
   end
 
   defp option_string(%Date{} = date), do: Date.to_iso8601(date)
@@ -788,6 +833,6 @@ defmodule AshA2ui.Info do
       actor: opts[:actor],
       tenant: opts[:tenant],
       authorize?: Keyword.get(opts, :authorize?, true)
-    ] ++ AshA2ui.AsOf.read_opt(opts)
+    ] ++ AshA2ui.AsOf.read_opt(opts) ++ World.read_opt(opts)
   end
 end

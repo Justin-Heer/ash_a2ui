@@ -30,7 +30,7 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
 
   @name ~r/^[a-z][a-z0-9_]*$/
 
-  @allowed ~w(source context name as label section __struct__ __spark_metadata__)a
+  @allowed ~w(source context name as label section __struct__ __spark_metadata__ world)a
 
   @impl true
   def verify(dsl_state) do

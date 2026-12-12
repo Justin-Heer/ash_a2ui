@@ -257,6 +257,15 @@ are newer ones. New lines are read by the LiveView as its own actor and go to
 `/log_tail/<name>` and nowhere else. See `AshA2ui.LogTail` for what is bounded
 and what the reader is told.
 
+### Worlds
+
+The same surface can show records that are not the live ones: a simulation's, a
+plan's. `?world=<ref>` names them, and an `AshA2ui.World.Provider` of the host
+says what the reference means, how its records are read and what an action taken
+there carries. A component or a layout column with `world :live` shows the live
+record beside them, at `/detail_live/<context>` for a detail. See `AshA2ui.World`
+and [ADR 0025](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0025-a-world-is-part-of-the-address.md).
+
 Surfaces without `context` entities are byte-for-byte unchanged (no
 `"context"`/`"detail"` keys, no `"contexts"` bindings — frozen contract).
 

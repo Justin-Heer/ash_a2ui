@@ -266,6 +266,12 @@ defmodule AshA2ui.ActionHandler do
       `?as_of=` in the address, and another transport reads the moment with
       `AshA2ui.Tape.requested/1`. Quiet, and allowed on a pinned surface.
 
+    * `"world"` — the button of a surface in a world that is not the live one
+      (see `AshA2ui.World`). Context `%{"live" => true}`: show the live one. The
+      only action a surface whose world was refused answers, and refused on a
+      surface with no world. The action writes nothing: `AshA2ui.LiveRenderer`
+      removes `?world=` from the address. Quiet.
+
     * `"bulk_invoke"` / `"bulk_select"` — bulk actions over a row selection
       on tables declaring `bulk_actions` (see `AshA2ui.Bulk` and the Bulk
       Actions topic). `bulk_invoke` takes `%{"action" => name, "component"
@@ -442,6 +448,7 @@ defmodule AshA2ui.ActionHandler do
   alias AshA2ui.Masked
   alias AshA2ui.QueryRunner
   alias AshA2ui.ResolvedView
+  alias AshA2ui.World
 
   # The ash_a2ui catalog function every server-handled control calls.
   @ash_action "ashAction"
@@ -460,7 +467,7 @@ defmodule AshA2ui.ActionHandler do
   # handler leaves /ui/feedback as it was (see quiet_actions/0).
   @quiet_actions ~w(query option_search context_search option_select nested_add nested_remove
                     bulk_select prompt wizard_next wizard_back open_surface document_pane
-                    document_region preview_changes document_check tape)
+                    document_region preview_changes document_check tape world)
 
   # Actions that write, or open a form that would. On a surface pinned to an
   # instant (`:as_of`) every one is refused.
@@ -482,7 +489,8 @@ defmodule AshA2ui.ActionHandler do
   pickers and panel steps (`query`, `option_search`, `context_search`,
   `option_select`, `nested_add`, `nested_remove`, `bulk_select`, `prompt`,
   `wizard_next`, `wizard_back`, `open_surface`, `document_pane`,
-  `document_region`, `preview_changes`, `document_check`, `tape`).
+  `document_region`, `preview_changes`, `document_check`, `tape`,
+  `world`).
 
   A renderer writes no pending feedback for an `ashAction` call to one of
   them, and the handler leaves `/ui/feedback` as it was unless the action
@@ -603,6 +611,11 @@ defmodule AshA2ui.ActionHandler do
       reports, exports) run at that instant; every action that writes, or
       opens a form that would, is refused with feedback, because the write
       would land on the present while the reader looks at the past.
+    * `:world` — the world the surface shows (see `AshA2ui.World` and
+      `AshA2ui.Info.build_surface/2`). Reads are of that world, and every
+      action carries its provider's `action_context/2`; one it cannot be had
+      for is refused with the code `WORLD_REFUSED` and does not run, as is
+      everything on a surface whose world was refused.
     * `:locale` / `:gettext_backend` / `:gettext_fn` / `:metadata_domain` / `:errors_domain` —
       translate the feedback, status lines and any re-rendered chrome (see
       `AshA2ui.Info.build_surface/2`). Pass the same values the surface was
@@ -720,14 +733,32 @@ defmodule AshA2ui.ActionHandler do
     view = ResolvedView.resolve(resource_or_ui_module, opts)
 
     result =
-      if name in @writes and AshA2ui.AsOf.pinned?(opts) do
-        {:error, [status(view, t(view, @pinned_refusal), "READ_ONLY_AS_OF")]}
-      else
-        expand_and_dispatch(view, ash_opts(view, opts), name, context, transport)
+      cond do
+        World.refused?(view.world) and name != "world" ->
+          world_refused(view, view.world)
+
+        name in @writes and AshA2ui.AsOf.pinned?(opts) ->
+          {:error, [status(view, t(view, @pinned_refusal), "READ_ONLY_AS_OF")]}
+
+        true ->
+          refusing(view, fn ->
+            expand_and_dispatch(view, ash_opts(view, opts), name, context, transport)
+          end)
       end
 
     settle(result, view, call_id, name)
   end
+
+  # A provider that could not say how to read its world, or what an action in
+  # it must carry: nothing is read or run in its place.
+  defp refusing(view, fun) do
+    fun.()
+  rescue
+    refused in World.Refused -> world_refused(view, refused.world)
+  end
+
+  defp world_refused(view, world),
+    do: {:error, [status(view, World.Notice.refusal(world, view.l10n), "WORLD_REFUSED")]}
 
   # The host's `:inputs`: action names to maps keyed by atoms. Anything else
   # is the host's mistake, raised rather than dropped.
@@ -1051,7 +1082,7 @@ defmodule AshA2ui.ActionHandler do
       actor: opts[:actor],
       tenant: opts[:tenant],
       authorize?: Keyword.get(opts, :authorize?, true)
-    ] ++ AshA2ui.AsOf.read_opt(opts)
+    ] ++ AshA2ui.AsOf.read_opt(opts) ++ World.read_opt(opts)
   end
 
   # --- dispatch --------------------------------------------------------------
@@ -1291,6 +1322,8 @@ defmodule AshA2ui.ActionHandler do
 
   defp dispatch("tape", context, env), do: tape(context, env)
 
+  defp dispatch("world", context, env), do: world(context, env)
+
   defp dispatch(name, _context, %{view: view}) do
     unknown_action(view, name)
   end
@@ -1345,6 +1378,12 @@ defmodule AshA2ui.ActionHandler do
         {:ok, []}
     end
   end
+
+  # The way back to the live records: nothing to write, as for a tape.
+  defp world(%{"live" => true}, %{view: %{world: %World{}}}), do: {:ok, []}
+
+  defp world(_context, %{view: view}),
+    do: {:error, [status(view, "This surface has no such world to show.")]}
 
   defp document_pane_named(view, context) do
     name = Map.get(context, "pane")
@@ -1427,7 +1466,8 @@ defmodule AshA2ui.ActionHandler do
   end
 
   defp authorize_update(view, record, ash_opts) do
-    changeset = Ash.Changeset.for_update(record, view.update_action, %{}, ash_opts)
+    opts = World.action_opts(ash_opts, view.resource, view.update_action)
+    changeset = Ash.Changeset.for_update(record, view.update_action, %{}, opts)
 
     if Ash.can?(changeset, ash_opts[:actor]) do
       :ok
@@ -1997,7 +2037,27 @@ defmodule AshA2ui.ActionHandler do
           {:halt, {:error, error}}
       end
     end)
+    |> with_baselines(view, change.changed, change.selected, ash_opts)
   end
+
+  # The details of `world :live` are at paths of their own
+  # (`/detail_live/<context>`): written wherever `/detail/<context>` is.
+  defp with_baselines({:ok, messages}, view, contexts, selected, ash_opts) do
+    with {:ok, values} <- World.Baseline.load(view, selected, ash_opts, contexts) do
+      written =
+        for {context, value} <- values,
+            do: update_data_model(view, World.Baseline.path(context), value)
+
+      {:ok, messages ++ written}
+    end
+  end
+
+  defp with_baselines(error, _view, _contexts, _selected, _ash_opts), do: error
+
+  defp error_text_messages({:error, error}, view) when not is_list(error),
+    do: {:error, error_messages(view, error)}
+
+  defp error_text_messages(result, _view), do: result
 
   defp context_detail_value(view, context_name, details, selected, ash_opts) do
     case Map.get(selected, context_name) do
@@ -2122,11 +2182,13 @@ defmodule AshA2ui.ActionHandler do
 
     case record_id do
       nil ->
-        {:ok, Ash.Changeset.for_create(view.resource, action, cast, ash_opts)}
+        opts = World.action_opts(ash_opts, view.resource, action)
+        {:ok, Ash.Changeset.for_create(view.resource, action, cast, opts)}
 
       record_id ->
         with {:ok, record} <- form_record(env, record_id) do
-          {:ok, Ash.Changeset.for_update(record, action, cast, ash_opts)}
+          opts = World.action_opts(ash_opts, view.resource, action)
+          {:ok, Ash.Changeset.for_update(record, action, cast, opts)}
         end
     end
   end
@@ -2316,6 +2378,10 @@ defmodule AshA2ui.ActionHandler do
 
   # `{{kind, card_or_table}, field}` when `source` is the named component and
   # one of its `fields` is the named field declaring a field action.
+  # One that shows the live records of another world does not act on them.
+  defp declared_target(_view, _kind, %{component: %{world: :live}}, _fields, _component, _name),
+    do: nil
+
   defp declared_target(view, kind, source, fields, component, name) do
     if to_string(source.name) == component do
       case Enum.find_value(fields, &declared_field_action(view, &1, name)) do
@@ -2368,7 +2434,7 @@ defmodule AshA2ui.ActionHandler do
         |> QueryRunner.preset_read(nil, env.ash_opts)
         |> ContextRunner.apply_scope(scope)
         |> Ash.Query.filter(id == ^record_id)
-        |> Ash.Query.load(table.loads)
+        |> World.load(table.loads, env.ash_opts)
         |> Ash.read_one()
         |> found()
         |> offered_record(view, field)
@@ -2407,8 +2473,13 @@ defmodule AshA2ui.ActionHandler do
       )
 
     case context_detail_value(view, detail.context, details, selected, ash_opts) do
-      {:ok, value} -> {:ok, [update_data_model(view, "/detail/#{detail.context}", value)]}
-      {:error, error} -> {:error, error_messages(view, error)}
+      {:ok, value} ->
+        {:ok, [update_data_model(view, "/detail/#{detail.context}", value)]}
+        |> with_baselines(view, [detail.context], selected, ash_opts)
+        |> error_text_messages(view)
+
+      {:error, error} ->
+        {:error, error_messages(view, error)}
     end
   end
 
@@ -2433,6 +2504,8 @@ defmodule AshA2ui.ActionHandler do
           {:halt, {:error, error_messages(view, error)}}
       end
     end)
+    |> with_baselines(view, Keyword.values(table.context_filter), env.selected, ash_opts)
+    |> error_text_messages(view)
   end
 
   # --- save_changes ----------------------------------------------------------
@@ -2714,6 +2787,11 @@ defmodule AshA2ui.ActionHandler do
   # Every write in one transaction: the cards' saves, then the then_action
   # on the bar's record read again (a save may have changed it).
   defp run_saves(view, bar, saves, then, %{ash_opts: ash_opts} = env) do
+    saves = Enum.map(saves, &with_action_opts(&1, ash_opts))
+
+    then =
+      then && Map.put(then, :opts, World.action_opts(ash_opts, then.resource, then.action))
+
     resources =
       (Enum.map(saves, &view.contexts[&1.detail.context].resource) ++
          List.wrap(then && then.resource))
@@ -2721,7 +2799,7 @@ defmodule AshA2ui.ActionHandler do
 
     result =
       Ash.DataLayer.transaction(resources, fn ->
-        with :ok <- write_saves(saves, ash_opts),
+        with :ok <- write_saves(saves),
              :ok <- write_then(view, then, env) do
           :ok
         else
@@ -2748,16 +2826,20 @@ defmodule AshA2ui.ActionHandler do
       else: error
   end
 
+  # What each save's action carries is settled before the first one runs.
+  defp with_action_opts(%{record: %resource{}} = save, ash_opts),
+    do: Map.put(save, :opts, World.action_opts(ash_opts, resource, save.action))
+
   # Cards of one record save one after another, each from the row the save
   # before it left: every card's record was read before any write, so an
   # update action with an optimistic lock would refuse the second card's
   # save of that record as stale.
-  defp write_saves(saves, ash_opts) do
+  defp write_saves(saves) do
     saves
     |> Enum.reduce_while({:ok, %{}}, fn save, {:ok, written} ->
       record = Map.get(written, record_key(save.record), save.record)
 
-      case update_record(record, save.action, save.params, ash_opts) do
+      case update_record(record, save.action, save.params, save.opts) do
         {:ok, updated} -> {:cont, {:ok, Map.put(written, record_key(updated), updated)}}
         {:error, error} -> {:halt, {:error, {save, error}}}
       end
@@ -2783,7 +2865,7 @@ defmodule AshA2ui.ActionHandler do
              ash_opts,
              then.loads
            ),
-         {:ok, _record} <- update_record(record, then.action, %{}, ash_opts) do
+         {:ok, _record} <- update_record(record, then.action, %{}, then.opts) do
       :ok
     else
       :not_found -> {:error, {:unavailable, then.action}}
@@ -2909,6 +2991,14 @@ defmodule AshA2ui.ActionHandler do
           {:halt, {:error, error_messages(view, error)}}
       end
     end)
+    |> with_baselines(view, contexts, saved_selection(env.selected, record_ids), ash_opts)
+    |> error_text_messages(view)
+  end
+
+  defp saved_selection(selected, record_ids) do
+    Enum.reduce(record_ids, selected, fn {context, id}, selected ->
+      Map.update(selected, context, %{value: id}, &Map.put(&1, :value, id))
+    end)
   end
 
   # --- preview_changes -------------------------------------------------------
@@ -2959,13 +3049,14 @@ defmodule AshA2ui.ActionHandler do
     resources = saves |> Enum.map(&view.contexts[&1.detail.context].resource) |> Enum.uniq()
 
     if Enum.all?(resources, &Ash.DataLayer.data_layer_can?(&1, :transact)) do
+      saves = Enum.map(saves, &with_action_opts(&1, ash_opts))
       key = {__MODULE__, :preview, make_ref()}
       queued = Process.get(:ash_notifications)
 
       try do
         Ash.DataLayer.transaction(resources, fn ->
           result =
-            with :ok <- write_previews(saves, ash_opts),
+            with :ok <- write_previews(saves),
                  do: preview_values(view, saves, env)
 
           Process.put(key, result)
@@ -2987,10 +3078,10 @@ defmodule AshA2ui.ActionHandler do
 
   # The saves as `save_changes` runs them, their notifications returned
   # rather than sent (the transaction is rolled back).
-  defp write_previews(saves, ash_opts) do
+  defp write_previews(saves) do
     Enum.reduce_while(saves, :ok, fn save, :ok ->
       save.record
-      |> Ash.Changeset.for_update(save.action, save.params, ash_opts)
+      |> Ash.Changeset.for_update(save.action, save.params, save.opts)
       |> Ash.update(return_notifications?: true)
       |> case do
         {:ok, _record, _notifications} -> {:cont, :ok}
@@ -3159,8 +3250,13 @@ defmodule AshA2ui.ActionHandler do
       )
 
     case context_detail_value(view, header.context, details, selected, ash_opts) do
-      {:ok, value} -> {:ok, [update_data_model(view, "/detail/#{header.context}", value)]}
-      {:error, error} -> {:error, error_messages(view, error)}
+      {:ok, value} ->
+        {:ok, [update_data_model(view, "/detail/#{header.context}", value)]}
+        |> with_baselines(view, [header.context], selected, ash_opts)
+        |> error_text_messages(view)
+
+      {:error, error} ->
+        {:error, error_messages(view, error)}
     end
   end
 
@@ -3242,7 +3338,11 @@ defmodule AshA2ui.ActionHandler do
          with({:ok, record} <- fetch.(), do: update_record(record, action_name, params, ash_opts))}
 
       %{type: :action} = action ->
-        {:generic, run_generic(view, action, record_id, params, ash_opts)}
+        {:generic,
+         with(
+           :ok <- in_its_world(fetch, ash_opts),
+           do: run_generic(view, action, record_id, params, ash_opts)
+         )}
 
       _other ->
         :not_invocable
@@ -3288,14 +3388,18 @@ defmodule AshA2ui.ActionHandler do
   # The delegate call itself, shared by a single-row invoke and each record
   # of a bulk run: the raw MFA return, no follow-ups.
   defp call_via(module, function, extra_args, record, %{view: view, ash_opts: ash_opts} = env) do
-    context = %{
-      record: record,
-      actor: ash_opts[:actor],
-      tenant: ash_opts[:tenant],
-      action: env.invoked,
-      surface_id: view.surface_id,
-      selected: env.selected
-    }
+    context =
+      Map.merge(
+        %{
+          record: record,
+          actor: ash_opts[:actor],
+          tenant: ash_opts[:tenant],
+          action: env.invoked,
+          surface_id: view.surface_id,
+          selected: env.selected
+        },
+        env[:delegate] || World.delegate_context(ash_opts, module, view.resource, env.invoked)
+      )
 
     apply(module, function, [context | List.wrap(extra_args)])
   end
@@ -3443,9 +3547,22 @@ defmodule AshA2ui.ActionHandler do
     |> Enum.reject(&(&1 in [nil, ""]))
   end
 
+  # A generic action is given the id of its row and reads what it likes. In a
+  # world the row is first found there, so that the id of a live record the
+  # client names never reaches it.
+  defp in_its_world(fetch, ash_opts) do
+    if World.of(ash_opts) do
+      with {:ok, _record} <- fetch.(), do: :ok
+    else
+      :ok
+    end
+  end
+
   defp destroy_record(record, action_name, params, ash_opts) do
+    opts = World.action_opts(ash_opts, record.__struct__, action_name)
+
     record
-    |> Ash.Changeset.for_destroy(action_name, params, ash_opts)
+    |> Ash.Changeset.for_destroy(action_name, params, opts)
     |> Ash.destroy()
   end
 
@@ -3454,8 +3571,10 @@ defmodule AshA2ui.ActionHandler do
   # blocks / defaults), or with the cast prompt values when the action
   # declares prompt_fields. Never the form's update action.
   defp update_record(record, action_name, params, ash_opts) do
+    opts = World.action_opts(ash_opts, record.__struct__, action_name)
+
     record
-    |> Ash.Changeset.for_update(action_name, params, ash_opts)
+    |> Ash.Changeset.for_update(action_name, params, opts)
     |> Ash.update()
   end
 
@@ -3464,7 +3583,7 @@ defmodule AshA2ui.ActionHandler do
     |> Ash.ActionInput.for_action(
       action.name,
       Map.merge(generic_params(action, record_id), params),
-      ash_opts
+      World.action_opts(ash_opts, view.resource, action.name)
     )
     |> Ash.run_action()
   end
@@ -3821,13 +3940,23 @@ defmodule AshA2ui.ActionHandler do
 
     case bulk_records(view, table, ids, loads, env) do
       {:ok, records} ->
-        outcomes = Enum.map(records, &bulk_outcome(action_name, setting, conditions, &1, env))
+        run = bulk_run_env(action_name, setting, env)
+        outcomes = Enum.map(records, &bulk_outcome(action_name, setting, conditions, &1, run))
         bulk_messages(table, action_name, length(ids), Bulk.result(length(ids), outcomes), env)
 
       {:error, error} ->
         {:error, error_messages(view, error)}
     end
   end
+
+  # What the action carries is settled once, before it runs on any record.
+  defp bulk_run_env(action_name, %{via: {module, _function, _args}}, %{view: view} = env) do
+    delegate = World.delegate_context(env.ash_opts, module, view.resource, action_name)
+    Map.put(env, :delegate, delegate)
+  end
+
+  defp bulk_run_env(action_name, _setting, %{view: view} = env),
+    do: %{env | ash_opts: World.action_opts(env.ash_opts, view.resource, action_name)}
 
   # An unmet require_context means the table shows nothing: every id is
   # refused, without a read. The re-read runs under the table's active
@@ -4267,7 +4396,7 @@ defmodule AshA2ui.ActionHandler do
     |> Ash.ActionInput.for_action(
       chart.action,
       cast_values(view.resource, chart.action, filtered),
-      ash_opts
+      ash_opts |> World.for_component(chart) |> World.action_opts(view.resource, chart.action)
     )
     |> Ash.run_action()
     |> case do
@@ -4325,7 +4454,7 @@ defmodule AshA2ui.ActionHandler do
     |> Ash.ActionInput.for_action(
       report.action,
       cast_values(view.resource, report.action, filtered),
-      ash_opts
+      ash_opts |> World.for_component(report) |> World.action_opts(view.resource, report.action)
     )
     |> Ash.run_action()
     |> case do
@@ -4610,9 +4739,7 @@ defmodule AshA2ui.ActionHandler do
       with {:ok, record} <- fetch_record(view, record_id, ash_opts) do
         params = cast_values(view.resource, action, %{to_string(field) => value})
 
-        record
-        |> Ash.Changeset.for_update(action, params, ash_opts)
-        |> Ash.update()
+        update_record(record, action, params, ash_opts)
       end
 
     case result do
@@ -5402,15 +5529,17 @@ defmodule AshA2ui.ActionHandler do
   end
 
   defp run_document_action(document, view, params, ash_opts) do
+    opts = World.action_opts(ash_opts, view.resource, document.action)
+
     case ResourceInfo.action(view.resource, document.action) do
       %{type: :create} ->
         view.resource
-        |> Ash.Changeset.for_create(document.action, params, ash_opts)
+        |> Ash.Changeset.for_create(document.action, params, opts)
         |> Ash.create()
 
       %{type: :action} ->
         view.resource
-        |> Ash.ActionInput.for_action(document.action, params, ash_opts)
+        |> Ash.ActionInput.for_action(document.action, params, opts)
         |> Ash.run_action()
     end
   end
@@ -5528,16 +5657,18 @@ defmodule AshA2ui.ActionHandler do
   defp read_table(table, ash_opts, scope) do
     # A related table reads a resource that may live in another domain.
     ash_opts =
-      Keyword.put(ash_opts, :domain, ResourceInfo.domain(table.resource) || ash_opts[:domain])
+      ash_opts
+      |> Keyword.put(:domain, ResourceInfo.domain(table.resource) || ash_opts[:domain])
+      |> World.for_component(table)
 
     table.resource
-    |> Ash.Query.for_read(
+    |> World.for_read(
       table.read_action || primary_action(table.resource, :read),
       %{},
       ash_opts
     )
     |> ContextRunner.apply_scope(scope)
-    |> Ash.Query.load(table.loads)
+    |> World.load(table.loads, ash_opts)
     |> Ash.read()
   end
 
@@ -5551,7 +5682,7 @@ defmodule AshA2ui.ActionHandler do
       |> Keyword.put(:action, read_action(view))
       |> Keyword.put(:load, loads)
 
-    Ash.get(view.resource, record_id, opts)
+    World.get(view.resource, record_id, opts)
   end
 
   defp read_action(view), do: view.read_action || primary_action(view.resource, :read)

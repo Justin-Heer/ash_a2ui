@@ -37,3 +37,25 @@ export const SwimlanesNotCounted = {
   },
 };
 export const BasicFallback = {loaders: [() => load("manifest_notes_basic")]};
+
+// A surface in a world that is not the live one (`AshA2ui.World`) says so first, and over each part that shows the
+// live records beside it.
+const says = (...texts) => async ({canvasElement}) => {
+  await drawn(canvasElement);
+  for (const text of texts) await expect(textOf(canvasElement)).toContain(text);
+};
+export const World = {
+  loaders: [() => load("worlds_admin")],
+  play: says("You are looking at Simulation october, not at the live records.", "These are the live records."),
+};
+export const WorldBasic = {loaders: [() => load("worlds_basic")], play: World.play};
+// The host's words are drawn as it wrote them, not as Markdown.
+export const WorldLongName = {loaders: [() => load("worlds_long_admin")], play: says("rerun of *October*, with")};
+export const WorldNarrow = {
+  loaders: [() => load("worlds_long_admin")],
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};
+export const WorldRefused = {
+  loaders: [() => load("worlds_refused_admin")],
+  play: says("This world could not be opened. No records are shown."),
+};
