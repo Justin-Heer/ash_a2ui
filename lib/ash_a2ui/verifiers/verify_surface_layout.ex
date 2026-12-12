@@ -4,8 +4,10 @@ defmodule AshA2ui.Verifiers.VerifySurfaceLayout do
   are sound:
 
     * a surface declares at most one layout,
-    * a layout has two or three columns,
-    * exactly one column is `expanded: true`,
+    * a layout has one or two rows, numbered from 1, and a row has two or
+      three columns (so at most six in all); with two rows, a row may also
+      be one column,
+    * exactly one column of the whole layout is `expanded: true`,
     * column names are unique and lowercase identifiers (they appear in
       component ids `layout_<name>_<column>` and anchors `l.tab.<column>`),
     * every `components` entry is the name of a `:table`, `:detail` or
@@ -24,6 +26,11 @@ defmodule AshA2ui.Verifiers.VerifySurfaceLayout do
   alias Spark.Error.DslError
 
   @name ~r/^[a-z][a-z0-9_]*$/
+  @max_rows 2
+
+  # The component kinds a column can hold. A kind joins this list in the
+  # change that adds its component: `component_roots/1` in the encoder needs
+  # a root id for it.
   @placeable ~w(table detail report chart)a
 
   @impl true
@@ -57,8 +64,8 @@ defmodule AshA2ui.Verifiers.VerifySurfaceLayout do
     columns = layout.columns
 
     cond do
-      length(columns) < 2 or length(columns) > 3 ->
-        error(module, layout, "a layout has two or three columns, got #{length(columns)}")
+      rows_error(layout, module) ->
+        rows_error(layout, module)
 
       Enum.count(columns, & &1.expanded) != 1 ->
         error(module, layout, "exactly one column must set `expanded: true`")
@@ -68,6 +75,37 @@ defmodule AshA2ui.Verifiers.VerifySurfaceLayout do
 
       true ->
         Enum.find_value(columns, &column_error(&1, columns, entities, module))
+    end
+  end
+
+  defp rows_error(layout, module) do
+    rows = AshA2ui.Layout.rows(layout)
+
+    cond do
+      high = Enum.find(layout.columns, &(&1.row > @max_rows)) ->
+        error(module, high, "a layout has at most two rows, got `row: #{high.row}`")
+
+      length(rows) == @max_rows ->
+        Enum.find_value(rows, &row_error(&1, layout, module))
+
+      layout.columns != [] and hd(layout.columns).row != 1 ->
+        error(module, layout, "every column is in row 2: a layout's first row is row 1")
+
+      length(layout.columns) not in 2..3 ->
+        error(module, layout, "a layout has two or three columns, got #{length(layout.columns)}")
+
+      true ->
+        nil
+    end
+  end
+
+  defp row_error([first | _] = columns, layout, module) do
+    if length(columns) > 3 do
+      error(
+        module,
+        layout,
+        "a row of a layout has at most three columns, row #{first.row} has #{length(columns)}"
+      )
     end
   end
 

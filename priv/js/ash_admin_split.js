@@ -1,9 +1,10 @@
 /**
  * The admin catalog's splitView (catalog 3.13): a work surface `layout`
- * drawn as two or three columns of the surface's sections side by side.
+ * drawn as two or three columns of the surface's sections side by side, and
+ * from 3.50 a second row of columns below them.
  *
  * The declared shape is on the wire: `columns` of
- * `{id, name, label, weight, min, expanded, collapse, childIds}` and
+ * `{id, name, label, weight, min, expanded, collapse, childIds, row?}` and
  * `children` (the placed sections in column order). The element slices
  * `children` by `childIds` into one `section[role=tabpanel]` per column —
  * no suffix matching, the exact key-to-root mapping the encoder builds.
@@ -15,6 +16,11 @@
  * `data-active`, naming the shown column; the default is the expanded
  * column. Nothing is persisted: a reload resets the active column to the
  * expanded one (selection itself lives in the address, `?ctx[...]`).
+ *
+ * A column may carry `row` (3.50). Each row is a grid of its own columns,
+ * stacked in row order; columns without it are in row 1. The tab strip and
+ * the widths above stay per element, not per row: below the wide
+ * breakpoint there is one strip over every column, in declared order.
  *
  * `activateOn` binds `/context/<name>/value`: when it turns from empty to
  * a value while the container is below the wide breakpoint, the active
@@ -44,6 +50,19 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
     const name = str(props?.listColumn);
     const known = columnsOf(props).some((column) => str(column.name) === name);
     return name && known ? name : expandedName(props);
+  };
+
+  // [{column, index}] per row, top row first. `row` is optional, and
+  // anything that is not a whole number from 1 up means the first row, so a
+  // column is never lost.
+  const rowsOf = (columns) => {
+    const rows = new Map();
+    columns.forEach((column, index) => {
+      const row = Number.isInteger(column.row) && column.row > 0 ? column.row : 1;
+      if (!rows.has(row)) rows.set(row, []);
+      rows.get(row).push({column, index});
+    });
+    return [...rows.entries()].sort(([a], [b]) => a - b).map(([, entries]) => entries);
   };
 
   const tabIndex = (props) => {
@@ -82,6 +101,12 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
             align-items: start;
             min-width: 0;
           }
+          .panes:not([hidden]) ~ .panes {
+            margin-top: var(--am-space-xl);
+          }
+          .panes[hidden] {
+            display: none;
+          }
           .panes section {
             min-width: 0;
             overflow-wrap: anywhere;
@@ -100,6 +125,7 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
           :host([data-mode="narrow"]) .tabs,
           :host([data-mode="medium"]) .tabs {
             display: flex;
+            flex-wrap: wrap;
             gap: var(--am-space-2xs);
             margin-bottom: var(--am-space-s);
             border-bottom: var(--am-border-width) solid var(--am-border);
@@ -107,8 +133,12 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
           .tabs button {
             appearance: none;
             background: none;
-            border: var(--am-border-width) solid transparent;
-            border-bottom: 0;
+            /* Longhands: where the renderer scopes these rules to the light
+             * DOM it reads them back, and a shorthand with a variable that a
+             * later line overrides in part reads back as nothing. */
+            border-width: var(--am-border-width) var(--am-border-width) 0;
+            border-style: solid;
+            border-color: transparent;
             border-radius: var(--am-radius-s) var(--am-radius-s) 0 0;
             padding: var(--am-space-2xs) var(--am-space-s);
             font: inherit;
@@ -207,19 +237,29 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
         const mode = {active, medium: this._mode === "medium", narrow: this._mode === "narrow"};
         const shown = columns.map((column) => visible(column, mode));
 
-        const template = columns
-          .filter((_, index) => shown[index])
-          .map((column) => `minmax(${Number(column.min) || 0}px, ${Number(column.weight) || 1}fr)`)
-          .join(" ");
-
         return html`
           <div class="tabs" role="tablist" aria-label=${str(props.label) || nothing} @keydown=${(event) => this.onKeys(event)}>
             ${columns.map((column, index) => this.renderTab(column, column.name === active))}
           </div>
-          <div class="panes" style=${template ? `grid-template-columns: ${template}` : nothing}>
-            ${columns.map((column, index) => this.renderPane(column, refs, ranges[index], shown[index]))}
-          </div>
+          ${rowsOf(columns).map((row) => this.renderRow(row, refs, ranges, shown))}
         `;
+      }
+
+      // One row: its own tracks, from the columns shown in it. A row with
+      // none shown (below the wide breakpoint) takes no space.
+      renderRow(row, refs, ranges, shown) {
+        const template = row
+          .filter(({index}) => shown[index])
+          .map(({column}) => `minmax(${Number(column.min) || 0}px, ${Number(column.weight) || 1}fr)`)
+          .join(" ");
+
+        return html`<div
+          class="panes"
+          style=${template ? `grid-template-columns: ${template}` : nothing}
+          ?hidden=${template === ""}
+        >
+          ${row.map(({column, index}) => this.renderPane(column, refs, ranges[index], shown[index]))}
+        </div>`;
       }
 
       renderTab(column, selected) {

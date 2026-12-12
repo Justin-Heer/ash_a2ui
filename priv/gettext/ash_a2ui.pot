@@ -19,7 +19,7 @@ msgstr ""
 msgid "%{action} is not available for this record."
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:2306
+#: lib/ash_a2ui/encoder.ex:2312
 msgid "%{action} this record?"
 msgstr ""
 
@@ -68,15 +68,15 @@ msgid_plural "%{count} skipped"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/ash_a2ui/encoder.ex:3950
+#: lib/ash_a2ui/encoder.ex:3956
 msgid "%{count} to review"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4525
+#: lib/ash_a2ui/encoder.ex:4531
 msgid "%{field} from"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4525
+#: lib/ash_a2ui/encoder.ex:4531
 msgid "%{field} to"
 msgstr ""
 
@@ -94,7 +94,7 @@ msgstr ""
 msgid "%{first}; %{rest}"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:618
+#: lib/ash_a2ui/experience.ex:619
 msgid "%{first}–%{last} of %{total}"
 msgstr ""
 
@@ -132,11 +132,11 @@ msgid_plural "+%{count} more"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/ash_a2ui/encoder.ex:3953
+#: lib/ash_a2ui/encoder.ex:3959
 msgid "1 to review"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:1622
+#: lib/ash_a2ui/encoder.ex:1628
 msgid "Actions"
 msgstr ""
 
@@ -144,21 +144,21 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:6543
-#: lib/ash_a2ui/encoder.ex:6569
+#: lib/ash_a2ui/encoder.ex:6549
+#: lib/ash_a2ui/encoder.ex:6575
 msgid "Add"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4344
-#: lib/ash_a2ui/encoder.ex:4376
+#: lib/ash_a2ui/encoder.ex:4350
+#: lib/ash_a2ui/encoder.ex:4382
 msgid "All"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3725
+#: lib/ash_a2ui/encoder.ex:3731
 msgid "All days"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4538
+#: lib/ash_a2ui/encoder.ex:4544
 msgid "Apply"
 msgstr ""
 
@@ -171,14 +171,14 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4023
+#: lib/ash_a2ui/encoder.ex:4029
 msgid "Back to the document"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:2271
-#: lib/ash_a2ui/encoder.ex:2307
-#: lib/ash_a2ui/encoder.ex:3993
-#: lib/ash_a2ui/encoder.ex:5723
+#: lib/ash_a2ui/encoder.ex:2277
+#: lib/ash_a2ui/encoder.ex:2313
+#: lib/ash_a2ui/encoder.ex:3999
+#: lib/ash_a2ui/encoder.ex:5729
 #: lib/ash_a2ui/resolved_view.ex:1792
 msgid "Cancel"
 msgstr ""
@@ -202,7 +202,7 @@ msgid "Choose files"
 msgstr ""
 
 #: lib/ash_a2ui/bulk.ex:457
-#: lib/ash_a2ui/encoder.ex:5929
+#: lib/ash_a2ui/encoder.ex:5935
 msgid "Clear"
 msgstr ""
 
@@ -214,14 +214,14 @@ msgstr ""
 msgid "Complete"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:2270
-#: lib/ash_a2ui/encoder.ex:3347
-#: lib/ash_a2ui/encoder.ex:5257
+#: lib/ash_a2ui/encoder.ex:2276
+#: lib/ash_a2ui/encoder.ex:3353
+#: lib/ash_a2ui/encoder.ex:5263
 #: lib/ash_a2ui/manifest.ex:1288
 msgid "Confirm"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:318
+#: lib/ash_a2ui/experience.ex:319
 msgid "Create %{resource}"
 msgstr ""
 
@@ -237,11 +237,11 @@ msgstr ""
 msgid "Current step"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3763
+#: lib/ash_a2ui/encoder.ex:3769
 msgid "Day"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4040
+#: lib/ash_a2ui/encoder.ex:4046
 msgid "Discard and leave"
 msgstr ""
 
@@ -254,13 +254,13 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:2180
-#: lib/ash_a2ui/encoder.ex:4696
+#: lib/ash_a2ui/encoder.ex:2186
+#: lib/ash_a2ui/encoder.ex:4702
 #: lib/ash_a2ui/manifest.ex:830
 msgid "Edit"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:338
+#: lib/ash_a2ui/experience.ex:339
 msgid "Edit %{resource}"
 msgstr ""
 
@@ -272,7 +272,7 @@ msgstr ""
 msgid "Executing"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:6413
+#: lib/ash_a2ui/encoder.ex:6419
 msgid "Export CSV"
 msgstr ""
 
@@ -286,7 +286,7 @@ msgstr[1] ""
 msgid "Failed"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4443
+#: lib/ash_a2ui/encoder.ex:4449
 msgid "False"
 msgstr ""
 
@@ -294,7 +294,7 @@ msgstr ""
 msgid "Hidden"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4037
+#: lib/ash_a2ui/encoder.ex:4043
 msgid "Keep editing"
 msgstr ""
 
@@ -302,11 +302,11 @@ msgstr ""
 msgid "Live: now"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:6275
+#: lib/ash_a2ui/encoder.ex:6281
 msgid "Loading"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3954
+#: lib/ash_a2ui/encoder.ex:3960
 msgid "Mark as reviewed"
 msgstr ""
 
@@ -314,11 +314,11 @@ msgstr ""
 msgid "Moments"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3761
+#: lib/ash_a2ui/encoder.ex:3767
 msgid "Month"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:1625
+#: lib/ash_a2ui/encoder.ex:1631
 #: lib/ash_a2ui/manifest.ex:1042
 msgid "More actions"
 msgstr ""
@@ -327,8 +327,8 @@ msgstr ""
 msgid "Move through time"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3690
-#: lib/ash_a2ui/encoder.ex:4600
+#: lib/ash_a2ui/encoder.ex:3696
+#: lib/ash_a2ui/encoder.ex:4606
 #: lib/ash_a2ui/wizard.ex:84
 msgid "Next"
 msgstr ""
@@ -337,7 +337,7 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:381
+#: lib/ash_a2ui/experience.ex:382
 msgid "No %{resource} records yet."
 msgstr ""
 
@@ -345,7 +345,7 @@ msgstr ""
 msgid "No actions available for this record."
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4104
+#: lib/ash_a2ui/encoder.ex:4110
 msgid "No matches"
 msgstr ""
 
@@ -405,8 +405,8 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3685
-#: lib/ash_a2ui/encoder.ex:4584
+#: lib/ash_a2ui/encoder.ex:3691
+#: lib/ash_a2ui/encoder.ex:4590
 msgid "Previous"
 msgstr ""
 
@@ -414,12 +414,12 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:6590
+#: lib/ash_a2ui/encoder.ex:6596
 #: lib/ash_a2ui/upload.ex:197
 msgid "Remove"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3955
+#: lib/ash_a2ui/encoder.ex:3961
 msgid "Remove row"
 msgstr ""
 
@@ -438,16 +438,16 @@ msgstr ""
 msgid "Reviewed"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:6260
+#: lib/ash_a2ui/encoder.ex:6266
 msgid "Run"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:5101
+#: lib/ash_a2ui/encoder.ex:5107
 #: lib/ash_a2ui/resolved_view.ex:1793
 msgid "Save"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:325
+#: lib/ash_a2ui/experience.ex:326
 msgid "Save changes"
 msgstr ""
 
@@ -455,17 +455,17 @@ msgstr ""
 msgid "Saved."
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4314
-#: lib/ash_a2ui/encoder.ex:5812
-#: lib/ash_a2ui/encoder.ex:5829
-#: lib/ash_a2ui/encoder.ex:5943
-#: lib/ash_a2ui/encoder.ex:5964
+#: lib/ash_a2ui/encoder.ex:4320
+#: lib/ash_a2ui/encoder.ex:5818
+#: lib/ash_a2ui/encoder.ex:5835
+#: lib/ash_a2ui/encoder.ex:5949
+#: lib/ash_a2ui/encoder.ex:5970
 #: lib/ash_a2ui/manifest.ex:764
 msgid "Search"
 msgstr ""
 
 #: lib/ash_a2ui/bulk.ex:510
-#: lib/ash_a2ui/encoder.ex:2873
+#: lib/ash_a2ui/encoder.ex:2879
 msgid "Select"
 msgstr ""
 
@@ -481,7 +481,7 @@ msgstr ""
 msgid "Select page"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:2874
+#: lib/ash_a2ui/encoder.ex:2880
 msgid "Selected"
 msgstr ""
 
@@ -495,7 +495,7 @@ msgstr[1] ""
 msgid "Show document"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:621
+#: lib/ash_a2ui/experience.ex:622
 msgid "Showing %{first}–%{last}"
 msgstr ""
 
@@ -507,7 +507,7 @@ msgstr ""
 msgid "Step %{number} of %{count}"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3936
+#: lib/ash_a2ui/encoder.ex:3942
 msgid "Submit"
 msgstr ""
 
@@ -524,7 +524,7 @@ msgstr ""
 msgid "The selected option was not found."
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:2293
+#: lib/ash_a2ui/encoder.ex:2299
 msgid "This action cannot be undone."
 msgstr ""
 
@@ -557,7 +557,7 @@ msgstr ""
 msgid "This file type isn't accepted."
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:292
+#: lib/ash_a2ui/experience.ex:293
 msgid "This is taking longer than usual. Still working…"
 msgstr ""
 
@@ -569,7 +569,7 @@ msgstr ""
 msgid "Time travel"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3693
+#: lib/ash_a2ui/encoder.ex:3699
 msgid "Today"
 msgstr ""
 
@@ -579,11 +579,11 @@ msgid_plural "Too many records selected (%{count}): a bulk action runs on at mos
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/ash_a2ui/encoder.ex:4442
+#: lib/ash_a2ui/encoder.ex:4448
 msgid "True"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:4020
+#: lib/ash_a2ui/encoder.ex:4026
 msgid "Try again"
 msgstr ""
 
@@ -606,15 +606,15 @@ msgstr ""
 msgid "Validation failed. Please review the field errors."
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:1691
-#: lib/ash_a2ui/encoder.ex:2176
-#: lib/ash_a2ui/encoder.ex:4350
-#: lib/ash_a2ui/encoder.ex:4691
+#: lib/ash_a2ui/encoder.ex:1697
+#: lib/ash_a2ui/encoder.ex:2182
+#: lib/ash_a2ui/encoder.ex:4356
+#: lib/ash_a2ui/encoder.ex:4697
 #: lib/ash_a2ui/manifest.ex:1229
 msgid "View"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:335
+#: lib/ash_a2ui/experience.ex:336
 msgid "View %{resource}"
 msgstr ""
 
@@ -622,11 +622,11 @@ msgstr ""
 msgid "Waiting"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:3762
+#: lib/ash_a2ui/encoder.ex:3768
 msgid "Week"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:290
+#: lib/ash_a2ui/experience.ex:291
 msgid "Working…"
 msgstr ""
 

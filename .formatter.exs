@@ -249,6 +249,7 @@ spark_locals_without_parens = [
   review?: 1,
   review_summary: 0,
   review_summary: 1,
+  row: 1,
   row_actions: 1,
   row_field: 1,
   row_layout: 0,

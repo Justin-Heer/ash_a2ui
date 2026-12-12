@@ -1776,7 +1776,8 @@ layout name
 
 
 A work surface: two or three columns of the surface's existing
-components side by side (see `AshA2ui.Layout`). One column below 48rem
+components side by side (see `AshA2ui.Layout`), and from admin catalog
+3.50 a second row of columns below them. One column below 48rem
 of container, two from 48rem, three from 64rem — the container, not the
 viewport, decides. The admin catalog draws it as one `splitView`
 (catalog 3.13); the basic catalog leaves it out. A surface declares
@@ -1834,6 +1835,11 @@ column :record, weight: 2, expanded: true, components: [:pair]
 
 ```
 
+```
+column :history, row: 2, components: [:events]
+
+```
+
 
 
 ### Arguments
@@ -1846,6 +1852,7 @@ column :record, weight: 2, expanded: true, components: [:pair]
 | Name | Type | Default | Docs |
 |------|------|---------|------|
 | [`label`](#a2ui-layout-column-label){: #a2ui-layout-column-label } | `String.t` |  | The column's label on the narrow-width tab strip. Defaults to the humanized name. Translated in the metadata domain. |
+| [`row`](#a2ui-layout-column-row){: #a2ui-layout-column-row } | `pos_integer` | `1` | The row the column sits in: 1 or 2 (admin catalog 3.50). Each row is divided by its own columns' `min` and `weight`. |
 | [`weight`](#a2ui-layout-column-weight){: #a2ui-layout-column-weight } | `pos_integer` | `1` | The column's flex weight: its track is `minmax(min, weight fr)`. |
 | [`min`](#a2ui-layout-column-min){: #a2ui-layout-column-min } | `non_neg_integer` | `0` | The column's minimum width in px: its track is `minmax(min, weight fr)`. |
 | [`expanded`](#a2ui-layout-column-expanded){: #a2ui-layout-column-expanded } | `boolean` | `false` | The column shown wide by default. Exactly one column of a layout is expanded; the expanded column cannot `collapse`. |

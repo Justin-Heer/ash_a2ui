@@ -1487,6 +1487,12 @@ topics for the full contracts.
   track). Two or three columns; a component in two columns, an unknown
   component or context, an expanded collapsing column, or a layout beside
   a `document_pane` does not compile.
+- More than three columns go in a second row: `column :history, row: 2,
+  components: [:events]` (catalog 3.50). At most two rows of at most three
+  columns; a row of one column is allowed only beside another row. There is
+  still one `expanded` column in the whole layout. Put what the person works
+  on in the first row: below 64rem of container the rows become one tab
+  strip, in declared order, so declare the columns in reading order.
 - A context a column places (its picker moves into the column) leaves the
   top-of-page context row; a context with `picker false` contributes no
   picker but still feeds the split view's `activateOn` (the first named

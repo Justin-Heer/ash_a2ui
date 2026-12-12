@@ -31,7 +31,7 @@ const COLUMNS = [
   {id: "layout_review_evidence", name: "evidence", label: "Evidence", weight: 1, min: 280, expanded: false, collapse: true, childIds: ["evidence_text"]},
 ];
 
-function surfaceMessages({value = ""} = {}) {
+function surfaceMessages({value = "", columns = COLUMNS} = {}) {
   return [
     {
       version: "1.0",
@@ -43,7 +43,7 @@ function surfaceMessages({value = ""} = {}) {
           {
             id: "layout_review",
             component: "splitView",
-            columns: COLUMNS,
+            columns,
             activateOn: {"@path": "/context/word_ctx/value"},
             listColumn: "queue",
             children: ["queue_text", "record_text", "evidence_text"],
@@ -58,9 +58,9 @@ function surfaceMessages({value = ""} = {}) {
   ];
 }
 
-async function mountSplit({width = 360, value = ""} = {}) {
+async function mountSplit({width = 360, value = "", columns = COLUMNS} = {}) {
   const hook = mountHook({catalogs: [mergedCatalog, admin]});
-  hook.processMessages(surfaceMessages({value}));
+  hook.processMessages(surfaceMessages({value, columns}));
   const element = document.createElement("a2ui-surface");
   document.body.replaceChildren(element);
   element.surface = hook.processor.getSurface("s1");
@@ -179,4 +179,60 @@ test("a collapse column shows at medium width only when it is the active one", a
   split.activate("evidence");
   await settle();
   assert.deepEqual(names(), ["record", "evidence"]);
+});
+
+// 3.50: rows. The record and the evidence swap places in the declared order, so row order and declared order differ.
+const ROWS = [
+  {...COLUMNS[0], row: 1},
+  {...COLUMNS[2], row: 2, childIds: ["record_text"]},
+  {...COLUMNS[1], row: 1, childIds: ["evidence_text"]},
+];
+
+const rowsIn = (split) =>
+  [...split.renderRoot.querySelectorAll(".panes")].map((row) => ({
+    hidden: row.hidden,
+    style: row.getAttribute("style"),
+    panels: [...row.querySelectorAll("section[role='tabpanel']")].map((panel) => panel.getAttribute("data-a2ui-tabpanel")),
+  }));
+
+test("rows, wide: one grid per row, each divided by its own columns", async () => {
+  const {split} = await mountSplit({width: 1400, columns: ROWS});
+  assert.deepEqual(rowsIn(split), [
+    {hidden: false, style: "grid-template-columns: minmax(280px, 1fr) minmax(0px, 2fr)", panels: ["queue", "record"]},
+    {hidden: false, style: "grid-template-columns: minmax(280px, 1fr)", panels: ["evidence"]},
+  ]);
+  // Each panel still draws its own childIds slice, though the rows reorder the panels.
+  assert.deepEqual(
+    [...split.renderRoot.querySelectorAll("section[role='tabpanel']")].map((panel) => panel.textContent.trim()),
+    ["queue section", "evidence section", "record section"],
+  );
+});
+
+test("rows, narrow: one tab strip in declared order, and a row with nothing shown is hidden", async () => {
+  const {split} = await mountSplit({width: 360, columns: ROWS});
+  assert.equal(split.renderRoot.querySelectorAll("[role='tablist']").length, 1);
+  assert.deepEqual(
+    [...split.renderRoot.querySelectorAll("button[role='tab']")].map((tab) => tab.getAttribute("data-a2ui-tab")),
+    ["queue", "evidence", "record"],
+  );
+  assert.deepEqual(rowsIn(split).map((row) => row.hidden), [false, true]);
+
+  split.renderRoot.querySelector("[role='tablist']").dispatchEvent(
+    new KeyboardEvent("keydown", {key: "ArrowRight", bubbles: true, cancelable: true}),
+  );
+  await settle();
+  assert.equal(split.getAttribute("data-active"), "evidence", "the next tab in declared order, not in the same row");
+  assert.deepEqual(rowsIn(split).map((row) => row.hidden), [true, false]);
+});
+
+test("without rows there is one grid, as before", async () => {
+  const {split} = await mountSplit({width: 1400});
+  assert.deepEqual(rowsIn(split).map((row) => row.panels), [["queue", "record", "evidence"]]);
+});
+
+test("a row that is missing or unreadable means the first row, so no column is lost", async () => {
+  for (const row of [undefined, null, 0, -1, 1.5, "2", "x", {}, NaN]) {
+    const {split} = await mountSplit({width: 1400, columns: [COLUMNS[0], {...COLUMNS[1], row}, COLUMNS[2]]});
+    assert.deepEqual(rowsIn(split).map((each) => each.panels), [["queue", "record", "evidence"]], String(row));
+  }
 });

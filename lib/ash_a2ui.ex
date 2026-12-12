@@ -678,6 +678,9 @@ defmodule AshA2ui do
       """,
       """
       column :record, weight: 2, expanded: true, components: [:pair]
+      """,
+      """
+      column :history, row: 2, components: [:events]
       """
     ],
     target: AshA2ui.Layout.Column,
@@ -697,6 +700,14 @@ defmodule AshA2ui do
         doc: """
         The column's label on the narrow-width tab strip. Defaults to the
         humanized name. Translated in the metadata domain.
+        """
+      ],
+      row: [
+        type: :pos_integer,
+        default: 1,
+        doc: """
+        The row the column sits in: 1 or 2 (admin catalog 3.50). Each row is
+        divided by its own columns' `min` and `weight`.
         """
       ],
       weight: [
@@ -750,7 +761,8 @@ defmodule AshA2ui do
     name: :layout,
     describe: """
     A work surface: two or three columns of the surface's existing
-    components side by side (see `AshA2ui.Layout`). One column below 48rem
+    components side by side (see `AshA2ui.Layout`), and from admin catalog
+    3.50 a second row of columns below them. One column below 48rem
     of container, two from 48rem, three from 64rem — the container, not the
     viewport, decides. The admin catalog draws it as one `splitView`
     (catalog 3.13); the basic catalog leaves it out. A surface declares

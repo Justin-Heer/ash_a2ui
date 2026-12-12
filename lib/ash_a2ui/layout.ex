@@ -47,6 +47,25 @@ defmodule AshA2ui.Layout do
   whose columns name the activation context opens on the column that names
   it until something is selected (`splitView.listColumn`).
 
+  ## Rows
+
+  A layout may have a second row of columns, below the first (`row: 2`,
+  admin catalog 3.50):
+
+      layout :review do
+        column :queue, weight: 1, min: 280, components: [:table], contexts: [:candidate]
+        column :record, weight: 2, expanded: true, components: [:pair]
+        column :history, row: 2, weight: 2, components: [:events]
+        column :totals, row: 2, weight: 1, components: [:counts]
+      end
+
+  Each row is divided by its own columns, so the two rows need not line up.
+  A row has two or three columns; with two rows, a row may also be one
+  column over the full width. One column is `expanded` in the whole layout.
+  On a narrow container there is one tab strip over every column, in the
+  order they are declared. A layout without `row` is one row, and encodes
+  as it did before rows.
+
   A surface declares either a `layout` or a `document_pane`, never both.
   """
 
@@ -94,6 +113,18 @@ defmodule AshA2ui.Layout do
   manifest marks as tabs (`l.tab.<column>`).
   """
   def column_id(%__MODULE__{name: name}, %Column{name: column}), do: "layout_#{name}_#{column}"
+
+  @doc """
+  The columns of each row, top row first; inside a row they keep the
+  declared order.
+  """
+  @spec rows(t()) :: [[Column.t()]]
+  def rows(%__MODULE__{columns: columns}) do
+    columns
+    |> Enum.group_by(& &1.row)
+    |> Enum.sort_by(fn {row, _columns} -> row end)
+    |> Enum.map(fn {_row, columns} -> columns end)
+  end
 
   @doc """
   The expanded column, or the first when none declares `expanded: true`
