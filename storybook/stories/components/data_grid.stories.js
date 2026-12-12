@@ -264,7 +264,6 @@ export const WithHeadingAndPager = {
   },
 };
 
-/** Long labels and values, and one token with no break in it. */
 const ADDRESS = "_receipt_amount/0/address";
 
 /** A value with a receipt has a button beside it, on the rows that have its address. It does not open the row. */
@@ -308,6 +307,182 @@ export const Receipts = {
   },
 };
 
+const WIDE = ["Depot", "Reviewer", "Opened", "Expires", "Reference", "Contract", "Region", "Renewal"];
+
+/** A table wider than its frame is a tab stop, so the arrow keys can scroll it; one that fits is none. */
+export const WiderThanItsFrame = {
+  args: {columns: [{label: "Case", path: "title"}, ...WIDE.map((label) => ({label, path: label.toLowerCase()}))]},
+  parameters: {
+    width: 800,
+    data: data(
+      CASES.map((row) => ({...row, ...Object.fromEntries(WIDE.map((label) => [label.toLowerCase(), `${label}_${row.id.replace("-", "_")}_01`]))})),
+    ),
+  },
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const frame = await find(surface, ".grid-frame");
+    await waitFor(() => expect(frame).toHaveAttribute("tabindex", "0"));
+    await expect(frame).toHaveAccessibleName("Cases");
+    frame.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    surface.parentElement.style.width = "2400px";
+    await waitFor(() => expect(frame).toHaveAttribute("tabindex", "-1"));
+    surface.parentElement.style.width = "800px";
+    await waitFor(() => expect(frame).toHaveAttribute("tabindex", "0"));
+  },
+};
+
+/** The first column wraps. It does not push the others away. */
+export const LongFirstColumn = {
+  parameters: {
+    width: 900,
+    data: data([
+      {...CASES[0], title: "Follow-up on the certificate that names another legal entity than the one on the contract, kept open until a person confirms the group"},
+      {...CASES[1], title: "Averyveryverylongunbrokenreferencenumber-0000000000000001042-0000000000000001043"},
+    ]),
+  },
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const frame = await find(surface, ".grid-frame");
+    await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
+  },
+};
+
+const compactGrid = (width, extra = {}) => ({
+  args: {layout: "compact", rowActions: [EDIT, VIEW], ...extra},
+  parameters: {width, data: data(CASES.map((row) => ({...row, _receipt_amount: [{address: `amount/${row.id}`}]})))},
+});
+
+const receiptColumns = COLUMNS.map((column) =>
+  column.path === "amount"
+    ? {
+        ...column,
+        receipt: {label: "Receipt for Amount", action: "context_select", context: {context: "receipt", value: at(ADDRESS)}},
+        receiptAddress: {path: ADDRESS},
+      }
+    : column,
+);
+
+/** In a narrow column, the trailing columns go before the first one is too short to read. */
+export const Compact = {
+  ...compactGrid(420, {columns: receiptColumns}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const cell = await find(surface, 'tbody [data-col="0"]');
+    await waitFor(() => expect(cell.clientWidth).toBeGreaterThanOrEqual(150));
+  },
+};
+
+/** A button in a cell does not make its row higher than the others. */
+export const CompactWithReceipts = {
+  ...compactGrid(700, {columns: receiptColumns}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await find(surface, "[data-a2ui-action='context_select'] button");
+    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
+      await expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+  },
+};
+
+const VISITS = [
+  {id: "v1", site: "North depot", town: "Opened 2019", code: "PDF", title: "Certificate", kind: "Signed", note: "", price: "12.00", text: "Signed by the supplier on 2 March."},
+  {id: "v2", site: "North depot", town: "Opened 2019", code: "DOC", title: "Contract", kind: "Draft", note: "Waits for the second signature", price: "0.00", text: "Two clauses changed since the last version."},
+  {id: "v3", site: "East depot", town: "", code: "PDF", title: "Inspection report that covers both halls and the yard between them", kind: "Signed", note: "", price: "140.00", text: "No findings."},
+].map((row) => ({...row, _badge_kind: row.kind, _badge_tone_kind: row.kind === "Draft" ? "warning" : "success"}));
+
+const badge = {path: "_badge_kind", tonePath: "_badge_tone_kind"};
+
+/** `layout: "rows"`: no table. The code first, the values at the end, the rest behind the disclosure, under group heads. */
+export const Rows = {
+  args: {
+    layout: "rows",
+    groupIcon: "home",
+    expandLabel: "Show what it says",
+    columns: [
+      {label: "Document", path: "title"},
+      {label: "State", path: "kind", badge},
+      {label: "Note", path: "note", emptyText: "No note yet"},
+      {label: "Price", path: "price", placement: "trailing", align: "end"},
+      {label: "What it says", path: "text", placement: "expand"},
+      {label: "Type", path: "code", placement: "leading"},
+      {label: "Site", path: "site", placement: "group"},
+      {label: "Site, more", path: "town", placement: "groupSubtitle"},
+    ],
+    rowClick: VIEW,
+    rowActions: [VIEW],
+  },
+  parameters: {data: data(VISITS)},
+  play: async ({canvasElement, args}) => {
+    const surface = await drawn(canvasElement);
+    const all = (selector) => deepElements(surface).filter((element) => element.matches(selector));
+    await expect(all("table")).toHaveLength(0);
+    await expect(all(".row-group-title").map(textOf)).toEqual(["North depot", "East depot"]);
+    await expect(all(".row-group-head svg")).toHaveLength(2);
+    await expect(all(".list-row")).toHaveLength(3);
+    await expect(textOf(all(".list-row")[0])).toContain("No note yet");
+    await expect(textOf(all(".list-row")[0])).toContain("Price : 12.00");
+    // Opening the rest of a row is not choosing the row.
+    const [summary] = all("summary");
+    await userEvent.click(summary);
+    await expect(summary.parentElement.open).toBe(true);
+    await expect(args.onAction).not.toHaveBeenCalled();
+    await userEvent.click(all(".row-title")[0]);
+    await waitFor(() => expect(args.onAction).toHaveBeenCalledTimes(1));
+  },
+};
+
+/** `layout: "cards"`: one card per row at every width, headed by its title and badge. */
+export const Cards = {
+  args: {
+    layout: "cards",
+    expandLabel: "Cited evidence",
+    columns: [
+      {label: "Document", path: "title"},
+      {label: "State", path: "kind", badge},
+      {label: "Note", path: "note", emptyText: "No note yet"},
+      {label: "Price", path: "price", sortable: true},
+      {label: "What it says", path: "text", placement: "expand"},
+    ],
+    sort: {path: "/query/sort", action: {name: "query", context: {component: "cases", page: 1, query: at("/query")}}},
+    rowActions: [EDIT, VIEW],
+  },
+  parameters: {data: data(VISITS, {page: 1, sort: {field: "price", dir: "asc"}})},
+  play: async ({canvasElement, args}) => {
+    const surface = await drawn(canvasElement);
+    const all = (selector) => deepElements(surface).filter((element) => element.matches(selector));
+    await expect(all("table")).toHaveLength(0);
+    await expect(all(".card").every((card) => card.checkVisibility())).toBe(true);
+    await expect(textOf(all(".card-head")[1])).toContain("Contract");
+    await expect(all("dt").map(textOf)).not.toContain("Document");
+    // There is no header to sort by.
+    const [sort] = all(".sort-button");
+    await expect(sort).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(sort);
+    await waitFor(() => expect(args.onAction).toHaveBeenCalledTimes(1));
+    await expect(args.onAction.mock.calls[0][0].context.query.sort).toEqual({field: "price", dir: "desc"});
+  },
+};
+
+export const CardsNarrow = {...Cards, parameters: {...Cards.parameters, width: 360}, play: undefined};
+export const RowsNarrow = {...Rows, parameters: {...Rows.parameters, width: 360}, play: undefined};
+
+const FOOTER = {footerNote: at("/detail/case/versions"), footerLink: {href: "#history", label: "All versions"}};
+
+/** A line and a link under the rows, in the table's card. */
+export const WithFooter = {
+  args: {heading: "Documents", ...FOOTER},
+  parameters: {data: {...data(), detail: {case: {versions: "2 versions on file. Details shown come from the latest."}}}},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const footer = await find(surface, ".grid-footer");
+    await expect(textOf(footer)).toContain("2 versions on file");
+    await expect(footer.querySelector("a")).toHaveAttribute("href", "#history");
+  },
+};
+
+export const FooterWithoutHeading = {...WithFooter, args: FOOTER};
+
+/** Long labels and values, and one token with no break in it. */
 export const LongText = {
   args: {
     columns: [

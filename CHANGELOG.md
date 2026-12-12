@@ -12,6 +12,27 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: the admin data grid and the live diagram
+
+- `display :rows` and `display :cards` drew the same table as before, and a
+  `footer_note`, `footer_link`, `group_icon`, `expand_label` and a field's
+  `empty_text` in those layouts drew nothing. The stock renderer draws them: a list
+  of rows under their group heads, or one card per row, each with a disclosure for its
+  `expand` fields ("Show more" without an `expand_label`), and the note and the link
+  under the rows. The columns that sort are buttons above, as neither has a header. **A
+  surface with one of these displays looks different.**
+- A long first column took the width of the others. It and the headers wrap.
+- A table wider than its frame could not be scrolled with the keyboard. Its frame is a
+  tab stop while it does not fit.
+- The first column of a compact table was cut to a letter or two beside its actions. It
+  has the width the other columns leave, and the last ones go before it is short of
+  10rem.
+- A row with a button or a badge was up to 3px higher than one with text.
+- A `liveDiagram` was drawn in Mermaid's light colours in every theme. It takes the
+  theme's (`--ash-admin-diagram-*`), and is drawn again when they change.
+- The name of a linked badge of a `liveDiagram` did not contain its initials, a `done`
+  badge was too faint to read, and an `executing` one was for part of each second.
+
 ### Fixed: worlds, after a review
 
 - An action taken in a world whose provider names a `:tenant` ran in the

@@ -169,6 +169,8 @@ import {defineNbComponents} from "./nb_components.js";
 // Keeps a live diagram's edge labels and marker badges clear of each other
 // and of the nodes (pure geometry, unit-tested without a browser).
 import {placeMarkerGroups, separate} from "./ash_a2ui_diagram_layout.js";
+import {DIAGRAM_COLORS, diagramConfig, diagramVariables} from "./ash_a2ui_diagram_theme.js";
+import {paintColor, watchTheme} from "./ash_a2ui_graph_engine.js";
 
 // 3.4: the document pane and viewer (pdf.js loaded through deps.loadPdf).
 import {defineDocumentElements, REGION_ATTRIBUTE} from "./ash_admin_document.js";
@@ -189,6 +191,7 @@ import {defineWorldPickerElement} from "./ash_admin_world_picker.js";
 
 // 3.58: the things of a `:graph` (Cytoscape loaded through deps.loadGraph).
 import {defineGraphElement} from "./ash_admin_graph.js";
+import {gridLayouts} from "./ash_admin_grid_layouts.js";
 // 3.57: the two sides of a `:diff`.
 import {defineDiffElement} from "./ash_admin_diff.js";
 // 3.56: the entries of a `:tree`.
@@ -3781,6 +3784,9 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     const tag = TAGS.dataGrid;
     if (customElements.get(tag)) return;
 
+    const ariaSortOf = (dir) => (dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none");
+    const layouts = gridLayouts({html, css, nothing, str, getByPath, cellIcon});
+
     class AshAdminDataGrid extends A2uiLitElement {
       constructor() {
         super();
@@ -3870,14 +3876,19 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             text-transform: var(--am-grid-header-transform);
             color: var(--am-grid-header-text);
             background: var(--am-grid-header-bg);
-            /* The block padding fits the cell inside the row-size token: the
-             * row's height is the token, not content plus fixed padding. */
-            padding-block: calc((var(--am-grid-row-size) - 1.5rem) / 2);
+            /* The block padding fits the cell and its line inside the row-size
+             * token: the row's height is the token, not content plus fixed
+             * padding. */
+            padding-block: calc((var(--am-grid-row-size) - 1.5rem - var(--am-border-width)) / 2);
             padding-inline: var(--am-space-m);
             border-bottom: var(--am-border-width) solid var(--am-border-strong);
-            white-space: nowrap;
+            overflow-wrap: break-word;
           }
-          .grid-table thead th .sort-button {
+          /* A long name takes lines, not the other columns' width. */
+          .grid-table th[data-col="0"] {
+            max-width: min(24rem, 60cqi);
+          }
+          .sort-button {
             all: unset;
             display: inline-flex;
             align-items: center;
@@ -3888,15 +3899,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             text-transform: inherit;
             color: inherit;
           }
-          .grid-table thead th .sort-button:focus-visible {
+          .sort-button:focus-visible {
             outline: 2px solid var(--am-focus);
             outline-offset: 2px;
           }
-          .grid-table thead th .sort-mark {
+          .sort-mark {
+            flex: none;
             opacity: 0.5;
           }
-          .grid-table thead th[aria-sort="ascending"] .sort-mark,
-          .grid-table thead th[aria-sort="descending"] .sort-mark {
+          .sort-button:not([data-sort="none"]) .sort-mark {
             opacity: 1;
           }
           .grid-table tbody tr:hover {
@@ -3922,12 +3933,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           }
           /* The accent on its own tint is too faint to read: what is written
            * in it takes on the text colour there. */
-          :is(tr, .card):is(.is-current, .is-selected) {
+          :is(tr, .card, .list-row):is(.is-current, .is-selected) {
             --am-on-active: color-mix(in srgb, var(--am-primary) 50%, var(--am-text));
             --am-link: var(--am-on-active);
             --am-link-hover: var(--am-on-active);
           }
-          :is(tr, .card):is(.is-current, .is-selected) .am-btn-quiet:not(.am-btn-danger) {
+          :is(tr, .card, .list-row):is(.is-current, .is-selected) .am-btn-quiet:not(.am-btn-danger) {
             color: var(--am-on-active);
           }
           .grid-table tbody tr.is-clickable:focus-visible {
@@ -3937,9 +3948,10 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           .grid-table td,
           .grid-table th[scope="row"] {
             height: var(--am-grid-row-size);
-            /* The block padding fits the cell inside the row-size token: the
-             * row's height is the token, not content plus fixed padding. */
-            padding-block: calc((var(--am-grid-row-size) - 1.5rem) / 2);
+            /* The block padding fits the cell and its line inside the row-size
+             * token: the row's height is the token, not content plus fixed
+             * padding. */
+            padding-block: calc((var(--am-grid-row-size) - 1.5rem - var(--am-border-width)) / 2);
             padding-inline: var(--am-space-m);
             border-bottom: var(--am-border-width) solid var(--am-border);
             text-align: left;
@@ -3947,21 +3959,28 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           }
           .grid-table th[scope="row"] {
             font-weight: var(--am-font-weight-medium);
-            white-space: nowrap;
+            overflow-wrap: break-word;
           }
           /* Table contract: controls inside a row fit its density. A button
            * and a field in a cell are 1.5rem tall — the sm row's content
            * budget — so the row keeps the token's height, never the
            * control's default. */
-          .grid-table td .am-btn,
-          .grid-table td input,
-          .grid-table td select {
+          .grid-table tbody .am-btn,
+          .grid-table tbody input,
+          .grid-table tbody select {
             min-height: 1.5rem;
-            padding: var(--am-space-2xs) var(--am-space-s);
+            padding: 0 var(--am-space-s);
             font-size: var(--am-font-size-s);
             /* The control's own line keeps the 1.5rem budget: a button's
              * inherited 1.5 line-height would push the row past the token. */
             line-height: 1.1;
+          }
+          /* Nor does the line a control or a badge sits on add to it. */
+          .grid-table tbody :is(.am-cell, .am-badge, .am-cell-action, .am-btn) {
+            vertical-align: top;
+          }
+          .grid-table tbody .am-cell-action {
+            display: inline-flex;
           }
           .grid-table tbody tr:last-child td,
           .grid-table tbody tr:last-child th {
@@ -4236,6 +4255,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           :host([data-grid-layout="compact"]) .grid-cards {
             display: none;
           }
+          /* display :cards: one card per row at every width. */
+          :host([data-grid-layout="cards"]) .grid-cards {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+          }
           @media (max-width: 47.99rem) {
             :host([data-grid-layout="compact"]) .grid-frame {
               display: none;
@@ -4257,13 +4281,19 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             :host([data-grid-layout="compact"]) .grid-table tbody tr > th[scope="row"] {
               overflow: hidden;
               text-overflow: ellipsis;
+              /* Gives way to the other columns, and takes what they leave. */
               max-width: 0;
+              width: 100%;
             }
+            :host([data-grid-layout="compact"]) .grid-table th,
             :host([data-grid-layout="compact"]) .grid-table td:not(.cell-actions):not(.cell-primary) {
               white-space: nowrap;
             }
             :host([data-grid-layout="compact"]) .cell-actions {
               white-space: nowrap;
+            }
+            :host([data-grid-layout="compact"]) .am-cell-line {
+              flex-wrap: nowrap;
             }
             :host([data-grid-layout="compact"]) .cell-actions .row-actions {
               flex-wrap: nowrap;
@@ -4272,19 +4302,26 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             ash-admin-data-grid[data-grid-layout="compact"] .grid-table tbody tr > th[scope="row"] {
               overflow: hidden;
               text-overflow: ellipsis;
+              /* Gives way to the other columns, and takes what they leave. */
               max-width: 0;
+              width: 100%;
             }
+            ash-admin-data-grid[data-grid-layout="compact"] .grid-table th,
             ash-admin-data-grid[data-grid-layout="compact"] .grid-table td:not(.cell-actions):not(.cell-primary) {
               white-space: nowrap;
             }
             ash-admin-data-grid[data-grid-layout="compact"] .cell-actions {
               white-space: nowrap;
             }
+            ash-admin-data-grid[data-grid-layout="compact"] .am-cell-line {
+              flex-wrap: nowrap;
+            }
             ash-admin-data-grid[data-grid-layout="compact"] .cell-actions .row-actions {
               flex-wrap: nowrap;
             }
           }
         `,
+        layouts.styles,
       ];
 
       createController() {
@@ -4307,10 +4344,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // renderRowActions).
         const componentId = this.context?.componentModel?.id;
         if (componentId) this.setAttribute("data-a2ui-id", componentId);
-        // display :compact: the attribute names the layout the CSS keys on
-        // (shadow and light DOM). A grid without "compact" carries none.
-        if (this.controller?.props?.layout === "compact") {
-          this.setAttribute("data-grid-layout", "compact");
+        // display :compact, :cards and :rows: the attribute names the layout
+        // the CSS keys on (shadow and light DOM). A plain grid carries none.
+        const layout = this.controller?.props?.layout;
+        if (["compact", "cards", "rows"].includes(layout)) {
+          this.setAttribute("data-grid-layout", layout);
         } else {
           this.removeAttribute("data-grid-layout");
         }
@@ -4407,12 +4445,34 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return;
         }
         if (compact) this.fitColumns();
+        this.syncScrollStop();
+      }
+
+      /**
+       * A table that does not fit its frame is a tab stop, so the keyboard can
+       * scroll it: its rows may hold nothing that takes focus. One that fits
+       * is none, which is why this is measured and not declared.
+       */
+      syncScrollStop() {
+        const frame = this.renderRoot?.querySelector(".grid-frame");
+        if (!frame) return;
+        const scrolls = frame.scrollWidth > frame.clientWidth + 1 || frame.scrollHeight > frame.clientHeight + 1;
+        if (scrolls === (frame.tabIndex === 0)) return;
+        frame.tabIndex = scrolls ? 0 : -1;
+        if (scrolls) {
+          frame.setAttribute("role", "group");
+          frame.setAttribute("aria-label", str(this.controller?.props?.label) || "Records");
+        } else {
+          frame.removeAttribute("role");
+          frame.removeAttribute("aria-label");
+        }
       }
 
       /**
        * The compact band: unhide every column, measure, and hide the
-       * trailing ones while the frame overflows — one synchronous pass, no
-       * paint between the unhide and the hides. The first column stays.
+       * trailing ones while the frame overflows, or while they leave the
+       * first column too little to be read — one synchronous pass, no paint
+       * between the unhide and the hides. The first column stays.
        */
       fitColumns() {
         const frame = this.renderRoot?.querySelector(".grid-frame");
@@ -4420,8 +4480,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const cells = frame.querySelectorAll("[data-col]");
         for (const cell of cells) cell.hidden = false;
         const shown = new Set(Array.from(cells, (cell) => cell.getAttribute("data-col"))).size;
+        // The first column gives way to the others (max-width: 0), so it can
+        // be down to a letter before the frame overflows.
+        const least = 10 * rootRem();
+        const names = [...frame.querySelectorAll('tbody [data-col="0"]')];
+        const cut = () => names.some((cell) => cell.clientWidth < least && cell.scrollWidth > cell.clientWidth + 1);
         let keep = shown;
-        while (keep > 1 && frame.scrollWidth > frame.clientWidth) {
+        while (keep > 1 && (frame.scrollWidth > frame.clientWidth || cut())) {
           keep -= 1;
           for (const cell of cells) {
             if (Number(cell.getAttribute("data-col")) >= keep) cell.hidden = true;
@@ -4663,14 +4728,22 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                       </p>`}
                 </div>
               `
-            : html`
-                ${this.renderTable(columns, rows, rowActions, label)}
-                ${this.renderCards(columns, rows, rowActions, label)}
-              `;
+            : props.layout === "rows"
+              ? layouts.renderRows(this, columns, rows, rowActions, label)
+              : props.layout === "cards"
+                ? layouts.renderCards(this, columns, rows, rowActions, label)
+                : html`
+                    ${this.renderTable(columns, rows, rowActions, label)}
+                    ${this.renderCards(columns, rows, rowActions, label)}
+                  `;
+        const sorts =
+          rows.length > 0 && (props.layout === "rows" || props.layout === "cards")
+            ? layouts.renderSorts(this, columns)
+            : nothing;
 
         return html`
           <div class="grid-root">
-            ${this.renderCardHeader(props, body)}
+            ${sorts} ${this.renderCardHeader(props, body)}
             ${pagination.length > 0
               ? html`<div class="grid-pagination">
                   ${pagination.map((ref) => html`${this.renderNode(ref)}`)}
@@ -4688,23 +4761,39 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       /**
        * 1.18: a declared heading and caption make the grid one card: the
        * header on top, then the rows (table or card list) or the empty
-       * state. Without them the body draws as before.
+       * state. 1.15: a footer note or link sits under them, in the card.
+       * Without any the body draws as before.
        */
       renderCardHeader(props, body) {
         const heading = str(props.heading);
         const description = str(props.description);
-        if (!heading && !description) return body;
+        const footer = this.renderCardFooter(props);
+        if (!heading && !description && footer === nothing) return body;
         return html`
           <section class="grid-card" part="card">
-            <header class="grid-heading" part="heading">
-              ${heading ? html`<h3 class="grid-heading-title">${heading}</h3>` : nothing}
-              ${description
-                ? html`<p class="grid-heading-description">${description}</p>`
-                : nothing}
-            </header>
-            ${body}
+            ${heading || description
+              ? html`<header class="grid-heading" part="heading">
+                  ${heading ? html`<h3 class="grid-heading-title">${heading}</h3>` : nothing}
+                  ${description
+                    ? html`<p class="grid-heading-description">${description}</p>`
+                    : nothing}
+                </header>`
+              : nothing}
+            ${body} ${footer}
           </section>
         `;
+      }
+
+      renderCardFooter(props) {
+        const note = str(props.footerNote);
+        const link = props.footerLink && typeof props.footerLink === "object" ? props.footerLink : {};
+        const href = rowLinkHref(link.href);
+        const words = str(link.label);
+        if (!note && !(href && words)) return nothing;
+        return html`<p class="grid-footer" part="footer">
+          ${note ? html`<span>${note}</span>` : nothing}
+          ${href && words ? html`<a class="am-link" href=${href}>${words}</a>` : nothing}
+        </p>`;
       }
 
       renderTable(columns, rows, rowActions, label) {
@@ -4783,20 +4872,26 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         if (!column.sortable || !this.controller?.props?.sort) {
           return html`<th scope="col" data-col=${index} ?hidden=${this.isHiddenColumn(index)} class=${alignClass(column)} style=${width}>${label}${help}</th>`;
         }
-        const dir = this.sortDirection(column);
-        const ariaSort = dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none";
-        const mark = dir === "asc" ? "\u2191" : dir === "desc" ? "\u2193" : "\u2195";
-        return html`<th scope="col" data-col=${index} ?hidden=${this.isHiddenColumn(index)} class=${alignClass(column)} aria-sort=${ariaSort} style=${width}>
-          <button
-            type="button"
-            class="sort-button"
-            data-sort=${ariaSort}
-            data-a2ui-sort=${column.path || nothing}
-            @click=${() => this.sortBy(column)}
-          >
-            <span>${label}</span><span class="sort-mark" aria-hidden="true">${mark}</span>
-          </button>${help}
+        return html`<th scope="col" data-col=${index} ?hidden=${this.isHiddenColumn(index)} class=${alignClass(column)} aria-sort=${ariaSortOf(this.sortDirection(column))} style=${width}>
+          ${this.renderSortButton(column)}${help}
         </th>`;
+      }
+
+      /** The button that sorts by a column. `pressed` is for one that is not
+       * in a header, where no `aria-sort` can say which column sorts. */
+      renderSortButton(column, pressed = false) {
+        const dir = this.sortDirection(column);
+        const mark = dir === "asc" ? "\u2191" : dir === "desc" ? "\u2193" : "\u2195";
+        return html`<button
+          type="button"
+          class="sort-button"
+          data-sort=${ariaSortOf(dir)}
+          data-a2ui-sort=${column.path || nothing}
+          aria-pressed=${pressed ? String(Boolean(dir)) : nothing}
+          @click=${() => this.sortBy(column)}
+        >
+          <span>${str(column.label)}</span><span class="sort-mark" aria-hidden="true">${mark}</span>
+        </button>`;
       }
 
       /**
@@ -4872,24 +4967,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       renderCard(row, index, columns, rowActions) {
-        const hasActions = rowActions.length > 0;
-        const clickable = this.rowClickable();
-        const current = this.isCurrentRow(row);
-        const cardClass = [
-          "card",
-          clickable ? "is-clickable" : "",
-          current ? "is-current" : "",
-          this.isSelectedRow(row) ? "is-selected" : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
         return html`
           <li
-            class=${cardClass}
-            aria-current=${current ? "true" : nothing}
+            class=${this.rowClass("card", row)}
+            aria-current=${this.isCurrentRow(row) ? "true" : nothing}
             data-a2ui-row-id=${this.rowIdentity(row, index)}
-            data-a2ui-region=${regionAddresses(rowReviews(row, columns)) || nothing}
-            @click=${clickable ? (event) => this.onRowClick(event, index) : nothing}
+            data-a2ui-region=${this.rowRegion(row, columns)}
+            @click=${this.rowClickable() ? (event) => this.onRowClick(event, index) : nothing}
           >
             <dl class="card-fields">
               ${columns.map(
@@ -4901,16 +4985,38 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                 `,
               )}
             </dl>
-            ${hasActions || this.inlinePrimary() || this.selectRowModel() || this.rowLink()
-              ? html`<div class="card-actions">
-                  ${this.rowLink() ? this.renderRowLink(row) : nothing}
-                  ${this.inlinePrimary() ? this.renderPrimaryAction(row, index) : nothing}
-                  ${this.selectRowModel() ? this.renderSelectButton(row) : nothing}
-                  ${hasActions ? this.renderRowActions(row, index, rowActions) : nothing}
-                </div>`
-              : nothing}
+            ${this.renderCardActions(row, index, rowActions)}
           </li>
         `;
+      }
+
+      /** What can be done with a row that is no table row. */
+      renderCardActions(row, index, rowActions) {
+        const hasActions = rowActions.length > 0;
+        if (!hasActions && !this.inlinePrimary() && !this.selectRowModel() && !this.rowLink()) return nothing;
+        return html`<div class="card-actions">
+          ${this.rowLink() ? this.renderRowLink(row) : nothing}
+          ${this.inlinePrimary() ? this.renderPrimaryAction(row, index) : nothing}
+          ${this.selectRowModel() ? this.renderSelectButton(row) : nothing}
+          ${hasActions ? this.renderRowActions(row, index, rowActions) : nothing}
+        </div>`;
+      }
+
+      /** The classes of a row drawn as `name`, with the states it is in. */
+      rowClass(name, row) {
+        return [
+          name,
+          this.rowClickable() ? "is-clickable" : "",
+          this.isCurrentRow(row) ? "is-current" : "",
+          this.isSelectedRow(row) ? "is-selected" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+      }
+
+      /** The document regions a row's reviews name. */
+      rowRegion(row, columns) {
+        return regionAddresses(rowReviews(row, columns)) || nothing;
       }
 
       /**
@@ -5392,7 +5498,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         if (!rowClick && !select) return;
         for (const node of event.composedPath()) {
           if (node === event.currentTarget) break;
-          if (node.tagName && /^(A|BUTTON|INPUT|SELECT|TEXTAREA|LABEL)$/.test(node.tagName)) return;
+          if (node.tagName && /^(A|BUTTON|INPUT|SELECT|TEXTAREA|LABEL|SUMMARY)$/.test(node.tagName)) return;
         }
         const selection = globalThis.getSelection ? globalThis.getSelection() : null;
         if (selection && String(selection).trim() !== "") return;
@@ -8276,7 +8382,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
   //
   // Status styling follows the BPMN viewer's marker vocabulary: waiting is
   // dashed and hollow, executing pulses, active is solid, failed is the
-  // danger fill, done is muted. Tones color the fill and ink: the
+  // danger fill, done is an outline. Tones color the fill and ink: the
   // `--a2ui-marker-<tone>-background` / `-color` pairs of
   // ash_a2ui_theme.css, overridable per tone as `--ash-admin-diagram-<tone>`
   // and `--ash-admin-diagram-<tone>-ink`.
@@ -8288,12 +8394,22 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     let enginePromise = null;
     let sequence = 0;
 
-    const strictConfig = (mermaid) => {
-      const current =
-        typeof mermaid.mermaidAPI?.getConfig === "function" ? mermaid.mermaidAPI.getConfig() : {};
-      if (current.securityLevel !== "strict" || current.startOnLoad !== false) {
-        mermaid.initialize({...current, startOnLoad: false, securityLevel: "strict"});
-      }
+    // The theme variables this element last gave mermaid, and the drawing
+    // mermaid is busy with: its configuration is shared by every diagram on
+    // the page, so each is configured and drawn before the next.
+    let applied = null;
+    let drawing = Promise.resolve();
+
+    const configure = (mermaid, variables) => {
+      if (typeof mermaid.initialize !== "function") return;
+      // The site's configuration: the current one carries the directives of
+      // the diagram drawn last.
+      const api = mermaid.mermaidAPI;
+      const site = api?.getSiteConfig?.() ?? api?.getConfig?.() ?? {};
+      const config = diagramConfig(site, variables, applied);
+      if (!config) return;
+      mermaid.initialize(config);
+      if (config.themeVariables === variables) applied = variables;
     };
 
     // The loader may resolve to ash_a2ui_mermaid.js's engine, to a raw
@@ -8304,9 +8420,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       const mermaid = candidate?.mermaid ?? candidate;
       if (!mermaid || typeof mermaid.render !== "function") return null;
       return {
-        render: (id, source) => {
-          if (typeof mermaid.initialize === "function") strictConfig(mermaid);
-          return mermaid.render(id, source);
+        render: (id, source, variables) => {
+          const drawn = drawing.then(() => {
+            configure(mermaid, variables);
+            return mermaid.render(id, source);
+          });
+          drawing = drawn.catch(() => {});
+          return drawn;
         },
       };
     };
@@ -8348,6 +8468,14 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
     const markerTitle = (marker) =>
       `${str(marker.label)} — ${str(marker.nodeLabel) || str(marker.nodeId)} (${str(marker.statusLabel) || str(marker.status)})`;
+
+    // The name starts with what the badge shows, so that a person who speaks
+    // to their computer can say it.
+    const markerName = (marker) => {
+      const initials = str(marker.initials);
+      const title = markerTitle(marker);
+      return initials && !title.startsWith(initials) ? `${initials}, ${title}` : title;
+    };
 
     class AshAdminLiveDiagram extends A2uiLitElement {
       static styles = [
@@ -8483,23 +8611,35 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             color: var(--tone);
             box-shadow: none;
           }
-          .marker[data-status="executing"] {
-            animation: am-diagram-pulse 1.2s ease-in-out infinite;
+          /* A ring that grows and goes. The badge itself keeps its contrast. */
+          .marker[data-status="executing"]::after {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            border: 2px solid var(--tone);
+            border-radius: inherit;
+            pointer-events: none;
+            animation: am-diagram-pulse 1.2s ease-out infinite;
           }
           .marker[data-status="failed"] {
             border-width: 3px;
           }
+          /* Done: the fill is gone, the outline is whole (waiting's is dashed). */
           .marker[data-status="done"] {
-            opacity: 0.6;
+            border-color: var(--tone);
+            background: var(--am-surface);
+            color: var(--am-text);
+            font-weight: var(--am-font-weight-medium);
             box-shadow: none;
           }
           @keyframes am-diagram-pulse {
-            0%,
-            100% {
+            from {
               opacity: 1;
+              transform: scale(1);
             }
-            50% {
-              opacity: 0.55;
+            to {
+              opacity: 0;
+              transform: scale(1.5);
             }
           }
           .diagram-status {
@@ -8531,7 +8671,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             font-size: var(--am-font-size-s);
           }
           .chip .marker {
-            position: static;
+            position: relative;
             margin: 0;
             width: 1.5rem;
             height: 1.5rem;
@@ -8539,7 +8679,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           }
           @media (prefers-reduced-motion: reduce) {
             .marker,
-            .marker[data-status="executing"] {
+            .marker[data-status="executing"]::after {
               animation: none;
               transition: none;
             }
@@ -8556,15 +8696,36 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this._drawn = null; // the source the canvas holds
         this._drawing = null; // the source being drawn
         this._failed = null; // the source mermaid could not draw (or no engine)
+        this._palette = null; // the colours the canvas is drawn in
         this._mode = "pending"; // pending | ready | fallback
         this._slots = {};
         this._resize = null;
       }
 
+      connectedCallback() {
+        super.connectedCallback();
+        this._unwatchTheme = watchTheme(() => this.repaint());
+      }
+
       disconnectedCallback() {
         super.disconnectedCallback();
+        this._unwatchTheme?.();
         this._resize?.disconnect();
         this._resize = null;
+      }
+
+      /** The element's colours, as mermaid reads them. */
+      palette() {
+        return Object.fromEntries(
+          Object.entries(DIAGRAM_COLORS).map(([name, color]) => [name, paintColor(this.renderRoot, color)]),
+        );
+      }
+
+      /** Draws the diagram again when the page's theme gave it other colours.
+       * The one that is there stays until then. */
+      repaint() {
+        if (this._mode !== "ready" || this._drawing) return;
+        if (JSON.stringify(this.palette()) !== JSON.stringify(this._palette)) this.draw(this._drawn);
       }
 
       willUpdate(changedProperties) {
@@ -8627,6 +8788,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
       renderMarker(marker, style) {
         const title = markerTitle(marker);
+        const name = markerName(marker);
         const tone = badgeTone(str(marker.tone));
         const status = str(marker.status);
         const link = marker.link && typeof marker.link === "object" ? marker.link : null;
@@ -8636,13 +8798,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           const activate = (event) => this.openLink(event, link);
           if (str(link.href)) {
             return html`<a class="marker" data-tone=${tone} data-status=${status} style=${style}
-              href=${link.href} title=${title} aria-label=${title} @click=${activate}>${text}</a>`;
+              href=${link.href} title=${title} aria-label=${name} @click=${activate}>${text}</a>`;
           }
           return html`<button type="button" class="marker" data-tone=${tone} data-status=${status}
-            style=${style} title=${title} aria-label=${title} @click=${activate}>${text}</button>`;
+            style=${style} title=${title} aria-label=${name} @click=${activate}>${text}</button>`;
         }
         return html`<span class="marker" data-tone=${tone} data-status=${status} style=${style}
-          role="img" title=${title} aria-label=${title}>${text}</span>`;
+          role="img" title=${title} aria-label=${name}>${text}</span>`;
       }
 
       openLink(event, link) {
@@ -8685,7 +8847,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
       async draw(source) {
         this._drawing = source;
-        if (this._mode !== "pending") {
+        const again = this._mode === "ready" && source === this._drawn;
+        if (this._mode !== "pending" && !again) {
           this._mode = "pending";
           this.requestUpdate();
         }
@@ -8699,7 +8862,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return;
         }
         try {
-          const {svg} = await engine.render(`ash-a2ui-diagram-${++sequence}`, source);
+          const palette = this.palette();
+          const {svg} = await engine.render(`ash-a2ui-diagram-${++sequence}`, source, diagramVariables(palette));
           if (this._drawing !== source) return;
           await this.updateComplete;
           const canvas = this.renderRoot.querySelector(".diagram-canvas");
@@ -8707,10 +8871,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           canvas.innerHTML = svg;
           this._drawn = source;
           this._drawing = null;
+          this._palette = palette;
           this._mode = "ready";
           this.observeResize(canvas);
           this.measure();
           this.requestUpdate();
+          // The theme may have changed while mermaid was drawing.
+          this.repaint();
         } catch (error) {
           console.error("liveDiagram: mermaid could not render the diagram", error);
           this._drawing = null;

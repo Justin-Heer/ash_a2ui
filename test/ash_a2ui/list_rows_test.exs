@@ -40,6 +40,9 @@ defmodule AshA2ui.ListRowsTest do
              "scheduled_for" => "trailing",
              "clinic_id" => "expand"
            }
+
+    # No `expand_label` was declared, and the disclosure still has words.
+    assert grid["expandLabel"] == "Show more"
   end
 
   test "the default meta leaves the trailing and expand fields out" do

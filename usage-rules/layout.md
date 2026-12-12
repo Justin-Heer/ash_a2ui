@@ -363,8 +363,9 @@ topics for the full contracts.
   and drop out of the default `meta`. `display :rows` without a
   `row_layout` does not compile.
 - Admin catalog 1.12: the dataGrid carries `"layout": "rows"` and those
-  columns `"placement": "trailing" | "expand"`. A renderer that draws list
-  rows uses them; one that ignores them draws the grid with every column.
+  columns `"placement": "trailing" | "expand"`. The stock renderer draws the
+  rows, the columns that sort as buttons above them, since there is no header;
+  a host's own that ignores the layout draws the grid with every column.
   The basic card has no trailing slot or disclosure: both join its
   metadata grid.
 - Lines that belong to something (an order's items per warehouse) group
@@ -396,7 +397,9 @@ topics for the full contracts.
 - `group_subtitle` and `group_icon` need a `group_by`; both fields must be
   the table's and drop out of the default `meta`. Admin catalog 1.14: their
   columns carry `"placement": "group" | "groupSubtitle"` and the dataGrid
-  `groupIcon`; the basic card shows them in its metadata grid.
+  `groupIcon`; the basic card shows them in its metadata grid. The stock
+  renderer knows `"home"` and the column icons (`AshA2ui.Column.icons/0`);
+  another name draws no icon there.
 
 ## Cards (`display :cards`)
 

@@ -1903,7 +1903,7 @@ defmodule AshA2ui.Encoder do
       |> put_select_row(view, table)
       |> put_row_link(view, table)
       |> maybe_put("layout", grid_layout(table.component.display))
-      |> maybe_put("expandLabel", expand_label(view, table.component.row_layout))
+      |> maybe_put("expandLabel", expand_label(view, table.component))
       |> maybe_put(
         "groupIcon",
         table.component.row_layout && table.component.row_layout.group_icon
@@ -2140,11 +2140,16 @@ defmodule AshA2ui.Encoder do
   defp grid_layout(:compact), do: "compact"
   defp grid_layout(_display), do: nil
 
-  # Catalog 1.16: the words on the disclosure that opens the expand fields.
-  defp expand_label(view, %{expand_label: label}) when is_binary(label),
+  # Catalog 1.16: the words on the disclosure that opens the expand fields. A
+  # layout that has one gets words for it, also when none were declared.
+  defp expand_label(view, %{row_layout: %{expand_label: label}}) when is_binary(label),
     do: Label.translate(view.l10n, label)
 
-  defp expand_label(_view, _layout), do: nil
+  defp expand_label(view, %{display: display, row_layout: %{expand: [_ | _]}})
+       when display in [:rows, :cards],
+       do: t(view, msg("Show more"))
+
+  defp expand_label(_view, _component), do: nil
 
   # Catalog 1.16: a field whose value is a list of {term, value} pairs; 3.10:
   # `items` binds each row's normalized items (`_pairs_<field>`, see

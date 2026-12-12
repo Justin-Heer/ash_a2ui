@@ -160,7 +160,6 @@ export const Day = {
   ),
 };
 
-// https://github.com/lukegalea/ash_a2ui/issues/246
 export const LongText = {
   args: {...BASE, label: "Appointments that the second reviewer asked to be moved after the supplier answered"},
   parameters: parameters(
@@ -173,7 +172,6 @@ export const LongText = {
       },
       {id: "a2", title: "Records review", starts_on: "2026-10-16"},
     ]),
-    {a11y: {test: "todo"}},
   ),
 };
 

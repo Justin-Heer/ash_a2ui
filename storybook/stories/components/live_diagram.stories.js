@@ -37,9 +37,6 @@ const nodesOf = (markers) =>
 
 const MARKERS = {triage, review, approve, finish};
 
-// https://github.com/lukegalea/ash_a2ui/issues/245
-const LINKED_BADGES = {a11y: {test: "todo"}};
-
 const BASE = {
   label: "Cases in flight",
   description: "Where every open case is right now.",
@@ -61,14 +58,46 @@ const badges = async (canvasElement) => {
   return diagram;
 };
 
-/** Every status and tone a badge can carry: waiting is dashed, executing pulses, failed is heavy, done is faded. */
+/** Every status and tone a badge can carry: waiting is dashed, executing has a ring, failed is heavy, done is an outline. */
 export const Markers = {
   args: BASE,
-  parameters: {...LINKED_BADGES, data: flow(MARKERS)},
+  parameters: {data: flow(MARKERS)},
   play: async ({canvasElement}) => {
     const diagram = await badges(canvasElement);
     await expect(diagram.querySelectorAll(".diagram-markers .marker").length).toBe(5);
-    await expect(diagram.querySelector('[aria-label="Case 1042 — Triage (Waiting)"]')).toBeTruthy();
+    await expect(diagram.querySelector('[aria-label="C1, Case 1042 — Triage (Waiting)"]')).toBeTruthy();
+  },
+};
+
+/** The diagram is drawn in the theme's colours, and again when they change. */
+export const Themed = {
+  args: BASE,
+  parameters: {data: flow(MARKERS)},
+  play: async ({canvasElement}) => {
+    const diagram = await badges(canvasElement);
+    const colors = () => {
+      const node = getComputedStyle(diagram.querySelector("g.node rect"));
+      const label = getComputedStyle(diagram.querySelector("g.node .nodeLabel, g.node text"));
+      const line = getComputedStyle(diagram.querySelector(".edgePaths path, path.flowchart-link"));
+      return {node: node.fill, label: label.color, line: line.stroke};
+    };
+    const before = colors();
+    await expect(contrast(before.label, before.node)).toBeGreaterThan(4.5);
+    await expect(contrast(before.line, getComputedStyle(diagram).backgroundColor)).toBeGreaterThan(3);
+
+    // A host theme is a set of tokens on the page.
+    const root = document.documentElement;
+    root.style.setProperty("--ash-admin-surface", "rgb(0, 40, 80)");
+    root.style.setProperty("--ash-admin-text-muted", "rgb(250, 200, 0)");
+    try {
+      await waitFor(() => expect(colors().line).toBe("rgb(250, 200, 0)"), {timeout: 8000});
+      // The badges did not go away meanwhile, and are on their nodes.
+      await expect(diagram.querySelectorAll(".diagram-markers .marker").length).toBe(5);
+    } finally {
+      root.style.removeProperty("--ash-admin-surface");
+      root.style.removeProperty("--ash-admin-text-muted");
+    }
+    await waitFor(() => expect(colors()).toEqual(before), {timeout: 8000});
   },
 };
 
@@ -86,6 +115,18 @@ export const NoLinks = {
   },
 };
 
+const contrast = (one, other) => {
+  const luminance = (color) => {
+    const [red, green, blue] = color.match(/[\d.]+/g).map((value) => {
+      const channel = Number(value) / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [light, dark] = [luminance(one), luminance(other)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+};
+
 export const NothingMarked = {
   args: BASE,
   parameters: {data: flow({})},
@@ -101,7 +142,6 @@ export const NothingMarked = {
 export const CrowdedNode = {
   args: BASE,
   parameters: {
-    ...LINKED_BADGES,
     data: flow({
       review: Array.from({length: 7}, (_, index) =>
         marker(`case-${1100 + index}`, "review", "Review", `Case ${1100 + index}`, `C${index + 1}`, "active", "Active", "info"),
@@ -117,7 +157,7 @@ export const CrowdedNode = {
 /** The engine could not draw the source: the bound node list stands in, with its error message. */
 export const Unavailable = {
   args: {...BASE, source: "flowchart TD\n  this is not a diagram ((("},
-  parameters: {...LINKED_BADGES, data: flow(MARKERS, "The diagram could not be drawn. The cases are listed instead.")},
+  parameters: {data: flow(MARKERS, "The diagram could not be drawn. The cases are listed instead.")},
   play: async ({canvasElement}) => {
     const surface = await drawn(canvasElement);
     await waitFor(() => expect(textOf(surface)).toContain("Case 1042"), {timeout: 8000});
@@ -137,7 +177,6 @@ export const LongText = {
 `,
   },
   parameters: {
-    ...LINKED_BADGES,
     data: flow({
       triage: [
         marker(
@@ -160,6 +199,6 @@ export const LongText = {
 
 export const Narrow = {
   args: BASE,
-  parameters: {...LINKED_BADGES, data: flow(MARKERS), width: 360},
+  parameters: {data: flow(MARKERS), width: 360},
   play: Markers.play,
 };
