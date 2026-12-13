@@ -102,6 +102,20 @@ AshA2ui.Dynamic.resolve(spec, allowlist: allowlist, sources: sources)
 - A module source gets the actor, the tenant and the world and decides what
   they may see.
 
+## Recipes
+
+A spec may name an arrangement instead of writing the surface:
+`{"recipe": "review", "bindings": {...}}`, and nothing else beside the two.
+
+- The host offers recipes: `config :ash_a2ui, :recipes, [AshA2ui.Dynamic.Recipes.Review]`.
+  `Review`, `Directory` and `Compare` are shipped; none is offered by default.
+- Write one with `@behaviour AshA2ui.Dynamic.Recipe`. `expand` gets untrusted bindings: match
+  on what it needs and return `{:error, message}` for the rest. Never read data in it.
+- Its spec is validated like any other, and it cannot name a recipe.
+- `surface.spec` is what the recipe made; `surface.recipe` says which recipe.
+- To evaluate composed surfaces: the schema, `resolve/2`, then `AshA2ui.Dynamic.Judge`, which
+  the host configures. `{:not_judged, reason}` is not a pass.
+
 ## LLM integration
 
 - Hand `AshA2ui.Dynamic.spec_schema(allowlist, sources: sources)` to the LLM as the tool

@@ -12,6 +12,17 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: recipes for composed surfaces, and a judge
+
+- A spec can name a recipe and give its `bindings` instead of writing the surface. A host offers
+  recipes with `config :ash_a2ui, :recipes, [Module]` (`AshA2ui.Dynamic.Recipe`); there are none by
+  default. What a recipe makes is resolved like any spec, and cannot name a recipe.
+  `AshA2ui.Dynamic.Recipes.Review`, `.Directory` and `.Compare` are shipped.
+- `AshA2ui.Dynamic.Surface` has `recipe`, and promoted source names it in a comment.
+- `AshA2ui.Dynamic.Judge`: a behaviour the host configures with `config :ash_a2ui, :judge` to say
+  whether a composed surface answers what was asked. Without one, or when it fails, the verdict is
+  `{:not_judged, reason}`.
+
 ### Added: layouts and sources in composed surfaces
 
 - An `AshA2ui.Dynamic` spec takes a `layout` (with rows), a `document_pane`, and the components

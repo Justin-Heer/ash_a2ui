@@ -18,6 +18,8 @@ defmodule AshA2ui.Dynamic do
       spec (JSON map)
         │  AshA2ui.Dynamic.resolve(spec, allowlist: [...])
         ├─ bounds on its depth, its values and its bytes
+        ├─ a spec that names a recipe is replaced by the one the recipe makes
+        │    (the same bounds hold for it)
         ├─ resource looked up in the host-configured allowlist
         ├─ entities built through Spark's own entity schemas
         │    (AshA2ui.Dynamic.Parser — same option types/defaults as the DSL)
@@ -80,6 +82,15 @@ defmodule AshA2ui.Dynamic do
 
   A source that is offered wrongly raises: it is the host's mistake.
 
+  ## Recipes
+
+  A host can offer arrangements under a name (`AshA2ui.Dynamic.Recipe`):
+
+      config :ash_a2ui, :recipes, [AshA2ui.Dynamic.Recipes.Review]
+
+  A spec then names one and says what goes in it (`{"recipe": "review", "bindings": {...}}`).
+  `resolve/2` has the recipe write the spec, and resolves that one. The surface holds it.
+
   ## Serving surfaces safely (the host contract)
 
   `resolve/2` is stateless; making the round trip tamper-proof is a
@@ -123,6 +134,7 @@ defmodule AshA2ui.Dynamic do
   alias AshA2ui.Dynamic.Error
   alias AshA2ui.Dynamic.Parser
   alias AshA2ui.Dynamic.Promoter
+  alias AshA2ui.Dynamic.Recipes
   alias AshA2ui.Dynamic.Serializer
   alias AshA2ui.Dynamic.Sources
   alias AshA2ui.Dynamic.Surface
@@ -168,8 +180,20 @@ defmodule AshA2ui.Dynamic do
     Keyword.validate!(opts, @resolve_opts)
     allowlist = Keyword.fetch!(opts, :allowlist)
 
-    with :ok <- Bounds.check(spec),
-         {:ok, resource} <- spec_resource(spec, allowlist),
+    with {:ok, spec, recipe} <- expand(spec) do
+      case resolve_expanded(spec, allowlist, opts) do
+        {:ok, surface} -> {:ok, %{surface | recipe: recipe}}
+        {:error, errors} -> {:error, Recipes.within(errors, recipe)}
+      end
+    end
+  end
+
+  defp expand(spec) do
+    with :ok <- Bounds.check(spec), do: Recipes.expand(spec)
+  end
+
+  defp resolve_expanded(spec, allowlist, opts) do
+    with {:ok, resource} <- spec_resource(spec, allowlist),
          {:ok, title} <- spec_title(spec),
          {:ok, entities} <-
            Parser.parse(Map.drop(spec, ["resource", "title"]), allowlist,
@@ -327,7 +351,8 @@ defmodule AshA2ui.Dynamic do
   @doc """
   The human-reviewable change summary between two specs — what a ratifying
   human reads. Accepts spec maps, serialized specs, and `%Surface{}` structs
-  interchangeably.
+  interchangeably. A spec that names a recipe is compared as what the recipe
+  makes of it, and raises an `ArgumentError` when it makes nothing.
 
   The diff is computed at the spec vocabulary level (components, queries and
   their presets, fields, actions, contexts, matched by name; option changes
@@ -337,7 +362,14 @@ defmodule AshA2ui.Dynamic do
   """
   @spec diff(map | String.t() | Surface.t(), map | String.t() | Surface.t()) :: Diff.t()
   def diff(old, new) do
-    Diff.compute(to_spec!(old), to_spec!(new))
+    Diff.compute(expanded!(old), expanded!(new))
+  end
+
+  defp expanded!(given) do
+    case given |> to_spec!() |> expand() do
+      {:ok, spec, _recipe} -> spec
+      {:error, errors} -> raise ArgumentError, Enum.join(Error.messages(errors), "; ")
+    end
   end
 
   @doc """
@@ -348,7 +380,9 @@ defmodule AshA2ui.Dynamic do
 
   The spec is validated through `resolve/2` first; promotion of an invalid
   (or drifted) spec returns its errors. Resolving the generated module
-  produces a surface equivalent to resolving the spec directly.
+  produces a surface equivalent to resolving the spec directly. Of a spec that
+  names a recipe, the source is the whole declaration, under the comment
+  `# recipe: <name>@<fingerprint of the request>`.
 
   ## Options
 
@@ -377,14 +411,19 @@ defmodule AshA2ui.Dynamic do
     with {:ok, surface} <- resolve(spec, resolve_opts) do
       {:ok,
        Promoter.generate(
-         spec,
+         surface.spec,
          module,
          surface.resource,
          allowlist,
-         Keyword.take(opts, [:surface_id, :sources])
+         [recipe: recipe_of(spec_or_surface) || surface.recipe] ++
+           Keyword.take(opts, [:surface_id, :sources])
        )}
     end
   end
+
+  # A surface holds the spec that its recipe made, which names none.
+  defp recipe_of(%Surface{recipe: recipe}), do: recipe
+  defp recipe_of(_spec), do: nil
 
   defp to_spec!(%Surface{spec: spec}), do: spec
   defp to_spec!(spec) when is_map(spec), do: spec
@@ -535,6 +574,11 @@ defmodule AshA2ui.Dynamic do
   that read a source, and says what each one offers. Without it they are left
   out, since a spec with one would be refused.
 
+  When the host offers recipes (`AshA2ui.Dynamic.Recipe`), the schema has `recipe` and
+  `bindings`, with what each recipe is for. `resource` and `components` are then not required
+  by the schema, because a spec that names a recipe has neither. `resolve/2` requires them
+  of every other spec.
+
   With `locale:` (e.g. `"fr"`), the schema description also tells the agent
   to write the spec's text in that language. The agent's text is shown as
   written, in every locale: `build_surface/2`, `build_data_model/2` and
@@ -547,7 +591,38 @@ defmodule AshA2ui.Dynamic do
   def spec_schema(allowlist, opts \\ []) do
     sources = Sources.new!(opts[:sources] || %{})
 
-    allowlist |> base_spec_schema(sources) |> localize_schema(Keyword.get(opts, :locale))
+    allowlist
+    |> base_spec_schema(sources)
+    |> put_recipes(Recipes.all())
+    |> localize_schema(Keyword.get(opts, :locale))
+  end
+
+  defp put_recipes(schema, recipes) when recipes == %{}, do: schema
+
+  defp put_recipes(schema, recipes) do
+    recipes = recipes |> Map.values() |> Enum.sort_by(& &1.name)
+
+    offered = %{
+      "recipe" => %{
+        "type" => "string",
+        "enum" => Enum.map(recipes, & &1.name),
+        "description" =>
+          "An arrangement to use instead of writing the surface: give it with `bindings` and " <>
+            "nothing else. " <> Enum.map_join(recipes, " ", &"#{&1.name}: #{&1.description}")
+      },
+      "bindings" => %{
+        "type" => "object",
+        "description" => "What the recipe is made with, as it describes."
+      }
+    }
+
+    schema
+    |> Map.delete("required")
+    |> Map.update!("properties", &Map.merge(&1, offered))
+    |> Map.update!(
+      "description",
+      &(&1 <> " Give `resource` and `components`, or else `recipe` and `bindings`.")
+    )
   end
 
   defp localize_schema(schema, nil), do: schema
