@@ -225,19 +225,97 @@ export const ThemedPressed = {
   },
 };
 
-/** Without a theme's button tokens the buttons are the flat ones they were: no raise, no press, the one-pixel line. */
+const UNDERLINED = {
+  "--a2ui-button-borderless-decoration": "underline",
+  "--a2ui-button-borderless-decoration-thickness": "1px",
+  "--a2ui-button-borderless-underline-offset": "3px",
+  "--a2ui-button-borderless-hover-decoration-thickness": "2px",
+  "--ash-admin-button-quiet-decoration": "underline",
+  "--ash-admin-button-quiet-decoration-thickness": "1px",
+  "--ash-admin-button-quiet-underline-offset": "3px",
+  "--ash-admin-button-quiet-hover-decoration-thickness": "2px",
+};
+const STATES = {rest: "At rest", hover: "Under the pointer", focus: "Focused", disabled: "Disabled"};
+
+/** A value with a quiet button of the admin catalog beside it. */
+const fact = (id, label, value, action, extra = {}) => ({
+  id,
+  component: "fieldDisplay",
+  label,
+  value,
+  action: {label: action, action: "field_action", context: {field: id}, ...extra},
+});
+
+/** What both catalogs draw as words alone, in each state, with a reference link, which has its own tokens. */
+const wordsAlone = () => {
+  const rows = Object.entries(STATES).map(([state, title]) => [
+    basic(state, "Row", {align: "center", children: ["title", "select", "leave", "owner_link"].map((part) => `${state}_${part}`)}),
+    basic(`${state}_title`, "Text", {text: title}),
+    ...button(`${state}_select`, "Select part", {variant: "borderless"}),
+    ...button(`${state}_leave`, "Leave", {variant: "borderless", danger: true}),
+    basic(`${state}_owner_link`, "Button", {child: `${state}_owner`, variant: "borderless", action: ashAction("open_surface")}),
+    basic(`${state}_owner`, "Text", {text: "Ana Reyes"}),
+    fact(`${state}_due`, "Due", "12 March", "Extend"),
+    fact(`${state}_rate`, "Rate", "4 %", "Clear rate", {tone: "danger"}),
+  ]);
+  const children = Object.keys(STATES).flatMap((state) => [state, `${state}_due`, `${state}_rate`]);
+  return createSurface([basic("root", "Column", {children}), ...rows.flat()]);
+};
+
+/**
+ * A button that is words alone, in a theme that underlines it so that it is known for a button before the pointer is on
+ * it. The line is thicker under the pointer. A disabled one keeps the line it has at rest.
+ */
+export const Underlined = {
+  render: ({onAction}) => {
+    const host = renderMessages(wordsAlone(), {onAction});
+    for (const [name, value] of Object.entries(UNDERLINED)) host.style.setProperty(name, value);
+    return host;
+  },
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const rows = Object.entries(STATES).map(([state], index) => [
+      state,
+      ...["Select part", "Leave", "Extend", "Clear rate", "Ana Reyes"].map((label) => {
+        const same = labelled(surface, label);
+        expect(same.length, label).toBe(4);
+        return same[index];
+      }),
+    ]);
+    for (const [state, ...buttons] of rows) for (const element of buttons) hold(element, state);
+    for (const [state, ...buttons] of rows) {
+      const reference = buttons.pop();
+      for (const element of buttons) {
+        const {textDecorationLine, textDecorationThickness, textUnderlineOffset} = getComputedStyle(element);
+        expect([textDecorationLine, textDecorationThickness, textUnderlineOffset], `${textOf(element)}, ${state}`).toEqual([
+          "underline",
+          state === "hover" ? "2px" : "1px",
+          "3px",
+        ]);
+        if (state !== "disabled") expect(contrastOf(element), `${textOf(element)}, ${state}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(getComputedStyle(reference).textUnderlineOffset, "a reference link has its own line").not.toBe("3px");
+    }
+  },
+};
+
+/** Without a theme's button tokens the buttons are the flat ones they were: no raise, no press, no line but the edge. */
 export const Defaults = {
   render: ({onAction}) => {
     const host = renderMessages(board(), {onAction});
     // Whatever theme the page has, its button tokens are taken away here. Its reds stay: they are chosen for its page.
-    const shape = Object.keys(RAISED).filter((name) => !/destructive|danger/.test(name));
+    const shape = Object.keys({...RAISED, ...UNDERLINED}).filter((name) => !/destructive|danger/.test(name));
     for (const name of shape) host.style.setProperty(name, "initial");
     host.style.setProperty("--ash-admin-radius-m", "5px");
     return host;
   },
   play: async ({canvasElement}) => {
     const surface = await drawn(canvasElement);
+    // A quiet button is words without a line. The pointer draws one under those of the basic catalog.
+    const lines = () => ["Watch", "Later"].map((label) => getComputedStyle(labelled(surface, label)[0]).textDecorationLine);
+    expect(lines()).toEqual(["none", "none"]);
     for (const element of controls(surface)) hold(element, "active");
+    expect(lines()).toEqual(["none", "underline"]);
     const look = (label) => {
       const {boxShadow, transform, borderTopWidth, borderRadius} = getComputedStyle(labelled(surface, label)[0]);
       return {boxShadow, transform, borderTopWidth, borderRadius};
