@@ -72,10 +72,12 @@
  *              button-quiet-border transparent · button-quiet-shadow none ·
  *              button-quiet-press-shadow (its raise) ·
  *              button-quiet-press-transform none
- *              Quiet words (3.60): button-quiet-decoration none ·
- *              button-quiet-decoration-thickness auto ·
- *              button-quiet-underline-offset auto ·
- *              button-quiet-hover-decoration-thickness (the one at rest)
+ *              Quiet words (3.60): button-quiet-decoration (underline since
+ *              3.61; none when the quiet background or border is set) ·
+ *              button-quiet-decoration-thickness 1px ·
+ *              button-quiet-underline-offset .2em ·
+ *              button-quiet-hover-decoration-thickness (the one at rest when
+ *              it is set, then 2px)
  *
  * ## Motion
  *
@@ -345,16 +347,37 @@ export function createAdminStyles(css) {
       color: var(--am-primary);
       background: var(--ash-admin-button-quiet-background, transparent);
       border-color: var(--ash-admin-button-quiet-border, transparent);
-      /* 3.60: a line under the words, for a theme that gives them no edge. */
+      /* 3.61: the line that says these words can be pressed (ADR 0030). */
+      text-decoration-line: var(--ash-admin-button-quiet-decoration, underline);
+      text-decoration-thickness: var(--ash-admin-button-quiet-decoration-thickness, 1px);
+      text-underline-offset: var(--ash-admin-button-quiet-underline-offset, 0.2em);
+    }
+    /* A theme that gives the quiet button an edge or a ground has said it
+     * already, and so has the menu around a menu's items. In the light DOM the
+     * renderer prefixes the selectors of plain and media rules only, so these
+     * name the host themselves. */
+    @container style(--ash-admin-button-quiet-border) and (not style(--ash-admin-button-quiet-border: transparent)) {
+      :host .am-btn-quiet {
+        text-decoration-line: var(--ash-admin-button-quiet-decoration, none);
+      }
+    }
+    @container style(--ash-admin-button-quiet-background) and (not style(--ash-admin-button-quiet-background: transparent)) {
+      :host .am-btn-quiet {
+        text-decoration-line: var(--ash-admin-button-quiet-decoration, none);
+      }
+    }
+    .am-btn-quiet[role="menuitem"] {
       text-decoration-line: var(--ash-admin-button-quiet-decoration, none);
-      text-decoration-thickness: var(--ash-admin-button-quiet-decoration-thickness, auto);
-      text-underline-offset: var(--ash-admin-button-quiet-underline-offset, auto);
+    }
+    /* A sign in a button is no word, so the line does not run under it. */
+    .am-glyph {
+      display: inline-block;
     }
     .am-btn-quiet:hover:not([disabled]) {
       background: var(--am-primary-subtle);
       text-decoration-thickness: var(
         --ash-admin-button-quiet-hover-decoration-thickness,
-        var(--ash-admin-button-quiet-decoration-thickness, auto)
+        var(--ash-admin-button-quiet-decoration-thickness, 2px)
       );
     }
     .am-btn-quiet.am-btn-danger {

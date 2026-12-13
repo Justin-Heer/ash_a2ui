@@ -12,6 +12,18 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Changed: a button that is words alone is underlined (admin catalog 3.61.0)
+
+- **Existing pages look different.** A `borderless` Button and the admin catalog's quiet button (row
+  actions, "Previous" and "Next", the action of a field) have a line under their words at rest, and a
+  thicker one under the pointer. Until now nothing told them from plain text. To have the old look, set
+  `--a2ui-button-borderless-decoration: none` and `--ash-admin-button-quiet-decoration: none`. A host
+  that already sets these tokens keeps its values (ADR 0030).
+- A button with an edge or a ground has no line. That includes the quiet button of a theme that sets
+  `--ash-admin-button-quiet-border` or `--ash-admin-button-quiet-background`, and the items of an open
+  menu.
+- The size that a calendar shows ("Week", "Month") is told by an edge, where it was told by a line.
+
 ### Security: a hidden field cannot be read through a query
 
 - A field that a field policy hides from the reader was drawn as "Hidden", but a surface that named

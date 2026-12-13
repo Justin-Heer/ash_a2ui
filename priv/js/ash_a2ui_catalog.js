@@ -1126,17 +1126,17 @@ function defineAnatomyElements({lit, basicCatalog}) {
           display: none !important;
         }
 
-        /* Borderless stays the quiet link tier: words alone, underlined
-         * under the pointer. A theme that wants them known for a button at
-         * rest underlines them with --a2ui-button-borderless-decoration, and
-         * tells the pointer apart with the thickness of the hovered line.
+        /* Borderless stays the quiet link tier: words alone, with nothing
+         * but a line to say that they can be pressed. The line is thicker
+         * under the pointer. --a2ui-button-borderless-decoration: none
+         * takes it away at rest (ADR 0030).
          * A reference link (below) has its own tokens. */
         .a2ui-button.borderless {
           border: none;
           box-shadow: none;
           color: var(--a2ui-color-primary, inherit);
-          text-decoration-line: var(--a2ui-button-borderless-decoration, none);
-          text-decoration-thickness: var(--a2ui-button-borderless-decoration-thickness, auto);
+          text-decoration-line: var(--a2ui-button-borderless-decoration, underline);
+          text-decoration-thickness: var(--a2ui-button-borderless-decoration-thickness, 1px);
           text-underline-offset: var(--a2ui-button-borderless-underline-offset, 2px);
         }
         .a2ui-button.borderless:hover:not(:disabled) {
@@ -1144,7 +1144,7 @@ function defineAnatomyElements({lit, basicCatalog}) {
           text-decoration-line: underline;
           text-decoration-thickness: var(
             --a2ui-button-borderless-hover-decoration-thickness,
-            var(--a2ui-button-borderless-decoration-thickness, auto)
+            var(--a2ui-button-borderless-decoration-thickness, 2px)
           );
         }
 

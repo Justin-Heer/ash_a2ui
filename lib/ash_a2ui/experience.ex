@@ -250,10 +250,10 @@ defmodule AshA2ui.Experience do
   the `diffView` component (a `:diff`); 3.58 the `graphView` component (a `:graph`);
   3.59 `tone` on an action's entries (an action that refuses, removes or
   stops, drawn so without a dialog); 3.60 the tokens of a line under a
-  quiet button's words.
+  quiet button's words; 3.61 that line by default.
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.60.0"
+  def admin_catalog_version, do: "3.61.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

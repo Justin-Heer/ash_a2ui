@@ -299,23 +299,33 @@ export const Underlined = {
   },
 };
 
-/** Without a theme's button tokens the buttons are the flat ones they were: no raise, no press, no line but the edge. */
+const lineOf = (element) => {
+  const {textDecorationLine, textDecorationThickness} = getComputedStyle(element);
+  return textDecorationLine === "none" ? "none" : `${textDecorationLine} ${textDecorationThickness}`;
+};
+
+/** A host with every button token of the page's theme taken away. Its reds stay: they are chosen for its page. */
+const unthemed = (messages, onAction, tokens = {}) => {
+  const host = renderMessages(messages, {onAction});
+  const shape = Object.keys({...RAISED, ...UNDERLINED, "--ash-admin-button-quiet-background": ""});
+  for (const name of shape.filter((name) => !/destructive|danger/.test(name))) host.style.setProperty(name, "initial");
+  host.style.setProperty("--ash-admin-radius-m", "5px");
+  for (const [name, value] of Object.entries(tokens)) host.style.setProperty(name, value);
+  return host;
+};
+
+/** Without a theme's button tokens the buttons are flat: no raise, no press, and a line only under words alone. */
 export const Defaults = {
-  render: ({onAction}) => {
-    const host = renderMessages(board(), {onAction});
-    // Whatever theme the page has, its button tokens are taken away here. Its reds stay: they are chosen for its page.
-    const shape = Object.keys({...RAISED, ...UNDERLINED}).filter((name) => !/destructive|danger/.test(name));
-    for (const name of shape) host.style.setProperty(name, "initial");
-    host.style.setProperty("--ash-admin-radius-m", "5px");
-    return host;
-  },
+  render: ({onAction}) => unthemed(board(), onAction),
   play: async ({canvasElement}) => {
     const surface = await drawn(canvasElement);
-    // A quiet button is words without a line. The pointer draws one under those of the basic catalog.
-    const lines = () => ["Watch", "Later"].map((label) => getComputedStyle(labelled(surface, label)[0]).textDecorationLine);
-    expect(lines()).toEqual(["none", "none"]);
+    const boxed = ["Approve", "Assign", "Withdraw", "Save", "Preview", "Strike"];
+    const lines = (labels) => labels.map((label) => lineOf(labelled(surface, label)[0]));
+    expect(lines(boxed)).toEqual(boxed.map(() => "none"));
+    expect(lines(["Watch", "Leave", "Later"])).toEqual(Array(3).fill("underline 1px"));
     for (const element of controls(surface)) hold(element, "active");
-    expect(lines()).toEqual(["none", "underline"]);
+    expect(lines(boxed)).toEqual(boxed.map(() => "none"));
+    expect(lines(["Watch", "Leave", "Later"])).toEqual(Array(3).fill("underline 2px"));
     const look = (label) => {
       const {boxShadow, transform, borderTopWidth, borderRadius} = getComputedStyle(labelled(surface, label)[0]);
       return {boxShadow, transform, borderTopWidth, borderRadius};
@@ -327,6 +337,39 @@ export const Defaults = {
     expect([strike.boxShadow, strike.transform]).toEqual(["none", "none"]);
   },
 };
+
+/** The line of the admin catalog's quiet button, and of a borderless one, under a theme that sets `tokens`. */
+const withLines = (tokens, quiet, borderless) => ({
+  render: ({onAction}) => unthemed(board(), onAction, tokens),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect([lineOf(labelled(surface, "Watch")[0]), lineOf(labelled(surface, "Later")[0])]).toEqual([quiet, borderless]);
+  },
+});
+
+/** A quiet button that the theme gave an edge is no longer words alone, so it has no line. */
+export const QuietWithAnEdge = withLines({"--ash-admin-button-quiet-border": "currentColor"}, "none", "underline 1px");
+
+/** The same for a ground. */
+export const QuietWithAGround = withLines(
+  {"--ash-admin-button-quiet-background": "light-dark(#eef2ff, #020617)"},
+  "none",
+  "underline 1px",
+);
+
+/** A theme that says in its tokens what the defaults are has not given the button an edge. */
+export const QuietSaidTransparent = withLines(
+  {"--ash-admin-button-quiet-border": "transparent", "--ash-admin-button-quiet-background": "transparent"},
+  "underline 1px",
+  "underline 1px",
+);
+
+/** The tokens that take the line away, for a theme that tells its buttons another way. */
+export const NoLines = withLines(
+  {"--ash-admin-button-quiet-decoration": "none", "--a2ui-button-borderless-decoration": "none"},
+  "none",
+  "none",
+);
 
 /** The button of a reference, in a row template: each row has it, whatever the row holds. */
 const REFERENCES = [
