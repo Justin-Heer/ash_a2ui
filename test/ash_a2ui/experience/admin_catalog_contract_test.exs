@@ -220,8 +220,8 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
     basic = "priv/a2ui/v1_0/catalogs/basic/v1/catalog.json" |> File.read!() |> Jason.decode!()
 
-    assert contract(catalog)["version"] == "3.76.0"
-    assert Experience.admin_catalog_version() == "3.76.0"
+    assert contract(catalog)["version"] == "3.77.0"
+    assert Experience.admin_catalog_version() == "3.77.0"
     assert changelog(catalog)["3.0.0"] =~ "Breaking"
     assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
     assert catalog["$id"] == catalog["catalogId"]
@@ -245,7 +245,7 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     inputs = Regex.scan(~r/"(\w+)"/, list, capture: :all_but_first) |> List.flatten()
     assert Enum.sort(inputs ++ ["Modal"]) == Enum.sort(owned)
     assert source =~ "export const ADMIN_BASIC_KINDS = [...INPUT_OVERRIDE_KINDS, \"Modal\"]"
-    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.76.0")
+    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.77.0")
 
     # the functions state who may call them
     for {name, function} <- catalog["functions"],
@@ -392,6 +392,19 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
 
     purposes = catalog["components"]["splitView"]["properties"]["columns"]["description"]
     for purpose <- AshA2ui.Layout.purposes(), do: assert(purposes =~ to_string(purpose))
+  end
+
+  test "catalog 3.77 adds quieter rows, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.77.0"] =~ "Additive: a list whose rows are quieter"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+
+    grid = catalog["components"]["dataGrid"]["properties"]
+    assert grid["rowClick"]["properties"]["shown"]["enum"] == ["focus"]
+    assert grid["columns"]["items"]["properties"]["gaugePlace"]["enum"] == ["foot"]
+    refute "shown" in grid["rowClick"]["required"]
+    refute "gaugePlace" in grid["columns"]["items"]["required"]
   end
 
   test "catalog 3.76 adds the sign of a value, under the same id" do
@@ -805,7 +818,7 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     grid = catalog["components"]["dataGrid"]["properties"]
     row_click = grid["rowClick"]["properties"]
     assert row_click["icon"]["type"] == "string"
-    assert row_click["iconPosition"]["enum"] == ~w(leading trailing)
+    assert row_click["iconPosition"]["enum"] == ~w(leading trailing only)
     refute "icon" in grid["rowClick"]["required"]
 
     icon = grid["columns"]["items"]["properties"]["icon"]

@@ -263,7 +263,11 @@ mark. See `AshA2ui.Evidence`.
 `assurance {:calc, :score_assurance}` adds how many of five steps the value has
 passed, and `disagreement {:calc, :score_disagreement}` how far its sources
 disagree, from 0.0 to 1.0. A number that is `nil` is said to be not known. See
-`AshA2ui.Gauge`.
+`AshA2ui.Gauge`. In a list, `gauges :foot` in the `row_layout` draws those of the
+title at the foot of each row, as wide as the row.
+
+Where only some values need a mark, the calculation returns `:none` for the others.
+They are drawn as values without a mark. `nil` stays unknown.
 
 ### A yes or a no
 

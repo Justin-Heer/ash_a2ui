@@ -35,8 +35,8 @@ defmodule AshA2ui.Mark do
 
   The server decides these, for every record, whatever the surface declares:
 
-    * A field that declares a mark always has one. Where the record's is `nil`,
-      is not a mark, was not read, or is hidden from the reader by a field
+    * A field that declares a mark has one, unless the record says that it has none
+      (`:none`, below). Where the record's is `nil`, is not a mark, was not read, or is hidden from the reader by a field
       policy, the mark is `:unknown`.
     * A value that the reader may not see is `:unknown`, whatever the record
       says of it.
@@ -51,6 +51,22 @@ defmodule AshA2ui.Mark do
 
   A field that declares no mark is drawn without one. That says nothing about
   its value.
+
+  ## A value that has none
+
+  A list often has a mark on the few rows that need one, such as the stale ones.
+  Where the calculation of a `mark` returns `:none` (admin catalog 3.77, ADR
+  0044), the value of that record is drawn as one whose field declares no mark:
+
+      row_layout do
+        title :name
+        # :stale for some, :none for the others
+        mark {:calc, :freshness_mark}
+      end
+
+  `:none` has to be said. `nil` is not `:none`: it is unknown, as is a value that
+  the reader may not see, and a `:none` that is computed from a field that they may
+  not see. It is no mark, so a surface cannot declare it for every value.
 
   Where there is evidence for a value, declare `evidence` in place of `mark`
   (`AshA2ui.Evidence`). What it comes to decides the mark.
@@ -306,8 +322,10 @@ defmodule AshA2ui.Mark do
   end
 
   @doc false
-  # A mark, or `{:evidence, state}`, as a record carries it.
-  @spec wire(mark | {:evidence, Evidence.state()}, L10n.t()) :: %{String.t() => String.t()}
+  # A mark, `{:evidence, state}` or `:none`, as a record carries it.
+  @spec wire(mark | :none | {:evidence, Evidence.state()}, L10n.t()) :: %{
+          String.t() => String.t()
+        }
   def wire({:evidence, state}, l10n) do
     %{
       "mark" => Atom.to_string(Evidence.mark(state)),
@@ -316,6 +334,7 @@ defmodule AshA2ui.Mark do
     }
   end
 
+  def wire(:none, _l10n), do: %{"mark" => "none", "label" => ""}
   def wire(mark, l10n), do: %{"mark" => Atom.to_string(mark), "label" => label(mark, l10n)}
 
   # Whether an unknown mark is what was said, and not what is left where nothing was.
@@ -369,7 +388,8 @@ defmodule AshA2ui.Mark do
   end
 
   defp of_record({:calc, name}, %resource{} = record, _value) do
-    mark = normalize(Map.get(record, name))
+    said = Map.get(record, name)
+    mark = if said in [:none, "none"], do: :none, else: normalize(said)
 
     cond do
       from_hidden?(record, name) -> :unknown

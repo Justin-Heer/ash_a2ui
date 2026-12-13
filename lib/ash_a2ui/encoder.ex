@@ -2055,13 +2055,14 @@ defmodule AshA2ui.Encoder do
       "inline" => true
     })
     |> maybe_put("width", Map.get(action, :width))
+    |> maybe_put("shown", if(action.shown == :on_focus, do: "focus"))
     |> put_primary_icon(action)
   end
 
   defp put_primary_action(entry, _table), do: entry
 
   # Catalog 3.35: an icon beside the button's label, leading unless declared
-  # trailing. Sent only when declared. 3.46: with `icons`, the row's own
+  # trailing, and 3.77 in place of the label. Sent only when declared. 3.46: with `icons`, the row's own
   # icon at `_primary_icon` (`iconPath`), `icon` staying the default.
   defp put_primary_icon(entry, %AshA2ui.PrimaryAction{icon: nil, icons: []}), do: entry
 
@@ -2146,6 +2147,7 @@ defmodule AshA2ui.Encoder do
       |> put_column_field_action(view, table, field)
       |> put_receipt_action(view, receipts, field, "path", "")
       |> put_mark(marks, field, "path", "")
+      |> put_gauge_place(layout, field)
       |> put_masked_binding(view, table.resource, field, %{"path" => "_masked/#{field}"})
     end)
   end
@@ -7543,6 +7545,12 @@ defmodule AshA2ui.Encoder do
       {to_string(channel), %{binding => "#{base}_#{channel}_#{field}"}}
     end
   end
+
+  # Catalog 3.77: the title's gauges at the foot of its row.
+  defp put_gauge_place(column, %{title: field, gauges: :foot}, field),
+    do: Map.put(column, "gaugePlace", "foot")
+
+  defp put_gauge_place(column, _layout, _field), do: column
 
   # What the record says is of the value it holds. A change that is not saved is
   # drawn in its place, and nothing vouches for that one.

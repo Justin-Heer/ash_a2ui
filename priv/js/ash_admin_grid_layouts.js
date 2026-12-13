@@ -74,6 +74,19 @@ export function gridLayouts({html, css, nothing, str, getByPath, cellIcon}) {
     .list-row.is-selected {
       box-shadow: inset 3px 0 0 var(--am-primary);
     }
+    /* 3.77: the edge of the open row, which has no width until a theme gives it one. A border, since forced
+     * colours draw that and no ground. */
+    .list-row.is-current {
+      position: relative;
+    }
+    .list-row.is-current::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      border-inline-start: var(--ash-admin-row-open-edge-width, 0px) solid var(--ash-admin-row-open-edge-ink, var(--am-primary));
+      pointer-events: none;
+    }
     .list-row-line {
       display: flex;
       flex-wrap: wrap;
@@ -215,6 +228,8 @@ export function gridLayouts({html, css, nothing, str, getByPath, cellIcon}) {
       ><span class="sr-only">${str(column.label)}: </span>${cell(grid, row, column)}</span
     >`;
 
+  const foot = (grid, row, title) => (title ? grid.renderFootGauges(row, title) : nothing);
+
   const more = (grid, row, columns) =>
     columns.length === 0
       ? nothing
@@ -246,7 +261,7 @@ export function gridLayouts({html, css, nothing, str, getByPath, cellIcon}) {
           : nothing}
         ${grid.renderCardActions(row, index, rowActions)}
       </div>
-      ${fields(grid, row, places.meta)} ${more(grid, row, places.expand)}
+      ${fields(grid, row, places.meta)} ${foot(grid, row, places.title)} ${more(grid, row, places.expand)}
     </li>`;
 
   const groupHead = (grid, row, places) => {
@@ -301,7 +316,7 @@ export function gridLayouts({html, css, nothing, str, getByPath, cellIcon}) {
               : nothing}
             ${places.badge ? bare(grid, row, places.badge, "row-badge") : nothing}
           </div>
-          ${fields(grid, row, rest)} ${more(grid, row, places.expand)} ${grid.renderCardActions(row, index, rowActions)}
+          ${fields(grid, row, rest)} ${foot(grid, row, places.title)} ${more(grid, row, places.expand)} ${grid.renderCardActions(row, index, rowActions)}
         </li>`,
       )}
     </ul>`;

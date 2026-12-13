@@ -59,7 +59,9 @@
  *              grid-radius · grid-shadow · grid-header-background ·
  *              grid-header-text · grid-header-font-size ·
  *              grid-header-font-weight · grid-header-transform ·
- *              grid-header-tracking · grid-row-active (press tint)
+ *              grid-header-tracking · grid-row-active (press tint) ·
+ *              (3.77) row-open-edge-width 0px · row-open-edge-ink (primary),
+ *              the line along the open row of a list
  * Buttons      Every `.am-btn`, link or button, and a graph's tools.
  *  (3.59)      button-background · button-hover-background · button-border
  *              (colour) · button-border-width 1px · button-radius (radius-m) ·
@@ -462,6 +464,19 @@ export function createAdminStyles(css) {
         --ash-admin-button-radius-sm,
         var(--ash-admin-button-radius, var(--am-radius-s))
       );
+    }
+    /* 3.77: an icon in place of the words. */
+    .am-btn-icon-only {
+      min-width: 1.75rem;
+      padding-inline: var(--am-space-2xs);
+      justify-content: center;
+    }
+    .am-btn-icon-only svg {
+      flex: none;
+    }
+    /* An arrow points on, which is to the left where the words go that way. */
+    .am-btn-icon-only [data-mirrors]:dir(rtl) {
+      transform: scaleX(-1);
     }
     .am-spinner {
       width: 1em;

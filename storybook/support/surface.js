@@ -139,7 +139,11 @@ export async function drawn(canvasElement) {
     async () => {
       const elements = deepElements(surface);
       await Promise.all(elements.map((element) => element.updateComplete));
-      await new Promise(requestAnimationFrame);
+      // A page that the browser has not shown yet gets no frame, which the first story of a file can meet.
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+        setTimeout(resolve, 100);
+      });
       const count = deepElements(surface).length;
       const same = count === before;
       before = count;

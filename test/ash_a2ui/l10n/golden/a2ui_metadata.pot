@@ -273,9 +273,9 @@ msgstr ""
 msgid "Back to dossiers"
 msgstr ""
 
-#: test/support/marked_value.ex:153
-#: test/support/marked_value.ex:182
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:206
+#: test/support/marked_value.ex:235
+#: test/support/marked_value.ex:93
 msgid "Band"
 msgstr ""
 
@@ -441,7 +441,7 @@ msgstr ""
 msgid "Card"
 msgstr ""
 
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:93
 msgid "Cards"
 msgstr ""
 
@@ -1163,8 +1163,8 @@ msgstr ""
 #: test/support/dossier_review_ui.ex:1
 #: test/support/finding_fields_ui.ex:1
 #: test/support/listing_edit_ui.ex:1
-#: test/support/marked_value.ex:182
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:235
+#: test/support/marked_value.ex:93
 #: test/support/metered_budget.ex:66
 #: test/support/parcel.ex:229
 #: test/support/predicate_names.ex:48
@@ -1361,7 +1361,7 @@ msgstr ""
 msgid "Inbox"
 msgstr ""
 
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:93
 msgid "Income"
 msgstr ""
 
@@ -1578,7 +1578,7 @@ msgstr ""
 msgid "Marked"
 msgstr ""
 
-#: test/support/marked_value.ex:287
+#: test/support/marked_value.ex:340
 msgid "Marked grant"
 msgstr ""
 
@@ -1586,9 +1586,10 @@ msgstr ""
 msgid "Marked result"
 msgstr ""
 
-#: test/support/marked_value.ex:153
-#: test/support/marked_value.ex:182
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:156
+#: test/support/marked_value.ex:206
+#: test/support/marked_value.ex:235
+#: test/support/marked_value.ex:93
 msgid "Marked value"
 msgstr ""
 
@@ -1667,9 +1668,10 @@ msgstr ""
 #: test/support/links.ex:333
 #: test/support/log_tail.ex:60
 #: test/support/log_tail.ex:93
-#: test/support/marked_value.ex:153
-#: test/support/marked_value.ex:182
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:156
+#: test/support/marked_value.ex:206
+#: test/support/marked_value.ex:235
+#: test/support/marked_value.ex:93
 #: test/support/metered_budget.ex:66
 #: test/support/minimal.ex:1
 #: test/support/minimal_ui.ex:1
@@ -2081,7 +2083,7 @@ msgstr ""
 msgid "Pinned"
 msgstr ""
 
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:93
 msgid "Plain"
 msgstr ""
 
@@ -2408,7 +2410,7 @@ msgstr ""
 msgid "Reviewing the statement"
 msgstr ""
 
-#: test/support/marked_value.ex:287
+#: test/support/marked_value.ex:340
 msgid "Right"
 msgstr ""
 
@@ -2507,8 +2509,9 @@ msgstr ""
 #: test/support/linked_filters_ui.ex:1
 #: test/support/live_filters_ui.ex:1
 #: test/support/marked_matrix.ex:249
-#: test/support/marked_value.ex:182
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:156
+#: test/support/marked_value.ex:235
+#: test/support/marked_value.ex:93
 #: test/support/sort_only_ui.ex:1
 #: test/support/tabbed_presets_ui.ex:1
 #: test/support/value_receipt.ex:137
@@ -2605,6 +2608,11 @@ msgctxt "select_context"
 msgid "Select task"
 msgstr ""
 
+#: test/support/marked_value.ex:156
+msgctxt "select_context"
+msgid "Select value"
+msgstr ""
+
 #: test/support/linked_visits_ui.ex:1
 msgctxt "select_context"
 msgid "Select visit"
@@ -2673,6 +2681,10 @@ msgstr ""
 
 #: test/support/card_visits_ui.ex:1
 msgid "Show clinic"
+msgstr ""
+
+#: test/support/marked_value.ex:156
+msgid "Show its history"
 msgstr ""
 
 #: test/support/visit_document_ui.ex:1
@@ -2835,8 +2847,9 @@ msgstr ""
 #: test/support/log_tail.ex:60
 #: test/support/log_tail.ex:93
 #: test/support/manifest_task.ex:1
-#: test/support/marked_value.ex:153
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:156
+#: test/support/marked_value.ex:206
+#: test/support/marked_value.ex:93
 #: test/support/optional_visits_ui.ex:1
 #: test/support/owner_visits_ui.ex:1
 #: test/support/paginated.ex:1
@@ -3222,8 +3235,9 @@ msgid "Urgent?"
 msgstr ""
 
 #: test/support/export_contract.ex:164
-#: test/support/marked_value.ex:182
-#: test/support/marked_value.ex:90
+#: test/support/marked_value.ex:156
+#: test/support/marked_value.ex:235
+#: test/support/marked_value.ex:93
 msgid "Value"
 msgstr ""
 

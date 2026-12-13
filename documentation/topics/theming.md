@@ -208,6 +208,8 @@ header and tone from tokens (each falls back to the existing
 | `--ash-admin-grid-header-font-size` / `-font-weight` | `font-size-s` / bold | header type |
 | `--ash-admin-grid-header-transform` / `-tracking` | `none` / `normal` | e.g. `uppercase` + `0.05em` |
 | `--ash-admin-grid-row-active` | hover tint mixed with primary | row press feedback (clickable rows) |
+| `--ash-admin-row-open-edge-width` (3.77) | `0px` | a line along the start of the open row (`display :rows`). It moves nothing |
+| `--ash-admin-row-open-edge-ink` (3.77) | primary | its colour |
 | `--ash-admin-font-mono` | system mono stack | identifier cells (`mono`) |
 | `--ash-admin-font-label` | `inherit` | column headers, FieldDisplay labels and badges |
 | `--ash-admin-link` / `-link-hover` | `primary` / `primary-hover` | reference links |
