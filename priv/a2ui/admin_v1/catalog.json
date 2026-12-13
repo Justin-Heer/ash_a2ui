@@ -8,9 +8,10 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.70.0",
+        "version": "3.71.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
+          "3.71.0": "Additive: claims on fieldDisplay and on a dataGrid column, a binding to what each source says of a value while its sources are in conflict. The record then carries null as the value, and the claims are drawn in its place, with who says each and when, and how many are withheld from the reader. In a receiptDrawer the mark conflicting of a step, the value state claims, and a row of the kind claim for each. A renderer that ignores claims draws an empty value with its mark, and never one of the claims as the value. The catalogId is unchanged.",
           "3.70.0": "Additive: the mark conflicting, for a value whose sources disagree: a double outline. The evidence conflicting decides it, and no longer unknown. A renderer that does not know the mark draws it as unknown, as it did. The catalogId is unchanged.",
           "3.69.0": "Additive: theme tokens for the room round and inside a mark, the size of an assurance and a disagreement, the weight of the words of a measure and of a meter, the column headings of a matrixGrid and the place of a field's label beside a value that is higher. Drawn differently without one: the dot in the sign of an observed value, which is filled, and the words of a meter that is not known, which take two lines beside its bar before they go under it. No component, property or payload changes. The catalogId is unchanged.",
           "3.68.0": "Additive: sign among a matrixGrid's beside and on its cells (yes or no), the value's own sign, drawn as a tick or a cross in the place of its word, with or without a mark; and hideLabel on fieldDisplay, a label that only assistive technology gets. A renderer that ignores them draws the word and the label. The catalogId is unchanged.",
@@ -579,6 +580,19 @@
               "meter": {
                 "type": "object",
                 "description": "Optional (3.67): row-relative binding ({path: \"_meter_<field>\"}) to the row's value in this column against its limit, as fieldDisplay's meter. Drawn under the value.",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              "claims": {
+                "type": "object",
+                "description": "Optional (3.71): row-relative binding ({path: \"_claims_<field>\"}) to what each source says of the row's value in this column, as fieldDisplay's claims. A cell draws its summary in the place of the value.",
                 "properties": {
                   "path": {
                     "type": "string"
@@ -1471,6 +1485,10 @@
         "meterUnsaved": {
           "type": "string",
           "description": "Optional (3.67): the words for a share that is not known (translated), drawn in place of meter while the field shows a change that is not saved. Sent with meter on a field that has an edit or a preview."
+        },
+        "claims": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Optional (3.71): binding to what each source says of the value (/detail/<context>/_claims_<field>), an object {status, items, notices, summary, label, name}. status is none (the sources are not in conflict: draw the value), known or unknown. items are {value, text, source, at, when}: value is drawn as the field's own, or null for a claim that there is none, text is it in words, at is ISO 8601 text or null, and when is the time in words. notices are what to say under them, such as how many are withheld. summary is for a place with room for a few words, label all of it in one text, and name the name of the list. While it is not none the value is null and the claims are drawn in its place, all alike, in the order they come in. An object that cannot be read is drawn as unknown."
         },
         "actionVisible": {
           "$ref": "common_types.json#/$defs/DataBinding",
@@ -2827,7 +2845,7 @@
     },
     "receiptDrawer": {
       "type": "object",
-      "description": "Where one value came from, step by step (3.53). receipt binds /receipt/<name>, the whole state: {status: none|complete|incomplete|failed, address, subject, notices: [{text}], steps: [{title, mark: admitted|proposed|unknown, gap, rows: [{kind: relation|value|mark|gap|fact, label, text, state, at}]}], cut}. status is none while no value is chosen. Everything there is to say is in words. A renderer draws a step with a gap, or with a mark it does not know, as unknown; draws the notices whenever there are any; draws cut, when it is not empty, as the last step; and writes the mark in words, not only as a line or a pattern. The state of a value row is value, empty, none or masked, and each is drawn with its text.",
+      "description": "Where one value came from, step by step (3.53). receipt binds /receipt/<name>, the whole state: {status: none|complete|incomplete|failed, address, subject, notices: [{text}], steps: [{title, mark: admitted|proposed|unknown|conflicting, gap, rows: [{kind: relation|value|claim|mark|gap|fact, label, text, state, at}]}], cut}. status is none while no value is chosen. Everything there is to say is in words. A renderer draws a step with a gap, or with a mark it does not know, as unknown; draws the notices whenever there are any; draws cut, when it is not empty, as the last step; and writes the mark in words, not only as a line or a pattern. The state of a value row is value, empty, none or masked, and each is drawn with its text. From 3.71 it may be claims: the sources of the step disagree, and each row of the kind claim after it is what one says, with value and when beside its text and its source as label; one without a value is a thing to say of them all, such as how many are withheld.",
       "properties": {
         "component": {
           "const": "receiptDrawer"

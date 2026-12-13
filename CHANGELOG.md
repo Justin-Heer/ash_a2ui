@@ -12,6 +12,15 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: what each source says of a value they disagree about (admin catalog 3.71.0)
+
+- `claims {:calc, :rent_claims}` on a `field`: while its `mark` or its `evidence` is `:conflicting`, the claims of
+  its sources are drawn in the place of the value, each with its source and its time. The record's own value is not
+  sent, in either catalog. A table says how many there are. See `AshA2ui.Claims` and ADR 0038.
+- A claim that the reader may not read is `:withheld`: it is counted, and nothing else is said of it.
+- A step of a receipt takes `value: {:claims, [claim]}`, and is then `:conflicting` whatever its mark is.
+  `:conflicting` is a mark of a step, and the receipt says how many steps have it.
+
 ### Changed: sources that disagree have a mark of their own (admin catalog 3.70.0)
 
 - `:conflicting` is a seventh mark, drawn as a double outline. `evidence :conflicting` decides it, where it

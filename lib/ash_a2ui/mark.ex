@@ -70,7 +70,7 @@ defmodule AshA2ui.Mark do
   alias Ash.Policy.Info, as: PolicyInfo
   alias Ash.Resource.Calculation.{Context, Expression}
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.{Evidence, Field, Gauge, L10n, Matrix, Meter}
+  alias AshA2ui.{Claims, Evidence, Field, Gauge, L10n, Matrix, Meter}
   alias Spark.Dsl.Extension
 
   @marks [:proposed, :observed, :admitted, :authorized, :unknown, :conflicting, :stale]
@@ -84,13 +84,16 @@ defmodule AshA2ui.Mark do
   @typedoc "Where a value's mark is from: declared, or decided by its `evidence`."
   @type source :: declared | {:evidence, atom}
 
-  @typedoc "What a value can have beside it: its mark, the two of `AshA2ui.Gauge` and its `AshA2ui.Meter`."
-  @type channel :: :mark | Gauge.kind() | :meter
+  @typedoc """
+  What a value can have beside it: its mark, the two of `AshA2ui.Gauge`, its
+  `AshA2ui.Meter` and the `AshA2ui.Claims` about it.
+  """
+  @type channel :: :mark | Gauge.kind() | :meter | :claims
 
   @typedoc "What is declared for the fields of a component, by channel and field."
   @type sources :: %{{channel, atom} => source}
 
-  @channels [:mark, :assurance, :disagreement, :meter]
+  @channels [:mark, :assurance, :disagreement, :meter, :claims]
 
   @doc "The marks."
   @spec marks() :: [mark]
@@ -156,6 +159,8 @@ defmodule AshA2ui.Mark do
     if declared = Map.get(declares, :meter), do: {:meter, declared}
   end
 
+  # Of a field alone too: a title and a cell have room for one value.
+  defp source(:claims, declares), do: Map.get(declares, :claims)
   defp source(channel, declares), do: Map.fetch!(declares, channel)
 
   @doc false
@@ -185,12 +190,31 @@ defmodule AshA2ui.Mark do
   "label" => words}}`, with the state under `"evidence"`, and in its words,
   where that decided the mark; and `%{"_assurance_<field>" => %{"value" =>
   number, "label" => words}}`, as `"_disagreement_<field>"`; and
-  `"_meter_<field>"`, which is `AshA2ui.Meter.wire/4`. `row` is the record
+  `"_meter_<field>"`, which is `AshA2ui.Meter.wire/4`, and `"_claims_<field>"`,
+  which is `AshA2ui.Claims.wire/3` where the mark is `:conflicting`. `row` is the record
   as the wire carries it, where a value that the reader may not see is masked
-  already. Of a value that nothing read, nothing is known either.
+  already. Of a value that nothing read, nothing is known either. `write` is how
+  a value goes to the wire.
   """
-  @spec data(sources, struct, map, L10n.t(), (atom -> boolean)) :: %{String.t() => map}
-  def data(sources, record, row, l10n, unread? \\ fn _field -> false end) do
+  @spec data(sources, struct, map, L10n.t(), (atom -> boolean), (term -> term)) ::
+          %{String.t() => map}
+  def data(sources, record, row, l10n, unread? \\ fn _field -> false end, write \\ & &1) do
+    {claims, sources} = Map.split_with(sources, &match?({{:claims, _field}, _source}, &1))
+    beside = beside(sources, record, row, l10n, unread?)
+
+    Enum.reduce(claims, beside, fn {{:claims, field}, {:calc, name}}, data ->
+      claims =
+        case {data["_mark_#{field}"], read(record, name)} do
+          {%{"mark" => "conflicting"}, {:ok, claims}} -> Claims.wire(claims, write, l10n)
+          {%{"mark" => "conflicting"}, :unseen} -> Claims.unknown(l10n)
+          _not_in_conflict -> Claims.none()
+        end
+
+      Map.put(data, "_claims_#{field}", claims)
+    end)
+  end
+
+  defp beside(sources, record, row, l10n, unread?) do
     Map.new(sources, fn {{channel, field}, source} ->
       key = to_string(field)
 

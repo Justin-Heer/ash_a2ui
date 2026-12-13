@@ -55,6 +55,7 @@ test("a step with a gap, or a mark that is not known, is unknown", () => {
   const mark = (step) => readReceipt({...RECEIPT, steps: [step]}).steps[0].mark;
   assert.equal(mark({title: "A", mark: "admitted", gap: ""}), "admitted");
   assert.equal(mark({title: "A", mark: "proposed"}), "proposed");
+  assert.equal(mark({title: "A", mark: "conflicting"}), "conflicting");
   assert.equal(mark({title: "A", mark: "admitted", gap: "erased"}), "unknown");
   for (const odd of ["certain", "", null, undefined, 1, "Admitted"]) assert.equal(mark({title: "A", mark: odd}), "unknown");
 });

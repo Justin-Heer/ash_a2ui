@@ -26,7 +26,8 @@ Sub-rules (addressable as `ash_a2ui:<name>`):
   suggestion or not known, `AshA2ui.Mark`) or `evidence` (what decides that,
   `AshA2ui.Evidence`), `assurance` and `disagreement` (how far it was tested
   and how far its sources disagree, `AshA2ui.Gauge`), `meter` (a number
-  against its limit, `AshA2ui.Meter`), `display :board` boards (lanes
+  against its limit, `AshA2ui.Meter`), `claims` (what each source says of a
+  value they disagree about, `AshA2ui.Claims`), `display :board` boards (lanes
   over an attribute's values, optionally split into swimlanes), and
   `display :calendar` calendars (a month/week/day window over a queried
   table), `display :timeline` timelines (a table in time order, each row

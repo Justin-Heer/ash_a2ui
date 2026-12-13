@@ -175,6 +175,28 @@ place of `{value}`, `{maximum}` and `{over}`:
 
 `state` is `within`, `over`, `unlimited` or `unknown`. An `unknown` one has no numbers.
 
+A field's `claims` are there too (`AshA2ui.Claims`), and while `status` is not `none` the value itself is
+`null`: its sources are in conflict, and the page does not pick one of them:
+
+```json
+{
+  "rent": null,
+  "_mark_rent": {"mark": "conflicting", "label": "Conflicting", "evidence": "conflicting"},
+  "_claims_rent": {
+    "status": "known",
+    "items": [
+      {"value": "1200", "text": "1200", "source": "Rent roll", "at": "2026-11-03T09:00:00Z", "when": "2026-11-03 09:00 UTC"}
+    ],
+    "notices": ["1 claim is withheld. You do not have access to it."],
+    "summary": "2 claims, 1 withheld",
+    "label": "1200 (Rent roll, 2026-11-03 09:00 UTC). 1 claim is withheld. You do not have access to it.",
+    "name": "What the sources say"
+  }
+}
+```
+
+`status` is `none`, `known` or `unknown`. What is withheld is a number in words, and nothing else.
+
 ## Multi-table surfaces: `/records/<name>` and `/query/<name>`
 
 A surface is **multi-table** exactly when it declares more than one `:table`

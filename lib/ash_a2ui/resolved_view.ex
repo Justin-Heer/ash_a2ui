@@ -879,7 +879,9 @@ defmodule AshA2ui.ResolvedView do
   @doc """
   A record as the wire carries it (`row`) with what its fields declare beside
   their values: `_mark_<field>`, `_assurance_<field>` and
-  `_disagreement_<field>` (`AshA2ui.Mark.data/4`). Shared by the initial
+  `_disagreement_<field>` (`AshA2ui.Mark.data/6`). A value that its sources
+  are in conflict about is left out where its field has `claims`: whatever draws
+  the record has no one value to draw (`AshA2ui.Claims`). Shared by the initial
   render, the context refreshes, the form's record panel and every row a table
   sends.
   """
@@ -891,10 +893,25 @@ defmodule AshA2ui.ResolvedView do
           AshA2ui.RowLayout.t() | AshA2ui.Matrix.beside() | nil
         ) :: map
   def put_marks(row, %__MODULE__{} = view, record, fields, layout \\ nil) do
-    view.fields
-    |> AshA2ui.Mark.sources(fields, layout)
-    |> AshA2ui.Mark.data(record, row, view.l10n, &unread?(view, record, &1))
-    |> Map.merge(row)
+    sources = AshA2ui.Mark.sources(view.fields, fields, layout)
+
+    data =
+      AshA2ui.Mark.data(
+        sources,
+        record,
+        row,
+        view.l10n,
+        &unread?(view, record, &1),
+        &json_safe/1
+      )
+
+    disputed =
+      for {{:claims, field}, _source} <- sources,
+          AshA2ui.Claims.drawn?(data["_claims_#{field}"]),
+          into: %{},
+          do: {to_string(field), nil}
+
+    data |> Map.merge(row) |> Map.merge(disputed)
   end
 
   @doc false

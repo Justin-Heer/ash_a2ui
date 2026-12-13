@@ -742,6 +742,10 @@ msgstr ""
 msgid "Content"
 msgstr ""
 
+#: test/support/contested_lease.ex:149
+msgid "Contested lease"
+msgstr ""
+
 #: test/support/hub_ui.ex:1
 msgid "Contract"
 msgstr ""
@@ -1136,6 +1140,7 @@ msgstr ""
 msgid "Export contract"
 msgstr ""
 
+#: test/support/contested_lease.ex:149
 #: test/support/dossier_described_page_ui.ex:1
 #: test/support/dossier_described_ui.ex:1
 #: test/support/dossier_flow_top_bar_ui.ex:1
@@ -1405,6 +1410,7 @@ msgstr ""
 msgid "Label"
 msgstr ""
 
+#: test/support/contested_lease.ex:149
 #: test/support/lease_edit_ui.ex:1
 #: test/support/secured_lease.ex:117
 msgid "Lease"
@@ -1616,6 +1622,7 @@ msgstr ""
 #: test/support/board_task_ui.ex:52
 #: test/support/board_task_ui.ex:87
 #: test/support/composed_columns_ui.ex:2
+#: test/support/contested_lease.ex:149
 #: test/support/diff.ex:98
 #: test/support/dossier_described_by_page_ui.ex:1
 #: test/support/dossier_described_ui.ex:1
@@ -2306,6 +2313,7 @@ msgstr ""
 msgid "Renews soon"
 msgstr ""
 
+#: test/support/contested_lease.ex:149
 #: test/support/lease_edit_ui.ex:1
 msgid "Rent"
 msgstr ""
@@ -2902,6 +2910,11 @@ msgstr ""
 msgid "Team"
 msgstr ""
 
+#: test/support/contested_lease.ex:149
+msgid "Tenant"
+msgstr ""
+
+#: test/support/contested_lease.ex:149
 #: test/support/statement_term_edit_ui.ex:1
 msgid "Term"
 msgstr ""

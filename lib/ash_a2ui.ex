@@ -363,6 +363,17 @@ defmodule AshA2ui do
         `:danger`. See `AshA2ui.Meter`. Admin catalog 3.67.
         """
       ],
+      claims: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        What each source says of this field's value, drawn in the place of it
+        while its `mark` or `evidence` is `:conflicting`: `{:calc, :name}`,
+        another public field of the record that returns a list of `%{value:,
+        source:, at:}`, with `:withheld` for a claim that the reader may not
+        read. The record's own value is not shown then. See `AshA2ui.Claims`.
+        Admin catalog 3.71.
+        """
+      ],
       field_action: [
         type: :atom,
         doc: """

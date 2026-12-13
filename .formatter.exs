@@ -42,6 +42,7 @@ spark_locals_without_parens = [
   cell_mark: 1,
   cell_receipt: 1,
   cell_sign: 1,
+  claims: 1,
   collapse: 1,
   column: 1,
   column: 2,

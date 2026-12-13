@@ -191,6 +191,77 @@ defmodule AshA2ui.ReceiptTest do
     end
   end
 
+  describe "a step whose sources disagree" do
+    @claims [
+      %{value: 1200, source: "Rent roll", at: ~U[2026-11-03 09:00:00Z]},
+      %{value: Decimal.new("1250.50"), source: "Signed lease"},
+      :withheld
+    ]
+
+    test "says what each of them says, and is conflicting whatever its mark is" do
+      for mark <- [:admitted, :proposed, :unknown, :conflicting] do
+        state = why(with_steps([%{what: "Rent", mark: mark, value: {:claims, @claims}}]))
+
+        assert state["status"] == "incomplete"
+        assert words(state) == ["The sources of 1 of 1 steps disagree."]
+
+        assert [%{"mark" => "conflicting", "gap" => "", "rows" => rows}] = state["steps"]
+
+        assert [
+                 %{"kind" => "value", "state" => "claims", "text" => "3 claims, 1 withheld"},
+                 %{
+                   "kind" => "claim",
+                   "label" => "Rent roll",
+                   "text" => "1200 (2026-11-03 09:00 UTC)",
+                   "value" => "1200",
+                   "at" => "2026-11-03T09:00:00Z",
+                   "when" => "2026-11-03 09:00 UTC"
+                 },
+                 %{
+                   "kind" => "claim",
+                   "label" => "Signed lease",
+                   "text" => "1250.50 (Time not given)"
+                 },
+                 %{"kind" => "claim", "text" => "1 claim is withheld." <> _} = withheld,
+                 %{"kind" => "mark", "text" => "Conflicting"}
+               ] = rows
+
+        refute withheld["value"]
+      end
+    end
+
+    test "is counted apart from one that is not known" do
+      steps = [
+        %{what: "Rent", mark: :admitted, value: {:claims, @claims}},
+        %{what: "Area", mark: :unknown},
+        %{what: "Term", mark: :admitted}
+      ]
+
+      assert words(why(with_steps(steps))) == [
+               "1 of 3 steps is unknown.",
+               "The sources of 1 of 3 steps disagree."
+             ]
+    end
+
+    test "says no claim where there is a gap, and is not read without a list" do
+      step = one(%{what: "Rent", value: {:claims, @claims}, gap: %{kind: :erased}})
+      assert step["mark"] == "unknown"
+      refute inspect(step) =~ "1200"
+
+      for claims <- [nil, %{}, "1200"] do
+        state = why(with_steps([%{what: "Rent", mark: :admitted, value: {:claims, claims}}]))
+        assert %{"status" => "failed", "steps" => [%{"mark" => "unknown"}]} = state
+      end
+    end
+
+    test "does not disclose a claim that may not be read" do
+      hidden = %Ash.ForbiddenField{field: :rent, type: :attribute, original_value: "7777"}
+      step = one(%{what: "Rent", mark: :admitted, value: {:claims, [%{value: hidden}]}})
+      assert text(step, "value") == "1 claim, 1 withheld"
+      refute inspect(step) =~ "7777"
+    end
+  end
+
   describe "values" do
     test "hidden, empty and not given are three things" do
       assert value(:masked) == {"masked", @hidden}
