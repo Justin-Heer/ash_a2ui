@@ -877,8 +877,9 @@ defmodule AshA2ui.ResolvedView do
     do: view.fields |> AshA2ui.Receipt.sources(fields, layout) |> AshA2ui.Receipt.row_data(record)
 
   @doc """
-  A record as the wire carries it (`row`) with the marks of the fields that
-  declare one: `_mark_<field>` (`AshA2ui.Mark.data/4`). Shared by the initial
+  A record as the wire carries it (`row`) with what its fields declare beside
+  their values: `_mark_<field>`, `_assurance_<field>` and
+  `_disagreement_<field>` (`AshA2ui.Mark.data/4`). Shared by the initial
   render, the context refreshes, the form's record panel and every row a table
   sends.
   """

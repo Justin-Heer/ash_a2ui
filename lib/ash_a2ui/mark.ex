@@ -69,7 +69,7 @@ defmodule AshA2ui.Mark do
   alias Ash.Policy.Info, as: PolicyInfo
   alias Ash.Resource.Calculation.{Context, Expression}
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.{Evidence, Field, L10n}
+  alias AshA2ui.{Evidence, Field, Gauge, L10n}
   alias Spark.Dsl.Extension
 
   @marks [:proposed, :observed, :admitted, :authorized, :unknown, :stale]
@@ -81,6 +81,14 @@ defmodule AshA2ui.Mark do
 
   @typedoc "Where a value's mark is from: declared, or decided by its `evidence`."
   @type source :: declared | {:evidence, atom}
+
+  @typedoc "What a value can have beside it: its mark, and the two of `AshA2ui.Gauge`."
+  @type channel :: :mark | Gauge.kind()
+
+  @typedoc "What is declared for the fields of a component, by channel and field."
+  @type sources :: %{{channel, atom} => source}
+
+  @channels [:mark, :assurance, :disagreement]
 
   @doc "The marks."
   @spec marks() :: [mark]
@@ -115,34 +123,37 @@ defmodule AshA2ui.Mark do
 
   # --- what a surface declares --------------------------------------------------------
 
+  @doc "What a value can have beside it, in the order it is drawn."
+  @spec channels() :: [channel]
+  def channels, do: @channels
+
   @doc """
-  The marks declared for the fields `names`: `%{score: {:calc, :score_mark}}`.
-  A `row_layout`'s mark is the one of the field that is its title. Evidence
-  decides a mark, and is `{:evidence, name}`.
+  What is declared for the fields `names`: `%{{:mark, :score} => {:calc,
+  :score_mark}}`, with the `:assurance` and the `:disagreement` of each. What a
+  `row_layout` declares is of the field that is its title. Evidence decides a
+  mark, and is `{:evidence, name}`.
   """
-  @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | nil) :: %{
-          atom => source
-        }
+  @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | nil) :: sources
   def sources(fields, names, layout \\ nil) do
     titled = if layout, do: [{layout.title, layout}], else: []
 
-    for {name, declares} <- Enum.map(names, &{&1, fields[&1]}) ++ titled,
-        source = source(declares),
+    for {name, %{} = declares} <- Enum.map(names, &{&1, fields[&1]}) ++ titled,
+        channel <- @channels,
+        source = source(channel, declares),
         into: %{},
-        do: {name, source}
+        do: {{channel, name}, source}
   end
 
-  defp source(%{evidence: {:calc, name}}), do: {:evidence, name}
-  defp source(%{mark: mark}), do: mark
-  defp source(nil), do: nil
+  defp source(:mark, %{evidence: {:calc, name}}), do: {:evidence, name}
+  defp source(channel, declares), do: Map.fetch!(declares, channel)
 
   @doc false
-  # What a read loads for `sources/3`: the marks that are computed, and the
+  # What a read loads for `sources/3`: what is computed, and the
   # fields they are computed from that a field policy can hide, so that
   # `data/4` can tell when it does.
-  @spec loads(module, %{atom => source}) :: [atom]
+  @spec loads(module, sources) :: [atom]
   def loads(resource, sources) do
-    for {_field, {from, name}} when from in [:calc, :evidence] <- sources,
+    for {_of, {from, name}} when from in [:calc, :evidence] <- sources,
         load <- [name | hideable(resource, name)],
         uniq: true,
         do: load
@@ -151,18 +162,30 @@ defmodule AshA2ui.Mark do
   # --- the marks of one record --------------------------------------------------------
 
   @doc """
-  The marks that a record carries for `sources/3`: `%{"_mark_<field>" =>
-  %{"mark" => mark, "label" => words}}`, with the state under `"evidence"`, and
-  in its words, where that decided the mark. `row` is the record as the wire
-  carries it, where a value that the reader may not see is masked already.
+  What a record carries for `sources/3`: `%{"_mark_<field>" => %{"mark" => mark,
+  "label" => words}}`, with the state under `"evidence"`, and in its words,
+  where that decided the mark; and `%{"_assurance_<field>" => %{"value" =>
+  number, "label" => words}}`, as `"_disagreement_<field>"`. `row` is the record
+  as the wire carries it, where a value that the reader may not see is masked
+  already.
   """
-  @spec data(%{atom => source}, struct, map, L10n.t()) :: %{
-          String.t() => %{String.t() => String.t()}
-        }
+  @spec data(sources, struct, map, L10n.t()) :: %{String.t() => map}
   def data(sources, record, row, l10n) do
-    Map.new(sources, fn {field, source} ->
-      {"_mark_#{field}", source |> of_value(record, row, to_string(field)) |> wire(l10n)}
+    Map.new(sources, fn {{channel, field}, source} ->
+      key = to_string(field)
+      masked? = match?(%{"_masked" => %{^key => _reason}}, row)
+      {"_#{channel}_#{field}", of_value(channel, source, record, row[key], masked?, l10n)}
     end)
+  end
+
+  defp of_value(:mark, _source, _record, _value, true, l10n), do: wire(:unknown, l10n)
+
+  defp of_value(:mark, source, record, value, false, l10n),
+    do: source |> of_record(record, value) |> wire(l10n)
+
+  defp of_value(kind, {:calc, name}, record, _value, masked?, l10n) do
+    number = if not masked? and not from_hidden?(record, name), do: Map.get(record, name)
+    Gauge.wire(kind, Gauge.normalize(kind, number), l10n)
   end
 
   defp wire({:evidence, state}, l10n) do
@@ -174,12 +197,6 @@ defmodule AshA2ui.Mark do
   end
 
   defp wire(mark, l10n), do: %{"mark" => Atom.to_string(mark), "label" => label(mark, l10n)}
-
-  defp of_value(source, record, row, key) do
-    if match?(%{"_masked" => %{^key => _reason}}, row),
-      do: :unknown,
-      else: of_record(source, record, row[key])
-  end
 
   defp of_record({:evidence, name}, record, _value) do
     state = Evidence.normalize(Map.get(record, name))
@@ -209,7 +226,7 @@ defmodule AshA2ui.Mark do
 
   # --- what a mark is computed from -----------------------------------------------------
 
-  # Whether the mark `name` of this record is computed from a field that its
+  # Whether the field `name` of this record is computed from a field that its
   # reader may not see. `loads/2` has read every such field.
   defp from_hidden?(%resource{} = record, name) do
     case for {field, %Ash.ForbiddenField{}} <- Map.from_struct(record), do: field do

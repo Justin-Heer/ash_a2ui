@@ -2959,7 +2959,7 @@ defmodule AshA2ui.Encoder do
 
   # A marked field with no value still has something to say: its mark.
   defp hide_when_empty?(detail, field, marks),
-    do: field in detail.component.hide_empty and not Map.has_key?(marks, field)
+    do: field in detail.component.hide_empty and channels(marks, field) == []
 
   # An alert's message: a record field's binding, or (catalog 3.42) the
   # declared text, translated; a text with a `message_link` is sent as its
@@ -7380,44 +7380,51 @@ defmodule AshA2ui.Encoder do
   end
 
   # Catalog 3.62: the value's mark, the `{mark, label}` its record carries
-  # (`AshA2ui.Mark`).
+  # (`AshA2ui.Mark`). 3.64: its assurance and its disagreement, each a
+  # `{value, label}` (`AshA2ui.Gauge`).
   defp put_mark(display, marks, field, binding, base) do
-    if Map.has_key?(marks, field),
-      do: Map.put(display, "mark", %{binding => "#{base}_mark_#{field}"}),
-      else: display
+    for channel <- channels(marks, field), into: display do
+      {to_string(channel), %{binding => "#{base}_#{channel}_#{field}"}}
+    end
   end
 
-  # The mark is of the value the record holds. A change that is not saved is
+  # What the record says is of the value it holds. A change that is not saved is
   # drawn in its place, and nothing vouches for that one.
-  defp put_mark_unsaved(%{"mark" => _mark} = display, view)
-       when is_map_key(display, "edit") or is_map_key(display, "preview"),
-       do: Map.put(display, "markUnsaved", AshA2ui.Mark.label(:unknown, view.l10n))
+  defp put_mark_unsaved(display, view)
+       when is_map_key(display, "edit") or is_map_key(display, "preview") do
+    for channel <- AshA2ui.Mark.channels(),
+        is_map_key(display, to_string(channel)),
+        into: display,
+        do: {"#{channel}Unsaved", not_known(channel, view.l10n)}
+  end
 
   defp put_mark_unsaved(display, _view), do: display
+
+  defp not_known(:mark, l10n), do: AshA2ui.Mark.label(:unknown, l10n)
+  defp not_known(kind, l10n), do: AshA2ui.Gauge.label(kind, nil, l10n)
+
+  defp channels(marks, field),
+    do: Enum.filter(AshA2ui.Mark.channels(), &Map.has_key?(marks, {&1, field}))
 
   defp mark_sources(view, %{component: component} = scope) do
     names = Map.get(scope, :fields) || component.fields
     AshA2ui.Mark.sources(view.fields, names, component.row_layout)
   end
 
-  # The basic catalog has no outline to draw: the mark is its words, beside the
-  # value. The ids for the value's row, and the components.
+  # The basic catalog has no outline, ticks or bar to draw: each is its words,
+  # beside the value. The ids for the value's row, and the components.
   defp basic_mark(marks, field, owner, base) do
-    if Map.has_key?(marks, field) do
-      id = "#{owner}_mark"
+    texts =
+      for channel <- channels(marks, field) do
+        %{
+          "id" => "#{owner}_#{channel}",
+          "component" => "Text",
+          "text" => %{"@path" => "#{base}_#{channel}_#{field}/label"},
+          "variant" => "caption"
+        }
+      end
 
-      {[id],
-       [
-         %{
-           "id" => id,
-           "component" => "Text",
-           "text" => %{"@path" => "#{base}_mark_#{field}/label"},
-           "variant" => "caption"
-         }
-       ]}
-    else
-      {[], []}
-    end
+    {Enum.map(texts, & &1["id"]), texts}
   end
 
   # The basic composition's button, in a slot the record fills when the value

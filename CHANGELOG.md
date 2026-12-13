@@ -12,6 +12,15 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: how far a value was tested, and how far its sources disagree (admin catalog 3.64.0)
+
+- `assurance {:calc, :name}` on a `field` and on a `row_layout` reads how many of five steps a value has
+  passed, 0 to 5, and draws them as ticks. `disagreement {:calc, :name}` reads how far its sources
+  disagree, 0.0 to 1.0, and draws a split bar. The words are beside them. See `AshA2ui.Gauge` and ADR
+  0033.
+- `nil`, a number out of its range, and one the reader may not see are "not known", and never 0.
+- Two tokens: `--ash-admin-assurance-ink` and `--ash-admin-disagreement-ink`.
+
 ### Added: the evidence for a value (admin catalog 3.63.0)
 
 - `evidence {:calc, :name}` on a `field` and on a `row_layout`, in place of `mark`, reads what the

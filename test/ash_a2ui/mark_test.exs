@@ -380,11 +380,11 @@ defmodule AshA2ui.MarkTest do
     end
 
     test "through another calculation" do
-      assert Mark.loads(MarkedValue, %{band: {:calc, :through_mark}}) |> Enum.sort() ==
+      assert Mark.loads(MarkedValue, %{{:mark, :band} => {:calc, :through_mark}}) |> Enum.sort() ==
                [:income, :through_mark]
 
-      assert Mark.loads(MarkedValue, %{band: {:calc, :score_mark}}) == [:score_mark]
-      assert Mark.loads(MarkedValue, %{band: :admitted}) == []
+      assert Mark.loads(MarkedValue, %{{:mark, :band} => {:calc, :score_mark}}) == [:score_mark]
+      assert Mark.loads(MarkedValue, %{{:mark, :band} => :admitted}) == []
     end
 
     test "of another record, is found" do

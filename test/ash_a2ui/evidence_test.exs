@@ -91,7 +91,7 @@ defmodule AshA2ui.EvidenceTest do
       assert row(%{income: income}, actor: %{role: :reader})["_mark_band"] == @unknown
     end
 
-    assert Mark.loads(MarkedValue, %{band: {:evidence, :band_evidence}}) ==
+    assert Mark.loads(MarkedValue, %{{:mark, :band} => {:evidence, :band_evidence}}) ==
              [:band_evidence, :income]
   end
 

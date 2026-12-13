@@ -232,6 +232,8 @@ colours and the width of its line. The outline is what the mark means, so it has
 | `--ash-admin-mark-width` | `1.5px` | how thick the outline is |
 | `--ash-admin-evidence-<state>-ink` (3.63) | the mark's ink | the same, where the value has evidence (`AshA2ui.Evidence`) |
 | `--ash-admin-evidence-<state>-ground` (3.63) | the mark's ground | its ground; `observed` has none |
+| `--ash-admin-assurance-ink` (3.64) | the mark's ink | the ticks of an `assurance`, and its words |
+| `--ash-admin-disagreement-ink` (3.64) | the mark's ink | the bar of a `disagreement`, and its words |
 
 The states are `observed`, `inferred`, `submitted`, `accepted`, `established`, `unverified`,
 `conflicting` and `stale`. Two states of the same mark have the same outline, another sign and other

@@ -305,6 +305,24 @@ defmodule AshA2ui do
         `:unknown`. See `AshA2ui.Evidence`. Admin catalog 3.63.
         """
       ],
+      assurance: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        How many of five steps this field's value has passed, drawn as ticks
+        beside it: `{:calc, :name}`, another public field of the record that
+        returns a whole number from 0 to 5. Anything else is "not known". See
+        `AshA2ui.Gauge`. Admin catalog 3.64.
+        """
+      ],
+      disagreement: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        How far the sources of this field's value disagree, drawn as a bar
+        beside it: `{:calc, :name}`, another public field of the record that
+        returns a number from 0.0 to 1.0. Anything else is "not known". See
+        `AshA2ui.Gauge`. Admin catalog 3.64.
+        """
+      ],
       field_action: [
         type: :atom,
         doc: """
@@ -2684,6 +2702,20 @@ defmodule AshA2ui do
         What the evidence for the record's `title` comes to, as a field's
         `evidence` (see `AshA2ui.Evidence`). It decides the title's mark.
         Admin catalog 3.63.
+        """
+      ],
+      assurance: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        How many of five steps the record's `title` has passed, as a field's
+        `assurance` (see `AshA2ui.Gauge`). Admin catalog 3.64.
+        """
+      ],
+      disagreement: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        How far the sources of the record's `title` disagree, as a field's
+        `disagreement` (see `AshA2ui.Gauge`). Admin catalog 3.64.
         """
       ],
       group_icon: [

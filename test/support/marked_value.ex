@@ -39,6 +39,10 @@ defmodule AshA2ui.Test.MarkedValue do
     attribute :income, :integer, public?: true
     attribute :income_mark, :atom, public?: true
     attribute :name_evidence, :string, public?: true
+    attribute :name_assurance, :integer, public?: true
+    attribute :name_disagreement, :float, public?: true
+    attribute :score_assurance, :term, public?: true
+    attribute :score_disagreement, :term, public?: true
     attribute :status_evidence, :string, public?: true
   end
 
@@ -58,6 +62,9 @@ defmodule AshA2ui.Test.MarkedValue do
               :string,
               expr(if(income > 50, do: "established", else: "conflicting")),
               public?: true
+
+    calculate :band_assurance, :integer, expr(if(income > 50, do: 5, else: 1)), public?: true
+    calculate :band_disagreement, :float, expr(if(income > 50, do: 0.9, else: 0.1)), public?: true
 
     calculate :through_mark, :string, expr(band_mark), public?: true
     calculate :module_mark, :atom, AshA2ui.Test.MarkedValueMark, public?: true
@@ -168,6 +175,62 @@ defmodule AshA2ui.Test.EvidencedValuesUI do
         meta [:status, :band]
         evidence {:calc, :name_evidence}
       end
+    end
+  end
+end
+
+defmodule AshA2ui.Test.GaugedValuesUI do
+  @moduledoc "Fixture surface: how far values were tested, and how far their sources disagree."
+
+  use AshA2ui.Standalone
+
+  a2ui do
+    for_resource AshA2ui.Test.MarkedValue
+    surface_id "gauged_values"
+
+    field :score do
+      mark {:calc, :score_mark}
+      assurance {:calc, :score_assurance}
+      disagreement {:calc, :score_disagreement}
+    end
+
+    field :band do
+      assurance {:calc, :band_assurance}
+      disagreement {:calc, :band_disagreement}
+    end
+
+    context :value do
+      resource AshA2ui.Test.MarkedValue
+      picker false
+    end
+
+    component :table do
+      fields [:name, :score, :band]
+
+      row_layout do
+        title :name
+        meta [:score, :band]
+        assurance {:calc, :name_assurance}
+      end
+    end
+
+    component :detail, :facts do
+      context :value
+      fields [:name, :score]
+      hide_empty [:score]
+
+      editable do
+        fields [:score]
+        update_action :update
+      end
+    end
+
+    component :form do
+      fields [:name, :score]
+    end
+
+    save_bar do
+      context :value
     end
   end
 end

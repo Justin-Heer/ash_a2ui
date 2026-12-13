@@ -100,6 +100,8 @@ defmodule AshA2ui.Dynamic.Promoter do
     receipt: :receipt,
     mark: :receipt,
     evidence: :receipt,
+    assurance: :receipt,
+    disagreement: :receipt,
     columns: :raw
   ]
 
@@ -192,6 +194,8 @@ defmodule AshA2ui.Dynamic.Promoter do
     receipt: :receipt,
     mark: :receipt,
     evidence: :receipt,
+    assurance: :receipt,
+    disagreement: :receipt,
     field_action: :name,
     field_action_visible: :name,
     note: :raw,

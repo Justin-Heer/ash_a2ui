@@ -39,3 +39,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0030](0030-a-button-of-words-alone-is-underlined.md) | A button that is words alone is underlined | proposed |
 | [0031](0031-a-mark-fails-towards-unknown.md) | A mark fails towards unknown | proposed |
 | [0032](0032-evidence-decides-the-mark.md) | Evidence decides the mark | proposed |
+| [0033](0033-an-unmeasured-value-is-not-zero.md) | How far a value was tested, and how far its sources disagree | proposed |

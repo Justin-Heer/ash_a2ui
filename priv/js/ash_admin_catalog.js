@@ -183,8 +183,8 @@ import {defineTapeElement} from "./ash_admin_tape.js";
 // 3.53: the `:receipt` of a value, and the button that opens it.
 import {createReceiptButton, defineReceiptElement, receiptAddress} from "./ash_admin_receipt.js";
 
-// 3.62: the mark of a value.
-import {markEntry, valueMarks} from "./ash_admin_marks.js";
+// 3.62: the mark of a value. 3.64: how far it was tested, and how far its sources disagree.
+import {GAUGE_KINDS, gaugeEntry, markEntry, valueMarks} from "./ash_admin_marks.js";
 
 // 3.54: the newest lines of a `:log_tail`.
 import {defineLogTailElement} from "./ash_admin_log_tail.js";
@@ -634,7 +634,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.63.0";
+export const ADMIN_CATALOG_VERSION = "3.64.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1054,6 +1054,9 @@ export function buildSchemas(basicCatalog = null) {
           receiptAddress: RecordAny.optional(),
           // 3.62: the mark of the row's value ({path}, row-relative).
           mark: RecordAny.optional(),
+          // 3.64: the assurance and the disagreement of it, the same way.
+          assurance: RecordAny.optional(),
+          disagreement: RecordAny.optional(),
           // 3.12: the row's masked-field reason ({path}, row-relative); a
           // non-empty one draws the cell as plain text (the masked word).
           masked: RecordAny.optional(),
@@ -1256,6 +1259,11 @@ export function buildSchemas(basicCatalog = null) {
       // change of it, which has the mark unknown.
       mark: DynamicValueSchema.nullable().optional(),
       markUnsaved: Str.optional(),
+      // 3.64: the same of its assurance and its disagreement ({value, label}).
+      assurance: DynamicValueSchema.nullable().optional(),
+      assuranceUnsaved: Str.optional(),
+      disagreement: DynamicValueSchema.nullable().optional(),
+      disagreementUnsaved: Str.optional(),
       // 3.11: editing in place: the card, field and input (static), the
       // stored value, whether the record offers editing, the unsaved change
       // and a refused save's message (bindings).
@@ -1916,7 +1924,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
   const renderReceiptButton = createReceiptButton({html, renderActionButton});
 
   // 3.62: a value with its mark round it.
-  const {styles: markStyles, renderMark} = valueMarks({html, css, nothing});
+  const {styles: markStyles, renderMark, renderGauged} = valueMarks({html, css, nothing});
 
   // --- shared read-only content: links, values -------------------------------
 
@@ -5371,12 +5379,16 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       /** 3.62: a cell's value with the row's mark round it, when the column
-       * has one. A row that brings none is unknown. */
+       * has one, and (3.64) its assurance and its disagreement. A row that
+       * brings none is unknown. */
       renderMarked(row, column, value) {
-        if (!column.mark) return value;
-        const path = column.mark.path;
-        const entry = markEntry(typeof path === "string" ? getByPath(row, path) : undefined);
-        return renderMark(entry, value, {inline: this.controller?.props?.layout === "compact"});
+        const at = ({path}) => (typeof path === "string" ? getByPath(row, path) : undefined);
+        const form = {inline: this.controller?.props?.layout === "compact"};
+        return renderGauged(
+          GAUGE_KINDS.filter((kind) => column[kind]).map((kind) => [kind, gaugeEntry(kind, at(column[kind]))]),
+          column.mark ? renderMark(markEntry(at(column.mark)), value, form) : value,
+          form,
+        );
       }
 
       /**
@@ -7113,14 +7125,19 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         if (spec && this.context?.componentModel) dispatchActionSpec(this.context, spec);
       }
 
-      /** 3.62: the field's value with its mark round it, when it has one. A
-       * change that is not saved has the mark unknown: the record's is of the
-       * value it holds. Before there is a record there is nothing to mark. */
+      /** 3.62: the field's value with its mark round it, when it has one, and
+       * (3.64) its assurance and its disagreement. A change that is not saved
+       * has them unknown: the record's are of the value it holds. Before there
+       * is a record there is nothing to say. */
       marked(props, value, unsaved = false) {
-        if (this.context?.componentModel?.properties?.mark === undefined) return value;
-        if (unsaved) return renderMark({mark: "unknown", label: str(props.markUnsaved) || markEntry().label}, value);
-        if (props.mark == null && (props.value == null || props.value === "")) return value;
-        return renderMark(markEntry(props.mark), value);
+        const declared = (name) => this.context?.componentModel?.properties?.[name] !== undefined;
+        const empty = props.value == null || props.value === "";
+        const drawn = (name) => declared(name) && (unsaved || props[name] != null || !empty);
+        const said = (name, none) => (unsaved ? {...none, label: str(props[`${name}Unsaved`])} : props[name]);
+        return renderGauged(
+          GAUGE_KINDS.filter(drawn).map((kind) => [kind, gaugeEntry(kind, said(kind, {value: null}))]),
+          drawn("mark") ? renderMark(markEntry(said("mark", {mark: "unknown"})), value) : value,
+        );
       }
 
       /** 3.2: the field action's button, while the record offers it. */
