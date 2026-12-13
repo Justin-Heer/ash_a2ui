@@ -171,14 +171,14 @@ defmodule AshA2ui.Mark do
   as the wire carries it, where a value that the reader may not see is masked
   already. Of a value that nothing read, nothing is known either.
   """
-  @spec data(sources, struct, map, L10n.t()) :: %{String.t() => map}
-  def data(sources, record, row, l10n) do
+  @spec data(sources, struct, map, L10n.t(), (atom -> boolean)) :: %{String.t() => map}
+  def data(sources, record, row, l10n, unread? \\ fn _field -> false end) do
     Map.new(sources, fn {{channel, field}, source} ->
       key = to_string(field)
 
       unseen? =
         match?(%{"_masked" => %{^key => _reason}}, row) or
-          match?(%{^field => %Ash.NotLoaded{}}, record)
+          match?(%{^field => %Ash.NotLoaded{}}, record) or unread?.(field)
 
       {"_#{channel}_#{field}", of_value(channel, source, record, row[key], unseen?, l10n)}
     end)

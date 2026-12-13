@@ -1576,6 +1576,9 @@ cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
   cells then fail towards `:unknown`: no record ("Not known", also for one the
   reader may not see or on another page), two records ("More than one record"),
   a hidden value ("Hidden").
+- Read all the records in one page: give the query a `page_size` that holds them
+  and a `max_page_size` that allows it. While there are more, a second record for
+  any cell may be among them, and every mark is `:unknown`.
 - A matrix without them still says "Not recorded" for every missing cell and
   shows the first of two records.
 - ❌ Put two things in one cell and expect the matrix to choose. Filter the

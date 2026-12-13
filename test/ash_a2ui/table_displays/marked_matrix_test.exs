@@ -18,7 +18,10 @@ defmodule AshA2ui.TableDisplays.MarkedMatrixTest do
 
   alias AshA2ui.Test.{
     EvidencedMatrixUI,
+    ExaminedMatrixUI,
+    MarkedExaminer,
     MarkedMatrixUI,
+    MarkedNote,
     MarkedResult,
     Messages,
     OwnedMatrixUI,
@@ -32,8 +35,19 @@ defmodule AshA2ui.TableDisplays.MarkedMatrixTest do
   @unknown %{"mark" => "unknown", "label" => "Unknown"}
 
   setup do
-    Ets.stop(MarkedResult)
-    on_exit(fn -> Ets.stop(MarkedResult) end)
+    stop = fn -> Enum.each([MarkedResult, MarkedExaminer], &Ets.stop/1) end
+    stop.()
+    on_exit(stop)
+  end
+
+  defp examiner!(name, more \\ %{}),
+    do: Ash.create!(MarkedExaminer, Map.put(more, :name, name), authorize?: false).id
+
+  # Each row of a grid, as its texts and then its marks.
+  defp drawn(grid) do
+    for %{"cells" => [heading | cells]} <- grid["rows"] do
+      {heading["text"], Enum.map(cells, &{&1["text"], &1["mark"]["mark"]})}
+    end
   end
 
   defp result!(case_name, candidate, outcome, more \\ %{}) do
@@ -160,6 +174,34 @@ defmodule AshA2ui.TableDisplays.MarkedMatrixTest do
       assert %{"mark" => @unknown, "assurance" => %{"value" => nil}} = cell(grid, "case 21", "v1")
     end
 
+    test "is unknown with a record while there are others that were not read" do
+      for rank <- 1..21,
+          do: result!("case #{min(rank, 20)}", "v1", "read #{rank}", Map.put(@all, :rank, rank))
+
+      page = fn number ->
+        message = build(MarkedMatrixUI)
+        query = Map.put(Surface.data_model(message)["query"], "page", number)
+        context = %{"component" => "results", "query" => query}
+        call = Messages.call("query", "marked_matrix", context)
+        assert {:ok, messages} = ActionHandler.handle(MarkedMatrixUI, call, actor: @reader)
+
+        Enum.find_value(messages, fn
+          %{"updateDataModel" => %{"path" => "/_matrix_results", "value" => grid}} -> grid
+          _other -> nil
+        end)
+      end
+
+      # Both pages have a record for case 20, and neither has the two of them.
+      for {grid, text} <- [
+            {grid(MarkedMatrixUI), "read 20"},
+            {page.(1), "read 20"},
+            {page.(2), "read 21"}
+          ] do
+        assert %{"text" => ^text, "recorded" => true, "mark" => @unknown} =
+                 cell(grid, "case 20", "v1")
+      end
+    end
+
     test "is in the grid, and its marks are not in the records as well" do
       result!("dosage", "v1", "Improved", @all)
       message = build(MarkedMatrixUI)
@@ -181,7 +223,12 @@ defmodule AshA2ui.TableDisplays.MarkedMatrixTest do
 
       assert refreshed == model["records"]
       assert [%{"outcome" => "Improved"} = row] = refreshed
-      assert for({"_" <> _ = key, _} <- row, key =~ "outcome", do: key) == []
+      assert for({"_" <> _ = key, _} <- row, key =~ "outcome" or key == "_place", do: key) == []
+
+      view = AshA2ui.ResolvedView.resolve(MarkedMatrixUI)
+      records = Ash.read!(MarkedResult, authorize?: false, load: [:outcome_mark])
+      push = AshA2ui.Encoder.encode_data_model(view, records, scope: :records)
+      assert push["updateDataModel"]["value"] == model["records"]
     end
   end
 
@@ -240,6 +287,108 @@ defmodule AshA2ui.TableDisplays.MarkedMatrixTest do
                ["No value", "ana", "bo"]
 
       assert cell(seen, "ana", "v1")["mark"]["mark"] == "admitted"
+    end
+
+    test "is in the place of its own value, and not of one that reads the same" do
+      more = &%{examiner_id: &1, outcome_mark: "admitted"}
+      result!("dosage", "v1", "Improved", more.(examiner!("Ana")))
+      result!("triage", "v2", "Failed", more.(examiner!("Ana")))
+
+      assert [{"Ana", one}, {"Ana", other}] =
+               drawn(grid(ExaminedMatrixUI, [], "by_examiner"))
+
+      assert Enum.sort([one, other]) |> Enum.map(&Enum.sort/1) |> Enum.uniq() |> length() == 2
+      assert {"Not known", "unknown"} in one
+      assert {"Not known", "unknown"} in other
+    end
+
+    test "is in one place however its value is written" do
+      for score <- ["1.0", "1.00"],
+          do:
+            result!("dosage", nil, "Improved", %{
+              score: score,
+              arm: :shadow,
+              outcome_mark: "admitted"
+            })
+
+      assert [{_score, [{"Not known", "unknown"}, {"More than one record", "unknown"}]}] =
+               drawn(grid(ExaminedMatrixUI, [], "by_score"))
+    end
+
+    test "is shown where its column is none of the values that are declared" do
+      result!("dosage", nil, "Improved", %{score: 1, outcome_mark: "admitted"})
+      grid = grid(ExaminedMatrixUI, [], "by_score")
+
+      assert Enum.map(grid["columns"], & &1["text"]) == [
+               "Score",
+               "Baseline",
+               "Shadow",
+               "No value"
+             ]
+
+      assert [
+               {"1",
+                [{"Not known", "unknown"}, {"Not known", "unknown"}, {"Improved", "admitted"}]}
+             ] =
+               drawn(grid)
+    end
+
+    test "is unknown where the record that it is of is not one that the reader may see" do
+      more = &%{examiner_id: &1, outcome_mark: "admitted"}
+      result!("dosage", "v1", "Improved", more.(examiner!("Ana", %{withheld: true})))
+      result!("triage", "v1", "Failed", more.(nil))
+      result!("sealed", "v1", "Failed", more.(examiner!("Bo", %{sealed: true})))
+
+      assert Enum.sort(drawn(grid(ExaminedMatrixUI, [], "by_examiner"))) == [
+               {"Hidden", [{"Not known", "unknown"}]},
+               # Nobody read this one, and its record says so.
+               {"No value", [{"Failed", "admitted"}]},
+               {"Not known", [{"Not known", "unknown"}]}
+             ]
+
+      assert Enum.sort(drawn(grid(ExaminedMatrixUI, [], "examiners"))) == [
+               {"dosage", [{"Not known", "unknown"}]},
+               {"sealed", [{"Hidden", "unknown"}]},
+               {"triage", [{"No value", "admitted"}]}
+             ]
+
+      assert {"Ana", [{"Improved", "admitted"}]} in drawn(
+               grid(ExaminedMatrixUI, [actor: @admin], "by_examiner")
+             )
+    end
+
+    test "is unknown where its row, or its value, was not read" do
+      result!("dosage", "v1", "Improved", %{outcome_mark: "admitted"})
+
+      assert drawn(grid(ExaminedMatrixUI, [], "caseless")) ==
+               [{"Not known", [{"Not known", "unknown"}]}]
+
+      assert drawn(grid(ExaminedMatrixUI, [], "valueless")) ==
+               [{"dosage", [{"Not known", "unknown"}]}]
+    end
+
+    test "has nothing of a value that is not known but its mark and its receipt" do
+      result!("dosage", "v1", nil, Map.delete(@all, :outcome_mark))
+
+      assert cell(grid(MarkedMatrixUI), "dosage", "v1") ==
+               %{nothing("Not known") | "receipt" => [%{"address" => "r/1"}]}
+    end
+
+    test "says no more of a structured value than its record does" do
+      note = %MarkedNote{shown: "ok", kept: "KEPT"}
+      values = %{case_name: "dosage", candidate: "v1", outcome_mark: "admitted"}
+      Ash.Seed.seed!(MarkedResult, Map.merge(values, %{note: note, details: %{}}))
+      refute inspect(build(ExaminedMatrixUI)) =~ "KEPT"
+
+      for table <- ["notes", "plain_notes"],
+          do:
+            assert(
+              cell(grid(ExaminedMatrixUI, [], table), "dosage", "v1")["text"] ==
+                ~s({"shown":"ok"})
+            )
+
+      assert %{"text" => "No value", "recorded" => false} =
+               cell(grid(ExaminedMatrixUI, [], "details"), "dosage", "v1")
     end
 
     test "is unknown under a mark that is computed from what the reader may not see" do
@@ -565,6 +714,17 @@ defmodule AshA2ui.TableDisplays.MarkedMatrixTest do
 
       assert compile([receipts(), matrix(nil), field(:outcome, quote(do: receipt(true)))]) =~
                ~r/a :matrix table puts a receipt beside its cells, where it declares `cell_receipt`/
+    end
+
+    test "a receipt of the field that is not the one of its cells" do
+      own = &field(:outcome, quote(do: receipt({:calc, unquote(&1)})))
+      assert compile([receipts(), matrix(@receipt), own.(:outcome_receipt)]) == ""
+
+      assert compile([receipts(), matrix(@receipt), own.(:case_name)]) =~
+               ~r/cell_receipt.*:outcome declares another `receipt`, and a cell has one/s
+
+      assert compile([receipts(), matrix(@receipt), field(:outcome, quote(do: receipt(true)))]) ==
+               ""
     end
 
     test "actions on the rows of a marked matrix" do

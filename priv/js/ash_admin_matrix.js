@@ -53,7 +53,9 @@ export function readMatrix(value, beside = [], unknown = DEFAULT_STRINGS.unknown
   const [corner, ...columns] = list(value?.columns).map((column) => heading(column, unknown));
   const rows = list(value?.rows).map((row) => {
     const [head, ...cells] = list(row?.cells);
-    return {heading: heading(head, unknown), cells: columns.map((_, index) => readCell(cells[index], how))};
+    // With more or fewer cells than columns, nothing says which is whose.
+    const paired = cells.length === columns.length;
+    return {heading: heading(head, unknown), cells: columns.map((_, index) => readCell(paired ? cells[index] : null, how))};
   });
   return {corner: corner ?? "", columns, rows};
 }
@@ -230,7 +232,7 @@ export function defineMatrixElement({
     willUpdate(changed) {
       super.willUpdate?.(changed);
       const {matrix, beside} = this.props ?? {};
-      if (matrix === this._bound && beside === this._beside) return;
+      if (this._state && matrix === this._bound && beside === this._beside) return;
       this._bound = matrix;
       this._beside = beside;
       this._state = readMatrix(matrix, beside, text(this.props?.strings?.unknown) || undefined);

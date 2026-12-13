@@ -140,6 +140,20 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
     end
   end
 
+  # A cell has one button, and it opens what both of them say.
+  defp layout_problem(
+         %{display: :matrix, cell_field: name, cell_receipt: receipt} = component,
+         fields
+       )
+       when not is_nil(receipt) do
+    own = fields[name] && fields[name].receipt
+
+    if own && address_name(own, name) != address_name(receipt, name) do
+      {[:component, Component.key(component), :cell_receipt],
+       "#{inspect(name)} declares another `receipt`, and a cell has one. Declare the same of both"}
+    end
+  end
+
   defp layout_problem(_component, _fields), do: nil
 
   defp repeated_message(title),

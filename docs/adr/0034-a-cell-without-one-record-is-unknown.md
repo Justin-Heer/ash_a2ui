@@ -28,9 +28,12 @@ mark or put a button beside a value, so marks and receipts were refused in one.
    record, and it says "Not known" whether there is none, or one that is hidden, left out or on another
    page. What says the same cannot tell one of them from another.
 3. **Two records are none.** The first one read is not more true than the second. The cell says "More
-   than one record", of those that its reader may see.
+   than one record", of those that its reader may see. While the query has more records than it read, a
+   cell with one may have a second that was not read, so its value is shown and its mark is unknown.
 4. **A place that its reader may not see is no place.** A record whose row or column is masked has its
-   value in no cell, since the cell would say where it belongs.
+   value in no cell, since the cell would say where it belongs. The same holds for one whose row or
+   column was not read. A place is a value of the record and not its words: two people of one name have a
+   row each, and a person whom the reader may not see is "Not known", and not "No value".
 5. **An empty value needs a mark that vouches for it.** Under one it is "No value", and without one it
    is not known.
 6. **The grid is one element**, `matrixGrid`, and not one for each cell. The headers, the keys and the
@@ -49,4 +52,6 @@ mark or put a button beside a value, so marks and receipts were refused in one.
   it shows. A host that wants it to say what it does not know declares a mark.
 - The basic catalog says under each cell, in words, what is beside it.
 - A composed surface shows a cell's own, from `<cell_field>_mark` and the others.
+- A marked matrix is for a query that reads all of its records. Over pages every mark is unknown. Give the
+  query a `page_size` that holds them, and a `max_page_size` that allows it.
 - `row_actions` stay refused: an action on a row of a matrix would be one on many records.

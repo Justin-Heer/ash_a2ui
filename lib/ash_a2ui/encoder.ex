@@ -382,7 +382,9 @@ defmodule AshA2ui.Encoder do
         update_data_model(
           resolved_view.surface_id,
           "/records",
-          records_value(resolved_view, records, opts)
+          %{"records" => records_value(resolved_view, records, opts)}
+          |> without_places(resolved_view)
+          |> Map.fetch!("records")
         )
 
       :full ->
@@ -8217,19 +8219,33 @@ defmodule AshA2ui.Encoder do
     view.tables
     |> Enum.filter(&AshA2ui.Matrix.matrix?/1)
     |> Enum.reduce(value, fn table, value ->
-      rows = rows_at(value, view, table)
-
-      at =
-        if ResolvedView.multi_table?(view),
-          do: ["records", to_string(table.name)],
-          else: ["records"]
-
-      value
-      |> put_in(at, AshA2ui.Matrix.records(table, rows))
-      |> Map.put(
+      Map.put(
+        value,
         String.trim_leading(AshA2ui.Matrix.path(table), "/"),
-        matrix_data(view, table, rows)
+        matrix_data(view, table, rows_at(value, view, table), state_at(value, view, table))
       )
+    end)
+    |> without_places(view)
+  end
+
+  defp state_at(_value, _view, %{query: nil}), do: nil
+
+  defp state_at(value, view, table) do
+    if ResolvedView.multi_table?(view),
+      do: value["query"][to_string(table.name)],
+      else: value["query"]
+  end
+
+  # The records as they are sent: what only the grid of a matrix needs is in it.
+  defp without_places(value, view) do
+    multi? = ResolvedView.multi_table?(view)
+
+    Enum.reduce(view.tables, value, fn table, value ->
+      at = if multi?, do: ["records", to_string(table.name)], else: ["records"]
+
+      if AshA2ui.Matrix.matrix?(table),
+        do: update_in(value, at, &AshA2ui.Matrix.records(table, &1 || [])),
+        else: value
     end)
   end
 
@@ -8237,7 +8253,7 @@ defmodule AshA2ui.Encoder do
   # The grid of a matrix table over its serialized rows, with the field
   # labels this surface shows (shared with AshA2ui.ActionHandler's refresh).
   @spec matrix_data(ResolvedView.t(), ResolvedView.table(), [map]) :: map
-  def matrix_data(view, table, rows) do
+  def matrix_data(view, table, rows, query_state \\ nil) do
     config = table.matrix
 
     labels =
@@ -8247,7 +8263,7 @@ defmodule AshA2ui.Encoder do
            Label.resolve(view.l10n, nil, field)}
       end)
 
-    AshA2ui.Matrix.data(table, rows, labels, view.l10n)
+    AshA2ui.Matrix.data(table, rows, labels, view.l10n, query_state)
   end
 
   # Board lanes, and groups over a table's own rows, carry their total at
@@ -8331,6 +8347,7 @@ defmodule AshA2ui.Encoder do
     |> Map.merge(ResolvedView.pairs_data(view, record, field_names))
     |> Map.merge(ResolvedView.receipt_data(view, record, field_names, beside(table)))
     |> ResolvedView.put_marks(view, record, field_names, beside(table))
+    |> AshA2ui.Matrix.put_place(view, table, record)
   end
 
   defp beside(%{component: component}), do: AshA2ui.Matrix.beside(component)

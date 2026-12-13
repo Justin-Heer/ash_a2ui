@@ -18,11 +18,17 @@ Requires Elixir 1.20 or later.
   `{:calc, :name}`, on a `display :matrix` table: for a cell what `mark`, `evidence`, `assurance`,
   `disagreement` and `receipt` are for a field. See `AshA2ui.Matrix` and ADR 0034.
 - A cell of such a matrix that no one record fills is unknown and says so: "Not known" for no record and
-  for one that is not shown, "More than one record" for two.
+  for one that is not shown, "More than one record" for two. While the query has more records than it read,
+  every mark is unknown.
+- A record is in the row and the column of its own values: two related records of one name have a row each,
+  and one that the reader may not see is "Not known", and not "No value".
 - The admin catalog draws it as a `matrixGrid`: a table with row and column headers that stay in sight,
   and the arrow keys between cells that have a receipt. The basic catalog says the words.
 - A matrix without these options sends the payload it sent before.
-- A mark over a value that nothing read (`%Ash.NotLoaded{}`) is unknown.
+- A mark over a value that nothing read (`%Ash.NotLoaded{}`) is unknown, on a field as well, and so is one
+  over a `source` whose related record the reader may not see.
+- Fixed, in every matrix: a cell or a heading of a structured value showed what `inspect/1` gives, with
+  fields that its JSON encoder leaves out. It shows what the encoder gives.
 - One token: `--ash-admin-matrix-height`.
 
 ### Added: how far a value was tested, and how far its sources disagree (admin catalog 3.64.0)

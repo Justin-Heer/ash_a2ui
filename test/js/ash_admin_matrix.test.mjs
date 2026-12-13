@@ -69,6 +69,12 @@ test("a grid that is none has no cells, and a heading is never empty", () => {
   assert.deepEqual(odd.rows.map((row) => [row.heading, row.cells.length]), [["Inconnu", 2], ["Inconnu", 2]]);
 });
 
+test("a row with more or fewer cells than the columns is not known", () => {
+  const cell = {text: "Improved", recorded: true, mark: ADMITTED, receipt: [{address: "a"}]};
+  for (const cells of [[cell], [cell, cell, cell]])
+    assert.deepEqual(read(cells).map(({text, mark, address}) => [text, mark, address]), [["Not known", UNKNOWN, ""], ["Not known", UNKNOWN, ""]]);
+});
+
 test("each mark is in the legend one time", () => {
   const cells = [ADMITTED, UNKNOWN, ADMITTED, {...UNKNOWN, label: "Conflicting", evidence: "conflicting"}].map((mark) => ({text: "a", recorded: true, mark}));
   const rows = [cells.slice(0, 2), cells.slice(2)].map((each) => ({cells: [{text: "r"}, ...each]}));
@@ -135,6 +141,11 @@ test("without a receipt there is nothing to press, whatever a cell carries", asy
   const {root} = await mount();
   assert.equal(root.querySelectorAll("button").length, 0);
   assert.equal(root.querySelector("table").getAttribute("role"), null);
+});
+
+test("a grid that nothing is bound to draws nothing, and does not fail", async () => {
+  const {root} = await mount({matrix: undefined, beside: undefined});
+  assert.equal(root.querySelector("table"), null);
 });
 
 test("a grid that changes is drawn again", async () => {

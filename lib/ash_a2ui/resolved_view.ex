@@ -893,8 +893,17 @@ defmodule AshA2ui.ResolvedView do
   def put_marks(row, %__MODULE__{} = view, record, fields, layout \\ nil) do
     view.fields
     |> AshA2ui.Mark.sources(fields, layout)
-    |> AshA2ui.Mark.data(record, row, view.l10n)
+    |> AshA2ui.Mark.data(record, row, view.l10n, &unread?(view, record, &1))
     |> Map.merge(row)
+  end
+
+  @doc false
+  # Whether a field shows no value for a reason that is not known.
+  def unread?(view, record, name) do
+    case view.fields[name] do
+      %{source: [_ | _] = source} -> Masked.unread_source?(record, source)
+      _field -> match?(%{^name => %Ash.NotLoaded{}}, record)
+    end
   end
 
   @doc """

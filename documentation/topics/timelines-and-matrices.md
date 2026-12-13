@@ -162,8 +162,9 @@ than is known. These are `unknown`, whatever their record says:
 | --- | --- |
 | No record was read for it: there is none, the reader may not see it, a filter left it out, or it is on another page | "Not known" |
 | More than one record was read for it | "More than one record" |
+| One record was read for it, and the query has more than it read | Its value, under an unknown mark |
 | Its value is one that the reader may not see | "Hidden" |
-| Its row or its column is one that the reader may not see | "Not known" |
+| Its row or its column is one that the reader may not see, or was not read | "Not known" |
 | Its value is empty, and its mark does not vouch for that | "Not known" |
 
 An empty value whose mark is another than `unknown` says "No value". A value
