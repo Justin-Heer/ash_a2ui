@@ -5373,6 +5373,7 @@ defmodule AshA2ui do
   ]
 
   @verifiers [
+    AshA2ui.Verifiers.VerifyNames,
     AshA2ui.Verifiers.VerifyComponents,
     AshA2ui.Verifiers.VerifyLayouts,
     AshA2ui.Verifiers.VerifyPrimaryAction,

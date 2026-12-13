@@ -320,6 +320,7 @@ defmodule AshA2ui.Encoder do
       |> components(select_options(resolved_view, opts))
       |> without_header(opts)
       |> Enum.map(&with_catalog(&1, catalog_id))
+      |> AshA2ui.ComponentId.put()
 
     [
       %{
