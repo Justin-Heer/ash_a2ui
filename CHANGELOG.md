@@ -46,6 +46,16 @@ Requires Elixir 1.20 or later.
   `on_mount` hook it covers live navigation and patches.
 - `AshA2ui.LiveRenderer.worlds?/1` says whether a LiveView shows the world its address names.
 
+### Fixed: a name that ends in `?` left the page empty
+
+- A component's id is made of names the surface declares, and a 1.0 renderer takes only UAX #31 identifiers: one
+  `:detail` field called `:complete?` and it refused the whole page. So did such a name of a context, a component,
+  an action, a step or a filter. Every id of a surface is now an identifier: a character that one cannot hold is
+  written as `_x<hex>_`, so that `complete?` is `complete_x3F_` and two names never share an id. An id that was an
+  identifier is unchanged, and data paths keep the name as it is.
+- A name that is empty, or holds `/` or `~`, is refused when the surface compiles: a data path cannot hold it as one
+  step, so its value was never found.
+
 ### Added: tokens for a line under a button that is words alone (admin catalog 3.60.0)
 
 - A `borderless` Button had no edge and no line, and the colour of the text beside it, so a reader could
