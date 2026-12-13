@@ -1116,10 +1116,10 @@ export function defineDocumentElements({
           /* Shown with room for both: the sections beside the document, one part to
              two, the document following the window. */
           @container (min-width: 56rem) {
-            .split[data-shown] {
+            :host .split[data-shown] {
               grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
             }
-            .split[data-shown] .document {
+            :host .split[data-shown] .document {
               position: sticky;
               top: var(--ash-admin-document-pane-top, 0px);
               height: var(

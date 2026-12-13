@@ -636,7 +636,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.65.0";
+export const ADMIN_CATALOG_VERSION = "3.66.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -6779,7 +6779,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           }
           .field {
             display: grid;
-            grid-template-columns: minmax(8rem, 33%) 1fr;
+            grid-template-columns: var(--ash-admin-field-label-width, minmax(8rem, 33%)) 1fr;
             gap: var(--am-space-2xs) var(--am-space-l);
             align-items: baseline;
             padding: var(--am-space-xs) 0;
@@ -6958,16 +6958,14 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             grid-column: 2;
             margin: 0;
           }
+          /* With :host, or in the light DOM the rules above, which get the element's name there, are the stronger. */
           @container (max-width: 29.99rem) {
-            .field-review,
-            .field-action {
-              grid-column: 1;
-            }
-          }
-          @container (max-width: 29.99rem) {
-            .field {
-              grid-template-columns: 1fr;
+            :host .field {
+              grid-template-columns: minmax(0, 1fr);
               gap: var(--am-space-2xs);
+            }
+            :host :is(.field-review, .field-action, .field-edit-error) {
+              grid-column: 1;
             }
           }
         `,
@@ -8121,12 +8119,6 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           .cal-sizes {
             display: inline-flex;
             gap: var(--am-space-2xs, 2px);
-          }
-          /* The other sizes are underlined, as words to press. */
-          .cal-sizes .am-btn[aria-pressed="true"] {
-            font-weight: var(--am-font-weight-semibold);
-            border-color: currentColor;
-            text-decoration-line: none;
           }
           .cal-tools .cal-day {
             font-weight: var(--am-font-weight-semibold);

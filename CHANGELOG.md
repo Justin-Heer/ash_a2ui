@@ -12,6 +12,20 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed and added: how a mark is drawn when it is small, and what a theme can set (admin catalog 3.66.0)
+
+- Fixed: the brackets of an `observed` value nearly met in a dense row, and read as a closed box. Two
+  fifths of each side are open now.
+- Fixed: the notch of an `authorized` value in a dense row was lost under a line of 2px.
+- Fixed: a field in a place narrower than 30rem has its label over its value. That rule, and the one for a
+  narrow log tail, had no effect where the renderer draws in the light DOM.
+- Fixed: a long value in the first column of a compact grid ran over the edge of its mark. It is cut
+  there, and the mark's tooltip has all of it.
+- Changed: the chosen button of a set has a ground and a double edge, beside its bold words.
+- Tokens: `--ash-admin-mark-span`, `-transform`, `-tracking` and `-glyph-size`,
+  `--ash-admin-gauge-transform` and `-tracking`, `--ash-admin-field-label-width`, and
+  `--ash-admin-button-chosen-background` and `-border`. Each default draws what was drawn.
+
 ### Added: marks and receipts in the cells of a matrix (admin catalog 3.65.0)
 
 - `cell_mark`, `cell_evidence`, `cell_assurance`, `cell_disagreement` and `cell_receipt`, each

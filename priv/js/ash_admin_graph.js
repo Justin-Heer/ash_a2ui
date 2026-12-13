@@ -299,18 +299,13 @@ export function defineGraphElement({
           display: flex;
           gap: var(--am-space-2xs);
         }
-        .modes .am-btn[aria-pressed="true"] {
-          font-weight: var(--am-font-weight-semibold);
-          text-decoration: underline;
-          text-underline-offset: 0.25em;
-        }
         .body {
           display: grid;
           grid-template-columns: minmax(0, 1fr);
           gap: var(--am-space-m);
         }
         @container (min-width: 48rem) {
-          .body[data-drawn="true"] {
+          :host .body[data-drawn="true"] {
             grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
           }
         }
@@ -432,7 +427,7 @@ export function defineGraphElement({
           min-width: 0;
         }
         @container (min-width: 48rem) {
-          .body[data-drawn="true"] .outline {
+          :host .body[data-drawn="true"] .outline {
             max-height: calc(var(--ash-admin-graph-height, 30rem) + 2rem);
             overflow: auto;
           }

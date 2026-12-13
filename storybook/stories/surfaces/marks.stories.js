@@ -242,7 +242,17 @@ const edges = (width) => ({
 
 /** Where there is no value, no mark, or a mark that nobody knows; every kind of value; a change that is not saved. */
 export const Edges = edges();
-export const Narrow = edges(360);
+/** In a narrow place a label is over its value, and the value has the whole width. */
+export const Narrow = {
+  ...edges(360),
+  play: async ({canvasElement}) => {
+    await edges().play({canvasElement});
+    for (const row of deepElements(canvasElement).filter((element) => element.matches(".field"))) {
+      const [label, value] = [".field-label", ".field-value"].map((part) => row.querySelector(part).getBoundingClientRect());
+      expect(value.top, textOf(row)).toBeGreaterThanOrEqual(label.bottom);
+    }
+  },
+};
 
 /** A value is edited from inside its mark, and what is typed has the mark unknown until it is saved. */
 export const Editing = {
@@ -308,6 +318,11 @@ const TINTS = {
   conflicting: ["light-dark(#9f1239, #fda4af)", "light-dark(#fff1f2, #4c0519)"],
 };
 
+const untinted = (element, [ink, ground] = ["initial", "initial"]) => {
+  element.style.setProperty(`--ash-admin-evidence-${element.dataset.evidence}-ink`, ink);
+  element.style.setProperty(`--ash-admin-evidence-${element.dataset.evidence}-ground`, ground);
+};
+
 /** A theme may tint a state. One it leaves alone has the ink and the ground of every mark. */
 export const EvidenceTinted = {
   ...Evidence,
@@ -321,8 +336,11 @@ export const EvidenceTinted = {
   },
   play: async ({canvasElement}) => {
     await Evidence.play({canvasElement});
+    const marks = marksOf(canvasElement.querySelector("a2ui-surface"));
+    // Whatever the theme of the page has for them.
+    for (const element of marks.filter(({dataset}) => !TINTS[dataset.evidence])) untinted(element);
     const inks = Object.fromEntries(
-      marksOf(canvasElement.querySelector("a2ui-surface")).map((element) => [
+      marks.map((element) => [
         element.dataset.evidence,
         getComputedStyle(element.querySelector(".am-mark-name")).color,
       ]),
@@ -332,11 +350,21 @@ export const EvidenceTinted = {
   },
 };
 
+/** The widths of the line that a theme may choose. */
+const LINES = ["1px", "1.5px", "2px"];
+
+/** A mark in black on white, whatever the theme of the page has for it. */
+const blackOnWhite = (element, line) => {
+  for (const part of [element, ...element.querySelectorAll("*")]) part.style.transition = "none";
+  for (const [name, value] of [["ink", "black"], ["ground", "white"], ["width", line]]) element.style.setProperty(`--ash-admin-mark-${name}`, value);
+  if (element.dataset.evidence) untinted(element, ["black", "white"]);
+};
+
 /**
  * No two marks are told apart by colour alone. Each is drawn over the same value in black and white, without its word
  * and its sign, so that the outline and the pattern are all there is.
  */
-const withoutColour = (story, {width, height, selector = ".am-mark", kind = "mark", among = MARKS, keep = ""}) => ({
+const withoutColour = (story, {width, height, selector = ".am-mark", kind = "mark", among = MARKS, keep = "", lines = ["1.5px"]}) => ({
   ...story,
   play: async ({canvasElement}) => {
     const surface = await drawn(canvasElement);
@@ -344,23 +372,24 @@ const withoutColour = (story, {width, height, selector = ".am-mark", kind = "mar
       if (element.matches(".am-mark")) Object.assign(twin.style, {width: `${width - 10}px`, height: `${height - 10}px`});
       else twin.style.visibility = keep && element.closest(keep) ? "visible" : "hidden";
     };
-    const drawings = [];
-    for (const element of marksOf(surface, selector)) {
-      for (const part of [element, ...element.querySelectorAll("*")]) part.style.transition = "none";
-      for (const [name, colour] of [["ink", "black"], ["ground", "white"]]) element.style.setProperty(`--ash-admin-mark-${name}`, colour);
-      drawings.push([element.dataset[kind], await inkOf(element, {width, height, change: bare})]);
-      element.removeAttribute("style");
-    }
-    expect(drawings.map(([mark]) => mark)).toEqual(among);
-    for (const [index, [mark, drawing]] of drawings.entries()) {
-      expect(drawing.filter(Boolean).length, `${mark} is drawn`).toBeGreaterThan(20);
-      for (const [other, rest] of drawings.slice(index + 1))
-        expect(differingPixels(drawing, rest), `${mark} and ${other}`).toBeGreaterThan(20);
+    for (const line of lines) {
+      const drawings = [];
+      for (const element of marksOf(surface, selector)) {
+        blackOnWhite(element, line);
+        drawings.push([element.dataset[kind], await inkOf(element, {width, height, change: bare})]);
+        element.removeAttribute("style");
+      }
+      expect(drawings.map(([mark]) => mark)).toEqual(among);
+      for (const [index, [mark, drawing]] of drawings.entries()) {
+        expect(drawing.filter(Boolean).length, `${mark} is drawn`).toBeGreaterThan(20);
+        for (const [other, rest] of drawings.slice(index + 1))
+          expect(differingPixels(drawing, rest), `${mark} and ${other} with a line of ${line}`).toBeGreaterThan(20);
+      }
     }
   },
 });
-export const WithoutColour = withoutColour(Field, {width: 160, height: 60});
-export const WithoutColourCompact = withoutColour(GridCompact, {width: 110, height: 34, selector: "td[data-col='1'] .am-mark"});
+export const WithoutColour = withoutColour(Field, {width: 160, height: 60, lines: LINES});
+export const WithoutColourCompact = withoutColour(GridCompact, {width: 110, height: 34, selector: "td[data-col='1'] .am-mark", lines: LINES});
 
 /** The same in the cells of a matrix, which has the small form. */
 export const MatrixCell = {
@@ -386,7 +415,81 @@ export const MatrixCell = {
     sound(surface);
   },
 };
-export const WithoutColourMatrix = withoutColour(MatrixCell, {width: 110, height: 34, selector: "td .am-mark"});
+export const WithoutColourMatrix = withoutColour(MatrixCell, {width: 110, height: 34, selector: "td .am-mark", lines: LINES});
+
+/**
+ * At the size it has on the page: a mark with brackets has no closed side, so a third of each is open, and the notch is
+ * more than the line it sits in.
+ */
+const ownShape = (story, selector) => ({
+  ...story,
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const wordless = (element, twin) => {
+      if (!element.matches(".am-mark")) twin.style.visibility = "hidden";
+    };
+    for (const line of LINES)
+      for (const mark of ["observed", "authorized", "admitted"]) {
+        const element = marksOf(surface, selector).find(({dataset}) => dataset.mark === mark);
+        blackOnWhite(element, line);
+        const [width, height] = [Math.round(element.offsetWidth), Math.round(element.offsetHeight)];
+        const ink = await inkOf(element, {width, height, change: wordless});
+        element.removeAttribute("style");
+        const inked = (x, y) => ink[y * width + x];
+        const sides = {
+          left: Array.from({length: height}, (_, y) => inked(0, y)),
+          right: Array.from({length: height}, (_, y) => inked(width - 1, y)),
+          top: Array.from({length: width}, (_, x) => inked(x, 0)),
+          bottom: Array.from({length: width}, (_, x) => inked(x, height - 1)),
+        };
+        for (const [side, pixels] of Object.entries(sides)) {
+          const open = pixels.filter((on) => !on).length / pixels.length;
+          if (mark === "observed") expect(open, `${side} of ${mark}, ${line}, ${width} by ${height}`).toBeGreaterThanOrEqual(1 / 3);
+          else expect(open, `${side} of ${mark}, ${line}`).toBe(0);
+        }
+        // What is inked inside the line, in the corner.
+        const inside = Math.ceil(parseFloat(line));
+        let corner = 0;
+        for (let y = inside; y < height / 2; y += 1) for (let x = Math.ceil(width * 0.6); x < width - inside; x += 1) corner += inked(x, y) ? 1 : 0;
+        if (mark === "authorized") expect(corner, `the notch, ${line}`).toBeGreaterThan(20);
+        if (mark === "admitted") expect(corner, `no notch, ${line}`).toBe(0);
+      }
+  },
+});
+export const ShapeCompact = ownShape(GridCompact, "td[data-col='1'] .am-mark");
+export const ShapeMatrix = ownShape(MatrixCell, "td .am-mark");
+
+const LONG_LEASE = "Harbour lease with the yard, the two upper floors and the parking places along the quay";
+
+/** In the first column of a dense grid a value that does not fit is cut at the edge of its mark. The pointer has it all. */
+export const LongFirstColumn = {
+  render: ({onAction}) =>
+    renderMessages(
+      board(
+        {layout: "compact", columns: [{label: "Lease", path: "name", mark: {path: "_mark_amount"}}, {label: "Amount", path: "amount", align: "end"}]},
+        ROWS.map((row, index) => ({...row, name: index < 5 ? LONG_LEASE : "Quay house"})),
+      ),
+      {onAction, width: 420},
+    ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    sound(surface);
+    const marks = marksOf(surface, "tbody .am-mark");
+    expect(marks.map(({dataset}) => dataset.mark)).toEqual(MARKS);
+    for (const [index, element] of marks.entries()) {
+      const value = element.querySelector(".am-mark-value");
+      const [box, inner] = [element.getBoundingClientRect(), value.getBoundingClientRect()];
+      expect(inner.right, "the value ends in its mark").toBeLessThanOrEqual(box.right);
+      expect(element.closest("td, th").getBoundingClientRect().right).toBeGreaterThanOrEqual(box.right);
+      await userEvent.hover(element);
+      const word = WORDS[element.dataset.mark];
+      expect(element.title).toBe(index < 5 ? `${word}: ${LONG_LEASE}` : word);
+      expect(textOf(element)).toContain(index < 5 ? LONG_LEASE : "Quay house");
+    }
+    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
+      expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+  },
+};
 
 /** Two states of one mark have the same outline, and the sign tells them apart. */
 export const EvidenceWithoutColour = withoutColour(Evidence, {width: 160, height: 60, kind: "evidence", among: STATES, keep: ".am-mark-glyph"});
@@ -452,6 +555,68 @@ export const Gauges = {
     sound(surface);
   },
 };
+const SET = {
+  "--ash-admin-mark-transform": "uppercase",
+  "--ash-admin-mark-tracking": "1px",
+  "--ash-admin-mark-glyph-size": "20px",
+  "--ash-admin-mark-span": "100%",
+  "--ash-admin-field-label-width": "90px",
+};
+const themed = (story, tokens, play) => ({
+  ...story,
+  render: (args) => {
+    const host = story.render(args);
+    for (const [name, value] of Object.entries(tokens)) host.style.setProperty(name, value);
+    return host;
+  },
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    sound(surface);
+    await play(surface, (selector) => deepElements(surface).filter((element) => element.matches(selector) && element.checkVisibility()));
+  },
+});
+const words = (element) => [getComputedStyle(element).textTransform, getComputedStyle(element).letterSpacing];
+
+/** Every token of a mark, a measure and a label at a value of a theme's own. The measures follow the marks. */
+export const Themed = themed(Gauges, SET, (_surface, every) => {
+  for (const element of [...every(".am-mark-word"), ...every(".am-gauge-words")]) expect(words(element)).toEqual(["uppercase", "1px"]);
+  for (const glyph of every(".am-mark-glyph")) expect([glyph.clientWidth, glyph.clientHeight]).toEqual([20, 20]);
+  for (const label of every(".field-label")) expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(90);
+  for (const mark of every(".am-mark")) {
+    expect(mark.offsetWidth).toBe(mark.closest(".field-value").clientWidth);
+    // The hatching is beside the words and not under them, so it is as wide as the place.
+    expect(mark.querySelector(".am-mark-chip").offsetWidth).toBeLessThan(mark.offsetWidth / 2);
+  }
+});
+
+/** The measures may have their own. */
+export const ThemedGauges = themed(
+  Gauges,
+  {...SET, "--ash-admin-gauge-transform": "lowercase", "--ash-admin-gauge-tracking": "2px"},
+  (_surface, every) => {
+    for (const element of every(".am-mark-word")) expect(words(element)).toEqual(["uppercase", "1px"]);
+    for (const element of every(".am-gauge-words")) expect(words(element)).toEqual(["lowercase", "2px"]);
+  },
+);
+
+/** In a column a mark that fills its place keeps its value where the column has it. */
+export const ThemedGridCell = themed(gridStory({}), SET, (_surface, every) => {
+  for (const mark of every("td .am-mark")) {
+    const cell = mark.closest("td");
+    const {paddingLeft, paddingRight} = getComputedStyle(cell);
+    expect(Math.abs(mark.offsetWidth - (cell.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)))).toBeLessThanOrEqual(1);
+  }
+  const ends = every("td.align-end .am-mark-value").map((value) => {
+    const range = document.createRange();
+    range.selectNodeContents(value);
+    return range.getBoundingClientRect().right;
+  });
+  expect(Math.max(...ends) - Math.min(...ends)).toBeLessThanOrEqual(1);
+});
+export const ThemedGridCompact = themed(gridStory({layout: "compact", columns: gaugedColumns}, {rows: gaugedRows}), SET, (_surface, every) => {
+  for (const mark of every("td .am-mark")) expect(mark.offsetWidth).toBeGreaterThan(0);
+  for (const gauge of every("td .am-gauge")) expect(gauge.getBoundingClientRect().right).toBeLessThanOrEqual(gauge.closest("td").getBoundingClientRect().right);
+});
 export const GaugesGridCell = gridStory({columns: gaugedColumns}, {rows: gaugedRows, play: gauged});
 export const GaugesGridCompact = gridStory({columns: gaugedColumns, layout: "compact"}, {
   rows: gaugedRows,

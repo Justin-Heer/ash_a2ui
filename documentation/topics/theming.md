@@ -223,17 +223,23 @@ A neobrutalist host, for instance, sets `--ash-admin-border-width: 2px`,
 ### Marks
 
 The mark of a value (`AshA2ui.Mark`, 3.62) is told by its outline and its word. A theme sets its
-colours and the width of its line. The outline is what the mark means, so it has no token.
+colours, its words and its size. The outline is what the mark means, so it has no token.
 
 | Token | Default | Drives |
 | --- | --- | --- |
 | `--ash-admin-mark-ink` | `text-muted` | the outline, the hatching, the sign and the word |
 | `--ash-admin-mark-ground` | `surface` | the ground of the value, and of the words over the hatching |
-| `--ash-admin-mark-width` | `1.5px` | how thick the outline is |
+| `--ash-admin-mark-width` | `1.5px` | how thick the outline is; a mark is told from the others from `1px` to `2px` |
+| `--ash-admin-mark-span` (3.66) | `auto` | how wide a mark is: `auto`, as its value; `100%`, as its place, where the hatching of an unknown value has the room its words leave |
+| `--ash-admin-mark-transform` (3.66) | `none` | `text-transform` of the word |
+| `--ash-admin-mark-tracking` (3.66) | `normal` | `letter-spacing` of the word |
+| `--ash-admin-mark-glyph-size` (3.66) | `0.875rem` | how big the sign is |
 | `--ash-admin-evidence-<state>-ink` (3.63) | the mark's ink | the same, where the value has evidence (`AshA2ui.Evidence`) |
 | `--ash-admin-evidence-<state>-ground` (3.63) | the mark's ground | its ground; `observed` has none |
 | `--ash-admin-assurance-ink` (3.64) | the mark's ink | the ticks of an `assurance`, and its words |
 | `--ash-admin-disagreement-ink` (3.64) | the mark's ink | the bar of a `disagreement`, and its words |
+| `--ash-admin-gauge-transform` (3.66) | the mark's | `text-transform` of the words of both |
+| `--ash-admin-gauge-tracking` (3.66) | the mark's | `letter-spacing` of the words of both |
 
 The states are `observed`, `inferred`, `submitted`, `accepted`, `established`, `unverified`,
 `conflicting` and `stale`. Two states of the same mark have the same outline, another sign and other
@@ -245,10 +251,17 @@ it is higher than `--ash-admin-matrix-height` (`40rem`).
 The word is small text in the ink on the ground, so keep 4.5:1 between them. In forced colours and on
 paper the shapes are drawn as they are on a page.
 
+### Fields
+
+`--ash-admin-field-label-width` (3.66, `minmax(8rem, 33%)`) is the column of a field's label, as a
+`grid-template-columns` size: `10rem` where the labels are short. Where a field has less than 30rem its
+label is over its value.
+
 ### Buttons
 
 The two catalogs draw their own buttons, so a theme sets two groups of tokens. No default changes what
-was drawn before the token existed, but one: since 3.61 a button that is words alone is underlined.
+was drawn before the token existed, but two: since 3.61 a button that is words alone is underlined, and
+since 3.66 the chosen one of a set has a ground and a double edge.
 
 | Admin catalog (3.59) | Default | Drives |
 | --- | --- | --- |
@@ -266,6 +279,7 @@ was drawn before the token existed, but one: since 3.61 a button that is words a
 | `--ash-admin-button-quiet-decoration` (3.60) | `underline` since 3.61; `none` once the theme sets `-quiet-background` or `-quiet-border` | the line of its words (a `text-decoration-line`) |
 | `--ash-admin-button-quiet-decoration-thickness` / `-quiet-underline-offset` (3.60) | `1px` / `0.2em` | how thick that line is, and how far below the words |
 | `--ash-admin-button-quiet-hover-decoration-thickness` (3.60) | the thickness at rest when that is set, else `2px` | under the pointer |
+| `--ash-admin-button-chosen-background` / `-chosen-border` (3.66) | `primary-subtle` / the colour of its words | the chosen one of a set (`aria-pressed`), unless it is filled |
 | `--ash-admin-destructive` / `-on-destructive` / `-destructive-hover` | `error` / `#ffffff` / `error-strong` | a red face, the words on it, and the face under the pointer |
 | `--ash-admin-destructive-text` | `destructive` | red words on the page |
 
