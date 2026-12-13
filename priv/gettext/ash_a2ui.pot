@@ -116,7 +116,7 @@ msgstr ""
 msgid "%{first}; %{rest}"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:628
+#: lib/ash_a2ui/experience.ex:629
 msgid "%{first}–%{last} of %{total}"
 msgstr ""
 
@@ -364,7 +364,7 @@ msgstr ""
 msgid "Correlation"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:328
+#: lib/ash_a2ui/experience.ex:329
 msgid "Create %{resource}"
 msgstr ""
 
@@ -419,7 +419,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:348
+#: lib/ash_a2ui/experience.ex:349
 msgid "Edit %{resource}"
 msgstr ""
 
@@ -592,7 +592,7 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:391
+#: lib/ash_a2ui/experience.ex:392
 msgid "No %{resource} records yet."
 msgstr ""
 
@@ -860,7 +860,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:335
+#: lib/ash_a2ui/experience.ex:336
 msgid "Save changes"
 msgstr ""
 
@@ -933,7 +933,7 @@ msgstr ""
 msgid "Show this moment"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:631
+#: lib/ash_a2ui/experience.ex:632
 msgid "Showing %{first}–%{last}"
 msgstr ""
 
@@ -1118,7 +1118,7 @@ msgstr ""
 msgid "This graph could not be read."
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:302
+#: lib/ash_a2ui/experience.ex:303
 msgid "This is taking longer than usual. Still working…"
 msgstr ""
 
@@ -1264,7 +1264,7 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:345
+#: lib/ash_a2ui/experience.ex:346
 msgid "View %{resource}"
 msgstr ""
 
@@ -1296,7 +1296,7 @@ msgstr ""
 msgid "Why it is unknown"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:300
+#: lib/ash_a2ui/experience.ex:301
 msgid "Working…"
 msgstr ""
 
