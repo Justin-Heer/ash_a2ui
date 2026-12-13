@@ -6811,13 +6811,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             border-bottom: none;
           }
           .field-label {
-            align-self: var(--ash-admin-field-label-align, auto);
             font-family: var(--am-font-label);
             font-size: var(--am-font-size-xs);
             font-weight: var(--am-font-weight-semibold);
             letter-spacing: var(--ash-admin-field-label-tracking, var(--am-tracking-wide));
             text-transform: var(--ash-admin-field-label-transform, uppercase);
             color: var(--ash-admin-field-label-text, var(--am-text-muted));
+            align-self: var(--ash-admin-field-label-align, auto);
           }
           .field-value {
             margin: 0;
