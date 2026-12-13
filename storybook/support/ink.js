@@ -1,13 +1,17 @@
 // What an element is without its colour: the element drawn again in black and white, so that two of them can be
 // compared by their shape alone.
 
-const copy = (element, change) => {
+// The style goes into a sheet and not into the attribute: there a browser writes the longhands as shorthands, and
+// Chromium 160 writes a `background` of several layers with the repeat of the first alone.
+const copy = (element, change, rules) => {
   const twin = element.cloneNode(false);
   const style = getComputedStyle(element);
-  for (const name of style) twin.style.setProperty(name, style.getPropertyValue(name));
+  twin.removeAttribute("style");
+  twin.setAttribute("data-ink", rules.length);
+  rules.push(`[data-ink="${rules.length}"] {${Array.from(style, (name) => `${name}: ${style.getPropertyValue(name)};`).join("")}}`);
   change(element, twin);
   for (const child of element.childNodes) {
-    if (child.nodeType === Node.ELEMENT_NODE) twin.append(copy(child, change));
+    if (child.nodeType === Node.ELEMENT_NODE) twin.append(copy(child, change, rules));
     else if (child.nodeType === Node.TEXT_NODE) twin.append(child.data);
   }
   return twin;
@@ -18,12 +22,14 @@ const copy = (element, change) => {
  * twin)` may alter each copied element first, as to leave out a word.
  */
 export async function inkOf(element, {width, height, change = () => {}}) {
-  const twin = copy(element, change);
+  const rules = [];
+  const twin = copy(element, change, rules);
   twin.style.margin = "0";
+  const sheet = Object.assign(document.createElement("style"), {textContent: rules.join("\n")});
   twin.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
-    `<foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(twin)}</foreignObject></svg>`;
+    `<foreignObject width="100%" height="100%">${[sheet, twin].map((node) => new XMLSerializer().serializeToString(node)).join("")}</foreignObject></svg>`;
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();
