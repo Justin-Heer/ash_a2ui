@@ -237,6 +237,24 @@ components (typed formatting, reference links bound to
 Details may render declared `source`/`link`/`links` fields when their
 context selects the surface's own resource.
 
+### Marks
+
+`mark` on a `field` says whether its value is a fact, a suggestion or not known,
+on a detail card and in every table that draws the field:
+
+```elixir
+field :score do
+  mark {:calc, :score_mark}
+end
+```
+
+`score_mark` is a public attribute or calculation that returns `:proposed`,
+`:observed`, `:admitted`, `:authorized`, `:unknown` or `:stale`. Anything else it
+returns is drawn as unknown, and so is a value or a mark the reader may not see.
+See `AshA2ui.Mark`, and
+[ADR 0031](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0031-a-mark-fails-towards-unknown.md)
+for why.
+
 ### Receipts
 
 A `:receipt` component draws where one value came from. Its context's

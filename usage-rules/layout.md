@@ -594,6 +594,53 @@ topics for the full contracts.
   in a table whose resource lacks the named field. Whether a person may
   mark a value reviewed is the host's action and policy, not this option.
 
+## Whether a value is a fact: `mark`
+
+```elixir
+field :score do
+  mark {:calc, :score_mark}      # each record's own, a public field of it
+end
+
+field :suggested_owner do
+  mark :proposed                 # the same for every record
+end
+
+component :table do
+  fields [:name, :score]
+  row_layout do
+    title :name
+    mark {:calc, :name_mark}     # the title's
+  end
+end
+```
+
+- The marks are `:proposed` (a suggestion), `:observed` (a source recorded it,
+  nobody has accepted it), `:admitted` (accepted), `:authorized` (a grant, or
+  an effect that may run), `:unknown` and `:stale` (was accepted, and
+  something it rests on has changed). A calculation returns one as an atom or
+  as text. See `AshA2ui.Mark`.
+- It **fails towards `:unknown`**, and nothing needs to be written for that: a
+  record with no mark or another word, a mark or a value the reader may not
+  see, a mark computed from a field they may not see, an empty value under a
+  mark declared for every record, a change that is not saved.
+- A module calculation that returns a mark names the fields it reads in
+  `load/3`. Without that the library cannot tell that it reads a hidden one.
+- It is drawn in tables, on `:detail` cards and in the record panel (admin
+  catalog 3.62: an outline or a pattern and a word; basic: the word beside
+  the value). Not in a `:matrix`, an alert, a cell edited in its row, a value
+  folded by a `column`, or a group's header: that does not compile.
+- `mark :authorized` compiles only on a resource that declares `effects`.
+
+Do not:
+
+- ❌ Return `:admitted` from a calculation as its default, or for an error.
+  Return `nil`.
+- ❌ Use `:observed` for "probably right", or count observed values with the
+  admitted ones. A source recorded them, and that is all.
+- ❌ Compute a mark from a related record's hidden field. Give the mark a field
+  policy of its own if its readers may know it.
+- ❌ Say a mark in a badge or a tone instead. Those carry the domain's words.
+
 ## Field actions (`field_action`)
 
 - A button beside one detail value, running an update action on the

@@ -10,7 +10,7 @@ defmodule AshA2ui.Dynamic.ImportTest do
   alias AshA2ui.Dynamic.Importer
   alias AshA2ui.Dynamic.Parser
   alias AshA2ui.Dynamic.Sources
-  alias AshA2ui.Test.{Author, Bucket, BucketWord, Tag, Ticket}
+  alias AshA2ui.Test.{Author, Bucket, BucketWord, MarkedValue, Tag, Ticket}
   alias Spark.Dsl.Extension
 
   # Every surface of the test suite, with what its host would have to offer for it. A spec's names hold
@@ -162,6 +162,16 @@ defmodule AshA2ui.Dynamic.ImportTest do
       }
     },
     %{
+      "resource" => "MarkedValue",
+      "components" => [
+        %{
+          "kind" => "table",
+          "fields" => ["name", "score"],
+          "row_layout" => %{"title" => "name", "mark" => %{"calc" => "name_mark"}}
+        }
+      ]
+    },
+    %{
       "resource" => "BucketWord",
       "components" => [
         %{
@@ -200,7 +210,7 @@ defmodule AshA2ui.Dynamic.ImportTest do
 
   test "there is a spec for every key, and each is written as source and read back" do
     host = [
-      allowlist: Dynamic.allowlist([Author, Bucket, BucketWord, Tag, Ticket]),
+      allowlist: Dynamic.allowlist([Author, Bucket, BucketWord, MarkedValue, Tag, Ticket]),
       sources: %{
         "count" => {BucketWord, :count_report, fields: [:word, :length, :marks]},
         "made_up" => {BucketWord, :count_report, fields: [:word, :length, :most], synthetic: true}

@@ -1,0 +1,296 @@
+// The mark of a value (`mark`, `AshA2ui.Mark`): whether it is a fact, a suggestion or not known. Every mark in every
+// place that draws one, without its colour, and where there is no mark to draw.
+
+import {expect, fn, userEvent} from "storybook/test";
+
+import {differingPixels, inkOf} from "../../support/ink.js";
+import {contrastOf} from "../../support/states.js";
+import {at, basic, createSurface, deepElements, drawn, find, renderMessages, textOf} from "../../support/surface.js";
+
+const load = (name) => import(`../../../priv/js/probe/fixtures/${name}_payload.json`).then((module) => module.default);
+
+const WORDS = {
+  proposed: "Proposed",
+  observed: "Observed",
+  admitted: "Admitted",
+  authorized: "Authorized",
+  unknown: "Unknown",
+  stale: "Stale",
+};
+const MARKS = Object.keys(WORDS);
+const entry = (mark) => ({mark, label: WORDS[mark]});
+
+const meta = {
+  title: "Surfaces/Marks",
+  args: {onAction: fn()},
+  argTypes: {onAction: {table: {disable: true}}},
+  play: ({canvasElement}) => drawn(canvasElement),
+};
+export default meta;
+
+const marksOf = (surface, selector = ".am-mark") =>
+  deepElements(surface).filter((element) => element.matches(selector) && element.getClientRects().length > 0);
+const kinds = (surface, selector) => marksOf(surface, selector).map((element) => element.dataset.mark);
+
+/** What holds of every mark: its words are read before the value, they can be read, and it cannot be pressed. */
+const sound = (surface) => {
+  const marks = marksOf(surface);
+  expect(marks.length).toBeGreaterThan(0);
+  for (const element of marks) {
+    const {borderRadius, boxShadow, cursor} = getComputedStyle(element);
+    const name = textOf(element);
+    expect([borderRadius, boxShadow], `${name} is flat and square`).toEqual(["0px", "none"]);
+    // It may sit in a row that is chosen with a click, and has no pointer of its own.
+    expect(cursor, `${name} is no button`).toBe(getComputedStyle(element.parentElement).cursor);
+    const [word, value] = [element.querySelector(".am-mark-name"), element.querySelector(".am-mark-value")];
+    expect(textOf(word), `${name} says its mark`).not.toBe("");
+    expect(word.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    if (!element.matches("[data-inline]")) expect(contrastOf(word), name).toBeGreaterThanOrEqual(4.5);
+    expect(element.scrollWidth, `${name} holds its value`).toBeLessThanOrEqual(element.clientWidth + 1);
+  }
+};
+
+const field = (id, label, more = {}) => ({
+  id,
+  component: "fieldDisplay",
+  label,
+  value: at(`/detail/${id}/value`),
+  mark: at(`/detail/${id}/_mark`),
+  ...more,
+});
+
+/** Fields in a column, each over a record of its own. */
+const fields = (entries, records) =>
+  createSurface([basic("root", "Column", {children: entries.map(({id}) => id)}), ...entries], {detail: records});
+
+const everyField = () => [
+  ...MARKS.map((mark) => field(mark, "Amount")),
+  {id: "plain", component: "fieldDisplay", label: "Amount", value: "1,250.00"},
+];
+const everyRecord = Object.fromEntries(MARKS.map((mark) => [mark, {value: "1,250.00", _mark: entry(mark)}]));
+
+export const Field = {
+  render: ({onAction}) => renderMessages(fields(everyField(), everyRecord), {onAction}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    // The last field declares none, and says nothing about its value.
+    expect(kinds(surface)).toEqual(MARKS);
+    expect(marksOf(surface).map(textOf)).toEqual(MARKS.map((mark) => `${WORDS[mark]} : 1,250.00`));
+    sound(surface);
+  },
+};
+
+const ROWS = MARKS.map((mark, index) => ({
+  id: mark,
+  name: ["Harbour lease", "Elm Court", "Maple Plaza", "North depot", "East depot", "Quay house"][index],
+  amount: `${index + 1},250.00`,
+  state: index % 2 ? "Signed" : "Draft",
+  note: index === 4 ? "" : "Yes",
+  _badge_state: index % 2 ? "Signed" : "Draft",
+  _badge_tone_state: index % 2 ? "success" : "warning",
+  _mark_amount: entry(mark),
+  _mark_state: entry(MARKS.at(index - 1)),
+}));
+
+const grid = (props = {}) => ({
+  id: "grid",
+  component: "dataGrid",
+  label: "Leases",
+  rows: at("/records"),
+  rowId: "id",
+  rowActions: [],
+  columns: [
+    {label: "Lease", path: "name"},
+    {label: "Amount", path: "amount", align: "end", mark: {path: "_mark_amount"}},
+    {label: "State", path: "state", badge: {path: "_badge_state", tonePath: "_badge_tone_state"}, mark: {path: "_mark_state"}},
+  ],
+  children: [],
+  ...props,
+});
+const board = (props, rows = ROWS) =>
+  createSurface([{id: "root", component: "entityPage", title: "Leases", children: ["grid"]}, grid(props)], {records: rows});
+
+const gridStory = (props, {rows, width, play} = {}) => ({
+  render: ({onAction}) => renderMessages(board(props, rows), {onAction, width}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect([...new Set(kinds(surface))].sort()).toEqual([...MARKS].sort());
+    sound(surface);
+    await play?.(surface);
+  },
+});
+
+export const GridCell = gridStory({}, {
+  play: (surface) => {
+    expect(kinds(surface, "td .am-mark").filter((_, index) => index % 2 === 0)).toEqual(MARKS);
+  },
+});
+
+/** A dense row stays one line: the sign and the value, and the word as the mark's name and tooltip. */
+export const GridCompact = gridStory({layout: "compact"}, {
+  play: (surface) => {
+    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
+      expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+    for (const element of marksOf(surface)) expect(element.title).toBe(WORDS[element.dataset.mark]);
+  },
+});
+
+export const RowCard = gridStory({
+  layout: "cards",
+  columns: [
+    {label: "Amount", path: "amount", mark: {path: "_mark_amount"}},
+    {label: "State", path: "state", badge: {path: "_badge_state", tonePath: "_badge_tone_state"}, mark: {path: "_mark_state"}},
+    {label: "Lease", path: "name"},
+  ],
+});
+
+/** On a narrow page the table is a list of cards. */
+export const NarrowGrid = gridStory({}, {width: 360});
+
+export const RecordPanel = {
+  render: ({onAction}) =>
+    renderMessages(
+      createSurface(
+        [
+          {id: "root", component: "entityPage", title: "Leases", children: ["panel"]},
+          {id: "panel", component: "recordPanel", mode: "view", title: "Harbour lease", recordId: "l1", children: MARKS},
+          ...everyField().slice(0, -1),
+        ],
+        {detail: everyRecord},
+      ),
+      {onAction},
+    ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect(kinds(surface)).toEqual(MARKS);
+    sound(surface);
+  },
+};
+
+const editable = (id, more = {}) =>
+  field(id, id === "rent" ? "Edited in place" : "Changed, not saved", {
+    edit: {component: "facts", field: id, recordId: "l1", input: "text"},
+    editVisible: at(`/detail/${id}/_edit`),
+    editValue: at(`/detail/${id}/value`),
+    editDraft: at(`/ui/edits/facts/values/${id}`),
+    editError: at(`/detail/${id}/_error`),
+    markUnsaved: "Unknown",
+    ...more,
+  });
+const EDGES = [
+  // The value, the mark it has, what is drawn.
+  [field("empty", "Empty", {emptyText: "Not recorded"}), {value: null, _mark: entry("unknown")}, "unknown"],
+  [field("none", "Read, and there is none", {emptyText: "None"}), {value: null, _mark: entry("admitted")}, "admitted"],
+  [field("hidden", "Masked", {masked: at("/detail/hidden/_masked")}), {value: "Hidden", _masked: "You do not have access to this value.", _mark: entry("unknown")}, "unknown"],
+  [field("missing", "No mark came"), {value: "1,250.00"}, "unknown"],
+  [field("other", "A mark nobody knows"), {value: "1,250.00", _mark: {mark: "verified", label: "Verified"}}, "unknown"],
+  [field("number", "Number", {format: "number"}), {value: "1250", _mark: entry("observed")}, "observed"],
+  [field("flag", "Yes or no", {format: "boolean"}), {value: "true", _mark: entry("proposed")}, "proposed"],
+  [
+    field("link", "Reference", {link: at("/detail/link/_link")}),
+    {value: "Ana Whitfield", _mark: entry("stale"), _link: {label: "Ana Whitfield", path: "/people/1", surface: "people"}},
+    "stale",
+  ],
+  [
+    field("long", "Long text"),
+    {
+      value:
+        "The tenant pays the service charge of every floor, the lift and the yard, less what the insurer pays, and " +
+        "https://example.org/a/very/long/address/without/a/place/to/break/in/it-anywhere-at-all-1042",
+      _mark: entry("observed"),
+    },
+    "observed",
+  ],
+  [editable("rent"), {value: "900", _edit: true, _mark: entry("admitted")}, "admitted"],
+  [
+    editable("deposit", {editDraft: at("/detail/deposit/_draft")}),
+    {value: "900", _draft: "950", _edit: true, _mark: entry("admitted"), _error: "The deposit is above what the contract allows."},
+    "unknown",
+  ],
+];
+
+const edges = (width) => ({
+  render: ({onAction}) =>
+    renderMessages(
+      fields(
+        EDGES.map(([component]) => component),
+        Object.fromEntries(EDGES.map(([{id}, record]) => [id, record])),
+      ),
+      {onAction, width},
+    ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect(kinds(surface)).toEqual(EDGES.map(([, , mark]) => mark));
+    expect(textOf(surface)).not.toContain("Verified");
+    sound(surface);
+  },
+});
+
+/** Where there is no value, no mark, or a mark that nobody knows; every kind of value; a change that is not saved. */
+export const Edges = edges();
+export const Narrow = edges(360);
+
+/** A value is edited from inside its mark, and what is typed has the mark unknown until it is saved. */
+export const Editing = {
+  ...edges(),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const control = await find(surface, '[data-a2ui-edit="rent"]');
+    expect(control.closest(".am-mark").dataset.mark).toBe("admitted");
+    await userEvent.click(control);
+    const input = await find(surface, "input");
+    await userEvent.clear(input);
+    await userEvent.type(input, "980{Enter}");
+    await drawn(canvasElement);
+    const after = await find(surface, '[data-a2ui-edit="rent"]');
+    expect(textOf(after.closest(".am-mark"))).toContain("980");
+    expect(after.closest(".am-mark").dataset.mark).toBe("unknown");
+  },
+};
+
+/**
+ * No two marks are told apart by colour alone. Each is drawn over the same value in black and white, without its word
+ * and its sign, so that the outline and the pattern are all there is.
+ */
+const withoutColour = (story, {width, height, selector = ".am-mark"}) => ({
+  ...story,
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const bare = (element, twin) => {
+      if (element.matches(".am-mark")) Object.assign(twin.style, {width: `${width - 10}px`, height: `${height - 10}px`});
+      else twin.style.visibility = "hidden";
+    };
+    const drawings = [];
+    for (const element of marksOf(surface, selector)) {
+      element.style.transition = "none";
+      for (const [name, colour] of [["ink", "black"], ["ground", "white"]]) element.style.setProperty(`--ash-admin-mark-${name}`, colour);
+      drawings.push([element.dataset.mark, await inkOf(element, {width, height, change: bare})]);
+      element.removeAttribute("style");
+    }
+    expect(drawings.map(([mark]) => mark)).toEqual(MARKS);
+    for (const [index, [mark, drawing]] of drawings.entries()) {
+      expect(drawing.filter(Boolean).length, `${mark} is drawn`).toBeGreaterThan(20);
+      for (const [other, rest] of drawings.slice(index + 1))
+        expect(differingPixels(drawing, rest), `${mark} and ${other}`).toBeGreaterThan(20);
+    }
+  },
+});
+export const WithoutColour = withoutColour(Field, {width: 160, height: 60});
+export const WithoutColourCompact = withoutColour(GridCompact, {width: 110, height: 34, selector: "td[data-col='1'] .am-mark"});
+
+/** A surface as the encoder sends it: a table, a table drawn as cards and a detail card. */
+export const Recorded = {
+  loaders: [() => load("marks_admin")],
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction}),
+  play: async ({canvasElement}) => sound(await drawn(canvasElement)),
+};
+
+/** The basic catalog has no component for a mark, and says it in words beside the value. */
+export const BasicFallback = {
+  loaders: [() => load("marks_basic")],
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    for (const word of ["Proposed", "Observed", "Admitted", "Unknown", "Stale"]) expect(textOf(surface)).toContain(word);
+  },
+};

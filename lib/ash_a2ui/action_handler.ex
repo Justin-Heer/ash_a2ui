@@ -2144,6 +2144,7 @@ defmodule AshA2ui.ActionHandler do
              |> Map.merge(ResolvedView.detail_review_data(view, record, fields, context_name))
              |> Map.merge(ResolvedView.detail_field_action_data(view, record, fields))
              |> Map.merge(ResolvedView.receipt_data(view, record, fields))
+             |> ResolvedView.put_marks(view, record, fields)
              |> Map.merge(ResolvedView.detail_edit_data(view, details, record))
              |> Map.merge(ResolvedView.detail_document_data(view, context_name, record, fields))
              |> Map.merge(ResolvedView.detail_context_data(view, context_name, record, ash_opts))}
@@ -4284,17 +4285,24 @@ defmodule AshA2ui.ActionHandler do
       update_data_model(
         view,
         "/ui/panel/record",
-        linked_record_values(view, record, form_fields(view), ash_opts)
+        view
+        |> linked_record_values(record, form_fields(view), ash_opts)
+        |> ResolvedView.put_marks(view, record, form_fields(view))
       )
     ]
   end
 
   # The view task loads the form's relationship loads plus whatever its
-  # linked fields need (the display record carries "_links").
+  # linked and marked fields need (the display record carries "_links" and
+  # "_mark_<field>").
   defp view_loads(view) do
     Enum.uniq(
       ResolvedView.form_loads(view) ++
-        AshA2ui.Links.loads(view.resource, form_fields(view), view.fields)
+        AshA2ui.Links.loads(view.resource, form_fields(view), view.fields) ++
+        AshA2ui.Mark.loads(
+          view.resource,
+          AshA2ui.Mark.sources(view.fields, form_fields(view))
+        )
     )
   end
 

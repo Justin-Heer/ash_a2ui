@@ -282,6 +282,18 @@ defmodule AshA2ui do
         with no address there has no button. Admin catalog 3.53.
         """
       ],
+      mark: [
+        type: {:or, [{:one_of, AshA2ui.Mark.marks()}, {:tuple, [{:literal, :calc}, :atom]}]},
+        doc: """
+        Whether this field's value is a fact, a suggestion or not known, drawn
+        with it in tables, on `:detail` cards and in the form's record panel:
+        `:proposed`, `:observed`, `:admitted`, `:authorized`, `:unknown` or
+        `:stale`, or `{:calc, :name}` to read the mark of each record from
+        another public field. A record with no mark there, or one its reader
+        may not see, is `:unknown`. `:authorized` needs a resource that
+        declares `effects`. See `AshA2ui.Mark`. Admin catalog 3.62.
+        """
+      ],
       field_action: [
         type: :atom,
         doc: """
@@ -2646,6 +2658,13 @@ defmodule AshA2ui do
         A receipt for the record: a button beside its `title` that opens it,
         as a field's `receipt` does. `true` reads the address from
         `<title>_receipt`, `{:calc, :name}` from `:name`. Admin catalog 3.53.
+        """
+      ],
+      mark: [
+        type: {:or, [{:one_of, AshA2ui.Mark.marks()}, {:tuple, [{:literal, :calc}, :atom]}]},
+        doc: """
+        The mark of the record's `title`, as a field's `mark` is the mark of
+        its value (see `AshA2ui.Mark`). Admin catalog 3.62.
         """
       ],
       group_icon: [
@@ -5410,7 +5429,8 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifyDiffs,
     AshA2ui.Verifiers.VerifyGraphs,
     AshA2ui.Verifiers.VerifyWorlds,
-    AshA2ui.Verifiers.VerifyReceipts
+    AshA2ui.Verifiers.VerifyReceipts,
+    AshA2ui.Verifiers.VerifyMarks
   ]
 
   @moduledoc """

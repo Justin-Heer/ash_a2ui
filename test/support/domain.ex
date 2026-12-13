@@ -69,5 +69,8 @@ defmodule AshA2ui.Test.Domain do
     resource AshA2ui.Test.WorldTenants.Entry
     resource AshA2ui.Test.WorldTenants.Ledger
     resource AshA2ui.Test.Part
+    resource AshA2ui.Test.MarkedValue
+    resource AshA2ui.Test.MarkedGrant
+    resource AshA2ui.Test.MarkedLease
   end
 end

@@ -23,8 +23,8 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
 
   use Spark.Dsl.Verifier
 
-  alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.Component
+  alias AshA2ui.Verifiers.DrawnFields
   alias Spark.Dsl.Verifier
   alias Spark.Error.DslError
 
@@ -45,7 +45,12 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
       Enum.find_value(receipts, &receipt_problem(&1, contexts)) ||
         opener_problem(fields, components, receipts) ||
         Enum.find_value(components, &layout_problem(&1, fields)) ||
-        address_problem(fields, components, target(dsl_state, module), Map.new(contexts)) ||
+        address_problem(
+          fields,
+          components,
+          DrawnFields.target(dsl_state, module),
+          Map.new(contexts)
+        ) ||
         undrawn_problem(fields, components)
 
     case problem do
@@ -55,12 +60,6 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
       {path, message} ->
         {:error, DslError.exception(module: module, path: [:a2ui | path], message: message)}
     end
-  end
-
-  # The resource of the surface's tables: named, or the one it is declared on.
-  defp target(dsl_state, module) do
-    Verifier.get_option(dsl_state, [:a2ui], :for_resource) ||
-      if(Ash.Resource.Dsl in Verifier.get_persisted(dsl_state, :extensions, []), do: module)
   end
 
   defp receipt_problem(receipt, contexts) do
@@ -146,9 +145,9 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
   # Every record that draws a value with a receipt has to carry its address.
   defp address_problem(fields, components, target, contexts) do
     Enum.find_value(components, fn component ->
-      resource = drawn_resource(component, target, contexts)
+      resource = DrawnFields.resource(component, target, contexts)
 
-      with true <- drawn?(component) and resource?(resource),
+      with true <- drawn?(component) and not is_nil(resource),
            {source, name} <- unknown_address(component, fields, resource) do
         {[:component, Component.key(component)],
          "the receipt of #{inspect(name)} reads its address from #{inspect(source)}, which is " <>
@@ -176,30 +175,12 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
 
     Enum.find_value(entries, fn {name, receipt} ->
       source = address_name(receipt, name)
-      if source not in public_fields(resource), do: {source, name}
+      if not DrawnFields.readable?(resource, source), do: {source, name}
     end)
   end
 
-  # Names are compared as text: an undeclared `<field>_receipt` is no atom yet.
   defp address_name({:calc, source}, _name), do: to_string(source)
   defp address_name(true, name), do: "#{name}_receipt"
-
-  defp public_fields(resource) do
-    (ResourceInfo.public_attributes(resource) ++
-       ResourceInfo.public_calculations(resource) ++
-       ResourceInfo.public_aggregates(resource))
-    |> Enum.map(&to_string(&1.name))
-  end
-
-  defp drawn_resource(%{name: :detail, context: context}, _target, contexts),
-    do: contexts[context] && contexts[context].resource
-
-  defp drawn_resource(component, target, _contexts), do: component.resource || target
-
-  defp resource?(resource),
-    do:
-      is_atom(resource) and not is_nil(resource) and Code.ensure_loaded?(resource) and
-        ResourceInfo.resource?(resource)
 
   defp undrawn_problem(fields, components) do
     Enum.find_value(fields, fn {name, field} ->

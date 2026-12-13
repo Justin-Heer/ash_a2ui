@@ -148,6 +148,7 @@ defmodule AshA2ui.MixProject do
           AshA2ui.DocumentPane,
           AshA2ui.Editable,
           AshA2ui.Export,
+          AshA2ui.Mark,
           AshA2ui.Receipt,
           AshA2ui.Receipt.Address,
           AshA2ui.Receipt.Source,

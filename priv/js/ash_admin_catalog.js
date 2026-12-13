@@ -183,6 +183,9 @@ import {defineTapeElement} from "./ash_admin_tape.js";
 // 3.53: the `:receipt` of a value, and the button that opens it.
 import {createReceiptButton, defineReceiptElement, receiptAddress} from "./ash_admin_receipt.js";
 
+// 3.62: the mark of a value.
+import {markEntry, valueMarks} from "./ash_admin_marks.js";
+
 // 3.54: the newest lines of a `:log_tail`.
 import {defineLogTailElement} from "./ash_admin_log_tail.js";
 
@@ -631,7 +634,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.61.0";
+export const ADMIN_CATALOG_VERSION = "3.62.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1049,6 +1052,8 @@ export function buildSchemas(basicCatalog = null) {
           // address of it ({path}, row-relative).
           receipt: RecordAny.optional(),
           receiptAddress: RecordAny.optional(),
+          // 3.62: the mark of the row's value ({path}, row-relative).
+          mark: RecordAny.optional(),
           // 3.12: the row's masked-field reason ({path}, row-relative); a
           // non-empty one draws the cell as plain text (the masked word).
           masked: RecordAny.optional(),
@@ -1247,6 +1252,10 @@ export function buildSchemas(basicCatalog = null) {
       // 3.53: the button that opens the value's receipt, and its address.
       receipt: RecordAny.optional(),
       receiptAddress: DynamicValueSchema.nullable().optional(),
+      // 3.62: the value's mark ({mark, label}), and the word for an unsaved
+      // change of it, which has the mark unknown.
+      mark: DynamicValueSchema.nullable().optional(),
+      markUnsaved: Str.optional(),
       // 3.11: editing in place: the card, field and input (static), the
       // stored value, whether the record offers editing, the unsaved change
       // and a refused save's message (bindings).
@@ -1905,6 +1914,9 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
   // 3.53: the button beside a value that has a receipt.
   const renderReceiptButton = createReceiptButton({html, renderActionButton});
+
+  // 3.62: a value with its mark round it.
+  const {styles: markStyles, renderMark} = valueMarks({html, css, nothing});
 
   // --- shared read-only content: links, values -------------------------------
 
@@ -4343,6 +4355,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           }
         `,
         layouts.styles,
+        markStyles,
       ];
 
       createController() {
@@ -5182,7 +5195,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
        * line, a second line and a detail line under it.
        */
       renderCell(row, column) {
-        const value = this.renderCellValue(row, column);
+        const value = this.renderMarked(row, column, this.renderCellValue(row, column));
         if (
           !column.subtitle &&
           !column.icon &&
@@ -5355,6 +5368,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                 : nothing}</span>`
             : nothing}
         </span>`;
+      }
+
+      /** 3.62: a cell's value with the row's mark round it, when the column
+       * has one. A row that brings none is unknown. */
+      renderMarked(row, column, value) {
+        if (!column.mark) return value;
+        const path = column.mark.path;
+        const entry = markEntry(typeof path === "string" ? getByPath(row, path) : undefined);
+        return renderMark(entry, value, {inline: this.controller?.props?.layout === "compact"});
       }
 
       /**
@@ -6909,6 +6931,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             }
           }
         `,
+        markStyles,
       ];
 
       createController() {
@@ -7042,7 +7065,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       /** 3.11: an editable field: its input while open, else its value (the draft, marked as changed) as a control that opens it. */
-      renderEditable(props) {
+      renderEditable(props, previewed = false) {
         const review = reviewEntry(props.review);
         const region = regionAddresses(review) || nothing;
         const draft = hasDraft(props.editDraft);
@@ -7062,8 +7085,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
             <dd class="field-value">${this._amEditing
               ? this.renderEditInput(props)
-              : html`<button type="button" class="field-edit" data-a2ui-edit=${editEntry(props.edit).field}
-                  aria-label=${name} @click=${() => this.openEdit()} @focus=${() => this.openEdit()}>${shown}</button>`}${this.renderReceipt(props)}</dd>
+              : this.marked(
+                  props,
+                  html`<button type="button" class="field-edit" data-a2ui-edit=${editEntry(props.edit).field}
+                  aria-label=${name} @click=${() => this.openEdit()} @focus=${() => this.openEdit()}>${shown}</button>`,
+                  draft || previewed,
+                )}${this.renderReceipt(props)}</dd>
             ${error ? html`<dd class="field-edit-error"><span role="alert">${error}</span></dd>` : nothing}
             ${renderReview(review)}${this.renderFieldAction(props)}
           </dl>
@@ -7084,6 +7111,16 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       onReceipt(entry) {
         const spec = adminActionSpec(entry);
         if (spec && this.context?.componentModel) dispatchActionSpec(this.context, spec);
+      }
+
+      /** 3.62: the field's value with its mark round it, when it has one. A
+       * change that is not saved has the mark unknown: the record's is of the
+       * value it holds. Before there is a record there is nothing to mark. */
+      marked(props, value, unsaved = false) {
+        if (this.context?.componentModel?.properties?.mark === undefined) return value;
+        if (unsaved) return renderMark({mark: "unknown", label: str(props.markUnsaved) || markEntry().label}, value);
+        if (props.mark == null && (props.value == null || props.value === "")) return value;
+        return renderMark(markEntry(props.mark), value);
       }
 
       /** 3.2: the field action's button, while the record offers it. */
@@ -7111,6 +7148,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // unsaved changes while there is one.
         const props = previewedProps(this.controller?.props);
         if (!props) return nothing;
+        const previewed = props !== this.controller.props;
 
         // 3.12: a masked field draws its value (the masked word) as plain
         // text: format, link, badge, edit, emptyText and hideWhenEmpty are
@@ -7131,7 +7169,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                 title=${maskedReason}
                 aria-description=${maskedReason}
               >
-                ${str(props.value)}${this.renderReceipt(props)}
+                ${this.marked(props, str(props.value))}${this.renderReceipt(props)}
               </dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
@@ -7142,7 +7180,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // control that opens its input, and never hides.
         if (this.editOffered(props)) {
           this.hidden = false;
-          return this.renderEditable(props);
+          return this.renderEditable(props, previewed);
         }
 
         const isBoolean = props.format === "boolean";
@@ -7164,7 +7202,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return html`
             <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
-              <dd class="field-value field-value-empty">${str(props.emptyText)}${this.renderReceipt(props)}</dd>
+              <dd class="field-value field-value-empty">${this.marked(props, str(props.emptyText), previewed)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
           `;
@@ -7178,8 +7216,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
               <dd class="field-value">
-                <span class="am-badge" data-tone=${tone} title=${help || nothing}
-                  aria-description=${help || nothing}>${badge}</span>${this.renderReceipt(props)}
+                ${this.marked(
+                  props,
+                  html`<span class="am-badge" data-tone=${tone} title=${help || nothing}
+                    aria-description=${help || nothing}>${badge}</span>`,
+                  previewed,
+                )}${this.renderReceipt(props)}
               </dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
@@ -7190,7 +7232,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return html`
             <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
-              <dd class="field-value">${renderSteps(steps)}${this.renderReceipt(props)}</dd>
+              <dd class="field-value">${this.marked(props, renderSteps(steps), previewed)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
           `;
@@ -7200,7 +7242,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return html`
             <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
-              <dd class="field-value">${renderLinks(this, links)}${this.renderReceipt(props)}</dd>
+              <dd class="field-value">${this.marked(props, renderLinks(this, links), previewed)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
           `;
@@ -7211,10 +7253,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return html`
             <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
-              <dd
-                class="field-value field-value-boolean ${value === "Yes" ? "is-true" : "is-false"}"
-              >
-                ${value}${this.renderReceipt(props)}
+              <dd class="field-value">
+                ${this.marked(
+                  props,
+                  html`<span class="field-value-boolean ${value === "Yes" ? "is-true" : "is-false"}">${value}</span>`,
+                  previewed,
+                )}${this.renderReceipt(props)}
               </dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
@@ -7224,7 +7268,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         return html`
           <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
             <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
-            <dd class="field-value">${renderValue(props.value, props.format)}${this.renderReceipt(props)}</dd>
+            <dd class="field-value">${this.marked(props, renderValue(props.value, props.format), previewed)}${this.renderReceipt(props)}</dd>
           ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
         `;

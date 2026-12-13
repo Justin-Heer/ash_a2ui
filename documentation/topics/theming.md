@@ -220,6 +220,20 @@ A neobrutalist host, for instance, sets `--ash-admin-border-width: 2px`,
 `--ash-admin-badge-border: var(--border)` and
 `--ash-admin-grid-shadow: var(--shadow)`.
 
+### Marks
+
+The mark of a value (`AshA2ui.Mark`, 3.62) is told by its outline and its word. A theme sets its
+colours and the width of its line. The outline is what the mark means, so it has no token.
+
+| Token | Default | Drives |
+| --- | --- | --- |
+| `--ash-admin-mark-ink` | `text-muted` | the outline, the hatching, the sign and the word |
+| `--ash-admin-mark-ground` | `surface` | the ground of the value, and of the words over the hatching |
+| `--ash-admin-mark-width` | `1.5px` | how thick the outline is |
+
+The word is small text in the ink on the ground, so keep 4.5:1 between them. In forced colours and on
+paper the shapes are drawn as they are on a page.
+
 ### Buttons
 
 The two catalogs draw their own buttons, so a theme sets two groups of tokens. No default changes what

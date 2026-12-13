@@ -653,6 +653,7 @@ defmodule AshA2ui.Dynamic.Parser do
     "group_subtitle" => :group_subtitle,
     "group_icon" => :group_icon,
     "receipt" => {:receipt, :receipt},
+    "mark" => {:mark, :mark},
     "columns" => {:columns, {:integer, 1..6}}
   }
 
@@ -666,6 +667,7 @@ defmodule AshA2ui.Dynamic.Parser do
     path = "#{path}.row_layout"
 
     with {:ok, opts} <- convert_options(entry, @row_layout_keys, [], path),
+         :ok <- own_mark(opts, opts[:title], path),
          {:ok, layout} <- build_entity(:row_layout, row_layout_def, opts, [], path) do
       {:ok, [layout]}
     end
@@ -971,6 +973,7 @@ defmodule AshA2ui.Dynamic.Parser do
     "steps" => :steps,
     "review" => :review,
     "receipt" => {:receipt, :receipt},
+    "mark" => {:mark, :mark},
     "field_action" => :field_action,
     "field_action_visible" => :field_action_visible,
     "note" => :note,
@@ -982,6 +985,7 @@ defmodule AshA2ui.Dynamic.Parser do
 
   defp parse_field(entry, path) when is_map(entry) do
     with {:ok, opts} <- convert_options(entry, @field_keys, [], path),
+         :ok <- own_mark(opts, opts[:name], path),
          :ok <- check_vocabulary(opts, :widget, @widgets, path),
          :ok <- check_vocabulary(opts, :format, @formats, path) do
       build_entity(:field, entity_def(:field), opts, [], path)
@@ -990,6 +994,29 @@ defmodule AshA2ui.Dynamic.Parser do
 
   defp parse_field(_entry, path),
     do: {:error, [Error.new(path, "each field must be a JSON object")]}
+
+  # A spec says which of the record's values it shows. What mark a value has is
+  # the record's to say, so a spec can neither choose one nor show a value under
+  # the mark of another.
+  defp own_mark(opts, field, path) do
+    case opts[:mark] do
+      nil ->
+        :ok
+
+      {:calc, name} ->
+        if to_string(name) == "#{field}_mark" do
+          :ok
+        else
+          {:error,
+           [
+             Error.new(
+               "#{path}.mark",
+               "a spec can only show the value's own mark, from #{field}_mark"
+             )
+           ]}
+        end
+    end
+  end
 
   defp check_vocabulary(opts, key, supported, path) do
     case Keyword.get(opts, key) do
@@ -1311,11 +1338,17 @@ defmodule AshA2ui.Dynamic.Parser do
          do: {:ok, {:calc, name}}
   end
 
-  defp convert_shaped(shape, option, value, path) when shape in [:window, :receipt] do
+  # {"calc": "<field>_mark"}; see own_mark/3.
+  defp convert_shaped(:mark, option, value, path) when is_map(value),
+    do: convert_shaped(:receipt, option, value, path)
+
+  defp convert_shaped(shape, option, value, path) when shape in [:window, :receipt, :mark] do
     expected =
-      if shape == :window,
-        do: ~s({"unit": "hours", "count": 24}),
-        else: ~s(true, or {"calc": "<field>"})
+      case shape do
+        :window -> ~s({"unit": "hours", "count": 24})
+        :receipt -> ~s(true, or {"calc": "<field>"})
+        :mark -> ~s({"calc": "<field>_mark"}, the mark that the record gives this value)
+      end
 
     {:error, [Error.new("#{path}.#{option}", "must be #{expected}, got: #{inspect(value)}")]}
   end

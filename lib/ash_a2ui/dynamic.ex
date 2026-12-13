@@ -829,6 +829,16 @@ defmodule AshA2ui.Dynamic do
     }
   end
 
+  defp mark_schema(name, description) do
+    %{
+      "type" => "object",
+      "properties" => %{"calc" => name},
+      "required" => ["calc"],
+      "additionalProperties" => false,
+      "description" => description
+    }
+  end
+
   defp receipt_schema(name, description) do
     %{
       "anyOf" => [
@@ -1174,6 +1184,12 @@ defmodule AshA2ui.Dynamic do
                 name,
                 "A button that opens the receipt of the record, for a surface with a " <>
                   "receipt component. true reads the address from <title>_receipt."
+              ),
+            "mark" =>
+              mark_schema(
+                name,
+                "The mark of the record's title, whether it is a fact, a suggestion or not " <>
+                  "known. Its calc is <title>_mark."
               ),
             "meta" =>
               Map.put(
@@ -1626,6 +1642,12 @@ defmodule AshA2ui.Dynamic do
             name,
             "A button that opens the receipt of this value, for a surface with a receipt " <>
               "component. true reads the address from <field>_receipt."
+          ),
+        "mark" =>
+          mark_schema(
+            name,
+            "The mark of this value, whether it is a fact, a suggestion or not known. Declare " <>
+              "it on every field whose resource has a public <field>_mark; its calc is that one."
           ),
         "field_action" =>
           Map.put(name, "description", "Update action offered as a button beside the field."),
