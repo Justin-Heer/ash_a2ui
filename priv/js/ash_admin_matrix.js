@@ -22,7 +22,8 @@
  * columns are even. The word is the cell's name and tooltip, and is under the table beside its
  * sign, apart from the marks: the one is what the value is, the other how it is known.
  *
- * Token: `--ash-admin-matrix-height`, how high the matrix gets before it scrolls.
+ * Tokens (3.69): `--ash-admin-matrix-header-font`, `-font-size`, `-font-weight`, `-transform` and
+ * `-tracking`, for the headings of the columns. `--ash-admin-matrix-height`, how high the matrix gets before it scrolls.
  */
 
 import {GAUGE_KINDS, gaugeEntry, markEntry} from "./ash_admin_marks.js";
@@ -165,6 +166,11 @@ export function defineMatrixElement({
         thead th {
           inset-block-start: 0;
           vertical-align: bottom;
+          font-family: var(--ash-admin-matrix-header-font, inherit);
+          font-size: var(--ash-admin-matrix-header-font-size, inherit);
+          font-weight: var(--ash-admin-matrix-header-font-weight, var(--am-font-weight-medium));
+          text-transform: var(--ash-admin-matrix-header-transform, inherit);
+          letter-spacing: var(--ash-admin-matrix-header-tracking, inherit);
         }
         tr > th:first-child {
           inset-inline-start: 0;

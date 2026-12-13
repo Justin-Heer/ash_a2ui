@@ -110,6 +110,7 @@ export function valueMeter({html, css, nothing}) {
     }
     .am-meter-words {
       min-width: 0;
+      font-weight: var(--ash-admin-gauge-weight, inherit);
       overflow-wrap: anywhere;
       font-variant-numeric: tabular-nums;
       text-transform: var(--ash-admin-gauge-transform, var(--ash-admin-mark-transform, none));
@@ -162,6 +163,10 @@ export function valueMeter({html, css, nothing}) {
     .am-meter-past:dir(rtl),
     .am-meter-on:dir(rtl) {
       transform: scaleX(-1);
+    }
+    /* These words are longer than any bar is wide. Beside it they take two lines before they go under it. */
+    .am-meter[data-state="unknown"] .am-meter-words {
+      flex: 1 1 7rem;
     }
     .am-meter[data-state="unknown"] .am-meter-drawing {
       border: 1px solid var(--meter-ink);

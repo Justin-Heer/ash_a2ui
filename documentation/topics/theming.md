@@ -234,19 +234,38 @@ colours, its words and its size. The outline is what the mark means, so it has n
 | `--ash-admin-mark-transform` (3.66) | `none` | `text-transform` of the word |
 | `--ash-admin-mark-tracking` (3.66) | `normal` | `letter-spacing` of the word |
 | `--ash-admin-mark-glyph-size` (3.66) | `0.875rem` | how big the sign is |
+| `--ash-admin-mark-padding-block` (3.69) | `space-2xs` | the room over and under what is in a mark; a dense row has none |
+| `--ash-admin-mark-padding-inline` (3.69) | `space-s` | the room before and after it; before the words of an unknown value is a strip of hatching of one width |
+| `--ash-admin-mark-gap` (3.69) | `space-2xs` | from the sign to the word, or to the value in a dense row |
 | `--ash-admin-evidence-<state>-ink` (3.63) | the mark's ink | the same, where the value has evidence (`AshA2ui.Evidence`) |
 | `--ash-admin-evidence-<state>-ground` (3.63) | the mark's ground | its ground; `observed` has none |
 | `--ash-admin-assurance-ink` (3.64) | the mark's ink | the ticks of an `assurance`, and its words |
 | `--ash-admin-disagreement-ink` (3.64) | the mark's ink | the bar of a `disagreement`, and its words |
 | `--ash-admin-gauge-transform` (3.66) | the mark's | `text-transform` of the words of both |
 | `--ash-admin-gauge-tracking` (3.66) | the mark's | `letter-spacing` of the words of both |
+| `--ash-admin-gauge-weight` (3.69) | the weight around | `font-weight` of the words of both, and of a meter's |
+| `--ash-admin-gauge-height` (3.69) | `0.625rem` | how high the drawings of both are |
+| `--ash-admin-assurance-width` (3.69) | `3rem` | how wide the five ticks of an `assurance` are together |
+| `--ash-admin-disagreement-width` (3.69) | `3rem` | how wide the bar of a `disagreement` is: `100%`, as its place, with its words under it |
+
+In a dense row and in a matrix both are `3rem` wide.
 
 The states are `observed`, `inferred`, `submitted`, `accepted`, `established`, `unverified`,
 `conflicting` and `stale`. Two states of the same mark have the same outline, another sign and other
 words, so a colour only repeats what they say.
 
 A matrix with marks or receipts in its cells (`display :matrix`, 3.65) scrolls under its headers when
-it is higher than `--ash-admin-matrix-height` (`40rem`).
+it is higher than `--ash-admin-matrix-height` (`40rem`). A theme sets the headings of its columns (3.69):
+
+| Token (3.69) | Default | Drives |
+| --- | --- | --- |
+| `--ash-admin-matrix-header-font` | the font around | `font-family` |
+| `--ash-admin-matrix-header-font-size` | the table's | `font-size` |
+| `--ash-admin-matrix-header-font-weight` | `font-weight-medium` | `font-weight` |
+| `--ash-admin-matrix-header-transform` | the one around | `text-transform` |
+| `--ash-admin-matrix-header-tracking` | the one around | `letter-spacing` |
+
+They are not those of a grid (`--ash-admin-grid-header-*`), so a theme that sets one leaves the other as it is.
 
 The word is small text in the ink on the ground, so keep 4.5:1 between them. In forced colours and on
 paper the shapes are drawn as they are on a page.
@@ -260,13 +279,16 @@ paper the shapes are drawn as they are on a page.
 
 A bar of another tone has the colour of a badge icon of that tone: `success`, `warning`, `error`,
 `primary`, `pending` and `gray`. Its words are set as those of a mark's measures are
-(`--ash-admin-gauge-transform` and `-tracking`). What it says is in its shape, which has no token.
+(`--ash-admin-gauge-transform`, `-tracking` and `-weight`). What it says is in its shape, which has no token.
 
 ### Fields
 
 `--ash-admin-field-label-width` (3.66, `minmax(8rem, 33%)`) is the column of a field's label, as a
 `grid-template-columns` size: `10rem` where the labels are short. Where a field has less than 30rem its
 label is over its value.
+
+`--ash-admin-field-label-align` (3.69) is where a label is beside a value that is higher than it, as an
+`align-self`: `start` is its top. The default is the line of text that the two share.
 
 ### Buttons
 
