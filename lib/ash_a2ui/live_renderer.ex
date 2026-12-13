@@ -442,7 +442,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     provider is configured and the address names a world that is not the live
     one, it shows none: it says that it cannot show that world, with the button
     to the live records. Live rows under such an address would be taken for the
-    world's. Give `worlds: true` to every page a world is linked to. Without a
+    world's. Give `worlds: true` to every page a world is linked to. The pages of
+    the application that are no LiveRenderer have `AshA2ui.World.Plug` for it. Without a
     provider it ignores the parameter, which a page with `worlds: true` then
     refuses, as there is nothing to open it.
 
@@ -616,6 +617,16 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
         defoverridable mount: 3, render: 1, handle_event: 3, handle_info: 2, handle_async: 3
       end
+    end
+
+    @doc """
+    Whether `module` is a LiveView of this renderer with `worlds: true`: one that shows
+    the world its address names. `false` for anything else, `nil` included.
+    """
+    @spec worlds?(module | nil) :: boolean
+    def worlds?(module) do
+      Code.ensure_loaded?(module) and function_exported?(module, :__ash_a2ui_config__, 0) and
+        Map.get(module.__ash_a2ui_config__(), :worlds) == true
     end
 
     @doc false
