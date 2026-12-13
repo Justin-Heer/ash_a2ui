@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 
 import {admin, mergedCatalog} from "./catalogs.mjs";
 import {mountHook} from "./harness.mjs";
+import {pageFlow} from "../../priv/js/ash_admin_page.js";
 
 async function settle(rounds = 8) {
   for (let i = 0; i < rounds; i++) await new Promise((resolve) => setTimeout(resolve, 0));
@@ -235,4 +236,17 @@ test("a row that is missing or unreadable means the first row, so no column is l
     const {split} = await mountSplit({width: 1400, columns: [COLUMNS[0], {...COLUMNS[1], row}, COLUMNS[2]]});
     assert.deepEqual(rowsIn(split).map((each) => each.panels), [["queue", "record", "evidence"]], String(row));
   }
+});
+
+// 3.72: what a column is for, and the flow of its page.
+test("a column says what it is for, and an unknown purpose or flow is none", async () => {
+  const purposes = ["watch", "evidence", "elsewhere"];
+  const {split} = await mountSplit({width: 1200, columns: COLUMNS.map((column, index) => ({...column, purpose: purposes[index]}))});
+  const panels = [...split.renderRoot.querySelectorAll("section[role=tabpanel]")];
+  assert.deepEqual(panels.map((panel) => panel.getAttribute("data-purpose")), ["watch", "evidence", null]);
+  assert.deepEqual(panels.map((panel) => panel.getAttribute("tabindex")), ["-1", "-1", "-1"]);
+  assert.equal(split.hasAttribute("data-flow"), false);
+  assert.equal(pageFlow({flow: "elsewhere"}), null);
+  assert.equal(pageFlow(undefined), null);
+  assert.equal(pageFlow({flow: "fit"}), "fit");
 });

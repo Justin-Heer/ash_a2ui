@@ -13,6 +13,7 @@ defmodule AshA2ui.Layout.Column do
     :collapse,
     :components,
     :contexts,
+    :purpose,
     world: :current,
     __spark_metadata__: nil
   ]
@@ -27,6 +28,7 @@ defmodule AshA2ui.Layout.Column do
           collapse: boolean(),
           components: [atom()],
           contexts: [atom()],
+          purpose: AshA2ui.Layout.purpose() | nil,
           world: :current | :live
         }
 end

@@ -67,6 +67,45 @@ defmodule AshA2ui.Layout do
   as it did before rows.
 
   A surface declares either a `layout` or a `document_pane`, never both.
+
+  ## The shape of a page
+
+  A page is read and decided on, or it is watched, and the two want their
+  window used differently. `page_flow` on the surface says which (admin
+  catalog 3.72):
+
+      a2ui do
+        page_flow :page
+
+        layout :review do
+          column :record, weight: 2, expanded: true, purpose: :evidence, components: [:pair]
+          column :decision, weight: 1, purpose: :act, components: [:verdict]
+        end
+      end
+
+    * `:page`: the page scrolls, and nothing in it has a scrollbar of its own
+      from top to bottom. A matrix, a graph's table, a log and a table are as
+      tall as what they hold, whatever height a theme gives them elsewhere.
+      What is wider than the page still scrolls from side to side, in its own
+      frame, so that the page does not.
+    * `:fit`: the page fills its window, or the box that it scrolls in, and
+      each column scrolls by itself. Without a `layout` the body of the page is
+      the one that scrolls. In a window that is too small to be divided
+      (`--ash-admin-fit-min-width`, 48rem, and `--ash-admin-fit-min-height`,
+      24rem, which is also what a browser's zoom makes of a larger one) the page
+      scrolls as `:page` does.
+    * Without it: the page scrolls, and each component keeps its own height.
+
+  A `document_pane` follows the window by itself, so a surface that has one takes
+  no `page_flow`; and a `section_nav` goes through a page that scrolls, so it is
+  not for `:fit`. The basic catalog does not read `page_flow`.
+
+  A column may say its `purpose`: `:act`, where the reader decides, `:evidence`,
+  what they decide it by, or `:watch`, what they keep an eye on. It changes how
+  much the column stands out and nothing else. For each there are the tokens
+  `--ash-admin-pane-<purpose>-ground`, `-padding`, `-edge` (the width of its
+  line) and `-edge-color`. Their defaults draw what a column without a purpose
+  has: no ground, no padding and no line.
   """
 
   alias AshA2ui.Label
@@ -76,6 +115,20 @@ defmodule AshA2ui.Layout do
   defstruct [:name, :columns, __spark_metadata__: nil]
 
   @type t :: %__MODULE__{name: atom(), columns: [AshA2ui.Layout.Column.t()]}
+
+  @typedoc "How a page uses its window: it scrolls, or it fills it."
+  @type page_flow :: :page | :fit
+
+  @typedoc "What a column is for."
+  @type purpose :: :act | :evidence | :watch
+
+  @doc "The values of a surface's `page_flow`."
+  @spec page_flows() :: [page_flow]
+  def page_flows, do: [:page, :fit]
+
+  @doc "The values of a column's `purpose`."
+  @spec purposes() :: [purpose]
+  def purposes, do: [:act, :evidence, :watch]
 
   @doc """
   The `layout` entity of `resource_or_ui_module`, or `nil` when it declares

@@ -33,9 +33,19 @@
  * A component in a column can ask for its column with `REVEAL_EVENT` (3.53, a
  * receipt): below the wide breakpoint the column is shown, and left again for
  * the one the reader came from.
+ *
+ * A column may carry `purpose` (3.72): `act`, `evidence` or `watch`, as
+ * `data-purpose` on its panel, with the tokens
+ * `--ash-admin-pane-<purpose>-ground`, `-padding`, `-edge` and `-edge-color`.
+ * `flow` is the page's (ash_admin_page.js): in one that fits its window the
+ * columns scroll, and the keyboard reaches them.
  */
 
+import {pageFlow} from "./ash_admin_page.js";
 import {REVEAL_EVENT} from "./ash_admin_receipt.js";
+
+// What a column can be for (3.72). One that this version does not know is drawn as a column that does not say.
+const PURPOSES = ["act", "evidence", "watch"];
 
 export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, styles, childRefs, str}) {
   const {html, css, nothing} = lit;
@@ -126,6 +136,57 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
           }
           .panes section[hidden] {
             display: none;
+          }
+          /* 3.72: what a column is for. The defaults draw a column that does not say. */
+          .panes section[data-purpose="act"] {
+            --am-pane-ground: var(--ash-admin-pane-act-ground, transparent);
+            --am-pane-padding: var(--ash-admin-pane-act-padding, 0px);
+            --am-pane-edge: var(--ash-admin-pane-act-edge, 0px);
+            --am-pane-edge-color: var(--ash-admin-pane-act-edge-color, var(--am-border));
+          }
+          .panes section[data-purpose="evidence"] {
+            --am-pane-ground: var(--ash-admin-pane-evidence-ground, transparent);
+            --am-pane-padding: var(--ash-admin-pane-evidence-padding, 0px);
+            --am-pane-edge: var(--ash-admin-pane-evidence-edge, 0px);
+            --am-pane-edge-color: var(--ash-admin-pane-evidence-edge-color, var(--am-border));
+          }
+          .panes section[data-purpose="watch"] {
+            --am-pane-ground: var(--ash-admin-pane-watch-ground, transparent);
+            --am-pane-padding: var(--ash-admin-pane-watch-padding, 0px);
+            --am-pane-edge: var(--ash-admin-pane-watch-edge, 0px);
+            --am-pane-edge-color: var(--ash-admin-pane-watch-edge-color, var(--am-border));
+          }
+          .panes section[data-purpose] {
+            background: var(--am-pane-ground);
+            padding: var(--am-pane-padding);
+            border-style: solid;
+            border-width: var(--am-pane-edge);
+            border-color: var(--am-pane-edge-color);
+          }
+          /* 3.72: in a page that fits its window the columns share its height, and each scrolls. The page sets these
+           * while it fits (ash_admin_page.js); until then the columns are drawn as in any other page. */
+          :host([data-flow="fit"]) {
+            display: var(--am-fit-display, block);
+            flex-direction: column;
+            flex: var(--am-fit-columns, 0 1 auto);
+          }
+          :host([data-flow="fit"]) .tabs {
+            flex: none;
+          }
+          :host([data-flow="fit"]) .panes {
+            flex: var(--am-fit-row, 0 1 auto);
+            min-height: 0;
+            grid-template-rows: var(--am-fit-track, none);
+            align-items: var(--am-fit-align, start);
+          }
+          :host([data-flow="fit"]) .panes section {
+            position: relative;
+            min-height: 0;
+            overflow-y: var(--am-fit-scroll, visible);
+            padding: max(var(--am-pane-padding, 0px), var(--am-fit-room, 0px));
+          }
+          :host([data-flow="fit"]) .panes section > * {
+            flex: none;
           }
           /* Narrow and medium: the tab strip names the columns. */
           :host([data-mode="narrow"]) .tabs,
@@ -224,6 +285,9 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
 
       updated(changed) {
         super.updated(changed);
+        const flow = pageFlow(this.props);
+        if (flow) this.setAttribute("data-flow", flow);
+        else this.removeAttribute("data-flow");
         this.remode();
 
         // An activateOn edge (empty -> a value): on a narrow or medium
@@ -308,7 +372,8 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
 
         return html`<section
           role="tabpanel"
-          tabindex="-1"
+          tabindex=${pageFlow(this.props) === "fit" ? "0" : "-1"}
+          data-purpose=${PURPOSES.includes(column.purpose) ? column.purpose : nothing}
           id=${column.id}
           data-a2ui-tabpanel=${str(column.name)}
           aria-labelledby=${`${column.id}_tab`}

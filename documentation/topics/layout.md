@@ -228,6 +228,29 @@ so a journey step or a tour names a column as it names a table. The basic
 catalog leaves the split view out. An `AshA2ui.Dynamic` spec takes a
 `"layout"` with the same rules (see Agent-Composed Surfaces).
 
+### The shape of a page: `page_flow` and `purpose`
+
+```elixir
+a2ui do
+  page_flow :page
+
+  layout :review do
+    column :record, weight: 2, expanded: true, purpose: :evidence, components: [:pair]
+    column :decision, weight: 1, purpose: :act, components: [:verdict]
+  end
+end
+```
+
+A page that is read and decided on scrolls (`page_flow :page`, catalog 3.72): nothing in it has a scrollbar of its
+own from top to bottom, whatever height a theme gives a matrix, a log or a table. A page that is watched fills its
+window (`page_flow :fit`), and each column scrolls by itself. In a window too small to be divided, which is also what
+a browser's zoom makes of a larger one, it scrolls. Without `page_flow` the page scrolls, and each component keeps
+its own height, as before.
+
+A column's `purpose` is `:act`, `:evidence` or `:watch`, and is drawn only by a theme that sets its tokens (see
+Theming). `AshA2ui.Layout` has the rules, and
+[ADR 0039](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0039-a-page-scrolls-or-it-fits.md) the reasons.
+
 ### Compact lists: `display :compact`
 
 A column's list is narrow by construction — beside its record — and the

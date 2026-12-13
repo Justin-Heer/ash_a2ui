@@ -1285,6 +1285,7 @@ defmodule AshA2ui.Encoder do
       |> put_lead(view, lead)
       |> put_section_nav(view)
       |> put_flow_frame(view)
+      |> put_page_flow(view)
 
     [
       root
@@ -1466,8 +1467,14 @@ defmodule AshA2ui.Encoder do
        }
        |> maybe_put("activateOn", activate_on(view, layout))
        |> maybe_put("listColumn", list_column(layout))
+       |> put_page_flow(view)
      ]}
   end
+
+  # 3.72: how the page uses its window, for the page and for the columns that
+  # scroll in one that fits.
+  defp put_page_flow(component, view),
+    do: maybe_put(component, "flow", view.page_flow && to_string(view.page_flow))
 
   # The column a person opens on while `activateOn` is empty — the list
   # beside the record. Below the wide breakpoint the element returns to it
@@ -1507,6 +1514,7 @@ defmodule AshA2ui.Encoder do
       "childIds" => component_ids ++ context_ids
     }
     |> maybe_put("row", split_row(layout, column))
+    |> maybe_put("purpose", column.purpose && to_string(column.purpose))
   end
 
   # 3.50: the column's row, on the wire only when the layout has two.

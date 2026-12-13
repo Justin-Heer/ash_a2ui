@@ -142,7 +142,7 @@ export function defineLogTailElement({
           background: var(--am-error-subtle);
         }
         .lines {
-          max-height: 24rem;
+          max-height: var(--ash-admin-log-height, 24rem);
           overflow: auto;
           /* The place is kept below: not every browser does it, and one that
            * does must not do it twice. */
