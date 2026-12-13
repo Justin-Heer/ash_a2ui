@@ -1191,6 +1191,12 @@ defmodule AshA2ui.Dynamic do
                 "The mark of the record's title, whether it is a fact, a suggestion or not " <>
                   "known. Its calc is <title>_mark."
               ),
+            "evidence" =>
+              mark_schema(
+                name,
+                "What the evidence for the record's title comes to, which decides its mark. " <>
+                  "Declare it in place of mark; its calc is <title>_evidence."
+              ),
             "meta" =>
               Map.put(
                 name_list,
@@ -1648,6 +1654,13 @@ defmodule AshA2ui.Dynamic do
             name,
             "The mark of this value, whether it is a fact, a suggestion or not known. Declare " <>
               "it on every field whose resource has a public <field>_mark; its calc is that one."
+          ),
+        "evidence" =>
+          mark_schema(
+            name,
+            "What the evidence for this value comes to, which decides its mark. Declare it in " <>
+              "place of mark on every field whose resource has a public <field>_evidence; its " <>
+              "calc is that one."
           ),
         "field_action" =>
           Map.put(name, "description", "Update action offered as a button beside the field."),

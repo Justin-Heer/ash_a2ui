@@ -654,6 +654,7 @@ defmodule AshA2ui.Dynamic.Parser do
     "group_icon" => :group_icon,
     "receipt" => {:receipt, :receipt},
     "mark" => {:mark, :mark},
+    "evidence" => {:evidence, :evidence},
     "columns" => {:columns, {:integer, 1..6}}
   }
 
@@ -974,6 +975,7 @@ defmodule AshA2ui.Dynamic.Parser do
     "review" => :review,
     "receipt" => {:receipt, :receipt},
     "mark" => {:mark, :mark},
+    "evidence" => {:evidence, :evidence},
     "field_action" => :field_action,
     "field_action_visible" => :field_action_visible,
     "note" => :note,
@@ -997,25 +999,19 @@ defmodule AshA2ui.Dynamic.Parser do
 
   # A spec says which of the record's values it shows. What mark a value has is
   # the record's to say, so a spec can neither choose one nor show a value under
-  # the mark of another.
+  # the mark, or the evidence, of another.
   defp own_mark(opts, field, path) do
-    case opts[:mark] do
-      nil ->
-        :ok
+    foreign =
+      for option <- [:mark, :evidence],
+          {:calc, name} <- [opts[option]],
+          to_string(name) != "#{field}_#{option}" do
+        Error.new(
+          "#{path}.#{option}",
+          "a spec can only show the value's own #{option}, from #{field}_#{option}"
+        )
+      end
 
-      {:calc, name} ->
-        if to_string(name) == "#{field}_mark" do
-          :ok
-        else
-          {:error,
-           [
-             Error.new(
-               "#{path}.mark",
-               "a spec can only show the value's own mark, from #{field}_mark"
-             )
-           ]}
-        end
-    end
+    if foreign == [], do: :ok, else: {:error, foreign}
   end
 
   defp check_vocabulary(opts, key, supported, path) do
@@ -1339,15 +1335,17 @@ defmodule AshA2ui.Dynamic.Parser do
   end
 
   # {"calc": "<field>_mark"}; see own_mark/3.
-  defp convert_shaped(:mark, option, value, path) when is_map(value),
-    do: convert_shaped(:receipt, option, value, path)
+  defp convert_shaped(shape, option, value, path)
+       when shape in [:mark, :evidence] and is_map(value),
+       do: convert_shaped(:receipt, option, value, path)
 
-  defp convert_shaped(shape, option, value, path) when shape in [:window, :receipt, :mark] do
+  defp convert_shaped(shape, option, value, path)
+       when shape in [:window, :receipt, :mark, :evidence] do
     expected =
       case shape do
         :window -> ~s({"unit": "hours", "count": 24})
         :receipt -> ~s(true, or {"calc": "<field>"})
-        :mark -> ~s({"calc": "<field>_mark"}, the mark that the record gives this value)
+        own -> ~s({"calc": "<field>_#{own}"}, the #{own} that the record gives this value)
       end
 
     {:error, [Error.new("#{path}.#{option}", "must be #{expected}, got: #{inspect(value)}")]}

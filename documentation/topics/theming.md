@@ -230,6 +230,12 @@ colours and the width of its line. The outline is what the mark means, so it has
 | `--ash-admin-mark-ink` | `text-muted` | the outline, the hatching, the sign and the word |
 | `--ash-admin-mark-ground` | `surface` | the ground of the value, and of the words over the hatching |
 | `--ash-admin-mark-width` | `1.5px` | how thick the outline is |
+| `--ash-admin-evidence-<state>-ink` (3.63) | the mark's ink | the same, where the value has evidence (`AshA2ui.Evidence`) |
+| `--ash-admin-evidence-<state>-ground` (3.63) | the mark's ground | its ground; `observed` has none |
+
+The states are `observed`, `inferred`, `submitted`, `accepted`, `established`, `unverified`,
+`conflicting` and `stale`. Two states of the same mark have the same outline, another sign and other
+words, so a colour only repeats what they say.
 
 The word is small text in the ink on the ground, so keep 4.5:1 between them. In forced colours and on
 paper the shapes are drawn as they are on a page.

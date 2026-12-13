@@ -251,10 +251,10 @@ defmodule AshA2ui.Experience do
   3.59 `tone` on an action's entries (an action that refuses, removes or
   stops, drawn so without a dialog); 3.60 the tokens of a line under a
   quiet button's words; 3.61 that line by default; 3.62 the mark of a
-  value (`AshA2ui.Mark`).
+  value (`AshA2ui.Mark`); 3.63 its evidence (`AshA2ui.Evidence`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.62.0"
+  def admin_catalog_version, do: "3.63.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

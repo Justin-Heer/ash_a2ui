@@ -99,6 +99,7 @@ defmodule AshA2ui.Dynamic.Promoter do
     group_icon: :raw,
     receipt: :receipt,
     mark: :receipt,
+    evidence: :receipt,
     columns: :raw
   ]
 
@@ -190,6 +191,7 @@ defmodule AshA2ui.Dynamic.Promoter do
     review: :name,
     receipt: :receipt,
     mark: :receipt,
+    evidence: :receipt,
     field_action: :name,
     field_action_visible: :name,
     note: :raw,

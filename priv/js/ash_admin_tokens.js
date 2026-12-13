@@ -80,7 +80,10 @@
  *              it is set, then 2px)
  * Marks (3.62) mark-ink (text-muted) · mark-ground (surface) ·
  *              mark-width 1.5px. A mark's shape is what it means, and has
- *              no token.
+ *              no token. Evidence (3.63): evidence-<state>-ink (mark-ink) ·
+ *              evidence-<state>-ground (mark-ground), for observed (ink),
+ *              inferred, submitted, accepted, established, unverified,
+ *              conflicting and stale.
  *
  * ## Motion
  *

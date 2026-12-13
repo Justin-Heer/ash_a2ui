@@ -40,6 +40,29 @@ test("anything else is unknown, and not under the name it came with", () => {
   }
 });
 
+const DECIDES = {
+  observed: "observed",
+  inferred: "proposed",
+  submitted: "proposed",
+  accepted: "admitted",
+  established: "admitted",
+  unverified: "unknown",
+  conflicting: "unknown",
+  stale: "stale",
+};
+
+test("evidence is drawn over the mark it decides, and over no other", () => {
+  for (const [evidence, decided] of Object.entries(DECIDES)) {
+    for (const mark of MARKS) {
+      const entry = markEntry({mark, evidence, label: "Constaté"});
+      assert.deepEqual(entry, mark === decided ? {mark, evidence, label: "Constaté"} : UNKNOWN, `${evidence}, ${mark}`);
+    }
+    assert.ok(markEntry({mark: decided, evidence}).label);
+  }
+  for (const evidence of ["", "proven", "constructor", ["accepted"], 1])
+    assert.deepEqual(markEntry({mark: "admitted", evidence, label: "Admitted"}), UNKNOWN);
+});
+
 async function settle() {
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 }

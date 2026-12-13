@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.62.0",
+        "version": "3.63.0",
         "changelog": {
+          "3.63.0": "Additive: evidence in a mark, the state that decided it: observed, inferred, submitted, accepted, established, unverified, conflicting or stale. mark and label are as in 3.62, the label in the state's words, and the state has a sign and a tint of its own. Each state decides one mark (observed: observed; inferred and submitted: proposed; accepted and established: admitted; unverified and conflicting: unknown; stale: stale), and a renderer draws one that came with another mark as unknown. A renderer that ignores evidence draws the mark with the state's words. The catalogId is unchanged.",
           "3.62.0": "Additive: mark on fieldDisplay and on a dataGrid column, whether a value is a fact, a suggestion or not known. It binds the record's _mark_<field>, {mark, label}: mark is proposed, observed, admitted, authorized, unknown or stale, label its words (translated). Each is drawn round the value with an outline or a pattern of its own (dashed, four corner brackets, solid, solid with a notch, hatched, dotted) and its words. A renderer draws a mark it does not know, and one that is not there, as unknown. fieldDisplay's markUnsaved is the word for a change that is not saved, whose mark is unknown. A renderer that ignores mark shows the value as one that needs none, so it should not be given a surface that declares marks. A surface without a mark is unchanged. The catalogId is unchanged.",
           "3.61.0": "Nothing on the wire: a quiet button's words are underlined by default, as are those of a borderless basic Button. A theme turns the line off with --ash-admin-button-quiet-decoration: none and --a2ui-button-borderless-decoration: none. A quiet button that a theme gave an edge or a ground has no line, nor has an item of an open menu. The size a calendar shows has an edge where it had a line.",
           "3.60.0": "Additive, and nothing on the wire: a quiet button's words can have a line at rest, from tokens (--ash-admin-button-quiet-decoration, -quiet-decoration-thickness, -quiet-underline-offset, -quiet-hover-decoration-thickness). A basic Button that is borderless has the same four under --a2ui-button-borderless. Every default is what was drawn before.",
@@ -1391,7 +1392,7 @@
         },
         "mark": {
           "$ref": "common_types.json#/$defs/DataBinding",
-          "description": "Optional (3.62): binding to the mark of the value (/detail/<context>/_mark_<field>), an object {mark, label}: mark is proposed (a suggestion), observed (a source recorded it, nobody has accepted it as fact), admitted (accepted), authorized (a grant, or an effect that may run), unknown (nothing vouches for it) or stale (was accepted, something it rests on has changed), label its words (translated). Drawn round the value with an outline or a pattern of its own and its words. Any other mark is drawn as unknown."
+          "description": "Optional (3.62): binding to the mark of the value (/detail/<context>/_mark_<field>), an object {mark, label}: mark is proposed (a suggestion), observed (a source recorded it, nobody has accepted it as fact), admitted (accepted), authorized (a grant, or an effect that may run), unknown (nothing vouches for it) or stale (was accepted, something it rests on has changed), label its words (translated). Drawn round the value with an outline or a pattern of its own and its words. Any other mark is drawn as unknown. From 3.63 it may carry evidence, the state that decided the mark: observed, inferred, submitted, accepted, established, unverified, conflicting or stale. label is then the state's words."
         },
         "markUnsaved": {
           "type": "string",

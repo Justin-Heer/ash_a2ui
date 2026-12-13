@@ -110,7 +110,8 @@ AshA2ui.Dynamic.resolve(spec, allowlist: allowlist, sources: sources)
 A field's `mark` in a spec is `{"calc": "<field>_mark"}` and nothing else (a
 `row_layout`'s is `{"calc": "<title>_mark"}`): the mark its record gives. A spec
 cannot choose one, and an import leaves out a mark that a spec cannot say and
-reports it. Name the calculation of a field's mark `<field>_mark`.
+reports it. Name the calculation of a field's mark `<field>_mark`. `evidence`
+is the same, from `<field>_evidence`.
 
 ## Recipes
 

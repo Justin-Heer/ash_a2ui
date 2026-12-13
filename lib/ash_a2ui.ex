@@ -294,6 +294,17 @@ defmodule AshA2ui do
         declares `effects`. See `AshA2ui.Mark`. Admin catalog 3.62.
         """
       ],
+      evidence: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        What the evidence for this field's value comes to, read from another
+        public field of the record: `{:calc, :name}`, which returns `:observed`,
+        `:inferred`, `:submitted`, `:accepted`, `:established`, `:unverified`,
+        `:conflicting` or `:stale`. The state decides the value's `mark`, so
+        declare one of the two. Anything else it returns is the mark
+        `:unknown`. See `AshA2ui.Evidence`. Admin catalog 3.63.
+        """
+      ],
       field_action: [
         type: :atom,
         doc: """
@@ -2665,6 +2676,14 @@ defmodule AshA2ui do
         doc: """
         The mark of the record's `title`, as a field's `mark` is the mark of
         its value (see `AshA2ui.Mark`). Admin catalog 3.62.
+        """
+      ],
+      evidence: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        What the evidence for the record's `title` comes to, as a field's
+        `evidence` (see `AshA2ui.Evidence`). It decides the title's mark.
+        Admin catalog 3.63.
         """
       ],
       group_icon: [

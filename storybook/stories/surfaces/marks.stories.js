@@ -18,7 +18,21 @@ const WORDS = {
   stale: "Stale",
 };
 const MARKS = Object.keys(WORDS);
+
+/** Every state of evidence (`evidence`, `AshA2ui.Evidence`): the mark it decides and its words. */
+const EVIDENCE = {
+  observed: ["observed", "Observed"],
+  inferred: ["proposed", "Inferred"],
+  submitted: ["proposed", "Submitted"],
+  accepted: ["admitted", "Accepted as evidence"],
+  established: ["admitted", "Established fact"],
+  unverified: ["unknown", "Not verified"],
+  conflicting: ["unknown", "Conflicting"],
+  stale: ["stale", "Stale"],
+};
+const STATES = Object.keys(EVIDENCE);
 const entry = (mark) => ({mark, label: WORDS[mark]});
+const evidence = (state) => ({mark: EVIDENCE[state][0], label: EVIDENCE[state][1], evidence: state});
 
 const meta = {
   title: "Surfaces/Marks",
@@ -110,11 +124,11 @@ const grid = (props = {}) => ({
 const board = (props, rows = ROWS) =>
   createSurface([{id: "root", component: "entityPage", title: "Leases", children: ["grid"]}, grid(props)], {records: rows});
 
-const gridStory = (props, {rows, width, play} = {}) => ({
+const gridStory = (props, {rows, width, play, marks = MARKS} = {}) => ({
   render: ({onAction}) => renderMessages(board(props, rows), {onAction, width}),
   play: async ({canvasElement}) => {
     const surface = await drawn(canvasElement);
-    expect([...new Set(kinds(surface))].sort()).toEqual([...MARKS].sort());
+    expect([...new Set(kinds(surface))].sort()).toEqual([...marks].sort());
     sound(surface);
     await play?.(surface);
   },
@@ -248,26 +262,96 @@ export const Editing = {
   },
 };
 
+const DECIDED = [...new Set(STATES.map((state) => EVIDENCE[state][0]))];
+const states = (surface) => marksOf(surface).map((element) => element.dataset.evidence);
+const evidenceRows = STATES.map((state, index) => ({
+  id: state,
+  name: `Case ${1041 + index}`,
+  amount: `${index + 1},250.00`,
+  _mark_amount: evidence(state),
+}));
+const evidenceColumns = [
+  {label: "Case", path: "name"},
+  {label: "Income", path: "amount", align: "end", mark: {path: "_mark_amount"}},
+];
+
+/** What the evidence for a value comes to: the outline is its mark's, the sign and the words are its own. */
+export const Evidence = {
+  render: ({onAction}) =>
+    renderMessages(
+      fields(
+        STATES.map((state) => field(state, "Income")),
+        Object.fromEntries(STATES.map((state) => [state, {value: "48,000", _mark: evidence(state)}])),
+      ),
+      {onAction},
+    ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect(states(surface)).toEqual(STATES);
+    expect(kinds(surface)).toEqual(STATES.map((state) => EVIDENCE[state][0]));
+    expect(marksOf(surface).map((element) => textOf(element.querySelector(".am-mark-name")))).toEqual(STATES.map((state) => EVIDENCE[state][1]));
+    sound(surface);
+  },
+};
+export const EvidenceGridCell = gridStory({columns: evidenceColumns}, {rows: evidenceRows, marks: DECIDED});
+export const EvidenceGridCompact = gridStory({columns: evidenceColumns, layout: "compact"}, {rows: evidenceRows, marks: DECIDED});
+export const EvidenceRowCard = gridStory(
+  {columns: [evidenceColumns[1], evidenceColumns[0]], layout: "cards"},
+  {rows: evidenceRows, marks: DECIDED, width: 360},
+);
+
+const TINTS = {
+  observed: ["light-dark(#1e40af, #93c5fd)"],
+  inferred: ["light-dark(#6b21a8, #d8b4fe)", "light-dark(#faf5ff, #2e1065)"],
+  accepted: ["light-dark(#166534, #86efac)", "light-dark(#f0fdf4, #052e16)"],
+  established: ["light-dark(#166534, #86efac)", "light-dark(#f0fdf4, #052e16)"],
+  conflicting: ["light-dark(#9f1239, #fda4af)", "light-dark(#fff1f2, #4c0519)"],
+};
+
+/** A theme may tint a state. One it leaves alone has the ink and the ground of every mark. */
+export const EvidenceTinted = {
+  ...Evidence,
+  render: (args) => {
+    const host = Evidence.render(args);
+    for (const [state, [ink, ground]] of Object.entries(TINTS)) {
+      host.style.setProperty(`--ash-admin-evidence-${state}-ink`, ink);
+      if (ground) host.style.setProperty(`--ash-admin-evidence-${state}-ground`, ground);
+    }
+    return host;
+  },
+  play: async ({canvasElement}) => {
+    await Evidence.play({canvasElement});
+    const inks = Object.fromEntries(
+      marksOf(canvasElement.querySelector("a2ui-surface")).map((element) => [
+        element.dataset.evidence,
+        getComputedStyle(element.querySelector(".am-mark-name")).color,
+      ]),
+    );
+    expect(inks.submitted).toBe(inks.stale);
+    expect(new Set([inks.observed, inks.inferred, inks.accepted, inks.conflicting, inks.stale]).size).toBe(5);
+  },
+};
+
 /**
  * No two marks are told apart by colour alone. Each is drawn over the same value in black and white, without its word
  * and its sign, so that the outline and the pattern are all there is.
  */
-const withoutColour = (story, {width, height, selector = ".am-mark"}) => ({
+const withoutColour = (story, {width, height, selector = ".am-mark", kind = "mark", among = MARKS, keep = ""}) => ({
   ...story,
   play: async ({canvasElement}) => {
     const surface = await drawn(canvasElement);
     const bare = (element, twin) => {
       if (element.matches(".am-mark")) Object.assign(twin.style, {width: `${width - 10}px`, height: `${height - 10}px`});
-      else twin.style.visibility = "hidden";
+      else twin.style.visibility = keep && element.closest(keep) ? "visible" : "hidden";
     };
     const drawings = [];
     for (const element of marksOf(surface, selector)) {
-      element.style.transition = "none";
+      for (const part of [element, ...element.querySelectorAll("*")]) part.style.transition = "none";
       for (const [name, colour] of [["ink", "black"], ["ground", "white"]]) element.style.setProperty(`--ash-admin-mark-${name}`, colour);
-      drawings.push([element.dataset.mark, await inkOf(element, {width, height, change: bare})]);
+      drawings.push([element.dataset[kind], await inkOf(element, {width, height, change: bare})]);
       element.removeAttribute("style");
     }
-    expect(drawings.map(([mark]) => mark)).toEqual(MARKS);
+    expect(drawings.map(([mark]) => mark)).toEqual(among);
     for (const [index, [mark, drawing]] of drawings.entries()) {
       expect(drawing.filter(Boolean).length, `${mark} is drawn`).toBeGreaterThan(20);
       for (const [other, rest] of drawings.slice(index + 1))
@@ -277,6 +361,9 @@ const withoutColour = (story, {width, height, selector = ".am-mark"}) => ({
 });
 export const WithoutColour = withoutColour(Field, {width: 160, height: 60});
 export const WithoutColourCompact = withoutColour(GridCompact, {width: 110, height: 34, selector: "td[data-col='1'] .am-mark"});
+
+/** Two states of one mark have the same outline, and the sign tells them apart. */
+export const EvidenceWithoutColour = withoutColour(Evidence, {width: 160, height: 60, kind: "evidence", among: STATES, keep: ".am-mark-glyph"});
 
 /** A surface as the encoder sends it: a table, a table drawn as cards and a detail card. */
 export const Recorded = {
