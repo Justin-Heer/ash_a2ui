@@ -1714,6 +1714,7 @@ defmodule AshA2ui.Encoder do
       "action" => %{"label" => action.label, "action" => "page_action", "context" => context}
     }
     |> put_refusal(action.run, action.refusals, view)
+    |> put_effects(action.effects, view)
     |> put_tone(action.tone)
     |> maybe_put("title", action.title)
   end
@@ -2568,6 +2569,7 @@ defmodule AshA2ui.Encoder do
         |> maybe_destructive(view, action, setting)
         |> put_visible_path(setting, action)
         |> put_refusal(action, refusals(table, action), view)
+        |> put_effects(setting && setting.effects, view)
         |> put_admin_prompt(view, table, action, setting, sfx)
       end)
 
@@ -2584,6 +2586,13 @@ defmodule AshA2ui.Encoder do
   # Catalog 3.74: where the record says why the action cannot be run on it.
   defp put_refusal(button, action, rules, view),
     do: maybe_put(button, "refusal", AshA2ui.Refusal.wire(action, rules, view.l10n))
+
+  # Catalog 3.75: the words of the dialog that asks first and shows what the act
+  # will do, which it reads when it opens ("act_effects").
+  defp put_effects(button, nil, _view), do: button
+
+  defp put_effects(button, _name, view),
+    do: Map.put(button, "effects", AshA2ui.Effects.wire(button["label"], view.l10n))
 
   # The master/detail row button (`select_context`): the same
   # `context_select` envelope the basic composition's per-row button

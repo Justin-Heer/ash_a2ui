@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: what an act will do, before it is confirmed (admin catalog 3.75.0)
+
+- `effects :release_effects` on an `action`: a calculation that returns what the action does besides what its name says.
+  Its row action, `header_action` and `act` of `pinned_acts` ask first, in a dialog that shows the list for that record.
+- Only an empty list says that there is nothing more. A preview that fails, is not answered within ten seconds, is hidden
+  from the reader or is no list is said to be not known, and that the act can have effects which are not shown. See
+  `AshA2ui.Effects` and ADR 0042.
+- Manifest: `confirm: :effects` and `confirm_label` on such a button. Tokens: `--ash-admin-effects-edge` and
+  `--ash-admin-effects-unknown-edge`.
+
 ### Added: why an act cannot be done now (admin catalog 3.74.0)
 
 - `AshA2ui.Refusal`, a validation for an update or destroy action: `validate {AshA2ui.Refusal, reasons:

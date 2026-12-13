@@ -193,6 +193,8 @@ import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
 import {definePinnedActsElement} from "./ash_admin_pinned_acts.js";
 // 3.74: why an act cannot be done now.
 import {refusals} from "./ash_admin_refusal.js";
+// 3.75: what an act will do, before it is confirmed.
+import {createAsk} from "./ash_admin_effects.js";
 // 3.72: how a page uses its window.
 import {createPageFit, pageFlow, pageFlowStyles} from "./ash_admin_page.js";
 
@@ -645,7 +647,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.74.0";
+export const ADMIN_CATALOG_VERSION = "3.75.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1166,6 +1168,10 @@ export function buildSchemas(basicCatalog = null) {
           // 3.74: where the row says why the action is refused on it,
           // {path, label, unknown} (ash_admin_refusal.js).
           refusal: RecordAny.optional(),
+          // 3.75: asks first, and shows what the action will do,
+          // {title, cancelLabel, label, reading, none, unknown}
+          // (ash_admin_effects.js).
+          effects: RecordAny.optional(),
           prompt: RecordAny.optional(),
         }),
       ).optional(),
@@ -2216,6 +2222,19 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     childRefs,
     str,
   });
+  // 3.75: a button of the page header or of the pinned acts, which asks first where the act says what it will do.
+  const runAct = (component, act, spec) => {
+    const run = (update) => {
+      component._amBusyAction = act.name;
+      markActionBusy(component);
+      component.requestUpdate();
+      dispatchActionSpec(component.context, spec, {update});
+    };
+    if (act.effects === undefined || act.effects === null) return run();
+    component._ask ??= createAsk(component, {tag: TAGS.confirmDialog, dispatch: dispatchActionSpec});
+    component._ask.open({effects: act.effects, label: act.label, destructive: act.danger, spec, run});
+  };
+
   definePinnedActsElement({
     A2uiLitElement,
     A2uiController,
@@ -2232,13 +2251,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       buttonLinkClass,
       send(component, act) {
         const spec = adminActionSpec(act.entry);
-        if (!spec) return;
-        component._amBusyAction = act.name;
-        markActionBusy(component);
-        component.requestUpdate();
-        dispatchActionSpec(component.context, spec);
+        if (spec) runAct(component, act, spec);
       },
-      settled: dropActionBusySubscriptions,
+      settled(component) {
+        dropActionBusySubscriptions(component);
+        component._ask?.close();
+      },
     },
   });
   defineChartElement({
@@ -2597,6 +2615,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.unwatchPaths();
         this.stopNav();
         this._amFit?.stop();
+        this._ask?.close();
         if (this._amSectionFrame) cancelAnimationFrame(this._amSectionFrame);
         this._amSectionFrame = null;
       }
@@ -2724,6 +2743,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
               href: action.href ? value(action.href) || null : null,
               entry: action.action || null,
               refusal: action.refusal,
+              effects: action.effects,
               record,
               offered: action.visible ? record[action.visible] === true : true,
               busy: this._amBusyAction === action.name,
@@ -2803,10 +2823,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       onHeaderAction(action) {
         const spec = adminActionSpec(action?.entry);
         if (!spec || this._amBusyAction || !this.context?.componentModel) return;
-        this._amBusyAction = action.name;
-        markActionBusy(this);
-        this.requestUpdate();
-        dispatchActionSpec(this.context, spec);
+        runAct(this, action, spec);
       }
 
       onActionSettled() {
@@ -4573,6 +4590,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.unwatchCurrent();
         this.unwatchSelected();
         this._amResize?.disconnect();
+        this._ask?.close();
         if (this._confirmEl && this._confirmEl.parentNode) {
           this._confirmEl.parentNode.removeChild(this._confirmEl);
         }
@@ -6148,6 +6166,26 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
         if (action.prompt && typeof action.prompt.content === "string") {
           this.openPrompt(action, index);
+          return;
+        }
+
+        if (action.effects !== undefined && action.effects !== null) {
+          // 3.75: asks as a destructive one does, and shows what it will do.
+          const rowIdentity = this.rowIdentity((this.controller?.props?.rows || [])[index], index);
+          const basePath = this.rowBasePath(index);
+          this._ask ??= createAsk(this, {tag: TAGS.confirmDialog, dispatch: dispatchActionSpec});
+          this._ask.open({
+            effects: action.effects,
+            label: str(action.label),
+            body: str(action.confirmBody),
+            destructive: action.destructive === true || isDanger(action),
+            spec: envelope,
+            basePath,
+            run: (update) => {
+              this.markRowActionBusyByIdentity(action, rowIdentity);
+              if (this.surface && this.context?.componentModel) dispatchActionSpec(this.context, envelope, {basePath, update});
+            },
+          });
           return;
         }
 
@@ -9252,6 +9290,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // 3.30: a dialog the person waits on (a submit running): no
         // actions, and Escape and the backdrop do nothing.
         blocking: {type: Boolean},
+        // 3.75: what the act will do, as readEffects has it, or null.
+        effects: {attribute: false},
       };
 
       constructor() {
@@ -9263,6 +9303,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.cancelLabel = "Cancel";
         this.destructive = true;
         this.blocking = false;
+        this.effects = null;
         this._amRestoreFocus = null;
       }
 
@@ -9309,6 +9350,56 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             color: var(--am-text-muted);
             font-size: var(--am-font-size-m);
           }
+          /* It opens over whatever its button stands in, so a pinned bar does not hold it under the others. */
+          .overlay[popover] {
+            box-sizing: border-box;
+            width: auto;
+            height: auto;
+            max-width: none;
+            max-height: none;
+            margin: 0;
+            border: none;
+            overflow: auto;
+            align-items: safe center;
+          }
+          .overlay[popover]::backdrop {
+            display: none;
+          }
+          .effects {
+            margin: 0 0 var(--am-space-xl);
+            padding-inline-start: var(--am-space-m);
+            border-inline-start: 3px solid var(--ash-admin-effects-edge, var(--am-border-strong));
+            font-size: var(--am-font-size-m);
+            overflow-wrap: anywhere;
+          }
+          .dialog-title + .effects {
+            margin-block-start: var(--am-space-m);
+          }
+          .dialog-body:has(+ .effects) {
+            margin-block-end: var(--am-space-m);
+          }
+          .effects[data-effects="reading"] {
+            color: var(--am-text-muted);
+          }
+          .effects[data-effects="unknown"] {
+            border-inline-start-color: var(--ash-admin-effects-unknown-edge, var(--am-warning));
+          }
+          .effects p {
+            margin: 0;
+          }
+          .effects p + * {
+            margin-block-start: var(--am-space-2xs);
+          }
+          .effects ul {
+            margin: 0;
+            padding-inline-start: 1.25em;
+          }
+          .effects li + li {
+            margin-block-start: var(--am-space-2xs);
+          }
+          .effects-label {
+            font-weight: var(--am-font-weight-semibold);
+          }
           .dialog-actions {
             display: flex;
             flex-wrap: wrap;
@@ -9343,6 +9434,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         if (!changedProperties.has("open")) return;
 
         if (this.open) {
+          const overlay = this.renderRoot?.querySelector(".overlay[popover]");
+          if (overlay && !overlay.matches(":popover-open")) overlay.showPopover();
           // Read before the heading takes focus: the control that opened
           // the dialog, from the root the dialog sits in (in shadow DOM,
           // document.activeElement would be the outermost host).
@@ -9420,12 +9513,30 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         }
       }
 
+      /** What the act will do: said again when it changes, as the dialog opens before it is read. */
+      renderEffects() {
+        const {state, label, lines} = this.effects;
+        return html`<div class="effects" id="am-dialog-effects" data-effects=${state} aria-live="polite">
+          ${state === "known"
+            ? html`<p class="effects-label">${label}</p>
+                <ul>
+                  ${lines.map((line) => html`<li>${line}</li>`)}
+                </ul>`
+            : state === "none"
+              ? html`<p class="effects-label">${label}</p>
+                  <p>${lines[0]}</p>`
+              : html`<p>${lines[0]}</p>`}
+        </div>`;
+      }
+
       render() {
         if (!this.open) return nothing;
+        const described = ["am-dialog-body", this.effects ? "am-dialog-effects" : ""].join(" ").trim();
 
         return html`
           <div
             class="overlay"
+            popover=${this.effects ? "manual" : nothing}
             @keydown=${(event) => this.onKeydown(event)}
             @pointerdown=${(event) => {
               // Clicking the backdrop cancels; clicks inside the dialog do not.
@@ -9437,7 +9548,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="am-dialog-title"
-              aria-describedby="am-dialog-body"
+              aria-describedby=${described}
               aria-busy=${this.blocking ? "true" : nothing}
             >
               <h2 class="dialog-title" id="am-dialog-title" tabindex="-1" data-dialog-heading>
@@ -9446,6 +9557,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
               ${this.body
                 ? html`<p class="dialog-body" id="am-dialog-body">${str(this.body)}</p>`
                 : nothing}
+              ${this.effects ? this.renderEffects() : nothing}
               ${this.blocking
                 ? nothing
                 : html`<div class="dialog-actions">
@@ -9454,6 +9566,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                       label: str(this.confirmLabel) || "Confirm",
                       tone: "primary",
                       destructive: this.destructive,
+                      disabled: this.effects?.state === "reading",
                       onClick: () => this.confirm(),
                     })}
                   </div>`}

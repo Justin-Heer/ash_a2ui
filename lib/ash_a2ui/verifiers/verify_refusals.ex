@@ -43,11 +43,14 @@ defmodule AshA2ui.Verifiers.VerifyRefusals do
     end
   end
 
+  @doc false
   # A resource that extends AshA2ui itself is its DSL state while it compiles.
-  defp readable?(resource) when is_map(resource), do: true
-  defp readable?(resource), do: Code.ensure_loaded?(resource) and ResourceInfo.resource?(resource)
+  def readable?(resource) when is_map(resource), do: true
+  def readable?(resource), do: Code.ensure_loaded?(resource) and ResourceInfo.resource?(resource)
 
-  defp offered(entities, target) do
+  @doc false
+  # {path, resource, action} of each button that acts on the one record it stands for.
+  def offered(entities, target) do
     contexts =
       for %AshA2ui.Context{} = each <- entities, into: %{}, do: {each.name, each.resource}
 
@@ -82,26 +85,28 @@ defmodule AshA2ui.Verifiers.VerifyRefusals do
   end
 
   defp message(resource, name, _where) do
-    cond do
-      is_nil(ResourceInfo.calculation(resource, name)) ->
-        "is refused by AshA2ui.Refusal with #{inspect(name)}, which is not a calculation of " <>
-          "its resource"
+    if is_nil(ResourceInfo.calculation(resource, name)) do
+      "is refused by AshA2ui.Refusal with #{inspect(name)}, which is not a calculation of " <>
+        "its resource"
+    else
+      why = unsettled(resource, name)
+      why && "is refused with the words of #{inspect(name)}, " <> why
+    end
+  end
 
-      # A resource that is still compiling cannot be asked about its policies.
-      is_map(resource) or Mark.hideable?(resource, name) ->
-        nil
+  @doc false
+  # Why nothing says whether a reader may know what the calculation `name` tells, or nil.
+  def unsettled(resource, name) do
+    # A resource that is still compiling cannot be asked about its policies.
+    with false <- is_map(resource) or Mark.hideable?(resource, name),
+         {other, field} <- Mark.hidden_elsewhere(resource, name) do
+      field = if field == :any, do: "a field", else: inspect(field)
 
-      hidden = Mark.hidden_elsewhere(resource, name) ->
-        {other, field} = hidden
-        field = if field == :any, do: "a field", else: inspect(field)
-
-        "is refused with the words of #{inspect(name)}, which is computed from #{field} of " <>
-          "#{inspect(other)}. A field policy can hide that from a reader, and " <>
-          "#{inspect(name)} would tell them of it. Put a field policy on #{inspect(name)} " <>
-          "that says who may see it"
-
-      true ->
-        nil
+      "which is computed from #{field} of #{inspect(other)}. A field policy can hide that " <>
+        "from a reader, and #{inspect(name)} would tell them of it. Put a field policy on " <>
+        "#{inspect(name)} that says who may see it"
+    else
+      _settled -> nil
     end
   end
 end

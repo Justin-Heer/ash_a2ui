@@ -262,10 +262,11 @@ defmodule AshA2ui.Experience do
   3.71 the `claims` of a value whose sources disagree (`AshA2ui.Claims`); 3.72
   how a page uses its window (`page_flow`) and what a column is for (`purpose`,
   `AshA2ui.Layout`); 3.73 the acts of a page that stay in view
-  (`AshA2ui.PinnedActs`); 3.74 why an act cannot be done now (`AshA2ui.Refusal`).
+  (`AshA2ui.PinnedActs`); 3.74 why an act cannot be done now (`AshA2ui.Refusal`);
+  3.75 what an act will do, before it is confirmed (`AshA2ui.Effects`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.74.0"
+  def admin_catalog_version, do: "3.75.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

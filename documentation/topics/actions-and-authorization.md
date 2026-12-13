@@ -54,6 +54,7 @@ The `action.name` vocabulary (for `ashAction`, `args.name`):
 |---|---|---|
 | `"submit_form"` | The form component was submitted | The form's `create_action` or `update_action` (with `recordId` → update, without → create) |
 | `"invoke"` | A row action button was clicked (or a prompt Modal confirmed) | The named action in `row_actions` |
+| `"act_effects"` | The dialog of an action with `effects` opened | No Ash write — the call is answered with what the action will do, and the surface is left as it was |
 | `"prompt"` | A prompt Modal's trigger was clicked | No Ash write — pre-fills `/prompt/values/<action>` for the Modal inputs |
 | `"start_create"` | The Create button was clicked | No Ash write — opens the task panel in create mode over a fresh `/form` |
 | `"view_record"` | A row's View control was clicked | An authorized read — the record shows read-only in the panel (`/ui/panel/record`); `/form` is untouched |
@@ -362,6 +363,26 @@ refuse it. Put `:withheld` in the place of a reason that the reader may not know
 fields that a policy hides, and
 [ADR 0041](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0041-the-rule-that-refuses-an-act-says-why.md) the
 reasons.
+
+## What an action will do (`effects`)
+
+An action can say what it will do to a record before it is confirmed (admin catalog 3.75):
+
+```elixir
+action :release do
+  effects :release_effects
+end
+
+# on the resource: ["The carrier is told by mail.", ...], or [] when there is nothing more to say
+calculate :release_effects, {:array, :string}, MyApp.ReleaseEffects, public?: true
+```
+
+Its row action, its `header_action` and its `act` of `pinned_acts` then open a dialog that asks, reads the calculation
+for that record and shows the list. Only an empty list is shown as nothing more. `nil`, a failure, an answer that takes
+longer than ten seconds and a calculation that a field policy hides are shown as not known, with the warning that the act
+can have effects that are not shown. The reader can still confirm it then. `AshA2ui.Effects` has the rules.
+
+The dialog does not refuse anything. What must not be done yet is for `AshA2ui.Refusal`.
 
 ## `row_actions` is the allowlist
 

@@ -3475,7 +3475,8 @@ action name
 
 Per-action metadata: the button label and tone, refresh targets,
 argument prompts, per-row visibility conditions, a confirmation
-(`confirm`), and host-delegated dispatch (`via`).
+(`confirm`), a preview of what it will do (`effects`), and
+host-delegated dispatch (`via`).
 
 
 ### Nested DSLs
@@ -3529,6 +3530,14 @@ end
 ```
 
 ```
+action :release do
+  # What it will do, from a calculation, and a dialog that shows it first.
+  effects :release_effects
+end
+
+```
+
+```
 action :reject do
   # A red button. It asks for nothing more: `confirm` does that.
   tone :danger
@@ -3572,6 +3581,7 @@ end
 | [`prompt_title`](#a2ui-action-prompt_title){: #a2ui-action-prompt_title } | `String.t` |  | Heading shown inside the prompt Modal. Defaults to the action's `label`, else the humanized action name. |
 | [`visible_when`](#a2ui-action-visible_when){: #a2ui-action-visible_when } | `keyword` | `[]` | Per-record conditions gating this row action, ANDed together (`visible_when status: :pending`). Keys are public attributes or public expression calculations; `nil` values mean `is_nil`, list values mean membership, anything else is equality. Enforced server-side on every invoke; rendering hides the button per row. A bulk action applies the same check to each selected record and counts the records that fail it as skipped. |
 | [`confirm`](#a2ui-action-confirm){: #a2ui-action-confirm } | `:destructive` |  | `:destructive` makes the admin catalog's grid ask for confirmation through its ConfirmDialog before invoking this row action, as it does for every destroy: the row button opens the dialog, and its confirm control (labelled with the action's `label`) sends the unchanged `invoke`. For an action whose effect is drastic without being a destroy (deactivating a person). Unlike a destroy's, the dialog does not say the action cannot be undone. Row actions only, and not with `prompt_fields`, whose prompt is the confirmation. The basic catalog has no confirmation dialog and invokes on click, as it does for a destroy. To colour a button without asking, declare `tone :danger` instead. |
+| [`effects`](#a2ui-action-effects){: #a2ui-action-effects } | `atom` |  | A calculation of the resource that says what running this action on a record will do, as a list of sentences. Every row action, `header_action` and `act` of `pinned_acts` that runs the action then asks first, in the admin catalog's dialog, which shows the list. Only an empty list says that there is nothing more: a preview that fails, is hidden from the reader or is no list is said to be not known. Not with `prompt_fields`, whose prompt is the confirmation. See `AshA2ui.Effects`. |
 | [`via`](#a2ui-action-via){: #a2ui-action-via } | `mfa` |  | Delegate this row action to a host-provided function instead of running the mapped Ash action directly (`via {MyApp.Tasks, :check_in, ["board"]}`). The framework knows nothing about the host's engine: at click time the handler fetches the row's record (with any `visible_when` condition calculations loaded, enforced as always) and calls     apply(module, function, [context \| extra_args]) where `context` is a map carrying the dispatch state:   * `:record` — the row's record, loaded as the surface loads it   * `:actor` — the actor the host passed to the handler (`nil` when none)   * `:tenant` — the tenant the host passed to the handler   * `:action` — the row-action name (atom)   * `:surface_id` — the surface's id   * `:selected` — the surface's context selections (see     `AshA2ui.ContextRunner.selected/2`; `%{}` without contexts) The MFA returns the same shape the direct path does — `:ok` \| `{:ok, term}` \| `{:error, Ash.Error.t()}` (any Ash error class or exception; mapped exactly like a direct invocation's failure: `Ash.Error.Forbidden` to a not-authorized status, validation errors to `/errors/<field>`) — and the result renders through the standard success/error channels unchanged: success refreshes the tables (honoring `refreshes`) and reports the action's status text; errors go to the typed `/ui/feedback` error. The client is unaware `via` exists: the emitted button is the ordinary `invoke` row action, addressed by the same action name. The named Ash action must still exist (it remains the row-action allowlist entry and the button's label source); `via` only reroutes the dispatch. Mutually exclusive with `prompt_fields` (the prompt exists to collect values cast against the direct Ash action). Row and bulk actions only; a bulk action calls the MFA once per selected record. |
 
 

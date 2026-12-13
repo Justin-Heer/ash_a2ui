@@ -110,6 +110,12 @@ defmodule AshA2ui.Test.Parcel do
               {:array, :string},
               expr(if is_nil(stamp), do: ["No stamp."], else: [])
 
+    calculate :release_effects, {:array, :term}, AshA2ui.Test.ReleaseEffects, public?: true
+
+    calculate :recall_effects,
+              {:array, :string},
+              expr(if is_nil(stamp), do: [], else: ["The stamp is void."])
+
     calculate :scrap_reasons, {:array, :term}, AshA2ui.Test.ScrapReasons, public?: true
     calculate :release_reasons, {:array, :term}, AshA2ui.Test.ReleaseReasons, public?: true
     calculate :recall_reasons, {:array, :term}, AshA2ui.Test.ReleaseReasons, public?: true
@@ -140,6 +146,35 @@ defmodule AshA2ui.Test.Parcel do
       authorize_if always()
     end
   end
+end
+
+defmodule AshA2ui.Test.ReleaseEffects do
+  @moduledoc "Fixture: what a release does, by the parcel's name."
+
+  use Ash.Resource.Calculation
+
+  @impl true
+  def load(_query, _opts, _context), do: [:name]
+
+  @impl true
+  def calculate(parcels, _opts, context) do
+    case Enum.map(parcels, &effects(&1.name, context)) do
+      [:error] -> {:error, "the register cannot be reached"}
+      effects -> effects
+    end
+  end
+
+  defp effects("plain", _context), do: ["The carrier is told by mail.", " It cannot be changed. "]
+  defp effects("nothing", _context), do: []
+  defp effects("missing", _context), do: nil
+  defp effects("raises", _context), do: raise("the register cannot be reached")
+  defp effects("fails", _context), do: :error
+
+  defp effects("partly", _context),
+    do: ["The carrier is told by mail.", :withheld, :withheld, "", 7]
+
+  defp effects("reader", %{actor: actor}), do: ["#{actor.id} signs it."]
+  defp effects(_name, _context), do: ["It leaves the depot."]
 end
 
 defmodule AshA2ui.Test.ParcelBox do
@@ -246,6 +281,15 @@ defmodule AshA2ui.Test.ParcelsUI do
 
     action :release do
       visible_when held: true
+      effects :release_effects
+    end
+
+    action :recall do
+      effects :recall_effects
+    end
+
+    action :destroy do
+      effects :release_effects
     end
   end
 end

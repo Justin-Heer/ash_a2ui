@@ -214,6 +214,7 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
           href: act.href ? read(act.href) || null : null,
           entry: act.action || null,
           refusal: act.refusal,
+          effects: act.effects,
           record,
           offered: act.visible ? record[act.visible] === true : true,
           busy: this._amBusyAction === act.name,

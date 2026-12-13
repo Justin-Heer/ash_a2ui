@@ -8,9 +8,10 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.74.0",
+        "version": "3.75.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
+          "3.75.0": "Additive: effects on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: the button asks first, in the confirmation dialog, which shows what the act will do to the record. The dialog asks for it when it opens, with an act_effects call that carries the context of the press and its name under of, and is answered with {known: true, effects: [text]} or {known: false, why: text}. Only an empty effects list says that there is nothing more. Any other answer, a failure and no answer are drawn as not known, with unknown. A renderer that ignores it runs the act on press, as before. The catalogId is unchanged.",
           "3.74.0": "Additive: refusal on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: where the record says what speaks against the act, as a list of words. An empty list is the only answer that lets the button run it. With anything else the button stays in its place and in the tab order, is announced as not available with the words, and only shows them when it is pressed. A renderer that ignores it draws a button that the server refuses. The catalogId is unchanged.",
           "3.73.0": "Additive: pinnedActs, the acts of a page that stay in view in a bar at its bottom, with the record that they act on by its name, and pinned on entityPage, the id of that component. The saveBar and the stepBar of such a page stand above the bar.",
           "3.72.0": "Additive: flow on entityPage and on its splitView, how the page uses its window: page (it scrolls, and nothing in it has a scrollbar of its own from top to bottom) or fit (it fills the window, and the columns of the splitView scroll); and purpose on a splitView's column, what the column is for: act, evidence or watch, which sets theme tokens whose defaults draw nothing. Without them a page is drawn as before. A renderer that ignores them draws the page that scrolls. The catalogId is unchanged.",
@@ -254,6 +255,20 @@
                       "unknown": { "type": "string" }
                     },
                     "required": ["path", "label", "unknown"],
+                    "additionalProperties": false
+                  },
+                  "effects": {
+                    "type": "object",
+                    "description": "Optional (3.75): the button asks first, in the confirmation dialog, which shows what the act will do. The words of that dialog: its title and Cancel, label over the effects, reading while they are asked for (act_effects), none for an empty list, and unknown for anything else. The act cannot be confirmed while they are read, and is run on the record that they were read for.",
+                    "properties": {
+                      "title": { "type": "string" },
+                      "cancelLabel": { "type": "string" },
+                      "label": { "type": "string" },
+                      "reading": { "type": "string" },
+                      "none": { "type": "string" },
+                      "unknown": { "type": "string" }
+                    },
+                    "required": ["title", "cancelLabel", "label", "reading", "none", "unknown"],
                     "additionalProperties": false
                   }
                 },
@@ -1006,6 +1021,20 @@
                   "unknown": { "type": "string" }
                 },
                 "required": ["path", "label", "unknown"],
+                "additionalProperties": false
+              },
+              "effects": {
+                "type": "object",
+                "description": "Optional (3.75): the button asks first, in the confirmation dialog, which shows what the act will do. The words of that dialog: its title and Cancel, label over the effects, reading while they are asked for (act_effects), none for an empty list, and unknown for anything else. The act cannot be confirmed while they are read, and is run on the record that they were read for.",
+                "properties": {
+                  "title": { "type": "string" },
+                  "cancelLabel": { "type": "string" },
+                  "label": { "type": "string" },
+                  "reading": { "type": "string" },
+                  "none": { "type": "string" },
+                  "unknown": { "type": "string" }
+                },
+                "required": ["title", "cancelLabel", "label", "reading", "none", "unknown"],
                 "additionalProperties": false
               },
               "prompt": {
@@ -2391,6 +2420,20 @@
                   "unknown": { "type": "string" }
                 },
                 "required": ["path", "label", "unknown"],
+                "additionalProperties": false
+              },
+              "effects": {
+                "type": "object",
+                "description": "Optional (3.75): the button asks first, in the confirmation dialog, which shows what the act will do. The words of that dialog: its title and Cancel, label over the effects, reading while they are asked for (act_effects), none for an empty list, and unknown for anything else. The act cannot be confirmed while they are read, and is run on the record that they were read for.",
+                "properties": {
+                  "title": { "type": "string" },
+                  "cancelLabel": { "type": "string" },
+                  "label": { "type": "string" },
+                  "reading": { "type": "string" },
+                  "none": { "type": "string" },
+                  "unknown": { "type": "string" }
+                },
+                "required": ["title", "cancelLabel", "label", "reading", "none", "unknown"],
                 "additionalProperties": false
               }
             },

@@ -119,6 +119,9 @@
  *              (3.74) refused-ink text-muted · refused-ground transparent ·
  *              refused-edge border-strong, for a button whose act is refused
  *              now. Its words are read, so the ink keeps a contrast of 4.5:1.
+ *              (3.75) effects-edge border-strong · effects-unknown-edge
+ *              warning, the line beside what an act will do, in the dialog
+ *              that asks, and beside "not known" in its place.
  *
  * ## Motion
  *
