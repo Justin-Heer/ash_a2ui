@@ -189,6 +189,8 @@ import {GAUGE_KINDS, gaugeEntry, markEntry, valueMarks} from "./ash_admin_marks.
 import {meterEntry, valueMeter} from "./ash_admin_meter.js";
 // 3.71: what each source says of a value that they disagree about.
 import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
+// 3.73: the acts pinned to the bottom of a page.
+import {definePinnedActsElement} from "./ash_admin_pinned_acts.js";
 // 3.72: how a page uses its window.
 import {createPageFit, pageFlow, pageFlowStyles} from "./ash_admin_page.js";
 
@@ -641,7 +643,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.72.0";
+export const ADMIN_CATALOG_VERSION = "3.73.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -752,6 +754,7 @@ const TAGS = {
   flowProgress: "ash-admin-flow-progress",
   fileUpload: "ash-admin-file-upload",
   stepBar: "ash-admin-step-bar",
+  pinnedActs: "ash-admin-pinned-acts",
 };
 
 /** Basic input kinds this catalog replaces with a11y-hardened elements. */
@@ -1024,6 +1027,8 @@ export function buildSchemas(basicCatalog = null) {
       ).optional(),
       // 3.72: how the page uses its window, "page" or "fit".
       flow: Str.optional(),
+      // 3.73: the id of the pinnedActs component, the last thing in the page.
+      pinned: Str.optional(),
       weight: Num.optional(),
     }),
 
@@ -1356,6 +1361,18 @@ export function buildSchemas(basicCatalog = null) {
       previous: RecordAny.optional(),
       separator: Str.optional(),
       actions: ArrayOf(RecordAny),
+      weight: Num.optional(),
+    }),
+
+    // 3.73: the acts pinned to the bottom of the page. `record` and `chosen`
+    // are bound; actions are a page header's ({name, label, variant, tone?,
+    // title?, visible?, href? | action?}), their keys read from the record.
+    pinnedActs: EmptyObject.extend({
+      record: DynamicValueSchema.nullable().optional(),
+      chosen: DynamicValueSchema.nullable().optional(),
+      label: Str,
+      actions: ArrayOf(RecordAny),
+      strings: RecordAny,
       weight: Num.optional(),
     }),
 
@@ -2184,6 +2201,30 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     childRefs,
     str,
   });
+  definePinnedActsElement({
+    A2uiLitElement,
+    A2uiController,
+    apis: adminApis,
+    tag: TAGS.pinnedActs,
+    bars: `${TAGS.saveBar}, ${TAGS.stepBar}`,
+    lit,
+    styles: {shared, buttons},
+    str,
+    acts: {
+      isDanger,
+      renderActionButton,
+      buttonLinkClass,
+      send(component, act) {
+        const spec = adminActionSpec(act.entry);
+        if (!spec) return;
+        component._amBusyAction = act.name;
+        markActionBusy(component);
+        component.requestUpdate();
+        dispatchActionSpec(component.context, spec);
+      },
+      settled: dropActionBusySubscriptions,
+    },
+  });
   defineChartElement({
     A2uiLitElement,
     A2uiController,
@@ -2942,6 +2983,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           ${props.nav
             ? html`<div class="page-with-nav">${this.renderNav(props.nav)} ${this.renderBody(props)}</div>`
             : this.renderBody(props)}
+          ${childRefs([props.pinned]).map((ref) => this.renderNode(ref))}
         `;
       }
 
@@ -3677,7 +3719,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           :host {
             display: block;
             position: sticky;
-            bottom: 0;
+            /* Over the acts that are pinned to the page (3.73), if it has any. */
+            bottom: var(--am-pinned-height, 0px);
             z-index: 30;
           }
           .bar {
@@ -7430,7 +7473,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           :host {
             display: block;
             position: sticky;
-            bottom: 0;
+            /* Over the acts that are pinned to the page (3.73), if it has any. */
+            bottom: var(--am-pinned-height, 0px);
             z-index: 30;
           }
           :host([hidden]) {

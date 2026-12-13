@@ -1728,6 +1728,29 @@ cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
   by) or `:watch` (what they keep an eye on). It changes nothing until a theme sets
   `--ash-admin-pane-<purpose>-ground`, `-padding`, `-edge` or `-edge-color`. Never say by it what the words do
   not.
+- The acts of a long page stay in view with `pinned_acts` (admin catalog 3.73):
+
+  ```elixir
+  pinned_acts do
+    context :invoice
+    label :number                 # names the record for the reader: never an id
+    none "No invoice is chosen."
+
+    act :send_back do
+      run :send_back
+    end
+
+    act :approve do
+      run :approve
+      visible :awaiting_approval?
+      variant :primary
+    end
+  end
+  ```
+
+  An `act` takes what a `header_action` takes: `run` (an update action) or `href` (a field), with `visible`, `label`,
+  `variant` and `title`. Put an act in the header or in the bar, not in both. Do not build a bar of your own over the
+  page: this one covers neither the last row nor the control that has the focus.
 - One job for each control. Two buttons that do the same are one too many, and a button that does two things is
   two.
 - Say a fact once. A title does not repeat the navigation, and a line under it does not repeat the title.

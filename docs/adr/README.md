@@ -46,3 +46,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0037](0037-sources-that-disagree-are-not-unknown.md) | Sources that disagree are not unknown | proposed |
 | [0038](0038-a-page-does-not-pick-a-claim.md) | A page does not pick one of the claims | proposed |
 | [0039](0039-a-page-scrolls-or-it-fits.md) | A page scrolls, or it fits its window | proposed |
+| [0040](0040-acts-that-stay-in-view-name-their-record.md) | Acts that stay in view name their record | proposed |

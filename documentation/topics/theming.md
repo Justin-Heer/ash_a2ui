@@ -279,6 +279,8 @@ paper the shapes are drawn as they are on a page.
 | `--ash-admin-pane-<purpose>-edge` / `-edge-color` | `0px` / `border` | the line round it: its width and its colour |
 | `--ash-admin-fit-min-width` / `-min-height` | `48rem` / `24rem` | the least window that a page with `page_flow :fit` fills: in a smaller one it scrolls. In `rem` or `px` |
 | `--ash-admin-log-height` | `24rem` | how high a log gets before it scrolls |
+| `--ash-admin-pinned-ground` / `-ink` (3.73) | `surface` / `text` | the background and the words of the acts pinned to a page |
+| `--ash-admin-pinned-edge` / `-edge-color` (3.73) | `border-width` / `border` | the line over them |
 
 A page with a `page_flow` sets `--ash-admin-grid-max-height`, `-matrix-height`, `-graph-height` and `-log-height` to
 `none` in itself.

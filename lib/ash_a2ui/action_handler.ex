@@ -3242,7 +3242,7 @@ defmodule AshA2ui.ActionHandler do
   # the button's `visible` field and `Ash.can?/3` gate it on the server as
   # on the screen.
   defp page_action(context, %{view: view} = env) do
-    header = view.page_header
+    header = page_action_place(view, context)
 
     with {:ok, action} <- page_action_target(view, header, context),
          {:ok, record_id} <- page_action_record_id(view, context),
@@ -3262,6 +3262,10 @@ defmodule AshA2ui.ActionHandler do
            do: followed_by(env, text, messages, card)
     end
   end
+
+  # A button of the header, or one of the acts pinned to the page (3.73).
+  defp page_action_place(view, %{"place" => "pinned_acts"}), do: view.pinned_acts
+  defp page_action_place(view, _context), do: view.page_header
 
   defp page_action_target(view, header, context) do
     name = Map.get(context, "action")

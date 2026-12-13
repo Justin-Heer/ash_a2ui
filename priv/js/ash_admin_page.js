@@ -51,6 +51,8 @@ export function pageFlowStyles(css) {
       /* It scrolls when what is over the columns leaves them no room, and when there are no columns. */
       :host([data-fit]) .page-body {
         position: relative;
+        /* The acts pinned to the page (3.73) are under what scrolls here, and not over it. */
+        --am-pinned-height: 0px;
         flex: 1 1 0;
         min-block-size: 0;
         overflow-y: auto;
@@ -66,7 +68,7 @@ export function pageFlowStyles(css) {
 const around = (element) => element.assignedSlot ?? element.parentElement ?? element.getRootNode?.()?.host ?? null;
 
 /** The elements around `element`, up to the one that it scrolls in, which is the last. */
-function frame(element) {
+export function scrollFrame(element) {
   const found = [];
   for (let each = around(element); each; each = around(each)) {
     found.push(each);
@@ -93,7 +95,7 @@ export function createPageFit(host) {
   };
 
   const measure = () => {
-    const elements = frame(host);
+    const elements = scrollFrame(host);
     const scroller = elements.at(-1);
     if (!scroller) return;
     const whole = scroller === document.scrollingElement;
@@ -125,7 +127,7 @@ export function createPageFit(host) {
     if (flow !== "fit") return stop();
     if (!observer) {
       observer = new ResizeObserver(measure);
-      for (const each of [host, ...frame(host)]) observer.observe(each);
+      for (const each of [host, ...scrollFrame(host)]) observer.observe(each);
       window.addEventListener("resize", measure);
     }
     measure();

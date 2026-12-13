@@ -278,7 +278,7 @@ defmodule AshA2ui.Encoder do
 
   # The admin catalog's own components (priv/a2ui/admin_v1/catalog.json).
   # Every other component the encoder emits is a basic-catalog component.
-  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
+  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination pinnedActs receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -1284,6 +1284,7 @@ defmodule AshA2ui.Encoder do
       |> put_page_header(view)
       |> put_lead(view, lead)
       |> put_section_nav(view)
+      |> maybe_put("pinned", view.pinned_acts && "pinned_acts")
       |> put_flow_frame(view)
       |> put_page_flow(view)
 
@@ -1307,7 +1308,7 @@ defmodule AshA2ui.Encoder do
           section_wrappers ++ pane_components ++ split_components ++ form_sections
     ] ++
       [admin_status_banner() | action_result_components()] ++
-      save_bar_components(view) ++ step_bar_components(view)
+      save_bar_components(view) ++ step_bar_components(view) ++ pinned_acts_components(view)
   end
 
   # --- worlds (AshA2ui.World) ---
@@ -1635,6 +1636,47 @@ defmodule AshA2ui.Encoder do
       }
 
     Map.put(root, "header", wire)
+  end
+
+  # 3.73: the acts pinned to the bottom of the page. Each is sent as a header's
+  # button is, with the place it is in, since its name is its own there.
+  defp pinned_acts_components(%{pinned_acts: nil}), do: []
+
+  defp pinned_acts_components(%{pinned_acts: bar} = view) do
+    path = "/detail/#{bar.context}"
+    # The page puts the name in: it reads the record that is chosen when it draws.
+    filled = [record: "%{record}"]
+
+    [
+      %{
+        "id" => "pinned_acts",
+        "component" => "pinnedActs",
+        "record" => %{"@path" => path},
+        "chosen" => %{"@path" => "/context/#{bar.context}/value"},
+        "label" => to_string(bar.label),
+        "actions" => Enum.map(bar.actions, &pinned_act(&1, path, view)),
+        "strings" => %{
+          "name" => t(view, msg("Acts")),
+          "on" => t(view, msg("Acts on %{record}"), filled),
+          "idle" => t(view, msg("No act is offered on %{record}"), filled),
+          "unnamed" => t(view, msg("Acts on the chosen record. Its name is not known.")),
+          "none" => bar.none,
+          "unread" => t(view, msg("What is chosen could not be read."))
+        }
+      }
+    ]
+  end
+
+  defp pinned_act(act, path, view) do
+    case header_action(act, path, view) do
+      %{"action" => _envelope} = button ->
+        button
+        |> Map.put("visible", AshA2ui.PinnedActs.key(act))
+        |> put_in(["action", "context", "place"], "pinned_acts")
+
+      link ->
+        link
+    end
   end
 
   defp header_item(item) do

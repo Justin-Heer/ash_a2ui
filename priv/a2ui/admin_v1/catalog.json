@@ -8,9 +8,10 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.72.0",
+        "version": "3.73.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
+          "3.73.0": "Additive: pinnedActs, the acts of a page that stay in view in a bar at its bottom, with the record that they act on by its name, and pinned on entityPage, the id of that component. The saveBar and the stepBar of such a page stand above the bar.",
           "3.72.0": "Additive: flow on entityPage and on its splitView, how the page uses its window: page (it scrolls, and nothing in it has a scrollbar of its own from top to bottom) or fit (it fills the window, and the columns of the splitView scroll); and purpose on a splitView's column, what the column is for: act, evidence or watch, which sets theme tokens whose defaults draw nothing. Without them a page is drawn as before. A renderer that ignores them draws the page that scrolls. The catalogId is unchanged.",
           "3.71.0": "Additive: claims on fieldDisplay and on a dataGrid column, a binding to what each source says of a value while its sources are in conflict. The record then carries null as the value, and the claims are drawn in its place, with who says each and when, and how many are withheld from the reader. In a receiptDrawer the mark conflicting of a step, the value state claims, and a row of the kind claim for each. A renderer that ignores claims draws an empty value with its mark, and never one of the claims as the value. The catalogId is unchanged.",
           "3.70.0": "Additive: the mark conflicting, for a value whose sources disagree: a double outline. The evidence conflicting decides it, and no longer unknown. A renderer that does not know the mark draws it as unknown, as it did. The catalogId is unchanged.",
@@ -129,6 +130,10 @@
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "Ids of the page body components, in order."
+        },
+        "pinned": {
+          "$ref": "common_types.json#/$defs/ComponentId",
+          "description": "Optional (3.73): the id of the pinnedActs component, drawn after the page's last row (not among the children)."
         },
         "flow": {
           "type": "string",
@@ -2296,6 +2301,119 @@
         }
       ]
     },
+    "pinnedActs": {
+      "type": "object",
+      "description": "Additive (3.73): the acts of a page that stay in view, and the last thing in the entityPage that names it in pinned. A bar that sticks to the bottom of the window and names the record that its buttons act on. While nothing is chosen, or what is chosen was not read (record.id is not chosen), it says so and has no buttons. It never covers the control that has the focus, and is not pinned where it would take more than a third of the window. Every word is the server's.",
+      "properties": {
+        "component": {
+          "const": "pinnedActs"
+        },
+        "record": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "The record the acts are run on, /detail/<context>."
+        },
+        "chosen": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "The id of the chosen record, /context/<context>/value; empty when none is."
+        },
+        "label": {
+          "type": "string",
+          "description": "The key of the record that names it for a reader."
+        },
+        "actions": {
+          "type": "array",
+          "description": "The bar's buttons, each as one of the page header's: {name, label, variant, tone?, href?, visible?, title?, action?}. href and visible are keys of the record: a link without an address is left out, and so is a button whose visible is not true. One that runs an action carries action, the envelope of page_action with place pinned_acts, and visible is _pinned_act_<name>; the server checks every call again.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "variant": {
+                "type": "string",
+                "enum": [
+                  "primary",
+                  "secondary",
+                  "quiet"
+                ]
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "danger"
+                ],
+                "description": "Optional (3.59): danger draws the button as one that refuses, removes or stops. It asks for nothing."
+              },
+              "href": {
+                "type": "string"
+              },
+              "visible": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "action": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "name",
+              "label",
+              "variant"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "strings": {
+          "type": "object",
+          "description": "What the bar says: its accessible name; on, while there are acts, and idle, while none is offered, both with %{record} where the name goes; unnamed, when the record has no name that can be read; none, when nothing is chosen; and unread, when what is chosen could not be read.",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "on": {
+              "type": "string"
+            },
+            "idle": {
+              "type": "string"
+            },
+            "unnamed": {
+              "type": "string"
+            },
+            "none": {
+              "type": "string"
+            },
+            "unread": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "on",
+            "idle",
+            "unnamed",
+            "none",
+            "unread"
+          ],
+          "additionalProperties": false
+        },
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "component",
+        "record",
+        "chosen",
+        "label",
+        "actions",
+        "strings"
+      ]
+    },
     "stepBar": {
       "type": "object",
       "description": "Additive (3.37): a step's bar, pinned to the bottom of the page and the entityPage's last child: the link back to the step before at the start, the ways on at the end (the secondary ones, the separator when both kinds are there, then the primary ones). Each way on is a navigation (href, pagePath, or hrefPath on the selected row) or an action (action, an envelope). An action with selection waits, disabled, for a row selected in that table (dataGrid selectRow). Every word is the server's. The stock element draws a chevron pointing back on previous and on after the others; a host swap draws its own.",
@@ -3624,7 +3742,7 @@
       "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
     },
     "anyComponent": {
-      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}, {"$ref": "#/components/matrixGrid"}]
+      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/pinnedActs"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}, {"$ref": "#/components/matrixGrid"}]
     },
     "anyFunction": {
       "oneOf": [

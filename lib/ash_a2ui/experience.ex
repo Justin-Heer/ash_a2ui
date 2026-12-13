@@ -261,10 +261,11 @@ defmodule AshA2ui.Experience do
   matrix and where a label is beside its value; 3.70 the mark `conflicting`;
   3.71 the `claims` of a value whose sources disagree (`AshA2ui.Claims`); 3.72
   how a page uses its window (`page_flow`) and what a column is for (`purpose`,
-  `AshA2ui.Layout`).
+  `AshA2ui.Layout`); 3.73 the acts of a page that stay in view
+  (`AshA2ui.PinnedActs`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.72.0"
+  def admin_catalog_version, do: "3.73.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

@@ -251,6 +251,29 @@ A column's `purpose` is `:act`, `:evidence` or `:watch`, and is drawn only by a 
 Theming). `AshA2ui.Layout` has the rules, and
 [ADR 0039](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0039-a-page-scrolls-or-it-fits.md) the reasons.
 
+### Acts that stay in view: `pinned_acts`
+
+```elixir
+pinned_acts do
+  context :invoice
+  label :number
+  none "No invoice is chosen."
+
+  act :approve do
+    run :approve
+    visible :awaiting_approval?
+    variant :primary
+  end
+end
+```
+
+A bar at the bottom of the page (catalog 3.73) that names the record its buttons act on: "Acts on INV-2041". It says so
+when nothing is chosen, and has no buttons then. An `act` is a `header_action` in another place, with the same options
+and the same checks. The bar covers neither the last row nor the control that has the focus. `AshA2ui.PinnedActs` has the
+rules, and
+[ADR 0040](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0040-acts-that-stay-in-view-name-their-record.md)
+the reasons.
+
 ### Compact lists: `display :compact`
 
 A column's list is narrow by construction — beside its record — and the

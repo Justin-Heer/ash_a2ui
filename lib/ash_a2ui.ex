@@ -4237,6 +4237,72 @@ defmodule AshA2ui do
     ]
   }
 
+  # A button of the bar is a header's button in another place.
+  @pinned_act %{
+    @header_action
+    | name: :act,
+      describe: """
+      A button of `pinned_acts`, as a `header_action` is one of the page
+      header: a link to the address that a field of the record holds (`href`),
+      or an update action of the record (`run`), offered only while `visible`
+      holds and the person may run it, and checked again on the server.
+      """,
+      examples: [
+        """
+        act :approve do
+          run :approve
+          visible :awaiting_approval?
+          variant :primary
+        end
+        """
+      ]
+  }
+
+  @pinned_acts %Spark.Dsl.Entity{
+    name: :pinned_acts,
+    describe: """
+    The acts of the page that stay in view (admin catalog 3.73): a bar at the
+    bottom of the page that names the record its buttons act on, and says when
+    none is chosen. It never covers the control that has the focus, nor the last
+    row of the page. See `AshA2ui.PinnedActs`.
+    """,
+    examples: [
+      """
+      pinned_acts do
+        context :invoice
+        label :number
+        none "No invoice is chosen."
+
+        act :approve do
+          run :approve
+          variant :primary
+        end
+      end
+      """
+    ],
+    target: AshA2ui.PinnedActs,
+    entities: [actions: [@pinned_act]],
+    schema: [
+      context: [
+        type: :atom,
+        required: true,
+        doc: "The declared context whose selected record the acts are run on."
+      ],
+      label: [
+        type: :atom,
+        required: true,
+        doc: "The field of the record that names it, for a reader."
+      ],
+      none: [
+        type: :string,
+        doc: """
+        What the bar says while no record is chosen, translated in the metadata
+        domain. Defaults to "Nothing is chosen.", the library's own string.
+        """
+      ]
+    ]
+  }
+
   @nav_item %Spark.Dsl.Entity{
     name: :nav_item,
     describe: """
@@ -5545,6 +5611,7 @@ defmodule AshA2ui do
       @diagram,
       @description,
       @page_header,
+      @pinned_acts,
       @section_nav,
       @flow_progress,
       @document_pane,

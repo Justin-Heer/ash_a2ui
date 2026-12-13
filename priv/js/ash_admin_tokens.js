@@ -113,6 +113,9 @@
  *              24rem, how high a log gets before it scrolls. A page with a flow
  *              sets grid-max-height, matrix-height, graph-height and log-height
  *              to none in itself.
+ * Acts (3.73)  pinned-ground surface · pinned-ink text · pinned-edge
+ *              border-width (the line over the bar) · pinned-edge-color border,
+ *              for the acts pinned to the bottom of a page.
  *
  * ## Motion
  *

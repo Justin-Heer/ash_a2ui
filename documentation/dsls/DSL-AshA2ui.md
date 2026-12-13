@@ -56,6 +56,8 @@ for the resource named by `for_resource`).
    * tag
    * meta
    * header_action
+ * [pinned_acts](#a2ui-pinned_acts)
+   * act
  * [section_nav](#a2ui-section_nav)
    * nav_item
  * [flow_progress](#a2ui-flow_progress)
@@ -781,6 +783,104 @@ Target: `AshA2ui.PageHeader.Action`
 ### Introspection
 
 Target: `AshA2ui.PageHeader`
+
+### a2ui.pinned_acts
+
+
+The acts of the page that stay in view (admin catalog 3.73): a bar at the
+bottom of the page that names the record its buttons act on, and says when
+none is chosen. It never covers the control that has the focus, nor the last
+row of the page. See `AshA2ui.PinnedActs`.
+
+
+### Nested DSLs
+ * [act](#a2ui-pinned_acts-act)
+
+
+### Examples
+```
+pinned_acts do
+  context :invoice
+  label :number
+  none "No invoice is chosen."
+
+  act :approve do
+    run :approve
+    variant :primary
+  end
+end
+
+```
+
+
+
+
+### Options
+
+| Name | Type | Default | Docs |
+|------|------|---------|------|
+| [`context`](#a2ui-pinned_acts-context){: #a2ui-pinned_acts-context .spark-required} | `atom` |  | The declared context whose selected record the acts are run on. |
+| [`label`](#a2ui-pinned_acts-label){: #a2ui-pinned_acts-label .spark-required} | `atom` |  | The field of the record that names it, for a reader. |
+| [`none`](#a2ui-pinned_acts-none){: #a2ui-pinned_acts-none } | `String.t` |  | What the bar says while no record is chosen, translated in the metadata domain. Defaults to "Nothing is chosen.", the library's own string. |
+
+
+### a2ui.pinned_acts.act
+```elixir
+act name
+```
+
+
+A button of `pinned_acts`, as a `header_action` is one of the page
+header: a link to the address that a field of the record holds (`href`),
+or an update action of the record (`run`), offered only while `visible`
+holds and the person may run it, and checked again on the server.
+
+
+
+
+### Examples
+```
+act :approve do
+  run :approve
+  visible :awaiting_approval?
+  variant :primary
+end
+
+```
+
+
+
+### Arguments
+
+| Name | Type | Default | Docs |
+|------|------|---------|------|
+| [`name`](#a2ui-pinned_acts-act-name){: #a2ui-pinned_acts-act-name .spark-required} | `atom` |  | The button's name, unique in the header. |
+### Options
+
+| Name | Type | Default | Docs |
+|------|------|---------|------|
+| [`label`](#a2ui-pinned_acts-act-label){: #a2ui-pinned_acts-act-label } | `String.t` |  | The button's words, translated in the metadata domain. Defaults to the `run` action's label (its `action` entity's, else its humanized name), else the humanized name. |
+| [`run`](#a2ui-pinned_acts-act-run){: #a2ui-pinned_acts-act-run } | `atom` |  | An update action of the header's context record, run with no input. |
+| [`href`](#a2ui-pinned_acts-act-href){: #a2ui-pinned_acts-act-href } | `atom` |  | A field of the record holding the link's address. |
+| [`visible`](#a2ui-pinned_acts-act-visible){: #a2ui-pinned_acts-act-visible } | `atom` |  | A boolean field of the record: the button is offered only while it is `true`. Without it, a link shows while it has an address and an action while the person may run it. |
+| [`variant`](#a2ui-pinned_acts-act-variant){: #a2ui-pinned_acts-act-variant } | `:primary \| :secondary \| :quiet` | `:secondary` | The button's emphasis. |
+| [`tone`](#a2ui-pinned_acts-act-tone){: #a2ui-pinned_acts-act-tone } | `:danger` |  | `:danger` draws the button as one that refuses, removes or stops (an `action`'s `tone`, admin catalog 3.59). A button that `run`s an action takes the tone its `action` entity declares. |
+| [`title`](#a2ui-pinned_acts-act-title){: #a2ui-pinned_acts-act-title } | `String.t` |  | A tooltip on the button, translated in the metadata domain. |
+
+
+
+
+
+### Introspection
+
+Target: `AshA2ui.PageHeader.Action`
+
+
+
+
+### Introspection
+
+Target: `AshA2ui.PinnedActs`
 
 ### a2ui.section_nav
 

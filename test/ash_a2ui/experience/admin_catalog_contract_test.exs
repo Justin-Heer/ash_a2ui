@@ -21,7 +21,7 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
   # Kinds added after 1.0, each additive within the catalog id.
   @additive_kinds ~w(calendarView liveDiagram filterPicker documentPane documentViewer alertBanner
                      saveBar helpArticle editableDocument flowProgress splitView chart fileUpload stepBar timeScrubber
-                     receiptDrawer logTail worldPicker treeView diffView graphView matrixGrid)
+                     receiptDrawer logTail worldPicker treeView diffView graphView matrixGrid pinnedActs)
 
   # The pinned property names per kind, straight from the contract.
   @pinned_props %{
@@ -220,8 +220,8 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
     basic = "priv/a2ui/v1_0/catalogs/basic/v1/catalog.json" |> File.read!() |> Jason.decode!()
 
-    assert contract(catalog)["version"] == "3.72.0"
-    assert Experience.admin_catalog_version() == "3.72.0"
+    assert contract(catalog)["version"] == "3.73.0"
+    assert Experience.admin_catalog_version() == "3.73.0"
     assert changelog(catalog)["3.0.0"] =~ "Breaking"
     assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
     assert catalog["$id"] == catalog["catalogId"]
@@ -245,7 +245,7 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     inputs = Regex.scan(~r/"(\w+)"/, list, capture: :all_but_first) |> List.flatten()
     assert Enum.sort(inputs ++ ["Modal"]) == Enum.sort(owned)
     assert source =~ "export const ADMIN_BASIC_KINDS = [...INPUT_OVERRIDE_KINDS, \"Modal\"]"
-    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.72.0")
+    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.73.0")
 
     # the functions state who may call them
     for {name, function} <- catalog["functions"],
@@ -392,6 +392,25 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
 
     purposes = catalog["components"]["splitView"]["properties"]["columns"]["description"]
     for purpose <- AshA2ui.Layout.purposes(), do: assert(purposes =~ to_string(purpose))
+  end
+
+  test "catalog 3.73 adds the acts pinned to a page, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.73.0"] =~ "Additive: pinnedActs"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+
+    page = catalog["components"]["entityPage"]
+    assert page["properties"]["pinned"]["$ref"] == "common_types.json#/$defs/ComponentId"
+    refute "pinned" in page["required"]
+
+    # A button of the bar is a button of the page header, word for word.
+    bar = catalog["components"]["pinnedActs"]
+    header = page["properties"]["header"]["properties"]["actions"]["items"]
+    assert bar["properties"]["actions"]["items"] == header
+
+    assert Enum.sort(bar["properties"]["strings"]["required"]) ==
+             ~w(idle name none on unnamed unread)
   end
 
   test "catalog 3.69 is tokens, under the same id" do

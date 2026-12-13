@@ -201,7 +201,11 @@ defmodule AshA2ui.Manifest do
 
   A header action either runs `ash_action` or is a link to the record's
   `href_field`. One whose `visible` field is false for the record is not
-  drawn.
+  drawn. `pinned_acts`, the acts that stay in view at the bottom of the page,
+  has the same shape, with `label_field` (the field that names the record) in
+  place of `title_field`, and its buttons inside `[data-a2ui-pinned-acts]`.
+  The key is there only where the surface declares them and the admin catalog
+  draws them.
 
   A **section** (one per `section_nav` entry, admin catalog only):
 
@@ -314,7 +318,8 @@ defmodule AshA2ui.Manifest do
     * `data-a2ui-primary-action="<event>"` on a wrapper around the admin
       grid's inline primary action button on each row (the event is the
       row click's, `view_record` or a select).
-    * `data-a2ui-page-header` on the admin record page's header, and
+    * `data-a2ui-pinned-acts` on the bar of a page's pinned acts;
+      `data-a2ui-page-header` on the admin record page's header, and
       `data-a2ui-section="<anchor>"` on each section a `section_nav` entry
       scrolls to.
     * `data-a2ui-sort="<field>"` on each sortable header's button of the
@@ -369,7 +374,8 @@ defmodule AshA2ui.Manifest do
   # light DOM (@a2ui/lit's A2uiLitElement after 0.15.0), so none is inside a
   # shadow root; priv/js/probe/manifest_probe.mjs checks where each is found.
   @basic_locators [:component, :row_id, :action, :field, :step, :apply]
-  @admin_locators @basic_locators ++ [:column, :primary_action, :section, :page_header]
+  @admin_locators @basic_locators ++
+                    [:column, :primary_action, :section, :page_header]
 
   @locator_attributes Map.merge(@attributes, %{
                         field: "data-a2ui-field",
@@ -519,6 +525,14 @@ defmodule AshA2ui.Manifest do
           selector: String.t()
         }
 
+  @type pinned_acts :: %{
+          context: atom,
+          label_field: atom,
+          primary_action: atom | nil,
+          actions: [header_action],
+          selector: String.t()
+        }
+
   @type section :: %{
           id: String.t(),
           component: atom,
@@ -530,6 +544,7 @@ defmodule AshA2ui.Manifest do
   @type locator :: %{attribute: String.t(), shadow: boolean}
 
   @type t :: %{
+          optional(:pinned_acts) => pinned_acts,
           version: pos_integer,
           surface_id: String.t(),
           module: module,
@@ -596,6 +611,7 @@ defmodule AshA2ui.Manifest do
       locators: locators(view),
       anchors: anchors ++ layout_anchors(view)
     }
+    |> put_pinned_acts(view)
   end
 
   # A work surface's columns, one tab anchor per column (`l.tab.<column>`):
@@ -900,27 +916,45 @@ defmodule AshA2ui.Manifest do
 
   defp page_header(%{page_header: %AshA2ui.PageHeader{} = header} = view) do
     if Experience.admin?(view) do
-      %{
-        context: header.context,
-        title_field: header.title,
-        primary_action: Enum.find_value(header.actions, &(&1.variant == :primary && &1.name)),
-        actions:
-          Enum.map(header.actions, fn action ->
-            %{
-              name: action.name,
-              label: action.label,
-              ash_action: action.run,
-              href_field: action.href,
-              variant: action.variant,
-              selector: ~s([data-a2ui-page-header] [data-a2ui-action="#{action.name}"])
-            }
-          end),
-        selector: "[data-a2ui-page-header]"
-      }
+      header
+      |> header_actions("[data-a2ui-page-header]")
+      |> Map.put(:title_field, header.title)
     end
   end
 
   defp page_header(_view), do: nil
+
+  defp put_pinned_acts(manifest, %{pinned_acts: %AshA2ui.PinnedActs{} = bar} = view) do
+    if Experience.admin?(view) do
+      acts = bar |> header_actions("[data-a2ui-pinned-acts]") |> Map.put(:label_field, bar.label)
+      Map.put(manifest, :pinned_acts, acts)
+    else
+      manifest
+    end
+  end
+
+  defp put_pinned_acts(manifest, _view), do: manifest
+
+  # What a header and the pinned acts have in common: the context whose record
+  # they read, and the buttons that act on it.
+  defp header_actions(header, selector) do
+    %{
+      context: header.context,
+      primary_action: Enum.find_value(header.actions, &(&1.variant == :primary && &1.name)),
+      actions:
+        Enum.map(header.actions, fn action ->
+          %{
+            name: action.name,
+            label: action.label,
+            ash_action: action.run,
+            href_field: action.href,
+            variant: action.variant,
+            selector: ~s(#{selector} [data-a2ui-action="#{action.name}"])
+          }
+        end),
+      selector: selector
+    }
+  end
 
   defp sections(%{section_nav: %AshA2ui.SectionNav{items: items}} = view) do
     if Experience.admin?(view) do
