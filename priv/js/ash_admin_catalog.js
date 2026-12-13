@@ -186,6 +186,7 @@ import {createReceiptButton, defineReceiptElement, receiptAddress} from "./ash_a
 
 // 3.62: the mark of a value. 3.64: how far it was tested, and how far its sources disagree.
 import {GAUGE_KINDS, gaugeEntry, markEntry, valueMarks} from "./ash_admin_marks.js";
+import {meterEntry, valueMeter} from "./ash_admin_meter.js";
 
 // 3.54: the newest lines of a `:log_tail`.
 import {defineLogTailElement} from "./ash_admin_log_tail.js";
@@ -636,7 +637,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.66.0";
+export const ADMIN_CATALOG_VERSION = "3.67.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1060,6 +1061,8 @@ export function buildSchemas(basicCatalog = null) {
           // 3.64: the assurance and the disagreement of it, the same way.
           assurance: RecordAny.optional(),
           disagreement: RecordAny.optional(),
+          // 3.67: the value against its limit, the same way.
+          meter: RecordAny.optional(),
           // 3.12: the row's masked-field reason ({path}, row-relative); a
           // non-empty one draws the cell as plain text (the masked word).
           masked: RecordAny.optional(),
@@ -1267,6 +1270,9 @@ export function buildSchemas(basicCatalog = null) {
       assuranceUnsaved: Str.optional(),
       disagreement: DynamicValueSchema.nullable().optional(),
       disagreementUnsaved: Str.optional(),
+      // 3.67: the value against its limit (AshA2ui.Meter).
+      meter: DynamicValueSchema.nullable().optional(),
+      meterUnsaved: Str.optional(),
       // 3.11: editing in place: the card, field and input (static), the
       // stored value, whether the record offers editing, the unsaved change
       // and a refused save's message (bindings).
@@ -1939,6 +1945,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
   // 3.62: a value with its mark round it.
   const {styles: markStyles, renderMark, renderGauged} = valueMarks({html, css, nothing});
+  // 3.67: and against its limit.
+  const {styles: meterStyles, renderMeter} = valueMeter({html, css, nothing});
 
   // --- shared read-only content: links, values -------------------------------
 
@@ -4392,6 +4400,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         `,
         layouts.styles,
         markStyles,
+        meterStyles,
       ];
 
       createController() {
@@ -5407,14 +5416,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       /** 3.62: a cell's value with the row's mark round it, when the column
-       * has one, and (3.64) its assurance and its disagreement. A row that
+       * has one, (3.64) its assurance and its disagreement and (3.67) its meter. A row that
        * brings none is unknown. */
       renderMarked(row, column, value) {
         const at = ({path}) => (typeof path === "string" ? getByPath(row, path) : undefined);
         const form = {inline: this.controller?.props?.layout === "compact"};
+        const marked = column.mark ? renderMark(markEntry(at(column.mark)), value, form) : value;
         return renderGauged(
           GAUGE_KINDS.filter((kind) => column[kind]).map((kind) => [kind, gaugeEntry(kind, at(column[kind]))]),
-          column.mark ? renderMark(markEntry(at(column.mark)), value, form) : value,
+          column.meter ? renderMeter(meterEntry(at(column.meter)), str(column.label), marked, form) : marked,
           form,
         );
       }
@@ -6970,6 +6980,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           }
         `,
         markStyles,
+        meterStyles,
       ];
 
       createController() {
@@ -7152,7 +7163,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       /** 3.62: the field's value with its mark round it, when it has one, and
-       * (3.64) its assurance and its disagreement. A change that is not saved
+       * (3.64) its assurance and its disagreement, and (3.67) its meter. A change that is not saved
        * has them unknown: the record's are of the value it holds. Before there
        * is a record there is nothing to say. */
       marked(props, value, unsaved = false) {
@@ -7160,9 +7171,10 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const empty = props.value == null || props.value === "";
         const drawn = (name) => declared(name) && (unsaved || props[name] != null || !empty);
         const said = (name, none) => (unsaved ? {...none, label: str(props[`${name}Unsaved`])} : props[name]);
+        const marked = drawn("mark") ? renderMark(markEntry(said("mark", {mark: "unknown"})), value) : value;
         return renderGauged(
           GAUGE_KINDS.filter(drawn).map((kind) => [kind, gaugeEntry(kind, said(kind, {value: null}))]),
-          drawn("mark") ? renderMark(markEntry(said("mark", {mark: "unknown"})), value) : value,
+          drawn("meter") ? renderMeter(meterEntry(unsaved ? {state: "unknown", words: str(props.meterUnsaved)} : props.meter), str(props.label), marked) : marked,
         );
       }
 

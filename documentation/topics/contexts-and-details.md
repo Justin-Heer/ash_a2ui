@@ -265,6 +265,20 @@ passed, and `disagreement {:calc, :score_disagreement}` how far its sources
 disagree, from 0.0 to 1.0. A number that is `nil` is said to be not known. See
 `AshA2ui.Gauge`.
 
+### A value against its limit
+
+```elixir
+field :spent do
+  meter maximum: {:calc, :budget}, unlimited: {:calc, :uncapped}
+end
+```
+
+A `meter` draws the number of its field as a bar under it, with the rest of the
+sentence beside it: "of 5,000", "over 5,000 by 1,250", or "no limit" for a record
+whose `uncapped` is `true`. A value or a limit that is `nil`, or that the reader may
+not see, is said to be not known: a budget that nobody set is not one without an
+end. `tone:` is a badge tone, or the field that names one. See `AshA2ui.Meter`.
+
 ### Receipts
 
 A `:receipt` component draws where one value came from. Its context's

@@ -251,6 +251,17 @@ it is higher than `--ash-admin-matrix-height` (`40rem`).
 The word is small text in the ink on the ground, so keep 4.5:1 between them. In forced colours and on
 paper the shapes are drawn as they are on a page.
 
+### Meters
+
+| Token (3.67) | Default | Drives |
+| --- | --- | --- |
+| `--ash-admin-meter-ink` | `text-muted` | the bar of a `neutral` meter, the hatching of one that is not known, and the words |
+| `--ash-admin-meter-width` | `6rem` | how long the bar is; a dense row has at most `3rem` |
+
+A bar of another tone has the colour of a badge icon of that tone: `success`, `warning`, `error`,
+`primary`, `pending` and `gray`. Its words are set as those of a mark's measures are
+(`--ash-admin-gauge-transform` and `-tracking`). What it says is in its shape, which has no token.
+
 ### Fields
 
 `--ash-admin-field-label-width` (3.66, `minmax(8rem, 33%)`) is the column of a field's label, as a

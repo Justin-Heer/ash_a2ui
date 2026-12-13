@@ -323,6 +323,36 @@ defmodule AshA2ui do
         `AshA2ui.Gauge`. Admin catalog 3.64.
         """
       ],
+      meter: [
+        type:
+          {:keyword_list,
+           [
+             maximum: [
+               type: {:tuple, [{:literal, :calc}, :atom]},
+               required: true,
+               doc: "The field of the record that holds the limit."
+             ],
+             unlimited: [
+               type: {:tuple, [{:literal, :calc}, :atom]},
+               doc: "The field that is `true` for a record that has no limit."
+             ],
+             tone: [
+               type:
+                 {:or,
+                  [{:one_of, AshA2ui.RowLayout.tones()}, {:tuple, [{:literal, :calc}, :atom]}]},
+               doc: "The colour of the bar, or the field that names it."
+             ]
+           ]},
+        doc: """
+        Draws this field's number against its limit, as spent of a budget: a bar
+        under the value, with words ("of 5,000", "over 5,000 by 1,250"). `maximum:
+        {:calc, :name}` is the public field of the record that holds the limit. A
+        limit that is `nil` is not known, and is not "no limit": a record has none
+        when the field that `unlimited: {:calc, :name}` names is `true`. `tone` is a
+        badge tone or `{:calc, :name}`; without one a value over its limit is
+        `:danger`. See `AshA2ui.Meter`. Admin catalog 3.67.
+        """
+      ],
       field_action: [
         type: :atom,
         doc: """

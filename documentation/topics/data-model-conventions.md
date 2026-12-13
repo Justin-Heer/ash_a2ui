@@ -160,6 +160,21 @@ A field's `assurance` and `disagreement` are beside it in the same places (`AshA
 }
 ```
 
+A field's `meter` is there too (`AshA2ui.Meter`). A renderer writes the numbers in the reader's locale in
+place of `{value}`, `{maximum}` and `{over}`:
+
+```json
+{
+  "_meter_spent": {
+    "state": "over", "value": 6250, "maximum": 5000, "over": 1250, "tone": "danger",
+    "words": "over {maximum} by {over}", "text": "{value}, over {maximum} by {over}",
+    "label": "over 5000 by 1250"
+  }
+}
+```
+
+`state` is `within`, `over`, `unlimited` or `unknown`. An `unknown` one has no numbers.
+
 ## Multi-table surfaces: `/records/<name>` and `/query/<name>`
 
 A surface is **multi-table** exactly when it declares more than one `:table`

@@ -116,7 +116,7 @@ msgstr ""
 msgid "%{first}; %{rest}"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:633
+#: lib/ash_a2ui/experience.ex:634
 msgid "%{first}–%{last} of %{total}"
 msgstr ""
 
@@ -206,8 +206,8 @@ msgstr ""
 msgid "Activity"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:7797
-#: lib/ash_a2ui/encoder.ex:7823
+#: lib/ash_a2ui/encoder.ex:7799
+#: lib/ash_a2ui/encoder.ex:7825
 msgid "Add"
 msgstr ""
 
@@ -337,7 +337,7 @@ msgid "Clear"
 msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:7400
-#: lib/ash_a2ui/encoder.ex:7607
+#: lib/ash_a2ui/encoder.ex:7609
 #: lib/ash_a2ui/tree.ex:374
 #: lib/ash_a2ui/upload.ex:198
 msgid "Close"
@@ -382,7 +382,7 @@ msgstr ""
 msgid "Correlation"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:333
+#: lib/ash_a2ui/experience.ex:334
 msgid "Create %{resource}"
 msgstr ""
 
@@ -445,7 +445,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:353
+#: lib/ash_a2ui/experience.ex:354
 msgid "Edit %{resource}"
 msgstr ""
 
@@ -481,7 +481,7 @@ msgstr ""
 msgid "Executing"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:7667
+#: lib/ash_a2ui/encoder.ex:7669
 msgid "Export CSV"
 msgstr ""
 
@@ -630,7 +630,7 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:396
+#: lib/ash_a2ui/experience.ex:397
 msgid "No %{resource} records yet."
 msgstr ""
 
@@ -869,7 +869,7 @@ msgstr ""
 msgid "Relation"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:7844
+#: lib/ash_a2ui/encoder.ex:7846
 #: lib/ash_a2ui/upload.ex:197
 msgid "Remove"
 msgstr ""
@@ -913,7 +913,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:340
+#: lib/ash_a2ui/experience.ex:341
 msgid "Save changes"
 msgstr ""
 
@@ -957,6 +957,10 @@ msgid_plural "Selected the first %{cap} of %{count} records: a bulk action runs 
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/ash_a2ui/meter.ex:162
+msgid "Share of the limit: not known"
+msgstr ""
+
 #: lib/ash_a2ui/tape.ex:484
 msgid "Show all moments"
 msgstr ""
@@ -986,7 +990,7 @@ msgstr ""
 msgid "Show this moment"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:636
+#: lib/ash_a2ui/experience.ex:637
 msgid "Showing %{first}–%{last}"
 msgstr ""
 
@@ -1180,7 +1184,7 @@ msgstr ""
 msgid "This graph could not be read."
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:307
+#: lib/ash_a2ui/experience.ex:308
 msgid "This is taking longer than usual. Still working…"
 msgstr ""
 
@@ -1327,7 +1331,7 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:350
+#: lib/ash_a2ui/experience.ex:351
 msgid "View %{resource}"
 msgstr ""
 
@@ -1359,7 +1363,7 @@ msgstr ""
 msgid "Why it is unknown"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:305
+#: lib/ash_a2ui/experience.ex:306
 msgid "Working…"
 msgstr ""
 
@@ -1438,6 +1442,10 @@ msgstr ""
 msgid "must be picked from the list"
 msgstr ""
 
+#: lib/ash_a2ui/meter.ex:159
+msgid "no limit"
+msgstr ""
+
 #: lib/ash_a2ui/graph.ex:418
 msgid "not known whether it was observed"
 msgstr ""
@@ -1454,6 +1462,10 @@ msgstr ""
 msgid "observed"
 msgstr ""
 
+#: lib/ash_a2ui/meter.ex:154
+msgid "of {maximum}"
+msgstr ""
+
 #: lib/ash_a2ui/upload.ex:191
 msgid "or drag and drop it here"
 msgstr ""
@@ -1462,6 +1474,22 @@ msgstr ""
 msgid "or drag and drop them here"
 msgstr ""
 
+#: lib/ash_a2ui/meter.ex:157
+msgid "over {maximum} by {over}"
+msgstr ""
+
 #: lib/ash_a2ui/review.ex:157
 msgid "p. %{page}"
+msgstr ""
+
+#: lib/ash_a2ui/meter.ex:154
+msgid "{value} of {maximum}"
+msgstr ""
+
+#: lib/ash_a2ui/meter.ex:159
+msgid "{value}, no limit"
+msgstr ""
+
+#: lib/ash_a2ui/meter.ex:157
+msgid "{value}, over {maximum} by {over}"
 msgstr ""

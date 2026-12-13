@@ -681,6 +681,27 @@ end
 - ❌ Scale a percentage or a count of your own into `assurance`. It is five
   steps that the value passes in order.
 
+### A number against its limit: `meter`
+
+```elixir
+field :spent do
+  meter maximum: {:calc, :budget},       # a public field of the record
+        unlimited: {:calc, :uncapped},   # optional: true where there is no limit
+        tone: {:calc, :budget_tone}      # optional: a badge tone, or the field that names one
+end
+```
+
+- For a budget, a quota or an allowance: how much of a limit a value is. Admin
+  catalog 3.67: a bar under the value, with words; basic: the words.
+- Both are numbers: integers, floats or decimals. Give an amount with a currency a
+  calculation that returns its number.
+- A `nil` limit is "not known". Only `unlimited` says that there is none, and a record
+  that says so and has a limit is not known either.
+- Over the limit is said in words and by the bar, whatever the `tone`.
+- Not in a `:matrix`, an alert, a `column` that folds the field or a cell that is edited.
+- ❌ Compute the share yourself and declare it as the value. Declare what was spent.
+- ❌ `tone: :danger` to say that it is over. The meter says it.
+
 ## Field actions (`field_action`)
 
 - A button beside one detail value, running an update action on the

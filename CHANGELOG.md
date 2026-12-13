@@ -12,6 +12,15 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a value against its limit (admin catalog 3.67.0)
+
+- `meter maximum: {:calc, :budget}` on a `field` draws its number as a bar, filled as far as it goes into its
+  limit, with words: "of 5,000", "over 5,000 by 1,250". `unlimited: {:calc, :name}` says which records have
+  no limit, and `tone:` is the colour. See `AshA2ui.Meter` and ADR 0035.
+- A value or a limit that is `nil`, or that the reader may not see, is "not known", drawn hatched. It is
+  never 0, and never "no limit".
+- Two tokens: `--ash-admin-meter-ink` and `--ash-admin-meter-width`.
+
 ### Fixed and added: how a mark is drawn when it is small, and what a theme can set (admin catalog 3.66.0)
 
 - Fixed: the brackets of an `observed` value nearly met in a dense row, and read as a closed box. Two
