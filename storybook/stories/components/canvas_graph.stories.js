@@ -60,11 +60,12 @@ export const Default = story(SMALL, {
     const y = (id) => cy.getElementById(id).position("y");
     await expect(y("app")).toBeLessThan(y("Billing"));
     await expect(y("Billing")).toBeLessThan(y("Billing.Invoice"));
-    // Every colour of the theme is one the canvas can read.
-    const tokens = getComputedStyle(element(canvasElement)).getPropertyValue("--ash-admin-text");
-    await expect(tokens).toContain("light-dark");
-    const dark = getComputedStyle(document.documentElement).colorScheme.startsWith("dark");
-    await expect(cy.getElementById("Stock.Part").style("color")).toBe(dark ? "rgba(226,232,240,1)" : "rgba(15,23,42,1)");
+    // The canvas reads a colour as the page does, whatever the theme writes it as (the stock one uses light-dark()).
+    const probe = canvasElement.appendChild(document.createElement("span"));
+    probe.style.color = "var(--ash-admin-text)";
+    const [red, green, blue] = getComputedStyle(probe).color.match(/\d+/g);
+    probe.remove();
+    await expect(cy.getElementById("Stock.Part").style("color")).toBe(`rgba(${red},${green},${blue},1)`);
   },
 });
 

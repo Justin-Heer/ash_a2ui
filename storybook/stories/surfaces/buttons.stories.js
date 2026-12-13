@@ -227,6 +227,14 @@ export const ThemedPressed = {
 
 /** Without a theme's button tokens the buttons are the flat ones they were: no raise, no press, the one-pixel line. */
 export const Defaults = {
+  render: ({onAction}) => {
+    const host = renderMessages(board(), {onAction});
+    // Whatever theme the page has, its button tokens are taken away here. Its reds stay: they are chosen for its page.
+    const shape = Object.keys(RAISED).filter((name) => !/destructive|danger/.test(name));
+    for (const name of shape) host.style.setProperty(name, "initial");
+    host.style.setProperty("--ash-admin-radius-m", "5px");
+    return host;
+  },
   play: async ({canvasElement}) => {
     const surface = await drawn(canvasElement);
     for (const element of controls(surface)) hold(element, "active");
