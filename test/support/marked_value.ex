@@ -190,14 +190,14 @@ defmodule AshA2ui.Test.QuietRowsUI do
         meta [:score, :status]
         mark {:calc, :name_mark}
         disagreement {:calc, :name_disagreement}
-        gauges(:foot)
+        gauges :foot
       end
 
       primary_action do
         label "Show its history"
         icon :chevron_right
         icon_position :only
-        shown(:on_focus)
+        shown :on_focus
       end
     end
   end

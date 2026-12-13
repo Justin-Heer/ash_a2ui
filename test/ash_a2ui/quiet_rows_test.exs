@@ -8,8 +8,8 @@ defmodule AshA2ui.QuietRowsTest do
 
   import ExUnit.CaptureIO
 
-  alias AshA2ui.{Info, Mark, ResolvedView}
   alias AshA2ui.Dynamic.Importer
+  alias AshA2ui.{Info, Mark, ResolvedView}
   alias AshA2ui.Test.{MarkedValue, QuietRowsUI, SchemaHelper}
 
   @admin %{role: :admin}
