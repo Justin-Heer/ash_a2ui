@@ -62,9 +62,11 @@ const isText = (value) => typeof value === "string" && value !== "";
  * The mark to draw for what a record carries (`{mark, label, evidence?}`): anything that is not
  * one of the marks is unknown, under that name and not under the one it came with. So is evidence
  * that is not a state, or that decides another mark than the one it came with. `sign` is the yes or the
- * no that its words say (3.76).
+ * no that its words say (3.76). null, for nothing to draw, only where the record says that it has none (3.77).
  */
 export function markEntry(value) {
+  // 3.77: the record says that it has none. Nothing else is read as that.
+  if (value?.mark === "none") return null;
   const unknown = {mark: "unknown", label: WORDS.unknown};
   if (!value || typeof value !== "object" || !isText(value.mark) || !Object.hasOwn(WORDS, value.mark)) return unknown;
   const {mark, label, evidence} = value;
@@ -400,6 +402,20 @@ export function valueMarks({html, css, nothing}) {
     .am-gauge[data-kind="disagreement"] {
       --gauge-width: var(--ash-admin-disagreement-width, 3rem);
       --gauge-ink: var(--ash-admin-disagreement-ink, var(--ash-admin-mark-ink, var(--am-text-muted)));
+    }
+    /* 3.77: at the foot of a row, as wide as the row, so that one can be compared with the next. */
+    .row-gauges {
+      margin-top: var(--am-space-xs);
+    }
+    .row-gauges .am-gauged {
+      display: block;
+      width: auto;
+    }
+    .row-gauges .am-gauge[data-kind] {
+      --gauge-width: 100%;
+    }
+    .row-gauges .am-gauge-drawing {
+      margin-inline-end: 0;
     }
     .am-gauge-words {
       font-weight: var(--ash-admin-gauge-weight, inherit);

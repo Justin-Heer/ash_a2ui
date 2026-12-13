@@ -66,6 +66,9 @@ defmodule AshA2ui.Test.MarkedValue do
     calculate :band_assurance, :integer, expr(if(income > 50, do: 5, else: 1)), public?: true
     calculate :band_disagreement, :float, expr(if(income > 50, do: 0.9, else: 0.1)), public?: true
 
+    calculate :quiet_mark, :string, expr(if(income > 50, do: "stale", else: "none")),
+      public?: true
+
     calculate :through_mark, :string, expr(band_mark), public?: true
     calculate :module_mark, :atom, AshA2ui.Test.MarkedValueMark, public?: true
   end
@@ -146,6 +149,56 @@ defmodule AshA2ui.Test.MarkedValuesUI do
     component :form do
       fields [:name, :score, :status]
       update_action :update
+    end
+  end
+end
+
+defmodule AshA2ui.Test.QuietRowsUI do
+  @moduledoc """
+  Fixture surface: a list whose rows are opened by a button that is seen while it has the focus,
+  whose title has its gauge at the foot, and whose values can say that they have no mark.
+  """
+
+  use AshA2ui.Standalone
+
+  a2ui do
+    for_resource AshA2ui.Test.MarkedValue
+    surface_id "quiet_rows"
+
+    context :value do
+      resource AshA2ui.Test.MarkedValue
+      option_label :name
+      picker false
+    end
+
+    field :score do
+      mark {:calc, :score_mark}
+      assurance {:calc, :score_assurance}
+    end
+
+    field :status do
+      mark {:calc, :quiet_mark}
+    end
+
+    component :table do
+      fields [:name, :score, :status]
+      display :rows
+      select_context :value
+
+      row_layout do
+        title :name
+        meta [:score, :status]
+        mark {:calc, :name_mark}
+        disagreement {:calc, :name_disagreement}
+        gauges(:foot)
+      end
+
+      primary_action do
+        label "Show its history"
+        icon :chevron_right
+        icon_position :only
+        shown(:on_focus)
+      end
     end
   end
 end

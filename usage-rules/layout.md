@@ -632,9 +632,13 @@ end
   alert, a cell edited in its row, a value
   folded by a `column`, or a group's header: that does not compile.
 - `mark :authorized` compiles only on a resource that declares `effects`.
+- A calculation returns `:none` (3.77) for a value that needs no mark, such as
+  the rows of a list that are not stale. It is drawn without one. `nil` is not
+  `:none`.
 
 Do not:
 
+- ❌ Return `:none` because nothing is known, or for an error. That is `nil`.
 - ❌ Return `:admitted` from a calculation as its default, or for an error.
   Return `nil`.
 - ❌ Use `:observed` for "probably right", or count observed values with the
@@ -710,6 +714,8 @@ end
   reader may not see are drawn as not known. `0` says "none of the five" and
   `0.0` "the sources agree".
 - They do not change the mark.
+- `gauges :foot` in a `row_layout` (3.77) draws those of the title at the foot of
+  the row or card, as wide as it is, so that rows can be compared.
 - ❌ Scale a percentage or a count of your own into `assurance`. It is five
   steps that the value passes in order.
 
@@ -1405,6 +1411,21 @@ end
     icon_position :trailing
   end
   ```
+
+- A list where every row says "Open" reads as a column of buttons. Catalog 3.77
+  has two quieter forms, and a press on the row does the same in each:
+
+  ```elixir
+  primary_action do
+    label "Show its history"    # the button's name in every form
+    icon :chevron_right
+    icon_position :only         # the icon alone
+    shown :on_focus             # or: seen only while it has the focus
+  end
+  ```
+
+- ❌ Give an icon alone to an act that is not "open this row". Nobody can tell
+  from an arrow that something is approved.
 
 ## Row link (admin dataGrid)
 

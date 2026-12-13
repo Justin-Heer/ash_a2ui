@@ -12,6 +12,18 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: quieter rows, and a value that has no mark (admin catalog 3.77.0)
+
+- `icon_position :only` in a `primary_action` draws the button of each row as its icon. The label stays its name and is
+  its tooltip. `shown :on_focus` keeps the button out of sight until it has the focus, where a press on the row does the
+  same. See `AshA2ui.PrimaryAction` and ADR 0044.
+- `gauges :foot` in a `row_layout` draws the title's `assurance` and `disagreement` at the foot of its row or card, as
+  wide as it is.
+- The calculation of a `mark` can return `:none` for a record whose value has no mark. It is then drawn without one.
+  Before, `:none` was drawn as unknown, as any word that is no mark. `nil` stays unknown.
+- Tokens: `--ash-admin-row-open-edge-width` (0) and `--ash-admin-row-open-edge-ink` (primary), the edge of the open row
+  of a list.
+
 ### Added: the sign of a value, and a host's own words for a mark (admin catalog 3.76.0)
 
 - `sign :yes_no` on a boolean `field` draws a tick or a cross with "Yes" or "No", in tables, on rows and on cards.

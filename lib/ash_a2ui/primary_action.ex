@@ -12,9 +12,16 @@ defmodule AshA2ui.PrimaryAction do
 
   `icon` (admin catalog 3.35) draws an icon from `AshA2ui.Column.icons/0`
   in the button beside its label, at `icon_position` (`:leading`, the
-  default, or `:trailing`). `icons` (admin catalog 3.46) picks the icon
+  default, or `:trailing`). With `:only` (admin catalog 3.77) the button is the
+  icon, and the label is its name and its tooltip: a chevron in place of an "Open"
+  on every row. `icons` (admin catalog 3.46) picks the icon
   per `label_from` value like `labels`: a name, or `nil` for no icon on
-  those rows; values without an entry get `icon`.
+  those rows; values without an entry get `icon`. A row without an icon has its
+  label, whatever the position.
+
+  `shown :on_focus` (admin catalog 3.77) leaves the button out of sight until it
+  has the focus. The row itself does the same when it is pressed, and the button is
+  how the keyboard and assistive technology reach it.
   """
 
   defstruct [
@@ -27,6 +34,7 @@ defmodule AshA2ui.PrimaryAction do
     width: nil,
     icon: nil,
     icon_position: nil,
+    shown: :always,
     __spark_metadata__: nil
   ]
 
@@ -41,7 +49,8 @@ defmodule AshA2ui.PrimaryAction do
           variant: variant,
           width: pos_integer | nil,
           icon: atom | nil,
-          icon_position: :leading | :trailing | nil
+          icon_position: :leading | :trailing | :only | nil,
+          shown: :always | :on_focus
         }
 
   @variants [:default, :primary, :borderless]

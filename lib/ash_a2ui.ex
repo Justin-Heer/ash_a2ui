@@ -300,7 +300,7 @@ defmodule AshA2ui do
         `:proposed`, `:observed`, `:admitted`, `:authorized`, `:unknown`,
         `:conflicting` or `:stale`, or `{:calc, :name}` to read the mark of each
         record from another public field. A record with no mark there, or one its reader
-        may not see, is `:unknown`. `:authorized` needs a resource that
+        may not see, is `:unknown`. One that says `:none` there has no mark (3.77). `:authorized` needs a resource that
         declares `effects`. See `AshA2ui.Mark`. Admin catalog 3.62.
         """
       ],
@@ -2778,7 +2778,8 @@ defmodule AshA2ui do
         type: {:or, [{:one_of, AshA2ui.Mark.marks()}, {:tuple, [{:literal, :calc}, :atom]}]},
         doc: """
         The mark of the record's `title`, as a field's `mark` is the mark of
-        its value (see `AshA2ui.Mark`). Admin catalog 3.62.
+        its value (see `AshA2ui.Mark`). Admin catalog 3.62. A calculation that
+        returns `:none` for a record leaves its title without one (3.77).
         """
       ],
       evidence: [
@@ -2801,6 +2802,16 @@ defmodule AshA2ui do
         doc: """
         How far the sources of the record's `title` disagree, as a field's
         `disagreement` (see `AshA2ui.Gauge`). Admin catalog 3.64.
+        """
+      ],
+      gauges: [
+        type: {:in, [:title, :foot]},
+        default: :title,
+        doc: """
+        Where the title's `assurance` and `disagreement` are drawn: under the
+        `:title`, or at the `:foot` of the row, as wide as it is, so that those of
+        a list can be compared from row to row. With `display :rows` or `:cards`.
+        Admin catalog 3.77.
         """
       ],
       group_icon: [
@@ -3609,10 +3620,12 @@ defmodule AshA2ui do
         """
       ],
       icon_position: [
-        type: {:in, [:leading, :trailing]},
+        type: {:in, [:leading, :trailing, :only]},
         doc: """
         Where the icon sits: `:leading` (before the label, the default) or
-        `:trailing` (after it), on every row. Needs `icon` or `icons`.
+        `:trailing` (after it), on every row. `:only` (admin catalog 3.77)
+        draws the icon in place of the label, which stays the button's name and
+        is its tooltip. Needs `icon` or `icons`.
         """
       ],
       icons: [
@@ -3623,6 +3636,16 @@ defmodule AshA2ui do
         `labels`: a name from `AshA2ui.Column.icons/0`, or `nil` for no
         icon on those rows, e.g. `icons selected: :check, locked: nil`.
         Values without an entry get `icon`.
+        """
+      ],
+      shown: [
+        type: {:in, [:always, :on_focus]},
+        default: :always,
+        doc: """
+        When the button is seen (admin catalog 3.77). A press anywhere on the row
+        does what the button does, so a list may leave it out of sight:
+        `:on_focus` keeps it for the keyboard and for assistive technology, and
+        shows it over the end of its row while it has the focus.
         """
       ]
     ]

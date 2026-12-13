@@ -647,7 +647,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.76.0";
+export const ADMIN_CATALOG_VERSION = "3.77.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1082,6 +1082,8 @@ export function buildSchemas(basicCatalog = null) {
           claims: RecordAny.optional(),
           // 3.76: the yes or the no that it is, or tells of.
           sign: RecordAny.optional(),
+          // 3.77: "foot" draws a title's assurance and disagreement at the foot of its row.
+          gaugePlace: Str.optional(),
           // 3.12: the row's masked-field reason ({path}, row-relative); a
           // non-empty one draws the cell as plain text (the masked word).
           masked: RecordAny.optional(),
@@ -1192,12 +1194,14 @@ export function buildSchemas(basicCatalog = null) {
         // 1.10: the inline button column's fixed width in px.
         width: Num.optional(),
         // 3.35: an icon beside the inline button's label (a cell icon
-        // name), leading or trailing.
+        // name), leading or trailing, or 3.77 in its place (only).
         icon: Str.optional(),
         iconPosition: Str.optional(),
         // 3.46: the row's own icon, read off the row (`_primary_icon`, ""
         // for none); icon stays the default for a row without the key.
         iconPath: Str.optional(),
+        // 3.77: "focus" shows the inline button only while it has the focus.
+        shown: Str.optional(),
       }).optional(),
       // 3.39: a secondary link in each row, before the primary action:
       // {label, hrefPath, icon?, newTab?}, the address read off the row.
@@ -1932,7 +1936,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
    *   iconPosition   optional, "leading" | "trailing" (3.35, a table's primary
    *                  action): the icon is drawn beside the label, before or
    *                  after it, and the label stays the button's name; the stock
-   *                  button draws a cell icon (CELL_ICONS) there
+   *                  button draws a cell icon (CELL_ICONS) there. "only" (3.77)
+   *                  draws the icon alone, with the label as its name and tooltip
    *   unavailable    boolean (3.74); the act is refused now. The button stays in the
    *                  tab order, as `aria-disabled` and not `disabled`, and calls
    *                  `onClick`, which shows and says the reasons and sends nothing
@@ -1943,15 +1948,17 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
   function stockActionButton(opts) {
     const {label, tone = "default", destructive = false, size = "md", busy, disabled = false, pressed, primaryAction = false, hasPopup = false, expanded = false, menuItem = false, revealKey, icon, iconPosition, unavailable = false, describedBy, onClick} = opts;
     // 3.35: an icon beside the label (decorative), only with a position.
-    const paths = iconPosition === "leading" || iconPosition === "trailing" ? cellIcon(icon) : null;
+    const paths = ["leading", "trailing", "only"].includes(iconPosition) ? cellIcon(icon) : null;
+    const alone = iconPosition === "only" && Boolean(paths) && typeof label === "string" && label !== "";
     const drawnIcon = paths
-      ? html`<svg class="am-btn-icon" data-position=${iconPosition} viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${paths.join(" ")}></path></svg>`
+      ? html`<svg class="am-btn-icon" data-position=${iconPosition} ?data-mirrors=${alone && icon === "chevron_right"} viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${paths.join(" ")}></path></svg>`
       : nothing;
     const classes = ["am-btn"];
     if (tone === "primary") classes.push(destructive ? "am-btn-destructive" : "am-btn-primary");
     if (tone === "quiet") classes.push("am-btn-quiet");
     if (size === "sm") classes.push("am-btn-sm");
     if (tone !== "primary" && destructive) classes.push("am-btn-danger");
+    if (alone) classes.push("am-btn-icon-only");
     return html`<button
       type="button"
       class=${classes.join(" ")}
@@ -1961,6 +1968,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       ?disabled=${disabled || busy === true}
       aria-disabled=${unavailable ? "true" : nothing}
       aria-describedby=${describedBy || nothing}
+      aria-label=${alone ? label : nothing}
+      title=${alone ? label : nothing}
       aria-busy=${busy === undefined ? nothing : busy ? "true" : "false"}
       aria-pressed=${pressed === undefined ? nothing : pressed ? "true" : "false"}
       aria-haspopup=${hasPopup ? "menu" : nothing}
@@ -1970,7 +1979,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       @click=${onClick}
     >
       ${busy === true ? html`<span class="am-spinner" aria-hidden="true"></span>` : nothing}
-      ${iconPosition === "leading" ? drawnIcon : nothing}${label}${iconPosition === "trailing" ? drawnIcon : nothing}
+      ${iconPosition === "leading" || (alone && busy !== true) ? drawnIcon : nothing}${alone ? nothing : label}${iconPosition === "trailing" ? drawnIcon : nothing}
     </button>`;
   }
 
@@ -4271,6 +4280,32 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           .primary-action {
             display: contents;
           }
+          /* 3.77: a row's button that is seen only while it has the focus. It is then over the end of its row, so
+           * that nothing moves for it. */
+          .has-unseen,
+          .cell-on-focus {
+            position: relative;
+          }
+          .grid-table :is(td, th).cell-on-focus {
+            width: 0;
+            padding-inline: 0;
+          }
+          .primary-action.is-on-focus {
+            display: block;
+            position: absolute;
+            z-index: 1;
+            inset-block-start: 50%;
+            inset-inline-end: var(--am-space-s);
+            transform: translateY(-50%);
+            border-radius: var(--am-radius-s);
+            background: var(--am-surface);
+          }
+          .primary-action.is-on-focus:not(:focus-within) {
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+          }
           /* Prompt dialog (prompt_fields row actions). */
           .prompt-overlay {
             position: fixed;
@@ -4710,11 +4745,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         return this._amCompact === true && this._amColumns !== null && index >= this._amColumns;
       }
 
-      /** The row action that selects a row into a context, if declared. */
+      /** The row action that selects a row into a context, if declared. 3.77: also where it is the row's own quiet
+       * button, which is no row action: such a list has nothing else that says which row is open. */
       selectEntry() {
-        return (this.controller?.props?.rowActions || []).find(
-          (action) => action?.action === "context_select",
-        );
+        const selects = (action) => action?.action === "context_select";
+        const primary = this.inlinePrimary();
+        const quiet = primary?.iconPosition === "only" || primary?.shown === "focus";
+        return (this.controller?.props?.rowActions || []).find(selects) ?? (quiet && selects(primary) ? primary : undefined);
       }
 
       /**
@@ -5019,7 +5056,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                     ? html`<th scope="col"><span class="sr-only">${str(this.rowLink().label)}</span></th>`
                     : nothing}
                   ${primary
-                    ? html`<th scope="col"><span class="sr-only">${str(primary.label)}</span></th>`
+                    ? html`<th scope="col" class=${this.primaryOnFocus() ? "cell-on-focus" : nothing}><span class="sr-only">${str(primary.label)}</span></th>`
                     : nothing}
                   ${this.selectRowModel()
                     ? html`<th scope="col"><span class="sr-only">${str(this.selectRowModel().label) || "Select"}</span></th>`
@@ -5158,7 +5195,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             })}
             ${this.rowLink() ? html`<td class="cell-link">${this.renderRowLink(row)}</td>` : nothing}
             ${this.inlinePrimary()
-              ? html`<td class="cell-primary">${this.renderPrimaryAction(row, index)}</td>`
+              ? html`<td class=${this.primaryOnFocus() ? "cell-primary cell-on-focus" : "cell-primary"}>${this.renderPrimaryAction(row, index)}</td>`
               : nothing}
             ${this.selectRowModel() ? html`<td class="cell-primary">${this.renderSelectButton(row)}</td>` : nothing}
             ${hasActions
@@ -5203,10 +5240,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       /** What can be done with a row that is no table row. */
       renderCardActions(row, index, rowActions) {
         const hasActions = rowActions.length > 0;
-        if (!hasActions && !this.inlinePrimary() && !this.selectRowModel() && !this.rowLink()) return nothing;
-        return html`<div class="card-actions">
+        // One that is out of sight takes no room either.
+        const unseen = this.primaryOnFocus() ? this.renderPrimaryAction(row, index) : nothing;
+        const primary = this.inlinePrimary() && !this.primaryOnFocus();
+        if (!hasActions && !primary && !this.selectRowModel() && !this.rowLink()) return unseen;
+        return html`${unseen}<div class="card-actions">
           ${this.rowLink() ? this.renderRowLink(row) : nothing}
-          ${this.inlinePrimary() ? this.renderPrimaryAction(row, index) : nothing}
+          ${primary ? this.renderPrimaryAction(row, index) : nothing}
           ${this.selectRowModel() ? this.renderSelectButton(row) : nothing}
           ${hasActions ? this.renderRowActions(row, index, rowActions, "card") : nothing}
         </div>`;
@@ -5219,6 +5259,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           this.rowClickable() ? "is-clickable" : "",
           this.isCurrentRow(row) ? "is-current" : "",
           this.isSelectedRow(row) ? "is-selected" : "",
+          this.primaryOnFocus() ? "has-unseen" : "",
         ]
           .filter(Boolean)
           .join(" ");
@@ -5549,6 +5590,19 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       /** 3.62: a cell's value with the row's mark round it, when the column
        * has one, (3.64) its assurance and its disagreement and (3.67) its meter. A row that
        * brings none is unknown. */
+      /** 3.77: whether the gauges of a column are at the foot of its row, which a table's has none of. */
+      gaugesAtFoot(column) {
+        return column?.gaugePlace === "foot" && ["rows", "cards"].includes(this.controller?.props?.layout);
+      }
+
+      /** What the foot of `row` has of the title's `column`: its gauges, as wide as the row. */
+      renderFootGauges(row, column) {
+        if (!this.gaugesAtFoot(column)) return nothing;
+        const kinds = GAUGE_KINDS.filter((kind) => column[kind]);
+        if (kinds.length === 0) return nothing;
+        return html`<div class="row-gauges">${renderGauged(kinds.map((kind) => [kind, gaugeEntry(kind, getByPath(row, column[kind].path))]), nothing)}</div>`;
+      }
+
       renderMarked(row, column, value) {
         const at = ({path}) => (typeof path === "string" ? getByPath(row, path) : undefined);
         const form = {inline: this.controller?.props?.layout === "compact"};
@@ -5561,7 +5615,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const said = renderSigned(sign, value, {said: Boolean(mark?.sign)});
         const marked = mark ? renderMark(mark, said, {...form, signed: Boolean(sign), answer: sign?.sign}) : said;
         return renderGauged(
-          GAUGE_KINDS.filter((kind) => column[kind]).map((kind) => [kind, gaugeEntry(kind, at(column[kind]))]),
+          GAUGE_KINDS.filter((kind) => column[kind] && !this.gaugesAtFoot(column)).map((kind) => [kind, gaugeEntry(kind, at(column[kind]))]),
           column.meter ? renderMeter(meterEntry(at(column.meter)), str(column.label), marked, form) : marked,
           form,
         );
@@ -5673,6 +5727,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           : null;
       }
 
+      /** 3.77: whether the row's button is out of sight until it has the focus. */
+      primaryOnFocus() {
+        return this.inlinePrimary()?.shown === "focus";
+      }
+
       /** The row's primary action button: the row click's envelope, its
        * label and variant from the row (labelPath / variantPath), the row
        * click's own label and the default variant when absent. A click
@@ -5701,9 +5760,10 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const iconName = typeof rowIcon === "string" ? rowIcon : rowClick.icon;
         const icon =
           typeof iconName === "string" && iconName !== ""
-            ? {icon: iconName, iconPosition: rowClick.iconPosition === "trailing" ? "trailing" : "leading"}
+            ? {icon: iconName, iconPosition: ["trailing", "only"].includes(rowClick.iconPosition) ? rowClick.iconPosition : "leading"}
             : {};
-        return html`<span class="primary-action" data-a2ui-primary-action=${rowClick.action}>${renderActionButton({
+        const place = this.primaryOnFocus() ? "primary-action is-on-focus" : "primary-action";
+        return html`<span class=${place} data-a2ui-primary-action=${rowClick.action}>${renderActionButton({
           label,
           tone: variant,
           size: "sm",

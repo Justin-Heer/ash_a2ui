@@ -8,10 +8,11 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.76.0",
+        "version": "3.77.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.75.0": "Additive: effects on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: the button asks first, in the confirmation dialog, which shows what the act will do to the record. The dialog asks for it when it opens, with an act_effects call that carries the context of the press and its name under of, and is answered with {known: true, effects: [text]} or {known: false, why: text}. Only an empty effects list says that there is nothing more. Any other answer, a failure and no answer are drawn as not known, with unknown. A renderer that ignores it runs the act on press, as before. The catalogId is unchanged.",
+          "3.77.0": "Additive: a list whose rows are quieter. rowClick of a dataGrid: iconPosition only draws the icon of the inline button in place of its label, which stays its accessible name; shown focus keeps the button out of sight until it has the focus. gaugePlace foot on a column draws the assurance and the disagreement of a row's title at the foot of its row, as wide as the row. mark may be none, for a record that says that its value has none; a mark that is not there stays unknown. Tokens of the theme: row-open-edge-width and row-open-edge-ink. A renderer that ignores them draws the icon beside the label, the button, the gauges under the title, and an unknown mark. The catalogId is unchanged.",
           "3.76.0": "Additive: sign on a column of dataGrid and on fieldDisplay binds to the yes or the no that a value is, or tells of: {sign, label, own}. mark may carry sign, the yes or the no that its words say, where a host has words of its own for it. Each draws a tick or a cross. The label of a mark may be the host's words: alone for admitted and authorized, after the mark's own for every other. Tokens of the theme: mark-no-ink and mark-no-ground, matrix-header-align, matrix-cell-align and matrix-row-font-weight. A surface that declares none is drawn as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.74.0": "Additive: refusal on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: where the record says what speaks against the act, as a list of words. An empty list is the only answer that lets the button run it. With anything else the button stays in its place and in the tab order, is announced as not available with the words, and only shows them when it is pressed. A renderer that ignores it draws a button that the server refuses. The catalogId is unchanged.",
           "3.73.0": "Additive: pinnedActs, the acts of a page that stay in view in a bar at its bottom, with the record that they act on by its name, and pinned on entityPage, the id of that component. The saveBar and the stepBar of such a page stand above the bar.",
@@ -642,6 +643,13 @@
                 ],
                 "additionalProperties": false
               },
+              "gaugePlace": {
+                "type": "string",
+                "enum": [
+                  "foot"
+                ],
+                "description": "Optional (3.77): where the assurance and the disagreement of a row's title are drawn. foot: at the foot of the row, as wide as the row, where layout is rows or cards. Absent, under the value."
+              },
               "sign": {
                 "type": "object",
                 "description": "Optional (3.76): row-relative binding ({path: \"_sign_<field>\"}) to the yes or the no that the row's value in this column is, or tells of, as fieldDisplay's sign.",
@@ -1162,6 +1170,13 @@
               "minimum": 1,
               "description": "Optional (1.10): the inline button column's fixed width in pixels."
             },
+            "shown": {
+              "type": "string",
+              "enum": [
+                "focus"
+              ],
+              "description": "Optional (3.77): when the inline button is seen. focus: only while it has the focus. It stays in the tab order and for assistive technology, and activating the row itself does the same. Absent, it is always seen."
+            },
             "icon": {
               "type": "string",
               "description": "Optional (3.35): an icon drawn in the inline button beside its label, a name from the column icon vocabulary (chevron_right for a row that moves on to a next step). Decorative: the label stays the button's accessible name. A renderer without the name draws the label alone."
@@ -1170,9 +1185,10 @@
               "type": "string",
               "enum": [
                 "leading",
-                "trailing"
+                "trailing",
+                "only"
               ],
-              "description": "Optional (3.35): where the icon sits, before the label (leading) or after it (trailing). Sent with icon (3.46: or iconPath), for every row."
+              "description": "Optional (3.35): where the icon sits, before the label (leading) or after it (trailing), or (3.77) in place of it (only): the label is then the button's accessible name and tooltip, and is drawn on a row without an icon. Sent with icon (3.46: or iconPath), for every row."
             },
             "iconPath": {
               "type": "string",
@@ -1533,7 +1549,7 @@
         },
         "mark": {
           "$ref": "common_types.json#/$defs/DataBinding",
-          "description": "Optional (3.62): binding to the mark of the value (/detail/<context>/_mark_<field>), an object {mark, label}: mark is proposed (a suggestion), observed (a source recorded it, nobody has accepted it as fact), admitted (accepted), authorized (a grant, or an effect that may run), unknown (nothing vouches for it), conflicting (3.70: its sources disagree, and nobody has settled it) or stale (was accepted, something it rests on has changed), label its words (translated). Drawn round the value with an outline or a pattern of its own and its words. Any other mark is drawn as unknown. From 3.63 it may carry evidence, the state that decided the mark: observed, inferred, submitted, accepted, established, unverified, conflicting or stale. label is then the state's words. From 3.76 it may carry sign, yes or no, which label then says in the host's words: a tick or a cross is drawn before them."
+          "description": "Optional (3.62): binding to the mark of the value (/detail/<context>/_mark_<field>), an object {mark, label}: mark is proposed (a suggestion), observed (a source recorded it, nobody has accepted it as fact), admitted (accepted), authorized (a grant, or an effect that may run), unknown (nothing vouches for it), conflicting (3.70: its sources disagree, and nobody has settled it) or stale (was accepted, something it rests on has changed), label its words (translated). Drawn round the value with an outline or a pattern of its own and its words. From 3.77 it may be none: the record says that its value has no mark, and none is drawn. Any other mark, and one that is not there, is drawn as unknown. From 3.63 it may carry evidence, the state that decided the mark: observed, inferred, submitted, accepted, established, unverified, conflicting or stale. label is then the state's words. From 3.76 it may carry sign, yes or no, which label then says in the host's words: a tick or a cross is drawn before them."
         },
         "markUnsaved": {
           "type": "string",

@@ -229,7 +229,13 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
   defp layout_problem(%{row_layout: %{title: title} = layout} = component, fields) do
     path = [:component, Component.key(component), :row_layout]
-    if both?(layout), do: {path, @both}, else: twice(path, layout, title, fields[title])
+
+    cond do
+      both?(layout) -> {path, @both}
+      problem = twice(path, layout, title, fields[title]) -> problem
+      layout.gauges == :foot -> no_gauge(path, layout, fields[title])
+      true -> nil
+    end
   end
 
   defp layout_problem(%{display: :matrix} = component, _fields) do
@@ -238,6 +244,14 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   end
 
   defp layout_problem(_component, _fields), do: nil
+
+  defp no_gauge(path, layout, field) do
+    declared = options(layout) ++ if(field, do: options(field), else: [])
+
+    if not Enum.any?(declared, &(&1 in [:assurance, :disagreement])) do
+      {path ++ [:gauges], "its title has no `assurance` and no `disagreement` to draw there"}
+    end
+  end
 
   defp twice(_path, _layout, _title, nil), do: nil
 
