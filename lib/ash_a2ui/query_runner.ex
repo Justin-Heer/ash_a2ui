@@ -152,6 +152,10 @@ defmodule AshA2ui.QueryRunner do
   never passed through. Page is clamped to >= 1 and page size to
   `1..max_page_size`. Unknown keys inside `"query"` (such as the echoed
   `totalCount`/`hasMore`) are ignored.
+
+  The `"sort"` of the state is an echo too: the query's own `default_sort`
+  (its first field, in its direction) is read as no request (`sort: nil`),
+  so the default need not be `sortable`.
   """
   @spec parse(ResolvedView.t(), map) :: {:ok, params} | {:error, String.t()}
   def parse(%{query: nil}, _context) do
@@ -1094,6 +1098,9 @@ defmodule AshA2ui.QueryRunner do
         dir = Map.get(sort, "dir", "asc")
 
         cond do
+          default_sort?(query, field, dir) ->
+            {:ok, nil}
+
           is_nil(allowlisted(query.sortable, field)) ->
             {:error,
              "Sort field #{inspect(field)} is not allowlisted: it is not declared in the " <>
@@ -1110,6 +1117,16 @@ defmodule AshA2ui.QueryRunner do
         {:error, ~s(Malformed query action: "sort" must be a {"field", "dir"} map or null.)}
     end
   end
+
+  # The state a client is given names the sort its rows were read in, and the
+  # client sends that state back. The query's own default, word for word, is
+  # therefore no request: it is read as the whole `default_sort` (the state
+  # names only its first field), which need not be `sortable`. Any other
+  # field or direction is the client's and has to be.
+  defp default_sort?(%{default_sort: [{default, default_dir} | _rest]}, field, dir),
+    do: field == to_string(default) and dir == to_string(default_dir)
+
+  defp default_sort?(_query, _field, _dir), do: false
 
   # Precedence: a literal "page" in the context wins (the Apply button resets
   # to page 1), then "pageDelta" relative to the state's page (prev/next
