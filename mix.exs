@@ -152,6 +152,7 @@ defmodule AshA2ui.MixProject do
           AshA2ui.Evidence,
           AshA2ui.Gauge,
           AshA2ui.Meter,
+          AshA2ui.Claims,
           AshA2ui.Receipt,
           AshA2ui.Receipt.Address,
           AshA2ui.Receipt.Source,

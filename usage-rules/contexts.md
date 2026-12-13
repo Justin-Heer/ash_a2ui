@@ -251,6 +251,10 @@ end
   `cut?: true` and its `bounds`.
 - `mark` is `:admitted` (settled), `:proposed` (waiting for a decision) or
   `:unknown`. A step without one is malformed and is drawn as a failure.
+- Where the sources of a step disagree, give it all that they say:
+  `value: {:claims, [%{value:, source:, at:} | :withheld]}`. The step is then
+  `:conflicting`, and the receipt picks none. The list is the one of a field's
+  `claims` (`AshA2ui.Claims`).
 - Put the component in a `layout` column and it is a pane there; leave it out
   and the admin catalog opens it as a drawer on the right. The basic catalog
   writes the steps as nested lists.

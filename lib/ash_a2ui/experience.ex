@@ -258,10 +258,11 @@ defmodule AshA2ui.Experience do
   3.67 the `meter` of a value (`AshA2ui.Meter`); 3.68 the sign of a matrix's
   yes or no (`cell_sign`) and a field's label that is not drawn (`hide_label`);
   3.69 tokens for the room in a mark, the size of a measure, the headings of a
-  matrix and where a label is beside its value; 3.70 the mark `conflicting`.
+  matrix and where a label is beside its value; 3.70 the mark `conflicting`;
+  3.71 the `claims` of a value whose sources disagree (`AshA2ui.Claims`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.70.0"
+  def admin_catalog_version, do: "3.71.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

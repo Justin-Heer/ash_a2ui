@@ -684,6 +684,32 @@ end
 - ❌ Scale a percentage or a count of your own into `assurance`. It is five
   steps that the value passes in order.
 
+### What each source says: `claims`
+
+```elixir
+field :rent do
+  evidence {:calc, :rent_evidence}    # or mark {:calc, :name}
+  claims {:calc, :rent_claims}        # [%{value:, source:, at:} | :withheld]
+end
+```
+
+- Drawn in the place of the value while its evidence, or its mark, is `:conflicting`,
+  and not at all in any other state. The record's own value is not sent then, in
+  either catalog. Admin catalog 3.71: the count inside the mark, and each claim under
+  it; a table has the count; basic: the words. See `AshA2ui.Claims`.
+- Return `:withheld` for each claim that the reader may not read. A policy that filters
+  it away leaves nothing to count, so the calculation compares with how many there are
+  (`authorize?: false`, ids only). The moduledoc has one that does.
+- The list is in the order to show. No claim is drawn as the likely one.
+- Not on a field that is edited in its place, has a badge, a link, `steps`, `pairs` or a
+  `meter`, nor as the title or the badge of a `row_layout` or the cell of a `:matrix`:
+  it does not compile. Settle a conflict with an action.
+- A form edits the stored value, and a CSV export has it, as without `claims`.
+- ❌ Leave a claim out because the reader may not read it. They would take the rest for
+  all there is.
+- ❌ Put the claim you trust first, or write "likely" in its source. Settle the value
+  with an action, and return another state.
+
 ### A number against its limit: `meter`
 
 ```elixir

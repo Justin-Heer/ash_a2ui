@@ -265,6 +265,25 @@ passed, and `disagreement {:calc, :score_disagreement}` how far its sources
 disagree, from 0.0 to 1.0. A number that is `nil` is said to be not known. See
 `AshA2ui.Gauge`.
 
+### A value that its sources disagree about
+
+```elixir
+field :rent do
+  evidence {:calc, :rent_evidence}
+  claims {:calc, :rent_claims}
+end
+```
+
+While `rent_evidence` is `:conflicting` there is no one rent, so a field with `claims`
+does not show the one that the record holds. It draws what each source says in its
+place, with who says it and when. `rent_claims` returns a list of `%{value:, source:,
+at:}`, with `:withheld` for a claim that the reader may not read: the page says how
+many are withheld, and nothing else of them. A table has room for how many claims
+there are. In any other state the field is as it is without `claims`. See
+`AshA2ui.Claims`, which has a calculation that counts what a policy filters away, and
+[ADR 0038](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0038-a-page-does-not-pick-a-claim.md)
+for why.
+
 ### A value against its limit
 
 ```elixir
@@ -284,7 +303,8 @@ end. `tone:` is a badge tone, or the field that names one. See `AshA2ui.Meter`.
 A `:receipt` component draws where one value came from. Its context's
 selection is the address of the value, and an `AshA2ui.Receipt.Source` answers
 the address with a list of steps. `receipt true` on a `field` puts the button
-that selects the address beside the value. Steps that are not known, values the
+that selects the address beside the value. A step whose sources disagree takes
+`value: {:claims, [claim]}`, and says what each of them says. Steps that are not known, values the
 reader may not see and an answer that was cut short are each said in words; see
 `AshA2ui.Receipt` for what is enforced and for the shape of the state, and
 [ADR 0024](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0024-a-receipt-says-what-it-does-not-know.md)

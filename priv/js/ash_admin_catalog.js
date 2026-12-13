@@ -187,6 +187,8 @@ import {createReceiptButton, defineReceiptElement, receiptAddress} from "./ash_a
 // 3.62: the mark of a value. 3.64: how far it was tested, and how far its sources disagree.
 import {GAUGE_KINDS, gaugeEntry, markEntry, valueMarks} from "./ash_admin_marks.js";
 import {meterEntry, valueMeter} from "./ash_admin_meter.js";
+// 3.71: what each source says of a value that they disagree about.
+import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
 
 // 3.54: the newest lines of a `:log_tail`.
 import {defineLogTailElement} from "./ash_admin_log_tail.js";
@@ -637,7 +639,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.70.0";
+export const ADMIN_CATALOG_VERSION = "3.71.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1063,6 +1065,8 @@ export function buildSchemas(basicCatalog = null) {
           disagreement: RecordAny.optional(),
           // 3.67: the value against its limit, the same way.
           meter: RecordAny.optional(),
+          // 3.71: what each source says, where they are in conflict.
+          claims: RecordAny.optional(),
           // 3.12: the row's masked-field reason ({path}, row-relative); a
           // non-empty one draws the cell as plain text (the masked word).
           masked: RecordAny.optional(),
@@ -1275,6 +1279,8 @@ export function buildSchemas(basicCatalog = null) {
       // 3.67: the value against its limit (AshA2ui.Meter).
       meter: DynamicValueSchema.nullable().optional(),
       meterUnsaved: Str.optional(),
+      // 3.71: what each source says of it, where they are in conflict (AshA2ui.Claims).
+      claims: DynamicValueSchema.nullable().optional(),
       // 3.11: editing in place: the card, field and input (static), the
       // stored value, whether the record offers editing, the unsaved change
       // and a refused save's message (bindings).
@@ -1949,6 +1955,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
   const {styles: markStyles, renderMark, renderSign, renderSignedMark, renderGauged} = valueMarks({html, css, nothing});
   // 3.67: and against its limit.
   const {styles: meterStyles, renderMeter} = valueMeter({html, css, nothing});
+  // 3.71: and what each source says of it.
+  const {styles: claimStyles, renderClaims} = valueClaims({html, css, nothing});
 
   // --- shared read-only content: links, values -------------------------------
 
@@ -5425,6 +5433,9 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       renderMarked(row, column, value) {
         const at = ({path}) => (typeof path === "string" ? getByPath(row, path) : undefined);
         const form = {inline: this.controller?.props?.layout === "compact"};
+        // 3.71: how many claims there are. A cell has no room for them, and no one value to draw.
+        const claims = column.claims ? claimsEntry(at(column.claims)) : null;
+        if (claims) value = html`<span class="am-claims-count">${claims.summary}</span>`;
         const marked = column.mark ? renderMark(markEntry(at(column.mark)), value, form) : value;
         return renderGauged(
           GAUGE_KINDS.filter((kind) => column[kind]).map((kind) => [kind, gaugeEntry(kind, at(column[kind]))]),
@@ -7002,6 +7013,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         `,
         markStyles,
         meterStyles,
+        claimStyles,
       ];
 
       createController() {
@@ -7257,6 +7269,20 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         if (this.editOffered(props)) {
           this.hidden = false;
           return this.renderEditable(props, previewed);
+        }
+
+        // 3.71: while the sources of the value are in conflict there is no one value.
+        const claims = previewed ? null : claimsEntry(props.claims);
+        if (claims) {
+          this.hidden = false;
+          const review = reviewEntry(props.review);
+          return html`
+            <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${regionAddresses(review) || nothing}>
+              ${renderLabel(props)}
+              <dd class="field-value">${this.marked(props, html`<span class="am-claims-count">${claims.summary}</span>`)}${this.renderReceipt(props)}${renderClaims(claims, (value) => renderValue(value, props.format))}</dd>
+            ${renderReview(review)}${this.renderFieldAction(props)}
+            </dl>
+          `;
         }
 
         const isBoolean = props.format === "boolean";

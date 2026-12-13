@@ -33,6 +33,9 @@ defmodule AshA2ui.Receipt do
 
   * A step with a `gap` is unknown, and says which gap. Its own `mark` is not
     used, and a `{:value, term}` it gives as well is not drawn.
+  * A step whose value is `{:claims, [claim]}` (`t:AshA2ui.Claims.claim/0`) is
+    `:conflicting`, whatever its `mark` is: each claim is drawn with its source
+    and its time, and those that the reader may not read are counted.
   * A value that is `:masked`, a value that is empty and a step that gives no
     value are three different things, each in words.
   * `cut? true` draws a last step that says the receipt stops there, and its
@@ -46,27 +49,30 @@ defmodule AshA2ui.Receipt do
   A whole receipt is bound at `/receipt/<name>`:
 
   * `status`: `"none"` while nothing is selected, `"complete"`,
-    `"incomplete"` (a step is unknown, it was cut, there are no steps, or it is
-    for another address) or `"failed"`;
+    `"incomplete"` (a step is unknown or its sources disagree, it was cut, there
+    are no steps, or it is for another address) or `"failed"`;
   * `address` and `subject`, what it is a receipt of;
   * `notices`: what there is to say about the receipt as a whole, `[{text}]`;
   * `steps`: `[{title, mark, gap, rows: [{kind, label, text, state, at}]}]`.
-    `mark` is `"admitted"`, `"proposed"` or `"unknown"`; `gap` is the kind of
+    `mark` is `"admitted"`, `"proposed"`, `"unknown"` or `"conflicting"`; `gap` is the kind of
     the gap or `""`. The rows hold the words of everything the step says, its
     mark and gap among them (`kind` is `"relation"`, `"value"`, `"mark"`,
-    `"gap"` or `"fact"`). The `state` of a value is `"value"`, `"empty"`,
-    `"none"` or `"masked"`;
+    `"gap"`, `"claim"` or `"fact"`). The `state` of a value is `"value"`, `"empty"`,
+    `"none"`, `"masked"` or `"claims"`. After a value in that last state there is a
+    row for each claim, with its source as the `label` and with its `value` and
+    `when` (3.71), and one without a `value` for each thing there is to say of them
+    all;
   * `cut`: the words of the last step of a receipt that was cut, or `""`.
   """
 
   import AshA2ui.Gettext, only: [msg: 1, msg_plural: 2]
 
-  alias AshA2ui.{AsOf, Component, Field, L10n, Masked, Matrix, ResolvedView, Tape, World}
+  alias AshA2ui.{AsOf, Claims, Component, Field, L10n, Masked, Matrix, ResolvedView, Tape, World}
 
   require Logger
 
   @gaps [:unreadable, :failed, :erased, :not_recorded, :archived]
-  @marks [:admitted, :proposed, :unknown]
+  @marks [:admitted, :proposed, :unknown, :conflicting]
 
   @typedoc "Why a step is not known."
   @type gap :: %{
@@ -76,14 +82,15 @@ defmodule AshA2ui.Receipt do
 
   @typedoc """
   One step. `what` is required; every other key may be left out or `nil`.
-  `value` is `{:value, term}`, `:masked`, or `nil` for a step that gives none.
+  `value` is `{:value, term}`, `:masked`, or `nil` for a step that gives none, or
+  `{:claims, [claim]}` for one that its sources disagree about.
   """
   @type step :: %{
           required(:what) => String.t(),
-          required(:mark) => :admitted | :proposed | :unknown,
+          required(:mark) => :admitted | :proposed | :unknown | :conflicting,
           optional(:id) => String.t(),
           optional(:relation) => String.t() | nil,
-          optional(:value) => {:value, term} | :masked | nil,
+          optional(:value) => {:value, term} | {:claims, [Claims.claim()]} | :masked | nil,
           optional(:gap) => gap | nil,
           optional(:at) => DateTime.t() | nil,
           optional(:by) => term,
@@ -324,16 +331,22 @@ defmodule AshA2ui.Receipt do
   defp step_notices([], l10n), do: [notice(l10n, msg("No steps are recorded."))]
 
   defp step_notices(steps, l10n) do
-    words =
+    unknown =
       msg_plural(
         "%{count} of %{total} steps is unknown.",
         "%{count} of %{total} steps are unknown."
       )
 
-    case Enum.count(steps, &(&1["mark"] == "unknown")) do
-      0 -> []
-      unknown -> [%{"text" => L10n.tn(l10n, words, unknown, total: length(steps))}]
-    end
+    conflicting =
+      msg_plural(
+        "The sources of %{count} of %{total} steps disagree.",
+        "The sources of %{count} of %{total} steps disagree."
+      )
+
+    for {mark, words} <- [{"unknown", unknown}, {"conflicting", conflicting}],
+        count = Enum.count(steps, &(&1["mark"] == mark)),
+        count > 0,
+        do: %{"text" => L10n.tn(l10n, words, count, total: length(steps))}
   end
 
   # What a receipt that was cut says at its end. One that does not say
@@ -392,12 +405,17 @@ defmodule AshA2ui.Receipt do
 
     if title && value?(Map.get(step, :value)) && gap?(gap) &&
          (gap || Map.get(step, :mark) in @marks),
-       do: {:ok, title, if(gap, do: :unknown, else: step.mark), gap},
+       do: {:ok, title, mark(step, gap), gap},
        else: {:malformed, title}
   end
 
   defp read(_not_a_step, _l10n), do: {:malformed, nil}
 
+  defp mark(_step, gap) when not is_nil(gap), do: :unknown
+  defp mark(%{value: {:claims, _claims}}, _gap), do: :conflicting
+  defp mark(%{mark: mark}, _gap), do: mark
+
+  defp value?({:claims, claims}), do: is_list(claims)
   defp value?(value), do: match?({:value, _term}, value) or value in [nil, :masked]
 
   defp gap?(nil), do: true
@@ -406,7 +424,7 @@ defmodule AshA2ui.Receipt do
 
   defp step_state(title, mark, gap, rows, l10n) do
     {relation, rest} = Enum.split_with(rows, &(&1["kind"] == "relation"))
-    {value, facts} = Enum.split_with(rest, &(&1["kind"] == "value"))
+    {value, facts} = Enum.split_with(rest, &(&1["kind"] in ["value", "claim"]))
 
     %{
       "title" => title,
@@ -426,6 +444,7 @@ defmodule AshA2ui.Receipt do
         :admitted -> msg("Admitted")
         :proposed -> msg("Proposed")
         :unknown -> msg("Unknown")
+        :conflicting -> msg("Conflicting")
       end
 
     row("mark", msg("Status"), L10n.t(l10n, text), l10n)
@@ -484,6 +503,29 @@ defmodule AshA2ui.Receipt do
   # A gap says why there is no value, so one that is given beside it is not
   # drawn as if it were known. Without a gap the step says that it gives none.
   defp value_rows(value, gap, _l10n) when not is_nil(gap) and value != :masked, do: []
+
+  defp value_rows({:claims, claims}, _gap, l10n) do
+    said = Claims.wire(claims, &text(&1, l10n), l10n)
+
+    claims =
+      for item <- said["items"] do
+        %{
+          "kind" => "claim",
+          "label" => item["source"],
+          "text" => "#{item["text"]} (#{item["when"]})",
+          "value" => item["text"],
+          "when" => item["when"],
+          "at" => item["at"]
+        }
+      end
+
+    notices =
+      for notice <- said["notices"],
+          do: %{"kind" => "claim", "label" => said["name"], "text" => notice}
+
+    [row("value", msg("Value"), said["summary"], l10n, %{"state" => "claims"})] ++
+      claims ++ notices
+  end
 
   defp value_rows(value, _gap, l10n) do
     {state, text} = value(value, l10n)

@@ -3,8 +3,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   Verifies at compile time that the `mark` or `evidence` of fields and row
   layouts (see `AshA2ui.Mark`) can be read, and is drawn wherever the value is.
   Evidence decides a mark, so what is said of marks here goes for both, and for
-  the `assurance` and the `disagreement` of `AshA2ui.Gauge` and the `meter` of
-  `AshA2ui.Meter`:
+  the `assurance` and the `disagreement` of `AshA2ui.Gauge`, the `meter` of
+  `AshA2ui.Meter` and the `claims` of `AshA2ui.Claims`:
 
     * a value has one of the two,
     * a mark that is read from the record is a public attribute, calculation or
@@ -21,7 +21,13 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       different marks,
     * a row layout does not give its title a second mark,
     * a field with a `meter` holds the number itself: no `source`, `steps` or
-      `pairs`.
+      `pairs`,
+    * a field with `claims` can be in conflict: it reads its mark or its evidence
+      from the record. Its value is plain, so that a claim is drawn as it would
+      be, and nothing else draws it: no `steps`, `pairs`, `meter`, badge or link,
+      not the title or the badge of a row layout, nor the cell of a matrix,
+    * and it is not edited in its place, where there would be no one value to
+      begin with.
 
   A resource is not checked when it cannot be loaded yet (cross-module compile
   ordering), as in the other verifiers.
@@ -83,6 +89,42 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       other ->
         {[:field, name, :meter], "a field with a `meter` holds a number, and no `#{other}`"}
 
+      message = declares.claims && claims_message(declares) ->
+        {[:field, name, :claims], message}
+
+      true ->
+        nil
+    end
+  end
+
+  # What draws a value in another way than as the plain value that a claim is.
+  @not_plain [
+    :steps,
+    :pairs,
+    :meter,
+    :link,
+    :links,
+    :link_url,
+    :badge_text,
+    :badge_tones,
+    :badge_help
+  ]
+
+  defp claims_message(declares) do
+    other = Enum.find(@not_plain, &(Map.get(declares, &1) not in [nil, false, []]))
+
+    cond do
+      not match?(%{mark: {:calc, _}}, declares) and is_nil(declares.evidence) ->
+        "`claims` are drawn while the sources of a value are in conflict. Read that from the " <>
+          "record: declare `evidence {:calc, :name}` or `mark {:calc, :name}`"
+
+      other ->
+        "a field with `claims` holds a plain value, and no `#{other}`"
+
+      declares.edit ->
+        "a value that has `claims` is not edited in its place, since there is no one value to " <>
+          "begin with while they are in conflict. Settle them with an action"
+
       true ->
         nil
     end
@@ -127,7 +169,11 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
   # The options that put something beside a value.
   defp options(declares),
-    do: Enum.filter([:mark, :evidence, :assurance, :disagreement, :meter], &Map.get(declares, &1))
+    do:
+      Enum.filter(
+        [:mark, :evidence, :assurance, :disagreement, :meter, :claims],
+        &Map.get(declares, &1)
+      )
 
   # A value drawn without the mark that its field declares would read as one
   # that needs none.
@@ -152,6 +198,9 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
   defp marked(component, fields), do: component |> sources(fields) |> Map.keys()
 
+  defp drawn_there(marked, {channel, names}),
+    do: Enum.find(marked, fn {kind, name} -> kind == channel and name in names end)
+
   defp drawn_there(marked, :all), do: List.first(marked)
   defp drawn_there(marked, names), do: Enum.find(marked, fn {_channel, name} -> name in names end)
 
@@ -164,6 +213,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       {"an alert", if(component.alert, do: :all, else: [])},
       {"a `column`", Column.folded_fields(component.columns)},
       {"a cell that is edited in its row", edited(component)},
+      {"a title or a badge", {:claims, if(layout, do: [layout.title, layout.badge], else: [])}},
+      {"a card that is edited in its place", {:claims, edited_detail(component)}},
       {"the header of a group",
        if(layout, do: [layout.group_by, layout.group_subtitle], else: [])}
     ]
@@ -171,6 +222,11 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
   defp edited(%{name: :table, editable: %{fields: fields}}) when is_list(fields), do: fields
   defp edited(_component), do: []
+
+  defp edited_detail(%{name: :detail, editable: %{fields: fields}}) when is_list(fields),
+    do: fields
+
+  defp edited_detail(_component), do: []
 
   defp source_problem(_component, _fields, nil), do: nil
 

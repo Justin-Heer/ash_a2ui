@@ -44,3 +44,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0035](0035-a-limit-nobody-set-is-not-no-limit.md) | A limit that nobody set is not "no limit" | proposed |
 | [0036](0036-a-sign-says-what-a-value-is.md) | A sign says what a value is, and a mark how it is known | proposed |
 | [0037](0037-sources-that-disagree-are-not-unknown.md) | Sources that disagree are not unknown | proposed |
+| [0038](0038-a-page-does-not-pick-a-claim.md) | A page does not pick one of the claims | proposed |

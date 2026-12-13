@@ -15,7 +15,7 @@ const step = (title, mark, rows, gap = "") => ({
   gap,
   rows: [
     ...rows.filter((entry) => entry.kind !== "fact"),
-    row("mark", "Status", {admitted: "Admitted", proposed: "Proposed", unknown: "Unknown"}[mark]),
+    row("mark", "Status", {admitted: "Admitted", proposed: "Proposed", unknown: "Unknown", conflicting: "Conflicting"}[mark]),
     ...(gap ? [row("gap", "Why it is unknown", WHY[gap])] : []),
     ...rows.filter((entry) => entry.kind === "fact"),
   ],
@@ -94,6 +94,30 @@ export const Default = {
       name: "context_clear",
       context: {context: "receipt", contexts: {receipt: {value: "score/1042"}}},
     });
+  },
+};
+
+const says = (text, source, when, at = "") => row("claim", source, `${text} (${when})`, {value: text, when, at});
+const RENT = step("Yearly rent", "conflicting", [
+  row("relation", "Relation", "Derived from"),
+  value("3 claims, 1 withheld", "claims"),
+  says("14,400", "Rent roll", "2026-11-03 09:00 UTC", "2026-11-03T09:00:00Z"),
+  says("15,000", "Signed lease", "Time not given"),
+  row("claim", "What the sources say", "1 claim is withheld. You do not have access to it."),
+]);
+
+/** A step whose sources disagree: each claim with its source and its time, and how many are withheld. */
+export const Conflicting = {
+  ...story(receipt({status: "incomplete", notices: [{text: "The sources of 1 of 3 steps disagree."}], steps: [SCORE, RENT, INCOME]})),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await expect(steps(surface).map((item) => item.dataset.mark)).toEqual(["admitted", "conflicting", "proposed"]);
+    const said = deepElements(steps(surface)[1]).filter((element) => element.matches(".am-claim"));
+    await expect(said.map((item) => textOf(item.querySelector(".am-claim-value")))).toEqual(["14,400", "15,000"]);
+    await expect(textOf(steps(surface)[1])).toContain("1 claim is withheld");
+    // Two lines down its side, where a settled step has one.
+    const line = getComputedStyle(steps(surface)[1], "::before");
+    await expect([line.borderInlineStartStyle, line.backgroundImage]).toEqual(["double", "none"]);
   },
 };
 

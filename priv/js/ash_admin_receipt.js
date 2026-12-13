@@ -17,9 +17,11 @@
  *
  * HOW A MARK IS DRAWN is in this file only, in `markStyles` and `renderMark`:
  * a solid line for admitted, a dashed line for proposed, hatching for unknown,
- * and always the word. Hatching means unknown and nothing else, and words
+ * a double line for conflicting (3.71), and always the word. Hatching means unknown and nothing else, and words
  * never lie on it: they are on a solid chip.
  */
+
+import {valueClaims} from "./ash_admin_claims.js";
 
 /** Asks the split view around the element to show, or leave, its column. */
 export const REVEAL_EVENT = "a2ui:reveal-column";
@@ -30,7 +32,7 @@ const DEFAULT_STRINGS = {
   unknown: "Unknown",
 };
 
-const KNOWN = ["admitted", "proposed"];
+const KNOWN = ["admitted", "proposed", "conflicting"];
 const STATUSES = ["none", "complete", "incomplete", "failed"];
 
 const text = (value) => (typeof value === "string" ? value.trim() : "");
@@ -51,7 +53,14 @@ export function readReceipt(value) {
       title: text(step.title),
       mark: KNOWN.includes(step.mark) && text(step.gap) === "" ? step.mark : "unknown",
       rows: list(step.rows)
-        .map((row) => ({kind: row.kind, label: text(row.label), text: text(row.text), state: row.state, at: text(row.at)}))
+        .map((row) => ({
+          kind: row.kind,
+          label: text(row.label),
+          text: text(row.text),
+          state: row.state,
+          at: text(row.at),
+          ...(row.kind === "claim" ? {value: text(row.value), when: text(row.when)} : {}),
+        }))
         .filter((row) => row.text !== ""),
     })),
   };
@@ -120,6 +129,9 @@ export function defineReceiptElement({
   if (!api || customElements.get(tag)) return;
   const {html, css, nothing} = lit;
 
+  // 3.71: the claims of a step, as beside a field.
+  const {styles: claimStyles, renderClaims} = valueClaims({html, css, nothing});
+
   const markStyles = css`
     .step {
       --line: var(--am-text-muted);
@@ -137,6 +149,9 @@ export function defineReceiptElement({
     }
     .step[data-mark="proposed"]::before {
       border-inline-start-style: dashed;
+    }
+    .step[data-mark="conflicting"]::before {
+      border-inline-start: 6px double var(--line);
     }
     .step[data-mark="unknown"]::before {
       width: 0.625rem;
@@ -159,6 +174,9 @@ export function defineReceiptElement({
     }
     .mark[data-mark="proposed"] {
       border-style: dashed;
+    }
+    .mark[data-mark="conflicting"] {
+      border: 4.5px double var(--line);
     }
     .mark[data-mark="unknown"] {
       padding: 0 0.5rem;
@@ -186,6 +204,7 @@ export function defineReceiptElement({
     static styles = [
       ...styles,
       markStyles,
+      claimStyles,
       css`
         :host {
           display: block;
@@ -433,11 +452,19 @@ export function defineReceiptElement({
       const value = of("value");
       const gap = of("gap");
       const facts = step.rows.filter((row) => row.kind === "fact");
+      const claims = step.rows.filter((row) => row.kind === "claim");
       const mark = step.mark === "unknown" ? words.unknown : of("mark")?.text || words.unknown;
       return html`<li class="step" data-mark=${step.mark}>
         ${of("relation") ? html`<span class="relation">${of("relation").text}</span>` : nothing}
         <span class="what">${step.title || words.unknown}</span>
         ${value ? html`<span class="value" data-state=${value.state || "none"}>${value.text}</span>` : nothing}
+        ${claims.length > 0
+          ? renderClaims({
+              items: claims.filter((row) => row.value).map((row) => ({value: null, text: row.value, source: row.label, at: row.at, when: row.when})),
+              notices: claims.filter((row) => !row.value).map((row) => row.text),
+              name: value?.text,
+            })
+          : nothing}
         ${renderMark(step.mark, mark)} ${gap ? html`<span class="gap">${gap.text}</span>` : nothing}
         ${facts.length > 0
           ? html`<dl>
