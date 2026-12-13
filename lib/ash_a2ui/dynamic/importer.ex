@@ -551,6 +551,7 @@ defmodule AshA2ui.Dynamic.Importer do
     |> put_calc("cell_assurance", component.cell_assurance)
     |> put_calc("cell_disagreement", component.cell_disagreement)
     |> put_calc("cell_receipt", component.cell_receipt)
+    |> put_opt("cell_sign", component.cell_sign)
   end
 
   defp put_display(spec, _component), do: spec
@@ -931,6 +932,7 @@ defmodule AshA2ui.Dynamic.Importer do
       |> put_opt("field_action", field.field_action)
       |> put_opt("field_action_visible", field.field_action_visible)
       |> put_value("note", field.note)
+      |> put_value("hide_label", field.hide_label)
       |> put_value("empty_text", field.empty_text)
       |> put_keyword("badge_text", field.badge_text, :raw)
       |> put_keyword("badge_tones", field.badge_tones, :name)

@@ -269,6 +269,7 @@ defmodule AshA2ui.Dynamic.Parser do
     "cell_assurance" => {:cell_assurance, :assurance},
     "cell_disagreement" => {:cell_disagreement, :disagreement},
     "cell_receipt" => {:cell_receipt, :address},
+    "cell_sign" => {:cell_sign, {:enum, %{"yes_no" => :yes_no}}},
     "type" => {:type, {:enum, Map.new(AshA2ui.Chart.types(), &{Atom.to_string(&1), &1})}},
     "window" => {:window, :window},
     # A tool's parameter names have no "?", so neither does the key.
@@ -307,7 +308,7 @@ defmodule AshA2ui.Dynamic.Parser do
         ~w(heading description footer_note footer_link fields resource read_action row_actions
            query context_filter require_context select_context display date_field end_date_field
            granularity granularities row_field column_field cell_field cell_mark cell_evidence
-           cell_assurance cell_disagreement cell_receipt row_layout columns
+           cell_assurance cell_disagreement cell_receipt cell_sign row_layout columns
            sections primary_action),
     form: ~w(fields create_action update_action context groups nested_forms),
     detail: @in_section ++ ~w(fields context hide_empty),
@@ -992,6 +993,7 @@ defmodule AshA2ui.Dynamic.Parser do
     "field_action" => :field_action,
     "field_action_visible" => :field_action_visible,
     "note" => :note,
+    "hide_label" => :hide_label,
     "empty_text" => :empty_text,
     "badge_text" => :badge_text,
     "badge_tones" => :badge_tones,

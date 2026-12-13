@@ -145,6 +145,7 @@ defmodule AshA2ui.Dynamic.ImportTest do
         %{
           "name" => "author_id",
           "relationship" => "author",
+          "hide_label" => true,
           "option_value" => "id",
           "option_sort" => "name",
           "link" => "author",

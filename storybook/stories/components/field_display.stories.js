@@ -1,6 +1,6 @@
 import {expect, userEvent} from "storybook/test";
 
-import {at, componentMeta, deepElements, drawn, find} from "../../support/surface.js";
+import {at, componentMeta, deepElements, drawn, find, textOf} from "../../support/surface.js";
 
 export default {title: "Catalog/fieldDisplay", ...componentMeta("fieldDisplay")};
 
@@ -59,6 +59,46 @@ export const EditRefused = {
       detail: {case: {id: "case-1042", title: "Annual review", _editable_facts: true}},
       ui: {edits: {facts: {values: {title: "A"}}}, edit_errors: {facts: {title: "must be at least 3 characters"}}},
     },
+  },
+};
+
+const named = async (canvasElement, {value, note = ""}) => {
+  const surface = await drawn(canvasElement);
+  const [label] = deepElements(surface).filter((element) => element.matches("dt"));
+  const [shown] = deepElements(surface).filter((element) => element.matches("dd"));
+  // A screen reader has the name before the value, as ever.
+  await expect(textOf(label)).toBe(["What was decided", note].filter(Boolean).join(" "));
+  await expect(textOf(shown)).toContain(value);
+  const hidden = label.matches(".sr-only") ? label : label.querySelector(".sr-only");
+  const {width, height} = hidden.getBoundingClientRect();
+  await expect([width, height]).toEqual([1, 1]);
+  // And the value has the whole width.
+  await expect(shown.getBoundingClientRect().width).toBeGreaterThan(label.closest("dl").clientWidth * 0.9);
+};
+
+/** The label is the name of the value, and is not drawn (`hide_label`): for a value that says what it is. */
+export const HiddenLabel = {
+  args: {label: "What was decided", value: "Approved, for one year", hideLabel: true},
+  play: ({canvasElement}) => named(canvasElement, {value: "Approved, for one year"}),
+};
+
+/** Its note is for everyone. */
+export const HiddenLabelWithNote = {
+  args: {...HiddenLabel.args, note: "Calculated"},
+  play: ({canvasElement}) => named(canvasElement, {value: "Approved, for one year", note: "Calculated"}),
+};
+
+/** Its name is also that of the control that edits it, and the message at it is under the value. */
+export const HiddenLabelEdited = {
+  args: {...EditRefused.args, label: "What was decided", hideLabel: true},
+  parameters: {...EditRefused.parameters, width: 420},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const [control] = deepElements(surface).filter((element) => element.matches("[data-a2ui-edit], [data-a2ui-edit-input]"));
+    await expect(control).toHaveAccessibleName(/What was decided/);
+    const error = await find(surface, ".field-edit-error");
+    const value = await find(surface, "dd");
+    await expect(error.getBoundingClientRect().left).toBe(value.getBoundingClientRect().left);
   },
 };
 

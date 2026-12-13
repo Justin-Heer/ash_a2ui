@@ -12,6 +12,9 @@
  * `AshA2ui.Gauge`): five ticks, and a bar split in the middle, whose two arms grow. They are no marks, and have
  * a line of their own under the value.
  *
+ * A value that is a yes or a no has a sign of its own (3.68): a tick or a cross, in the place of
+ * the word. It says what the value is, and a mark how it is known, so the two go together.
+ *
  * Hatching means unknown and nothing else. A mark is flat and square, and has no hover and
  * no pointer, so that it is never taken for a button.
  *
@@ -105,6 +108,9 @@ export function valueMarks({html, css, nothing}) {
     unknown: "M5.2 5.9C5.2 4.2 6.4 3.1 8 3.1s2.8 1 2.8 2.5c0 1.9-2.7 2.1-2.7 4.3M8.1 12.6v.2",
     stale: "M2.4 8a5.6 5.6 0 1 0 11.2 0 5.6 5.6 0 1 0-11.2 0M8 4.6V8l2.6 1.6",
   };
+
+  // The signs of a value, and of no mark.
+  const SIGNS = {yes: "M2.8 8.4 6.4 12 13.2 4.2", no: "M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"};
 
   const styles = css`
     .am-mark {
@@ -269,6 +275,28 @@ export function valueMarks({html, css, nothing}) {
       overflow-x: clip;
       text-overflow: ellipsis;
     }
+    /* 3.68: the sign of a value, in the ink of its mark, and so never red: a no refuses nothing. */
+    .am-sign {
+      display: inline-flex;
+      vertical-align: middle;
+      color: var(--mark-ink, var(--am-text));
+    }
+    .am-sign .am-mark-glyph,
+    .am-mark .am-sign .am-mark-glyph {
+      fill: none;
+      stroke-width: 2.2;
+    }
+    .am-mark[data-sign] .am-mark-chip {
+      margin-inline: auto;
+    }
+    /* Its place is never wide, so it is hatched on both sides. */
+    .am-mark[data-sign][data-mark="unknown"] {
+      padding-inline: var(--am-space-s);
+    }
+    /* A sign is as high as its mark, and so is beside the notch and not under it. */
+    .am-mark[data-sign][data-mark="authorized"] {
+      padding-right: calc(var(--mark-notch) + 1px);
+    }
     /* An edited value is a control inside its mark: it has no outline of its own there,
      * which would read as a second mark, and its words say that they can be pressed. */
     .am-mark .field-edit,
@@ -398,15 +426,39 @@ export function valueMarks({html, css, nothing}) {
     event.currentTarget.title = cut ? `${label}: ${value.textContent.trim().replace(/\s+/g, " ")}` : label;
   };
 
-  /** `content` with its mark round it; `inline` is the form for a dense row. */
-  const renderMark = (entry, content, {inline = false} = {}) => {
-    const glyph = GLYPHS[entry.evidence] ?? GLYPHS[entry.mark];
+  const svg = (path) => html`<svg class="am-mark-glyph" viewBox="0 0 16 16" aria-hidden="true"><path d=${path}></path></svg>`;
+
+  // Next to a cross the tick of accepted evidence would be read as the value, so among signs it has none. It is the one
+  // solid mark without a sign there.
+  const glyphOf = ({mark, evidence}, signed) => (signed && evidence === "accepted" ? undefined : (GLYPHS[evidence] ?? GLYPHS[mark]));
+
+  /** A yes or a no as its sign. `words` are its name, and its tooltip where it has no mark, which has one of its own. */
+  const renderSign = (sign, words, {marked = false} = {}) =>
+    html`<span class="am-sign" data-sign=${sign} title=${marked ? nothing : words}>${svg(SIGNS[sign])}<span class="sr-only">${words}</span></span>`;
+
+  /**
+   * The small mark of a value that is a yes, a no or not known, `words`. The mark keeps its own sign beside the value's.
+   * Where nothing is known it is all there is.
+   */
+  const renderSignedMark = (entry, sign, words) => {
+    const glyph = glyphOf(entry, true);
+    return html`<span class="am-mark" data-mark=${entry.mark} data-evidence=${entry.evidence ?? nothing} data-inline data-sign=${sign ?? "none"} title=${`${entry.label}: ${words}`}
+      ><span class="am-mark-chip"
+        >${glyph ? html`<span class="am-mark-name">${svg(glyph)}</span>` : nothing}<span class="sr-only">${entry.label}: </span
+        >${sign ? renderSign(sign, words, {marked: true}) : html`<span class="sr-only">${words}</span>`}</span
+      ></span
+    >`;
+  };
+
+  /** `content` with its mark round it; `inline` is the form for a dense row, `signed` the one among signs of values. */
+  const renderMark = (entry, content, {inline = false, signed = false} = {}) => {
+    const glyph = glyphOf(entry, signed);
     return html`<span class="am-mark" data-mark=${entry.mark} data-evidence=${entry.evidence ?? nothing} ?data-inline=${inline} title=${inline ? entry.label : nothing}
       @pointerenter=${inline ? tooltip(entry.label) : nothing}
       ><span class="am-mark-chip"
         ><span class="am-mark-name"
           >${glyph
-            ? html`<svg class="am-mark-glyph" viewBox="0 0 16 16" aria-hidden="true"><path d=${glyph}></path></svg>`
+            ? svg(glyph)
             : nothing}<span class=${inline ? "sr-only" : "am-mark-word"}>${entry.label}</span></span
         ><span class="sr-only">: </span><span class="am-mark-value">${content}</span></span
       ></span
@@ -433,5 +485,5 @@ export function valueMarks({html, css, nothing}) {
           )}</span
         >`;
 
-  return {styles, renderMark, renderGauged};
+  return {styles, renderMark, renderSign, renderSignedMark, renderGauged};
 }

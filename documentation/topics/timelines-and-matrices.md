@@ -155,8 +155,39 @@ A cell then has more than its text:
  "receipt": [{"address": "result/1"}]}
 ```
 
-Such a matrix has no cell that only looks empty, and none that shows more
-than is known. These are `unknown`, whatever their record says:
+### Cells that are a yes or a no
+
+```elixir
+component :table, :rules do
+  display :matrix
+  row_field :rule
+  column_field :case_name
+  cell_field :holds          # a boolean
+  cell_sign :yes_no
+  cell_mark {:calc, :holds_mark}
+  query :rules
+end
+```
+
+`cell_sign :yes_no` draws a tick for `true` and a cross for `false`. The sign
+says what the value is. The mark round it says how that is known, so a "no"
+that everyone agrees on is a cross in a solid outline, and a "yes" that nobody
+has checked is a tick over hatching. Declare it with a `cell_mark`, with a
+`cell_evidence` or alone.
+
+- Neither sign is red or green: a "no" is an answer, and not a refusal.
+- "Yes" or "No" is what a screen reader says and what the tooltip has, and both
+  are under the table beside their sign, apart from the marks. The basic
+  catalog draws the word.
+- A cell with no value to read has no sign. It is hatched and is named "Not
+  known". The other words of the table below are written in their cell.
+- The tick of accepted evidence (`cell_evidence`) is left out of these cells,
+  since it would be read as a "yes". Its outline and its words stay.
+
+### A cell that is not known
+
+A matrix with any of these options has no cell that only looks empty, and none
+that shows more than is known. These are `unknown`, whatever their record says:
 
 | The cell | Says |
 | --- | --- |
@@ -168,7 +199,7 @@ than is known. These are `unknown`, whatever their record says:
 | Its value is empty, and its mark does not vouch for that | "Not known" |
 
 An empty value whose mark is another than `unknown` says "No value". A value
-with no mark, or one that nobody knows, is drawn `unknown` as well.
+with a mark that nobody knows is drawn `unknown` as well.
 
 - The admin catalog draws one table, whose headers stay in sight. A matrix
   with receipts has one tab stop: the arrow keys, Home and End move between
@@ -192,6 +223,7 @@ with no mark, or one that nobody knows, is drawn `unknown` as well.
 An `AshA2ui.Dynamic` spec takes `"display": "timeline"` with `date_field`,
 or `"display": "matrix"` with `row_field`, `column_field` and `cell_field`.
 Its `"cell_mark": {"calc": "<cell_field>_mark"}`, `"cell_evidence"`,
-`"cell_assurance"` and `"cell_disagreement"` can only be the cell's own.
+`"cell_assurance"` and `"cell_disagreement"` can only be the cell's own, and
+`"cell_sign": "yes_no"` needs a boolean.
 The same rules apply, and a declared timeline or matrix exports to a spec
 that resolves back.

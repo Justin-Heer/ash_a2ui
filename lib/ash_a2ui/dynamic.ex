@@ -1124,6 +1124,13 @@ defmodule AshA2ui.Dynamic do
             "Matrix tables: a button in each cell that opens its receipt, for a surface with " <>
               "a receipt component. Its calc is the field that holds the address."
           ),
+        "cell_sign" => %{
+          "type" => "string",
+          "enum" => ["yes_no"],
+          "description" =>
+            "Matrix tables: draws each cell as a tick or a cross. Declare it where cell_field " <>
+              "is a boolean. It goes with a cell_mark or a cell_evidence, or without."
+        },
         "end_date_field" =>
           Map.put(
             name,
@@ -1725,6 +1732,12 @@ defmodule AshA2ui.Dynamic do
             "Public field that says, per record, whether field_action is offered."
           ),
         "note" => text("Details: a few words beside the label, how the value came to be."),
+        "hide_label" => %{
+          "type" => "boolean",
+          "description" =>
+            "Details: true draws the value without its label, which a screen reader still gets. " <>
+              "For a value that says what it is."
+        },
         "empty_text" => text("What is shown when the record has no value."),
         "badge_text" => badge_text_schema(),
         "badge_tones" => badge_tones_schema(),

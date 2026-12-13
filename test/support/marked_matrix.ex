@@ -27,6 +27,8 @@ defmodule AshA2ui.Test.MarkedResult do
     attribute :outcome_assurance, :integer, public?: true
     attribute :outcome_disagreement, :float, public?: true
     attribute :outcome_receipt, :string, public?: true
+    attribute :holds, :boolean, public?: true
+    attribute :holds_mark, :string, public?: true
     attribute :score, :decimal, public?: true
     attribute :details, :map, public?: true
     attribute :note, AshA2ui.Test.MarkedNote, public?: true
@@ -76,7 +78,7 @@ defmodule AshA2ui.Test.MarkedResult do
       authorize_if actor_attribute_equals(:role, :admin)
     end
 
-    field_policy :outcome do
+    field_policy [:outcome, :holds] do
       authorize_if actor_attribute_equals(:role, :admin)
       authorize_if expr(sealed == false)
     end
@@ -147,6 +149,67 @@ defmodule AshA2ui.Test.EvidencedMatrixUI do
       column_field :arm
       cell_field :outcome
       cell_evidence {:calc, :outcome_evidence}
+    end
+  end
+end
+
+defmodule AshA2ui.Test.SignedMatrixUI do
+  @moduledoc "Fixture surface: matrices of a yes or a no, alone, with a mark, and with the rest."
+
+  use AshA2ui.Standalone
+
+  a2ui do
+    for_resource AshA2ui.Test.MarkedResult
+    surface_id "signed_matrix"
+
+    context :receipt do
+      resource AshA2ui.Receipt.Address
+      picker false
+    end
+
+    component :table, :alone do
+      fields [:case_name, :candidate, :holds]
+      display :matrix
+      row_field :case_name
+      column_field :candidate
+      cell_field :holds
+      cell_sign :yes_no
+    end
+
+    component :table, :marked do
+      fields [:case_name, :candidate, :holds]
+      display :matrix
+      row_field :case_name
+      column_field :candidate
+      cell_field :holds
+      cell_sign :yes_no
+      cell_mark {:calc, :holds_mark}
+    end
+
+    component :table, :evidenced do
+      fields [:case_name, :candidate, :holds]
+      display :matrix
+      row_field :case_name
+      column_field :candidate
+      cell_field :holds
+      cell_sign :yes_no
+      cell_evidence {:calc, :outcome_evidence}
+      cell_assurance {:calc, :outcome_assurance}
+      cell_receipt {:calc, :outcome_receipt}
+    end
+
+    component :table, :words do
+      fields [:case_name, :candidate, :holds]
+      display :matrix
+      row_field :case_name
+      column_field :candidate
+      cell_field :holds
+      cell_mark {:calc, :holds_mark}
+    end
+
+    component :receipt, :why do
+      context :receipt
+      source AshA2ui.Test.ValueReceiptSource
     end
   end
 end

@@ -8,9 +8,10 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.67.0",
+        "version": "3.68.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
+          "3.68.0": "Additive: sign among a matrixGrid's beside and on its cells (yes or no), the value's own sign, drawn as a tick or a cross in the place of its word, with or without a mark; and hideLabel on fieldDisplay, a label that only assistive technology gets. A renderer that ignores them draws the word and the label. The catalogId is unchanged.",
           "3.67.0": "Additive: meter on fieldDisplay and on a dataGrid column, a binding to a value against its limit, as spent of a budget: within it, over it, with none, or not known. meterUnsaved is the words for a change that is not saved, as markUnsaved. A renderer that ignores them draws the value without its meter. The catalogId is unchanged.",
           "3.66.0": "Additive: theme tokens for the words, the sign and the width of a mark, the words of the measures, the label column of a fieldDisplay and a chosen button. Drawn differently without a token: the brackets and the notch of a small mark, a fieldDisplay in a narrow place (its label is over its value), and a button that is pressed. No payload changes. The catalogId is unchanged.",
           "3.64.0": "Additive: assurance and disagreement on fieldDisplay and on a dataGrid column, bindings to {value, label} as mark is to {mark, label}. assurance is how many of five steps the value has passed (0 to 5), drawn as five ticks; disagreement how far its sources disagree (0 to 1), drawn as a bar split in the middle, whose two arms grow with it. A value that is null, or out of its range, is not known: hatched, with those words, and never 0. assuranceUnsaved and disagreementUnsaved are the words for a change that is not saved, as markUnsaved. Neither changes the mark. A renderer that ignores them draws the value without them. The catalogId is unchanged.",
@@ -1361,6 +1362,10 @@
         "hideWhenEmpty": {
           "type": "boolean",
           "description": "Optional (1.12): true when an empty value (null or \"\") draws no row at all."
+        },
+        "hideLabel": {
+          "type": "boolean",
+          "description": "Optional (3.68): true when the label is not drawn. It stays the value's name for assistive technology, and a note is still drawn."
         },
         "steps": {
           "$ref": "common_types.json#/$defs/DataBinding",
@@ -2883,7 +2888,7 @@
     },
     "matrixGrid": {
       "type": "object",
-      "description": "A matrix whose cells have something beside their text (3.65): a row for each row value, a column for each column value. matrix binds /_matrix_<table>, the whole grid: {columns: [{text, recorded}], rows: [{cells: [{text, recorded}, {text, recorded, mark, assurance, disagreement, receipt}, ...]}]}. The first column is the heading over the rows, and the first cell of a row its heading. mark, assurance and disagreement are as on a dataGrid column, receipt is a list of one {address} or of none. beside names what every cell of the grid has. A renderer draws the mark of a cell whenever the cell has one, draws a cell of a grid with marks that came without its mark as unknown, and never draws a cell as empty or as 0: one that is not there, or has no text, is unknown, in words. It keeps the headings as headings, for assistive technology too. receipt is there on a surface with a receipt: a cell with an address has a button that sends it with value, the address.",
+      "description": "A matrix whose cells have something beside their text (3.65): a row for each row value, a column for each column value. matrix binds /_matrix_<table>, the whole grid: {columns: [{text, recorded}], rows: [{cells: [{text, recorded}, {text, recorded, mark, assurance, disagreement, receipt}, ...]}]}. The first column is the heading over the rows, and the first cell of a row its heading. mark, assurance and disagreement are as on a dataGrid column, receipt is a list of one {address} or of none. beside names what every cell of the grid has. A renderer draws the mark of a cell whenever the cell has one, draws a cell of a grid with marks that came without its mark as unknown, and never draws a cell as empty or as 0: one that is not there, or has no text, is unknown, in words. It keeps the headings as headings, for assistive technology too. sign (3.68) is there where the cells are a yes or a no: such a cell has sign, yes or no, and its word as text. A renderer draws a tick for yes and a cross for no in the place of the word, which stays the name of the cell for assistive technology and its tooltip. It is what the value is, and mark how it is known: neither is drawn as the other, and a no is not red. A cell of such a grid without a sign has no value that is a yes or a no. receipt is there on a surface with a receipt: a cell with an address has a button that sends it with value, the address.",
       "properties": {
         "component": {
           "const": "matrixGrid"
@@ -2905,7 +2910,8 @@
               "mark",
               "assurance",
               "disagreement",
-              "receipt"
+              "receipt",
+              "sign"
             ]
           }
         },

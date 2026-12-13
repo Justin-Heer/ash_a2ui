@@ -221,6 +221,16 @@ defmodule AshA2ui do
         catalog (`fieldDisplay`'s `note`); translated in the metadata domain.
         """
       ],
+      hide_label: [
+        type: :boolean,
+        doc: """
+        `true` draws this field's value on `:detail` cards and in the form's
+        record panel without its label, for a value that says what it is. The
+        label is still the value's name for a screen reader, and a `note` is
+        still drawn. Table headings and form inputs keep theirs, and so does the
+        basic catalog, which has no name apart from a label. Admin catalog 3.68.
+        """
+      ],
       recalculate: [
         type: :boolean,
         doc: """
@@ -4953,6 +4963,16 @@ defmodule AshA2ui do
         a field's `receipt` does (see `AshA2ui.Receipt`): `{:calc, :name}`, the
         public field of the cell's record that holds the address. Needs a
         `:receipt` component. Admin catalog 3.65.
+        """
+      ],
+      cell_sign: [
+        type: {:one_of, [:yes_no]},
+        doc: """
+        `display :matrix` only: `:yes_no` draws each cell of a boolean
+        `cell_field` as a tick or a cross, with "Yes" or "No" as its name and
+        tooltip. It says what the value is, and goes with or without a
+        `cell_mark` or a `cell_evidence`, which say how it is known. A cell with
+        no value to read is `:unknown`. Admin catalog 3.68.
         """
       ],
       end_date_field: [
