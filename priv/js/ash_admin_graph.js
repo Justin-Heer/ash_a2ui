@@ -342,14 +342,29 @@ export function defineGraphElement({
           width: 1.75rem;
           height: 1.75rem;
           padding: 0;
-          border: var(--am-border-width) solid var(--am-border-strong);
-          border-radius: var(--am-radius-s);
-          background: var(--am-surface);
+          /* An .am-btn's tokens, over the defaults of a small square one. */
+          border: var(--ash-admin-button-border-width, var(--am-border-width)) solid
+            var(--ash-admin-button-border, var(--am-border-strong));
+          border-radius: var(
+            --ash-admin-button-radius-sm,
+            var(--ash-admin-button-radius, var(--am-radius-s))
+          );
+          box-shadow: var(--ash-admin-button-shadow, none);
+          background: var(--ash-admin-button-background, var(--am-surface));
           color: var(--am-text);
           cursor: pointer;
         }
         .tool:hover {
-          background: var(--am-hover-tint);
+          background: var(--ash-admin-button-hover-background, var(--am-hover-tint));
+        }
+        .tool:active {
+          box-shadow: var(--ash-admin-button-press-shadow, var(--ash-admin-button-shadow, none));
+          transform: var(--ash-admin-button-press-transform, none);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .tool:active {
+            transform: none;
+          }
         }
         .legend {
           display: flex;

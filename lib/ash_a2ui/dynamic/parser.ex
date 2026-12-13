@@ -286,6 +286,7 @@ defmodule AshA2ui.Dynamic.Parser do
     "action" => "name a \"source\": the host decides which actions a chart or a report may run",
     "simulated" => "the host says whether the rows of a source are simulated",
     "synthetic" => "the host says whether the rows of a source were made up",
+    "tone" => "the host says which actions refuse, remove or stop",
     "world" => "the host chooses the world a surface is shown in"
   }
 

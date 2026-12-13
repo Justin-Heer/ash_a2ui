@@ -211,6 +211,8 @@ defmodule AshA2ui.Dynamic.Importer do
     {:sections, :counts_source} =>
       "a spec cannot name a module of the host; without it each cell is counted on its own " <>
         "— keep it in the declared surface",
+    {:action, :tone} =>
+      "the host says which actions refuse, remove or stop — keep it in the declared surface",
     {:document_pane, :url_param} =>
       "the address of a page is the host's, so a spec's pane uses its own name"
   }

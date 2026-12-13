@@ -40,6 +40,8 @@ The catalog's own `Button` reads two more:
 - `--a2ui-button-press-transform` (default `translate(4px, 4px)`), the move a button makes on hover as it
   covers its own shadow. A theme without that shadow sets it to `none`.
 
+See [Buttons](#buttons) for the tokens that make every button look like one, in both catalogs.
+
 ## What the extension ships
 
 ### `priv/js/ash_a2ui_theme.css` — a neutral starter theme
@@ -217,6 +219,53 @@ header and tone from tokens (each falls back to the existing
 A neobrutalist host, for instance, sets `--ash-admin-border-width: 2px`,
 `--ash-admin-badge-border: var(--border)` and
 `--ash-admin-grid-shadow: var(--shadow)`.
+
+### Buttons
+
+The two catalogs draw their own buttons, so a theme sets two groups of tokens. No default changes what
+was drawn before the token existed.
+
+| Admin catalog (3.59) | Default | Drives |
+| --- | --- | --- |
+| `--ash-admin-button-background` / `-hover-background` | `surface` / `hover-tint` | the face of an outlined button |
+| `--ash-admin-button-border` / `-border-width` | `border-strong` / `1px` | its edge; the width is every button's |
+| `--ash-admin-button-radius` / `-radius-sm` | `radius-m` / the first, else `radius-s` | the corner, and that of a small button |
+| `--ash-admin-button-shadow` | `none` | the raise (a `box-shadow`) |
+| `--ash-admin-button-press-shadow` / `-press-transform` | the raise / `none` | while it is pressed |
+| `--ash-admin-button-disabled-shadow` | the raise | a disabled button; `none` lays it flat |
+| `--ash-admin-button-primary-border` / `-destructive-border` | the face's colour | the edge of a filled button |
+| `--ash-admin-button-danger-border` | `destructive-text` | the edge of an outlined red button |
+| `--ash-admin-button-quiet-background` / `-quiet-border` | `transparent` | the quiet button, which is words alone |
+| `--ash-admin-button-quiet-shadow` | `none` | its raise |
+| `--ash-admin-button-quiet-press-shadow` / `-quiet-press-transform` | its raise / `none` | while it is pressed |
+| `--ash-admin-destructive` / `-on-destructive` / `-destructive-hover` | `error` / `#ffffff` / `error-strong` | a red face, the words on it, and the face under the pointer |
+| `--ash-admin-destructive-text` | `destructive` | red words on the page |
+
+| Merged catalog | Default | Drives |
+| --- | --- | --- |
+| `--a2ui-button-quiet-box-shadow` | `none` | the raise of a row action or a pager button |
+| `--a2ui-button-quiet-press-box-shadow` / `-quiet-press-transform` | its raise / `none` | under the pointer and pressed |
+| `--a2ui-button-disabled-box-shadow` | the raise | a disabled button; `none` lays it flat |
+| `--a2ui-button-danger-background` / `-danger-color` | `#b91c1c` / `#ffffff` | the face of a primary red button, and its words |
+| `--a2ui-button-danger-text` | the red face | the words of any other red button |
+
+A button is red when its action declares `tone :danger` (and, in the admin catalog, when it asks first).
+Set the words and the face apart on a dark page: a red that is readable under white is too dark to read
+on the page itself.
+
+```css
+:root {
+  --ash-admin-destructive: #b91c1c;
+  --ash-admin-destructive-hover: #991b1b;
+  --ash-admin-destructive-text: light-dark(#b91c1c, #fca5a5);
+  --a2ui-button-danger-text: light-dark(#b91c1c, #fca5a5);
+}
+```
+
+A host that draws the admin catalog's buttons itself (`renderActionButton(opts)`, a dependency of
+`createAshAdminCatalog`) gets `opts.destructive` for both. It goes with each `opts.tone`: draw a filled
+red button for `"primary"`, an outlined one for `"default"` and red words for `"quiet"`. It only says
+how to draw. `opts.onClick` opens the dialog of an action that asks, so do not ask again.
 
 ## What the encoder does for you
 

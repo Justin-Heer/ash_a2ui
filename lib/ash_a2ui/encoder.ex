@@ -492,6 +492,27 @@ defmodule AshA2ui.Encoder do
   end
 
   @doc """
+  A basic catalog `Button` drawn in a tone (an `action`'s `tone`), carried as
+  component metadata:
+
+      "@metadata" => %{"extensions" => %{"ash_a2ui" => %{"tone" => "danger"}}}
+
+  The basic catalog's schema is the specification's, so the tone is not a
+  property or a variant of it: the specification gives every component
+  `@metadata.extensions` for a vendor's own. The ash_a2ui renderer reads it;
+  any other draws the button in its `variant`, with the same label and
+  action. A button without a tone is returned unchanged.
+  """
+  @spec put_button_tone(map, :danger | nil) :: map
+  def put_button_tone(button, nil), do: button
+
+  def put_button_tone(button, tone) do
+    Map.put(button, "@metadata", %{
+      "extensions" => %{"ash_a2ui" => %{"tone" => to_string(tone)}}
+    })
+  end
+
+  @doc """
   Qualifies `component` for a surface whose default catalog is
   `surface_catalog_id`.
 
@@ -1621,6 +1642,7 @@ defmodule AshA2ui.Encoder do
       "label" => action.label,
       "variant" => to_string(action.variant)
     }
+    |> put_tone(action.tone)
     |> maybe_put("href", action.href && to_string(action.href))
     |> maybe_put("visible", action.visible && to_string(action.visible))
     |> maybe_put("title", action.title)
@@ -1638,6 +1660,7 @@ defmodule AshA2ui.Encoder do
       "visible" => "_header_action_#{action.name}",
       "action" => %{"label" => action.label, "action" => "page_action", "context" => context}
     }
+    |> put_tone(action.tone)
     |> maybe_put("title", action.title)
   end
 
@@ -2100,6 +2123,7 @@ defmodule AshA2ui.Encoder do
             "action" => "field_action",
             "context" => context
           }
+          |> put_tone(setting && setting.tone)
           |> maybe_put("icon", setting && setting.icon)
 
         if view.fields[field].pairs do
@@ -2448,7 +2472,8 @@ defmodule AshA2ui.Encoder do
   # existing invoke envelopes (the prompt-fields confirm envelope when the
   # action declares prompt_fields) — destructive: true when the action is
   # a destroy or declares `confirm :destructive`, so the renderer confirms
-  # through ConfirmDialog and dispatches the envelope unchanged.
+  # through ConfirmDialog and dispatches the envelope unchanged, and tone:
+  # "danger" (catalog 3.59) when it declares one, which asks for nothing.
   defp admin_row_actions(view, table, sfx) do
     # View only when the surface has a record panel to open (formless
     # surfaces ship no dead affordance); Edit only with a declared update
@@ -2483,6 +2508,7 @@ defmodule AshA2ui.Encoder do
           "action" => "invoke",
           "context" => context
         }
+        |> put_tone(setting && setting.tone)
         |> maybe_destructive(view, action, setting)
         |> put_visible_path(setting, action)
         |> put_admin_prompt(view, table, action, setting, sfx)
@@ -2583,6 +2609,12 @@ defmodule AshA2ui.Encoder do
         envelope
     end
   end
+
+  # Catalog 3.59: an action drawn as one that refuses, removes or stops. On
+  # the admin catalog's own entries only; a basic Button says it through its
+  # metadata (put_button_tone/2).
+  defp put_tone(entry, nil), do: entry
+  defp put_tone(entry, tone), do: Map.put(entry, "tone", to_string(tone))
 
   defp put_confirm_text(envelope, view) do
     envelope
@@ -2744,6 +2776,12 @@ defmodule AshA2ui.Encoder do
       "action" => submit_action(view, "action_bar"),
       "children" => cancel_ids(view)
     }
+
+    # The bar's own prop: it paints the button and asks for nothing.
+    action_bar =
+      if ResolvedView.form_tone(view) == :danger,
+        do: Map.put(action_bar, "destructive", true),
+        else: action_bar
 
     field_displays ++
       [form_section | List.flatten(inputs) ++ errors ++ group_components(view, form)] ++
@@ -3019,6 +3057,7 @@ defmodule AshA2ui.Encoder do
             "action" => "field_action",
             "context" => context
           }
+          |> put_tone(setting && setting.tone)
           |> maybe_put("icon", setting && setting.icon)
 
         display
@@ -3123,7 +3162,18 @@ defmodule AshA2ui.Encoder do
   defp step_bar_components(%{step_bar: nil}), do: []
 
   defp step_bar_components(%{step_bar: bar} = view) do
-    [AshA2ui.StepBar.component(bar, view.l10n, &step_bar_envelope(view, &1))]
+    actions =
+      Enum.map(bar.actions, fn action ->
+        %{action | tone: action.tone || ResolvedView.action_tone(view, action.run)}
+      end)
+
+    [
+      AshA2ui.StepBar.component(
+        %{bar | actions: actions},
+        view.l10n,
+        &step_bar_envelope(view, &1)
+      )
+    ]
   end
 
   # A step action that runs a row action: the invoke a row's own button
@@ -3573,7 +3623,8 @@ defmodule AshA2ui.Encoder do
         fn context -> context |> put_query_binding(view) |> put_contexts_binding(view) end,
         &ResolvedView.action_label(view, &1),
         view.l10n,
-        &bulk_prompt_components(view, table, &1, &2, &3)
+        &bulk_prompt_components(view, table, &1, &2, &3),
+        &ResolvedView.action_tone(view, &1)
       )
     else
       []
@@ -3610,7 +3661,8 @@ defmodule AshA2ui.Encoder do
                   },
                   "#{base}_button"
                 )
-            },
+            }
+            |> put_button_tone(setting.tone),
             %{"id" => "#{base}_text", "component" => "Text", "text" => label},
             %{
               "id" => "#{base}_modal",
@@ -3643,7 +3695,8 @@ defmodule AshA2ui.Encoder do
                     Map.put(context, "values", %{"@path" => "/prompt/values/#{action}"}),
                     "#{base}_confirm_button"
                   )
-              },
+              }
+              |> put_button_tone(setting.tone),
               %{
                 "id" => "#{base}_confirm_text",
                 "component" => "Text",
@@ -5479,7 +5532,8 @@ defmodule AshA2ui.Encoder do
             |> put_contexts_binding(view),
             "#{base}_button"
           )
-      },
+      }
+      |> put_button_tone(ResolvedView.action_tone(view, action)),
       %{
         "id" => "#{base}_text",
         "component" => "Text",
@@ -5507,7 +5561,8 @@ defmodule AshA2ui.Encoder do
             },
             "#{base}_button"
           )
-      },
+      }
+      |> put_button_tone(ResolvedView.action_tone(view, action)),
       %{
         "id" => "#{base}_text",
         "component" => "Text",
@@ -5562,7 +5617,8 @@ defmodule AshA2ui.Encoder do
               |> put_contexts_binding(view),
               "#{base}_confirm_button"
             )
-        },
+        }
+        |> put_button_tone(setting.tone),
         %{
           "id" => "#{base}_confirm_text",
           "component" => "Text",
@@ -6044,7 +6100,8 @@ defmodule AshA2ui.Encoder do
         "variant" => "primary",
         "child" => "form_submit_text",
         "action" => submit_action(view, "form_submit_button")
-      },
+      }
+      |> put_button_tone(ResolvedView.form_tone(view)),
       %{"id" => "form_submit_text", "component" => "Text", "text" => label}
     ]
   end

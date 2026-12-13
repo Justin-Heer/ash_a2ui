@@ -24,6 +24,10 @@ defmodule AshA2ui.Verifiers.VerifyActions do
       values cast against the direct Ash action, which `via` bypasses,
     * `confirm` may only be declared on row actions, and not with
       `prompt_fields`: the prompt is that action's confirmation,
+    * `tone` may only be declared on an action that a button drawn in a
+      tone runs (a row, bulk, field or page header one, or the form's
+      submit). The submit is one button for creating and editing, so an
+      action that only the submit runs has the tone when both do,
     * every `prompt_options` scope names one of the action's
       `prompt_fields` that is a relationship select (an explicit
       `relationship` on its `field` entity, or a `belongs_to`
@@ -41,6 +45,7 @@ defmodule AshA2ui.Verifiers.VerifyActions do
   use Spark.Dsl.Verifier
 
   alias Ash.Resource.Info
+  alias AshA2ui.Verifiers.VerifyComponents
   alias Spark.Dsl.Verifier
   alias Spark.Error.DslError
 
@@ -157,6 +162,14 @@ defmodule AshA2ui.Verifiers.VerifyActions do
       |> MapSet.new()
       |> MapSet.union(row_action_names)
 
+    painted = painted_names(dsl_state, per_record_names)
+    submits = VerifyComponents.form_actions(components(dsl_state), target)
+
+    toned =
+      for %AshA2ui.Action{tone: tone, name: name} <- Verifier.get_entities(dsl_state, [:a2ui]),
+          tone,
+          do: name
+
     declared =
       dsl_state
       |> Verifier.get_entities([:a2ui])
@@ -167,16 +180,68 @@ defmodule AshA2ui.Verifiers.VerifyActions do
     |> Verifier.get_entities([:a2ui])
     |> Enum.filter(&is_struct(&1, AshA2ui.Action))
     |> Enum.reduce_while(:ok, fn setting, :ok ->
-      case verify_action_setting(
-             setting,
-             {row_action_names, per_record_names},
-             {target, declared},
-             module
-           ) do
-        :ok -> {:cont, :ok}
+      with :ok <-
+             verify_action_setting(
+               setting,
+               {row_action_names, per_record_names},
+               {target, declared},
+               module
+             ),
+           :ok <- verify_tone(setting, painted, submits -- toned, {submits, module}) do
+        {:cont, :ok}
+      else
         {:error, error} -> {:halt, {:error, error}}
       end
     end)
+  end
+
+  # The actions with a button of their own: each of them is drawn in its tone.
+  defp painted_names(dsl_state, per_record_names) do
+    entities = Verifier.get_entities(dsl_state, [:a2ui])
+
+    entities
+    |> VerifyComponents.field_actions(components(dsl_state))
+    |> Enum.concat(VerifyComponents.header_actions(entities))
+    |> MapSet.new()
+    |> MapSet.union(per_record_names)
+  end
+
+  defp verify_tone(%{tone: nil}, _painted, _untoned, _context), do: :ok
+
+  defp verify_tone(setting, painted, untoned, {submits, module}) do
+    cond do
+      MapSet.member?(painted, setting.name) ->
+        :ok
+
+      setting.name not in submits ->
+        tone_error(
+          setting,
+          module,
+          "none of the buttons drawn in a tone runs it: a row, bulk or field action's, a " <>
+            "page header's, or the form's submit"
+        )
+
+      untoned != [] ->
+        tone_error(
+          setting,
+          module,
+          "the form's one submit button also runs #{Enum.map_join(untoned, ", ", &inspect/1)}, " <>
+            "which does not: declare the tone on every action the submit runs, or on none"
+        )
+
+      true ->
+        :ok
+    end
+  end
+
+  defp tone_error(setting, module, why) do
+    {:error,
+     DslError.exception(
+       module: module,
+       path: [:a2ui, :action, setting.name, :tone],
+       message:
+         "action #{inspect(setting.name)} declares tone #{inspect(setting.tone)}, but " <> why
+     )}
   end
 
   defp verify_action_setting(

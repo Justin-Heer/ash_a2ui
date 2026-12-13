@@ -47,6 +47,10 @@ defmodule AshA2ui.StepBar do
   a bar whose secondary way on becomes secondary once a row is picked
   shows "or" only then.
 
+  A way on that refuses, removes or stops declares `tone :danger` (admin
+  catalog 3.59, `tone: "danger"` on the wire) beside its variant; one that
+  `run`s a row action takes the tone that action declares.
+
   A navigation carries `href`, `pagePath` (`/page/<key>`, replacing `href`
   when the host page gives a value) and `live`, or `hrefPath`, the key of
   the selected row holding its address: the rows of that table carry
@@ -146,6 +150,7 @@ defmodule AshA2ui.StepBar do
 
     %{"name" => Atom.to_string(action.name), "label" => label}
     |> Map.put("variant", Atom.to_string(action.variant))
+    |> put("tone", action.tone && Atom.to_string(action.tone))
     |> put_address(action)
     |> put("selection", selection)
     |> put("hrefPath", action.href_field && row_key(action))

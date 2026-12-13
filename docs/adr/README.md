@@ -35,3 +35,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0026](0026-a-graph-is-drawn-and-written.md) | A graph is drawn and written from one answer, by one engine | proposed |
 | [0027](0027-a-spec-names-its-sources.md) | A composed surface names its sources, and says nothing the host decides | proposed |
 | [0028](0028-a-recipe-writes-a-spec.md) | A recipe writes a spec, and a judge is the host's | proposed |
+| [0029](0029-a-tone-is-drawn-and-asks-nothing.md) | An action's tone is drawn, and asks nothing | proposed |
