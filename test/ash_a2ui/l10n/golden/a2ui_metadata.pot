@@ -204,6 +204,7 @@ msgctxt "one_of:status"
 msgid "Archived"
 msgstr ""
 
+#: test/support/marked_matrix.ex:112
 #: test/support/table_displays.ex:132
 msgid "Arm"
 msgstr ""
@@ -273,6 +274,7 @@ msgstr ""
 msgid "Band"
 msgstr ""
 
+#: test/support/marked_matrix.ex:112
 #: test/support/table_displays.ex:132
 msgctxt "one_of:arm"
 msgid "Baseline"
@@ -373,6 +375,14 @@ msgstr ""
 msgid "Bulk task"
 msgstr ""
 
+#: test/support/marked_matrix.ex:135
+msgid "By case"
+msgstr ""
+
+#: test/support/marked_matrix.ex:135
+msgid "By owner"
+msgstr ""
+
 #: test/support/worlds.ex:618
 msgid "Calendar"
 msgstr ""
@@ -383,6 +393,8 @@ msgctxt "one_of:status"
 msgid "Cancelled"
 msgstr ""
 
+#: test/support/marked_matrix.ex:135
+#: test/support/marked_matrix.ex:71
 #: test/support/table_displays.ex:101
 msgid "Candidate"
 msgstr ""
@@ -416,6 +428,9 @@ msgstr ""
 msgid "Case"
 msgstr ""
 
+#: test/support/marked_matrix.ex:112
+#: test/support/marked_matrix.ex:135
+#: test/support/marked_matrix.ex:71
 #: test/support/table_displays.ex:101
 #: test/support/table_displays.ex:132
 msgid "Case name"
@@ -1496,6 +1511,10 @@ msgstr ""
 msgid "Marked grant"
 msgstr ""
 
+#: test/support/marked_matrix.ex:112
+msgid "Marked result"
+msgstr ""
+
 #: test/support/marked_value.ex:153
 #: test/support/marked_value.ex:182
 #: test/support/marked_value.ex:90
@@ -1810,6 +1829,9 @@ msgstr ""
 msgid "Orders now"
 msgstr ""
 
+#: test/support/marked_matrix.ex:112
+#: test/support/marked_matrix.ex:135
+#: test/support/marked_matrix.ex:71
 #: test/support/table_displays.ex:101
 #: test/support/table_displays.ex:132
 msgid "Outcome"
@@ -1844,6 +1866,7 @@ msgstr ""
 #: test/support/dossier_step_bar_ui.ex:1
 #: test/support/grouped_visits_ui.ex:1
 #: test/support/headed_visits_ui.ex:1
+#: test/support/marked_matrix.ex:135
 #: test/support/optional_visits_ui.ex:1
 #: test/support/owner_overview_ui.ex:1
 #: test/support/owner_visits_ui.ex:1
@@ -2135,6 +2158,7 @@ msgid "Reassign"
 msgstr ""
 
 #: test/support/diff.ex:65
+#: test/support/marked_matrix.ex:71
 #: test/support/value_receipt.ex:137
 #: test/support/value_receipt.ex:75
 #: test/support/worlds.ex:496
@@ -2240,6 +2264,10 @@ msgstr ""
 #: test/support/table_displays.ex:101
 #: test/support/table_displays.ex:132
 msgid "Result"
+msgstr ""
+
+#: test/support/marked_matrix.ex:71
+msgid "Results"
 msgstr ""
 
 #: test/support/submission.ex:1
@@ -2490,6 +2518,7 @@ msgstr ""
 msgid "Severity"
 msgstr ""
 
+#: test/support/marked_matrix.ex:112
 #: test/support/table_displays.ex:132
 msgctxt "one_of:arm"
 msgid "Shadow"
@@ -3155,6 +3184,7 @@ msgid "Who looks after it"
 msgstr ""
 
 #: test/support/diff.ex:65
+#: test/support/marked_matrix.ex:71
 #: test/support/worlds.ex:496
 #: test/support/worlds.ex:559
 msgid "Why"

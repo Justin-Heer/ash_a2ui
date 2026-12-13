@@ -72,5 +72,6 @@ defmodule AshA2ui.Test.Domain do
     resource AshA2ui.Test.MarkedValue
     resource AshA2ui.Test.MarkedGrant
     resource AshA2ui.Test.MarkedLease
+    resource AshA2ui.Test.MarkedResult
   end
 end

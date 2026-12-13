@@ -1,0 +1,371 @@
+/**
+ * The admin catalog's `matrixGrid` element (catalog 3.65): a `display :matrix` table whose
+ * cells have something beside their text, a mark, how far they were tested, how far their
+ * sources disagree or a receipt (`AshA2ui.Matrix`). A matrix without those is drawn with basic
+ * components and does not use it.
+ *
+ * The grid is bound whole at `matrix` (`/_matrix_<table>`), and `beside` names what every cell
+ * of it has. The server decides what is known. This file does not draw more than it says: a
+ * cell that is not there, has no text, or is the value of no record and comes without a mark,
+ * is drawn as unknown, and so is a cell of a marked matrix that comes without its mark.
+ *
+ * It is one `<table>` with a header for each column and each row, which stay in sight while
+ * the cells scroll under them. A matrix with receipts is a WAI-ARIA grid: one cell is in the
+ * tab order, the arrows, Home and End move between the cells, and Enter or Space opens the
+ * receipt of the one that has the focus. One without has nothing to press, and what scrolls is
+ * in the tab order.
+ *
+ * The marks are drawn small, their words being their names and tooltips, so the ones that are
+ * in the matrix are said once more under it, for paper and for fingers.
+ *
+ * Token: `--ash-admin-matrix-height`, how high the matrix gets before it scrolls.
+ */
+
+import {GAUGE_KINDS, gaugeEntry, markEntry} from "./ash_admin_marks.js";
+
+const DEFAULT_STRINGS = {unknown: "Not known"};
+
+const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const list = (value) => (Array.isArray(value) ? value : []);
+const text = (value) => (typeof value === "string" ? value.trim() : "");
+const heading = (value, unknown) => text(value?.text) || unknown;
+
+function readCell(cell, {marked, gauges, unknown}) {
+  const said = isObject(cell) ? text(cell.text) : "";
+  const known = said !== "" ? cell : {};
+  const bare = !marked && known.recorded === true && known.mark === undefined;
+  const address = list(known.receipt)[0]?.address;
+  return {
+    text: said || unknown,
+    mark: bare ? null : markEntry(known.mark),
+    gauges: gauges.map((kind) => [kind, gaugeEntry(kind, known[kind])]),
+    address: text(address) === "" ? "" : address,
+  };
+}
+
+/**
+ * The bound grid with only what can be drawn left in it: the headings, and for each row its
+ * heading and a cell for every column, whatever came.
+ */
+export function readMatrix(value, beside = [], unknown = DEFAULT_STRINGS.unknown) {
+  const has = list(beside);
+  const how = {marked: has.includes("mark"), gauges: GAUGE_KINDS.filter((kind) => has.includes(kind)), unknown};
+  const [corner, ...columns] = list(value?.columns).map((column) => heading(column, unknown));
+  const rows = list(value?.rows).map((row) => {
+    const [head, ...cells] = list(row?.cells);
+    return {heading: heading(head, unknown), cells: columns.map((_, index) => readCell(cells[index], how))};
+  });
+  return {corner: corner ?? "", columns, rows};
+}
+
+/** One of each mark that is in the grid, in the order it is met. */
+export function marksIn({rows}) {
+  const found = new Map();
+  for (const {cells} of rows)
+    for (const {mark} of cells) if (mark) found.set(`${mark.mark} ${mark.evidence ?? ""} ${mark.label}`, mark);
+  return [...found.values()];
+}
+
+const MOVES = {
+  ArrowUp: ([row, column]) => [row - 1, column],
+  ArrowDown: ([row, column]) => [row + 1, column],
+  ArrowLeft: ([row, column]) => [row, column - 1],
+  ArrowRight: ([row, column]) => [row, column + 1],
+  Home: ([row], _last, all) => [all ? 0 : row, 0],
+  End: ([row], [lastRow, lastColumn], all) => [all ? lastRow : row, lastColumn],
+};
+const MIRRORED = {ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft"};
+
+export function defineMatrixElement({
+  A2uiLitElement,
+  A2uiController,
+  api,
+  tag,
+  lit,
+  styles,
+  renderMark,
+  renderGauged,
+  renderReceiptButton,
+  adminActionSpec,
+  dispatchActionSpec,
+  applyWeight,
+}) {
+  if (!api || customElements.get(tag)) return;
+  const {html, css, nothing} = lit;
+
+  class AshAdminMatrixGrid extends A2uiLitElement {
+    static styles = [
+      ...styles,
+      css`
+        :host {
+          display: block;
+          min-width: 0;
+          container-type: inline-size;
+        }
+        .region {
+          max-height: var(--ash-admin-matrix-height, 40rem);
+          border: var(--am-border-width) solid var(--am-border);
+          border-radius: var(--am-radius-s);
+          overflow: auto;
+        }
+        .region:focus-visible {
+          outline: 2px solid var(--am-focus);
+          outline-offset: 2px;
+        }
+        /* Not collapsed: a line that two cells share does not move with a header that stays. */
+        table {
+          min-width: 100%;
+          width: max-content;
+          border-collapse: separate;
+          border-spacing: 0;
+          font-size: var(--am-font-size-s);
+        }
+        th,
+        td {
+          /* What only a screen reader gets is placed, and stays in its cell. */
+          position: relative;
+          padding: var(--am-space-2xs) var(--am-space-xs);
+          border-block-end: var(--am-border-width) solid var(--am-border);
+          border-inline-end: var(--am-border-width) solid var(--am-border);
+          text-align: start;
+          vertical-align: middle;
+        }
+        tbody tr:last-child > * {
+          border-block-end: 0;
+        }
+        tr > :last-child {
+          border-inline-end: 0;
+        }
+        th {
+          position: sticky;
+          z-index: 1;
+          background: var(--am-surface);
+          font-weight: var(--am-font-weight-medium);
+        }
+        thead th {
+          inset-block-start: 0;
+          vertical-align: bottom;
+        }
+        tr > th:first-child {
+          inset-inline-start: 0;
+        }
+        thead th:first-child {
+          z-index: 2;
+        }
+        .words {
+          display: block;
+          width: max-content;
+          max-width: 12rem;
+          overflow-wrap: anywhere;
+        }
+        td .words {
+          max-width: 16rem;
+        }
+        .cell {
+          display: flex;
+          align-items: center;
+          gap: var(--am-space-2xs);
+        }
+        .cell .am-btn {
+          margin-inline-start: auto;
+        }
+        td:focus-visible {
+          outline: 2px solid var(--am-focus);
+          outline-offset: -2px;
+        }
+        .legend {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--am-space-xs);
+          margin: var(--am-space-xs) 0 0;
+          padding: 0;
+          list-style: none;
+        }
+        /* A mark round its word alone. */
+        .legend .am-mark-chip {
+          display: flex;
+        }
+        .legend .am-mark-value {
+          display: none;
+        }
+        /* With :host, or the rules above are the stronger ones: in a document's own tree they get the element's
+         * name, and those in here do not. */
+        @container (max-width: 30rem) {
+          :host tbody th .words,
+          :host thead th:first-child .words {
+            max-width: 6.5rem;
+          }
+          :host td .words {
+            max-width: 9rem;
+          }
+        }
+        @media print {
+          .region {
+            min-width: 100%;
+            width: max-content;
+            max-height: none;
+            overflow: visible;
+          }
+          th {
+            position: static;
+          }
+          tr {
+            break-inside: avoid;
+          }
+          .cell .am-btn {
+            display: none;
+          }
+        }
+      `,
+    ];
+
+    createController() {
+      return new A2uiController(this, api);
+    }
+
+    get props() {
+      return this.controller?.props;
+    }
+
+    willUpdate(changed) {
+      super.willUpdate?.(changed);
+      const {matrix, beside} = this.props ?? {};
+      if (matrix === this._bound && beside === this._beside) return;
+      this._bound = matrix;
+      this._beside = beside;
+      this._state = readMatrix(matrix, beside, text(this.props?.strings?.unknown) || undefined);
+    }
+
+    updated(changed) {
+      super.updated(changed);
+      if (this.props) applyWeight(this, this.props);
+      if (this.receipts) this.rest();
+    }
+
+    get receipts() {
+      return Boolean(this.props?.receipt);
+    }
+
+    get cells() {
+      return [...this.renderRoot.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("td")]);
+    }
+
+    // One cell is in the tab order, the last one that had the focus.
+    rest() {
+      for (const button of this.renderRoot.querySelectorAll("td [data-am-button]")) button.tabIndex = -1;
+      const {cells} = this;
+      const [row, column] = this._at ?? [0, 0];
+      const cell = cells[row]?.[column] ?? cells[0]?.[0];
+      for (const other of this.renderRoot.querySelectorAll('td[tabindex="0"]')) other.tabIndex = -1;
+      if (cell) cell.tabIndex = 0;
+    }
+
+    placeOf(event) {
+      const cell = event.composedPath().find((element) => element.localName === "td");
+      return cell ? [cell.parentElement.sectionRowIndex, cell.cellIndex - 1] : null;
+    }
+
+    onFocusIn(event) {
+      const at = this.placeOf(event);
+      if (!at) return;
+      this._at = at;
+      this.rest();
+    }
+
+    onKeyDown(event) {
+      const at = this.placeOf(event);
+      if (!at || event.altKey || event.metaKey || event.shiftKey) return;
+      if (event.key === "Enter" || event.key === " ") {
+        // On the button the browser presses it.
+        if (event.target.localName !== "td") return;
+        event.preventDefault();
+        this.openReceipt(this._state.rows[at[0]]?.cells[at[1]]?.address);
+        return;
+      }
+      const mirrored = getComputedStyle(this).direction === "rtl";
+      const move = MOVES[(mirrored && MIRRORED[event.key]) || event.key];
+      if (!move) return;
+      event.preventDefault();
+      const {cells} = this;
+      const [row, column] = move(at, [cells.length - 1, cells[0].length - 1], event.ctrlKey);
+      const next = cells[row]?.[column];
+      if (!next) return;
+      next.focus({preventScroll: true});
+      // Out from under the headers, which stay where they are.
+      const [head] = this.renderRoot.querySelectorAll("thead th");
+      const region = this.renderRoot.querySelector(".region");
+      region.style.scrollPaddingBlockStart = `${head.offsetHeight}px`;
+      region.style.scrollPaddingInlineStart = `${head.offsetWidth}px`;
+      next.scrollIntoView?.({block: "nearest", inline: "nearest"});
+    }
+
+    openReceipt(address) {
+      const spec = address ? adminActionSpec(this.props.receipt) : null;
+      if (spec && this.context?.componentModel)
+        dispatchActionSpec(this.context, {...spec, context: {...spec.context, value: address}});
+    }
+
+    render() {
+      const {props, _state: state} = this;
+      if (!props || state.rows.length === 0) return nothing;
+      const label = text(props.label) || nothing;
+      // Where every cell can have a button it is a grid, and the keys move in it.
+      const grid = this.receipts;
+      return html`<div
+          class="region"
+          role=${grid ? nothing : "region"}
+          tabindex=${grid ? nothing : "0"}
+          aria-label=${grid ? nothing : label}
+        >
+          <table
+            role=${grid ? "grid" : nothing}
+            aria-label=${label}
+            @focusin=${grid ? this.onFocusIn : nothing}
+            @keydown=${grid ? this.onKeyDown : nothing}
+          >
+            <thead>
+              <tr>
+                ${[state.corner, ...state.columns].map((name) => html`<th scope="col"><span class="words">${name}</span></th>`)}
+              </tr>
+            </thead>
+            <tbody>
+              ${state.rows.map(
+                (row) =>
+                  html`<tr>
+                    <th scope="row"><span class="words">${row.heading}</span></th>
+                    ${row.cells.map((cell, index) => this.renderCell(cell, row.heading, state.columns[index], grid))}
+                  </tr>`,
+              )}
+            </tbody>
+          </table>
+        </div>
+        ${this.renderLegend(state)}`;
+    }
+
+    renderCell(cell, row, column, grid) {
+      const words = html`<span class="words">${cell.text}</span>`;
+      const value = cell.mark ? renderMark(cell.mark, words, {inline: true}) : words;
+      return html`<td tabindex=${grid ? "-1" : nothing}>
+        <div class="cell">
+          ${renderGauged(cell.gauges, value, {inline: true})}${grid && cell.address !== ""
+            ? renderReceiptButton({...this.props.receipt, label: `${text(this.props.receipt.label)}: ${row}, ${column}`}, () =>
+                this.openReceipt(cell.address),
+              )
+            : nothing}
+        </div>
+      </td>`;
+    }
+
+    // Each cell says its own mark to a screen reader.
+    renderLegend(state) {
+      const marks = marksIn(state);
+      return marks.length === 0
+        ? nothing
+        : html`<ul class="legend" aria-hidden="true">
+            ${marks.map((mark) => html`<li>${renderMark(mark, nothing)}</li>`)}
+          </ul>`;
+    }
+  }
+
+  customElements.define(tag, AshAdminMatrixGrid);
+}

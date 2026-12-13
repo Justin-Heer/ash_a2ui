@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.64.0",
+        "version": "3.65.0",
         "changelog": {
+          "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.64.0": "Additive: assurance and disagreement on fieldDisplay and on a dataGrid column, bindings to {value, label} as mark is to {mark, label}. assurance is how many of five steps the value has passed (0 to 5), drawn as five ticks; disagreement how far its sources disagree (0 to 1), drawn as a bar split in the middle, whose two arms grow with it. A value that is null, or out of its range, is not known: hatched, with those words, and never 0. assuranceUnsaved and disagreementUnsaved are the words for a change that is not saved, as markUnsaved. Neither changes the mark. A renderer that ignores them draws the value without them. The catalogId is unchanged.",
           "3.63.0": "Additive: evidence in a mark, the state that decided it: observed, inferred, submitted, accepted, established, unverified, conflicting or stale. mark and label are as in 3.62, the label in the state's words, and the state has a sign and a tint of its own. Each state decides one mark (observed: observed; inferred and submitted: proposed; accepted and established: admitted; unverified and conflicting: unknown; stale: stale), and a renderer draws one that came with another mark as unknown. A renderer that ignores evidence draws the mark with the state's words. The catalogId is unchanged.",
           "3.62.0": "Additive: mark on fieldDisplay and on a dataGrid column, whether a value is a fact, a suggestion or not known. It binds the record's _mark_<field>, {mark, label}: mark is proposed, observed, admitted, authorized, unknown or stale, label its words (translated). Each is drawn round the value with an outline or a pattern of its own (dashed, four corner brackets, solid, solid with a notch, hatched, dotted) and its words. A renderer draws a mark it does not know, and one that is not there, as unknown. fieldDisplay's markUnsaved is the word for a change that is not saved, whose mark is unknown. A renderer that ignores mark shows the value as one that needs none, so it should not be given a surface that declares marks. A surface without a mark is unchanged. The catalogId is unchanged.",
@@ -2857,6 +2858,72 @@
         "closeAction"
       ]
     },
+    "matrixGrid": {
+      "type": "object",
+      "description": "A matrix whose cells have something beside their text (3.65): a row for each row value, a column for each column value. matrix binds /_matrix_<table>, the whole grid: {columns: [{text, recorded}], rows: [{cells: [{text, recorded}, {text, recorded, mark, assurance, disagreement, receipt}, ...]}]}. The first column is the heading over the rows, and the first cell of a row its heading. mark, assurance and disagreement are as on a dataGrid column, receipt is a list of one {address} or of none. beside names what every cell of the grid has. A renderer draws the mark of a cell whenever the cell has one, draws a cell of a grid with marks that came without its mark as unknown, and never draws a cell as empty or as 0: one that is not there, or has no text, is unknown, in words. It keeps the headings as headings, for assistive technology too. receipt is there on a surface with a receipt: a cell with an address has a button that sends it with value, the address.",
+      "properties": {
+        "component": {
+          "const": "matrixGrid"
+        },
+        "label": {
+          "type": "string",
+          "description": "What the matrix is of, its accessible name."
+        },
+        "matrix": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Binding to the grid ({\"@path\": \"/_matrix_<table>\"})."
+        },
+        "beside": {
+          "type": "array",
+          "description": "What every cell has beside its text.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "mark",
+              "assurance",
+              "disagreement",
+              "receipt"
+            ]
+          }
+        },
+        "receipt": {
+          "type": "object",
+          "description": "What opens the receipt of a cell: context_select for the surface's receipts.",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "context": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "common_types.json#/$defs/DynamicValue"
+              }
+            }
+          },
+          "required": [
+            "label",
+            "action",
+            "context"
+          ],
+          "additionalProperties": false
+        },
+        "strings": {
+          "description": "The element's own words, translated: unknown. A missing or empty one is read in English.",
+          "type": "object"
+        },
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "component",
+        "matrix",
+        "beside"
+      ]
+    },
     "graphView": {
       "type": "object",
       "description": "Things and what connects them (3.58). graph binds /graph/<name>, the whole state: {status: ok|empty|failed, notices: [{text}], counts, nodes: [{key, label, said, tone, unresolved, select: [{id}]}], edges: [{from, to, label, said, contains, observed}], matrix: {rows, columns, notices}, outline}. from, to, rows and columns are keys of nodes. Everything there is to say is in words: a renderer draws the notices whenever there are any, draws every node, also an unresolved one, and draws an edge that is not observed apart from one that is. child is a treeView bound to the outline, which has the same nodes and edges in words: it is what assistive technology and the keyboard use, and all there is when nothing can be drawn. When matrix has rows, a table of which node connects to which is offered. How the drawing is laid out is the renderer's.",
@@ -3497,7 +3564,7 @@
       "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
     },
     "anyComponent": {
-      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}]
+      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}, {"$ref": "#/components/matrixGrid"}]
     },
     "anyFunction": {
       "oneOf": [

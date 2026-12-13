@@ -45,24 +45,92 @@ defmodule AshA2ui.Matrix do
   records-only push (`encode_data_model(view, records, scope: :records)`)
   replaces `/records` alone, as it leaves board totals.
 
+  ## Marks and receipts in the cells
+
+      component :table, :results do
+        display :matrix
+        row_field :case_name
+        column_field :candidate
+        cell_field :outcome
+        cell_mark {:calc, :outcome_mark}
+        cell_receipt {:calc, :outcome_receipt}
+        query :results
+      end
+
+  `cell_mark`, `cell_evidence`, `cell_assurance`, `cell_disagreement` and
+  `cell_receipt` are for the cells what `mark`, `evidence`, `assurance`,
+  `disagreement` and `receipt` are for a field (`AshA2ui.Mark`,
+  `AshA2ui.Evidence`, `AshA2ui.Gauge`, `AshA2ui.Receipt`), each read from the
+  cell's own record (admin catalog 3.65, ADR 0034). A matrix that declares one
+  of them is a `matrixGrid` in the admin catalog, a table with row and column
+  headers, and says the words under each cell in the basic one.
+
+  In such a matrix these cells are `:unknown`, whatever it declares, and none
+  of them is empty:
+
+    * one with no record. Whether there is none, or one that the reader may
+      not see, that a filter leaves out or that is on another page, is not
+      known here, so the four say the same: "Not known";
+    * one with more than one record. The first one read is not more true than
+      the others;
+    * one whose row or column the reader may not see;
+    * one whose value the reader may not see ("Hidden"), or that is empty with
+      nothing that vouches for it. An empty value under a mark that does is
+      "No value".
+
+  A cell then carries what it has beside its text: `"mark"` (`{mark, label,
+  evidence?}`), `"assurance"` and `"disagreement"` (`{value, label}`), and
+  `"receipt"`, a list of one `{address}`, or of none. Its `"recorded"` is
+  whether the text is the value of a record.
+
+  ## Rules
+
   Rules (`validate/2`, run at compile time by
   `AshA2ui.Verifiers.VerifyTableDisplays` and over composed surfaces):
   `:table` only; `row_field`, `column_field` and `cell_field` are required,
   distinct public attributes of the table's resource, among its `fields`
   when it declares them; no `sections`, `row_layout`, `row_actions`,
-  `bulk_actions` or `editable`; and the three options only with
-  `display :matrix`.
+  `bulk_actions` or `editable`; and the options of a matrix only with
+  `display :matrix`. `AshA2ui.Verifiers.VerifyMarks` and
+  `AshA2ui.Verifiers.VerifyReceipts` check what the cells have beside them.
   """
 
   import AshA2ui.Gettext
 
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.{L10n, TypeMapper}
+  alias AshA2ui.{Gauge, L10n, Mark, Masked, TypeMapper}
 
   @options [:row_field, :column_field, :cell_field]
 
-  @typedoc "The resolved matrix config of a table: its three fields."
-  @type config :: %{row_field: atom, column_field: atom, cell_field: atom}
+  # What a matrix declares beside its cells, by the name it has on a field.
+  @beside [
+    mark: :cell_mark,
+    evidence: :cell_evidence,
+    assurance: :cell_assurance,
+    disagreement: :cell_disagreement,
+    receipt: :cell_receipt
+  ]
+
+  @typedoc """
+  The resolved matrix config of a table: its three fields, and what its cells
+  have beside their text (`[]` for a matrix that declares nothing).
+  """
+  @type config :: %{
+          row_field: atom,
+          column_field: atom,
+          cell_field: atom,
+          beside: [Mark.channel() | :receipt]
+        }
+
+  @typedoc "What a matrix declares of its cells, shaped as a row layout declares it of its title."
+  @type beside :: %{
+          title: atom,
+          mark: {:calc, atom} | nil,
+          evidence: {:calc, atom} | nil,
+          assurance: {:calc, atom} | nil,
+          disagreement: {:calc, atom} | nil,
+          receipt: {:calc, atom} | nil
+        }
 
   @doc """
   The resolved matrix config of a `display :matrix` table component, or
@@ -73,11 +141,43 @@ defmodule AshA2ui.Matrix do
     %{
       row_field: component.row_field,
       column_field: component.column_field,
-      cell_field: component.cell_field
+      cell_field: component.cell_field,
+      beside: declared(component)
     }
   end
 
   def resolve(_component), do: nil
+
+  defp declared(component) do
+    case beside(component) do
+      nil ->
+        []
+
+      beside ->
+        marked? = not is_nil(beside.mark) or not is_nil(beside.evidence)
+        others = for option <- [:assurance, :disagreement, :receipt], beside[option], do: option
+        if marked?, do: [:mark | others], else: others
+    end
+  end
+
+  @doc false
+  # The options that say what is beside a cell, by the name each has on a field.
+  def beside_options, do: @beside
+
+  @doc """
+  What a table declares beside one value of each record: its `row_layout`, for
+  the title, or what a matrix declares of its cells, in the same shape. `nil`
+  for a table that declares neither.
+  """
+  @spec beside(AshA2ui.Component.t()) :: AshA2ui.RowLayout.t() | beside | nil
+  def beside(%{display: :matrix} = component) do
+    declared = Map.new(@beside, fn {name, option} -> {name, Map.fetch!(component, option)} end)
+
+    if Enum.any?(declared, fn {_name, source} -> source end),
+      do: Map.put(declared, :title, component.cell_field)
+  end
+
+  def beside(%{row_layout: layout}), do: layout
 
   @doc "Whether a resolved table is a matrix."
   @spec matrix?(map) :: boolean
@@ -112,7 +212,7 @@ defmodule AshA2ui.Matrix do
   end
 
   def validate(component, _resource) do
-    case Enum.find(@options, &Map.get(component, &1)) do
+    case Enum.find(@options ++ Keyword.values(@beside), &Map.get(component, &1)) do
       nil -> :ok
       option -> {:error, option, "#{option} is only supported with display :matrix"}
     end
@@ -188,6 +288,9 @@ defmodule AshA2ui.Matrix do
   module documentation for the shape.
   """
   @spec data(map, [map], %{atom => String.t()}, L10n.t() | nil) :: map
+  def data(%{matrix: %{beside: [_ | _]}} = table, rows, labels, l10n),
+    do: marked_data(table, rows, labels, l10n)
+
   def data(%{matrix: config} = table, rows, labels, l10n) do
     row_keys = keys(rows, config.row_field)
 
@@ -225,6 +328,127 @@ defmodule AshA2ui.Matrix do
                 end)
           }
         end)
+    }
+  end
+
+  # --- a matrix with something beside its cells -----------------------------------------
+
+  @doc """
+  The serialized `rows` of a table as they go to `/records`: without what its
+  grid has of them, when it is a matrix with something beside its cells.
+  """
+  @spec records(map, [map]) :: [map]
+  def records(%{matrix: %{beside: [_ | _] = beside, cell_field: field}}, rows) do
+    keys = Enum.map(beside, &"_#{&1}_#{field}")
+    Enum.map(rows, &Map.drop(&1, keys))
+  end
+
+  def records(_table, rows), do: rows
+
+  defp marked_data(%{matrix: config} = table, rows, labels, l10n) do
+    column_keys =
+      case TypeMapper.choices(table.resource, config.column_field, l10n) do
+        [] ->
+          places(rows, config.column_field, l10n)
+
+        choices ->
+          Enum.map(choices, fn {value, label} -> {to_string(value), heading(label, true)} end)
+      end
+
+    records = Enum.group_by(rows, &{place(&1, config.row_field), place(&1, config.column_field)})
+    unknown = unknown_cell(config.beside, l10n)
+
+    %{
+      "columns" => [
+        heading(Map.fetch!(labels, config.row_field), true)
+        | Enum.map(column_keys, &elem(&1, 1))
+      ],
+      "rows" =>
+        for {row_key, row_heading} <- places(rows, config.row_field, l10n) do
+          cells =
+            for {column_key, _heading} <- column_keys do
+              records
+              |> Map.get({row_key, column_key})
+              |> cell(row_key, column_key, config, unknown)
+            end
+
+          %{"cells" => [row_heading | cells]}
+        end
+    }
+  end
+
+  # The headings, each with the key of its place. A record whose place its
+  # reader may not see is in one of its own, which is no value's.
+  defp places(rows, field, l10n) do
+    rows
+    |> Enum.uniq_by(&place(&1, field))
+    |> Enum.map(fn row ->
+      case place(row, field) do
+        "" -> {"", heading(L10n.t(l10n, msg("No value")), false)}
+        :hidden -> {:hidden, heading(Masked.text(l10n), false)}
+        key -> {key, heading(text(row[to_string(field)]), true)}
+      end
+    end)
+  end
+
+  defp heading(text, recorded?), do: %{"text" => text, "recorded" => recorded?}
+
+  defp place(row, field), do: if(hidden?(row, field), do: :hidden, else: key(row, field))
+
+  defp hidden?(row, field), do: is_map_key(Map.get(row, "_masked", %{}), to_string(field))
+
+  # One record that this reader may place, with a value that it vouches for, is
+  # the only cell that is not unknown.
+  defp cell(nil, _row_key, _column_key, _config, unknown), do: unknown.none
+
+  defp cell(_records, row_key, column_key, _config, unknown)
+       when :hidden in [row_key, column_key],
+       do: unknown.none
+
+  defp cell([row], _row_key, _column_key, config, unknown), do: record_cell(row, config, unknown)
+  defp cell(_several, _row_key, _column_key, _config, unknown), do: unknown.several
+
+  defp record_cell(row, config, unknown) do
+    field = to_string(config.cell_field)
+    value = row[field]
+
+    # What the record says, under a mark that is unknown unless it has one.
+    beside =
+      for channel <- config.beside, into: %{} do
+        {to_string(channel), row["_#{channel}_#{field}"]}
+      end
+
+    doubted = Map.put_new(beside, "mark", unknown.mark)
+
+    cond do
+      hidden?(row, config.cell_field) ->
+        Map.merge(doubted, %{"text" => value, "recorded" => false})
+
+      value != [] and String.trim(text(value)) != "" ->
+        Map.merge(beside, %{"text" => text(value), "recorded" => true})
+
+      doubted["mark"]["mark"] == "unknown" ->
+        Map.merge(doubted, %{"text" => unknown.none["text"], "recorded" => false})
+
+      true ->
+        Map.merge(beside, %{"text" => unknown.empty, "recorded" => false})
+    end
+  end
+
+  # The cells that no one record fills, and the words of the others.
+  defp unknown_cell(beside, l10n) do
+    mark = Mark.wire(:unknown, l10n)
+
+    nothing =
+      for kind <- beside, kind != :mark, into: %{"mark" => mark, "recorded" => false} do
+        {to_string(kind), if(kind == :receipt, do: [], else: Gauge.wire(kind, nil, l10n))}
+      end
+
+    %{
+      mark: mark,
+      empty: L10n.t(l10n, msg("No value")),
+      none: Map.put(nothing, "text", L10n.t(l10n, msg("Not known"))),
+      several: Map.put(nothing, "text", L10n.t(l10n, msg("More than one record")))
     }
   end
 

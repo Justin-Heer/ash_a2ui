@@ -85,6 +85,8 @@
  *              inferred, submitted, accepted, established, unverified,
  *              conflicting and stale. assurance-ink (mark-ink) ·
  *              disagreement-ink (mark-ink) (3.64).
+ * Matrix (3.65) matrix-height 40rem, how high one with marks or receipts in its
+ *              cells gets before it scrolls.
  *
  * ## Motion
  *

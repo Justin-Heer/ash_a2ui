@@ -42,7 +42,8 @@ end
   `labels`, `swimlanes_by`, `swimlane_values`, `swimlane_labels`,
   `swimlane_tones`). Timelines (`"display": "timeline"` with
   `"date_field"`) and matrices (`"matrix"` with `"row_field"`,
-  `"column_field"`, `"cell_field"`), a top-level `"layout"` (`"name"` and
+  `"column_field"`, `"cell_field"`, and `"cell_mark"` with
+  `{"calc": "<cell_field>_mark"}`), a top-level `"layout"` (`"name"` and
   `"columns"`, the rules of the DSL's) and a `"document_pane"`. It has no
   vocabulary for inline editing, file export, wizard steps,
   bulk actions, diagrams, page headers, section navigation, save bars, a

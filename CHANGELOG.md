@@ -12,6 +12,19 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: marks and receipts in the cells of a matrix (admin catalog 3.65.0)
+
+- `cell_mark`, `cell_evidence`, `cell_assurance`, `cell_disagreement` and `cell_receipt`, each
+  `{:calc, :name}`, on a `display :matrix` table: for a cell what `mark`, `evidence`, `assurance`,
+  `disagreement` and `receipt` are for a field. See `AshA2ui.Matrix` and ADR 0034.
+- A cell of such a matrix that no one record fills is unknown and says so: "Not known" for no record and
+  for one that is not shown, "More than one record" for two.
+- The admin catalog draws it as a `matrixGrid`: a table with row and column headers that stay in sight,
+  and the arrow keys between cells that have a receipt. The basic catalog says the words.
+- A matrix without these options sends the payload it sent before.
+- A mark over a value that nothing read (`%Ash.NotLoaded{}`) is unknown.
+- One token: `--ash-admin-matrix-height`.
+
 ### Added: how far a value was tested, and how far its sources disagree (admin catalog 3.64.0)
 
 - `assurance {:calc, :name}` on a `field` and on a `row_layout` reads how many of five steps a value has

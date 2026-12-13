@@ -16,7 +16,8 @@ defmodule AshA2ui.Verifiers.VerifyCharts do
   alias Spark.Error.DslError
 
   @table_or_form_only ~w(row_actions bulk_actions display date_field end_date_field row_field
-                         column_field cell_field granularity granularities create_action
+                         column_field cell_field cell_mark cell_evidence cell_assurance
+                         cell_disagreement cell_receipt granularity granularities create_action
                          update_action read_action resource)a
 
   @chart_only ~w(rules events simulated synthetic)a

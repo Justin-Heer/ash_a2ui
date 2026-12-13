@@ -28,7 +28,8 @@
  *   formSection, actionBar, statusBanner, confirmDialog, calendarView,
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
  *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber,
- *   receiptDrawer, logTail, worldPicker, treeView, diffView, graphView
+ *   receiptDrawer, logTail, worldPicker, treeView, diffView, graphView,
+ *   matrixGrid
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -197,6 +198,7 @@ import {defineGraphElement} from "./ash_admin_graph.js";
 import {gridLayouts} from "./ash_admin_grid_layouts.js";
 // 3.57: the two sides of a `:diff`.
 import {defineDiffElement} from "./ash_admin_diff.js";
+import {defineMatrixElement} from "./ash_admin_matrix.js";
 // 3.56: the entries of a `:tree`.
 import {defineTreeElement} from "./ash_admin_tree.js";
 
@@ -634,7 +636,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.64.0";
+export const ADMIN_CATALOG_VERSION = "3.65.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -738,6 +740,7 @@ const TAGS = {
   treeView: "ash-admin-tree-view",
   diffView: "ash-admin-diff-view",
   graphView: "ash-admin-graph-view",
+  matrixGrid: "ash-admin-matrix-grid",
   saveBar: "ash-admin-save-bar",
   helpArticle: "ash-admin-help-article",
   editableDocument: "ash-admin-editable-document",
@@ -1488,6 +1491,17 @@ export function buildSchemas(basicCatalog = null) {
       strings: RecordAny.optional(),
       weight: Num.optional(),
     }),
+    // 3.65: a matrix whose cells have something beside their text. `matrix` binds the
+    // whole grid, `beside` names what every cell has, `receipt` is a rowActions-shaped
+    // entry, sent with the address of the cell.
+    matrixGrid: EmptyObject.extend({
+      label: Str.optional(),
+      matrix: DynamicValueSchema.nullable().optional(),
+      beside: ArrayOf(Str).optional(),
+      receipt: RecordAny.optional(),
+      strings: RecordAny.optional(),
+      weight: Num.optional(),
+    }),
     // 3.57: two sides of one thing. `diff` binds the whole state.
     diffView: EmptyObject.extend({
       label: Str.optional(),
@@ -2213,6 +2227,20 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     styles: [shared, buttons, content],
     loadGraph: deps.loadGraph,
     renderActionButton,
+    adminActionSpec,
+    dispatchActionSpec,
+    applyWeight,
+  });
+  defineMatrixElement({
+    A2uiLitElement,
+    A2uiController,
+    lit,
+    api: adminApis.matrixGrid,
+    tag: TAGS.matrixGrid,
+    styles: [shared, buttons, content, markStyles],
+    renderMark,
+    renderGauged,
+    renderReceiptButton,
     adminActionSpec,
     dispatchActionSpec,
     applyWeight,

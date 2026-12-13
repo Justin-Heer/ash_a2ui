@@ -69,7 +69,7 @@ defmodule AshA2ui.Mark do
   alias Ash.Policy.Info, as: PolicyInfo
   alias Ash.Resource.Calculation.{Context, Expression}
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.{Evidence, Field, Gauge, L10n}
+  alias AshA2ui.{Evidence, Field, Gauge, L10n, Matrix}
   alias Spark.Dsl.Extension
 
   @marks [:proposed, :observed, :admitted, :authorized, :unknown, :stale]
@@ -130,10 +130,12 @@ defmodule AshA2ui.Mark do
   @doc """
   What is declared for the fields `names`: `%{{:mark, :score} => {:calc,
   :score_mark}}`, with the `:assurance` and the `:disagreement` of each. What a
-  `row_layout` declares is of the field that is its title. Evidence decides a
-  mark, and is `{:evidence, name}`.
+  `row_layout` declares is of the field that is its title, and what a matrix
+  declares of its cells is of its `cell_field` (`AshA2ui.Matrix.beside/1`).
+  Evidence decides a mark, and is `{:evidence, name}`.
   """
-  @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | nil) :: sources
+  @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | Matrix.beside() | nil) ::
+          sources
   def sources(fields, names, layout \\ nil) do
     titled = if layout, do: [{layout.title, layout}], else: []
 
@@ -167,14 +169,18 @@ defmodule AshA2ui.Mark do
   where that decided the mark; and `%{"_assurance_<field>" => %{"value" =>
   number, "label" => words}}`, as `"_disagreement_<field>"`. `row` is the record
   as the wire carries it, where a value that the reader may not see is masked
-  already.
+  already. Of a value that nothing read, nothing is known either.
   """
   @spec data(sources, struct, map, L10n.t()) :: %{String.t() => map}
   def data(sources, record, row, l10n) do
     Map.new(sources, fn {{channel, field}, source} ->
       key = to_string(field)
-      masked? = match?(%{"_masked" => %{^key => _reason}}, row)
-      {"_#{channel}_#{field}", of_value(channel, source, record, row[key], masked?, l10n)}
+
+      unseen? =
+        match?(%{"_masked" => %{^key => _reason}}, row) or
+          match?(%{^field => %Ash.NotLoaded{}}, record)
+
+      {"_#{channel}_#{field}", of_value(channel, source, record, row[key], unseen?, l10n)}
     end)
   end
 
@@ -183,12 +189,15 @@ defmodule AshA2ui.Mark do
   defp of_value(:mark, source, record, value, false, l10n),
     do: source |> of_record(record, value) |> wire(l10n)
 
-  defp of_value(kind, {:calc, name}, record, _value, masked?, l10n) do
-    number = if not masked? and not from_hidden?(record, name), do: Map.get(record, name)
+  defp of_value(kind, {:calc, name}, record, _value, unseen?, l10n) do
+    number = if not unseen? and not from_hidden?(record, name), do: Map.get(record, name)
     Gauge.wire(kind, Gauge.normalize(kind, number), l10n)
   end
 
-  defp wire({:evidence, state}, l10n) do
+  @doc false
+  # A mark, or `{:evidence, state}`, as a record carries it.
+  @spec wire(mark | {:evidence, Evidence.state()}, L10n.t()) :: %{String.t() => String.t()}
+  def wire({:evidence, state}, l10n) do
     %{
       "mark" => Atom.to_string(Evidence.mark(state)),
       "label" => Evidence.label(state, l10n),
@@ -196,7 +205,7 @@ defmodule AshA2ui.Mark do
     }
   end
 
-  defp wire(mark, l10n), do: %{"mark" => Atom.to_string(mark), "label" => label(mark, l10n)}
+  def wire(mark, l10n), do: %{"mark" => Atom.to_string(mark), "label" => label(mark, l10n)}
 
   defp of_record({:evidence, name}, record, _value) do
     state = Evidence.normalize(Map.get(record, name))

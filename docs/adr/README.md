@@ -40,3 +40,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0031](0031-a-mark-fails-towards-unknown.md) | A mark fails towards unknown | proposed |
 | [0032](0032-evidence-decides-the-mark.md) | Evidence decides the mark | proposed |
 | [0033](0033-an-unmeasured-value-is-not-zero.md) | How far a value was tested, and how far its sources disagree | proposed |
+| [0034](0034-a-cell-without-one-record-is-unknown.md) | A cell without one record to show is unknown | proposed |

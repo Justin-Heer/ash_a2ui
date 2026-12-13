@@ -9,12 +9,14 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
     * its name is a lowercase identifier (it appears in `/receipt/<name>` and
       in component ids), and it takes no option that only other components
       read,
-    * a surface whose fields or row layout declare `receipt` has a `:receipt`
-      component to open, and one context for all of them,
+    * a surface whose fields or row layout declare `receipt`, or whose matrix
+      declares `cell_receipt`, has a `:receipt` component to open, and one
+      context for all of them,
     * the field an address is read from is a public attribute, calculation or
       aggregate of every resource whose records draw the value,
     * a field that declares `receipt` is drawn by a table or a `:detail`
-      card. A `:matrix` table draws no values to put a button beside,
+      card. A `:matrix` table has a button in its cells where it declares
+      `cell_receipt`, and draws no other value to put one beside,
     * a row layout's `receipt` does not repeat its title's.
 
   The source is not checked when it cannot be loaded yet (cross-module
@@ -23,7 +25,7 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
 
   use Spark.Dsl.Verifier
 
-  alias AshA2ui.Component
+  alias AshA2ui.{Component, Matrix}
   alias AshA2ui.Verifiers.DrawnFields
   alias Spark.Dsl.Verifier
   alias Spark.Error.DslError
@@ -119,10 +121,13 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
   defp first_opener(fields, components) do
     Enum.find_value(fields, fn {name, field} -> field.receipt && [:field, name, :receipt] end) ||
       Enum.find_value(components, fn component ->
-        match?(%{receipt: receipt} when not is_nil(receipt), component.row_layout) &&
-          [:component, Component.key(component), :row_layout, :receipt]
+        match?(%{receipt: receipt} when not is_nil(receipt), Matrix.beside(component)) &&
+          [:component, Component.key(component) | receipt_option(component)]
       end)
   end
+
+  defp receipt_option(component),
+    do: if(matrix?(component), do: [:cell_receipt], else: [:row_layout, :receipt])
 
   defp layout_problem(%{row_layout: %{receipt: receipt, title: title}} = component, fields)
        when not is_nil(receipt) do
@@ -140,7 +145,10 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
   defp repeated_message(title),
     do: "its title #{inspect(title)} declares a `receipt` already, declare one of them"
 
-  defp matrix_message, do: "a :matrix table draws no values to put a receipt beside"
+  defp matrix_message,
+    do:
+      "a :matrix table puts a receipt beside its cells, where it declares `cell_receipt`, and " <>
+        "draws no other value to put one beside"
 
   # Every record that draws a value with a receipt has to carry its address.
   defp address_problem(fields, components, target, contexts) do
@@ -159,7 +167,7 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
   end
 
   defp unknown_address(component, fields, resource) do
-    layout = component.row_layout
+    layout = Matrix.beside(component)
 
     entries =
       for name <- component.fields || [],
@@ -194,7 +202,7 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
           {[:field, name, :receipt],
            "no table or :detail component of the surface draws this field"}
 
-        Enum.all?(drawing, &matrix?/1) ->
+        Enum.all?(drawing, &without_button?(&1, name)) ->
           {[:field, name, :receipt], matrix_message()}
 
         true ->
@@ -205,6 +213,10 @@ defmodule AshA2ui.Verifiers.VerifyReceipts do
 
   defp drawn?(%{name: name, alert: nil}), do: name in [:table, :detail]
   defp drawn?(_component), do: false
+
+  defp without_button?(component, name) do
+    matrix?(component) and (component.cell_field != name or is_nil(component.cell_receipt))
+  end
 
   defp matrix?(component), do: component.display == :matrix
 end

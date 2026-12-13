@@ -362,6 +362,32 @@ const withoutColour = (story, {width, height, selector = ".am-mark", kind = "mar
 export const WithoutColour = withoutColour(Field, {width: 160, height: 60});
 export const WithoutColourCompact = withoutColour(GridCompact, {width: 110, height: 34, selector: "td[data-col='1'] .am-mark"});
 
+/** The same in the cells of a matrix, which has the small form. */
+export const MatrixCell = {
+  render: ({onAction}) =>
+    renderMessages(
+      createSurface(
+        [
+          basic("root", "Column", {children: ["matrix"]}),
+          {id: "matrix", component: "matrixGrid", label: "Leases", matrix: at("/_matrix_leases"), beside: ["mark"]},
+        ],
+        {
+          _matrix_leases: {
+            columns: [{text: "Lease"}, {text: "Amount"}],
+            rows: MARKS.map((mark) => ({cells: [{text: mark}, {text: "1,250.00", recorded: true, mark: entry(mark)}]})),
+          },
+        },
+      ),
+      {onAction},
+    ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect(kinds(surface, "td .am-mark")).toEqual(MARKS);
+    sound(surface);
+  },
+};
+export const WithoutColourMatrix = withoutColour(MatrixCell, {width: 110, height: 34, selector: "td .am-mark"});
+
 /** Two states of one mark have the same outline, and the sign tells them apart. */
 export const EvidenceWithoutColour = withoutColour(Evidence, {width: 160, height: 60, kind: "evidence", among: STATES, keep: ".am-mark-glyph"});
 

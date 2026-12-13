@@ -5375,7 +5375,7 @@ defmodule AshA2ui.ActionHandler do
   # The records rewrite, plus the table's `_empty_visible` sentinel so the
   # empty state stays data-driven across refreshes.
   defp records_messages(view, table, rows) do
-    [update_data_model(view, table.records_path, rows)]
+    [update_data_model(view, table.records_path, AshA2ui.Matrix.records(table, rows))]
     |> Kernel.++(empty_state_messages(view, table, rows))
     |> Kernel.++(lane_total_messages(view, table, rows, nil))
     |> Kernel.++(matrix_messages(view, table, rows))
