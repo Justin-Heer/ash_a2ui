@@ -116,6 +116,12 @@ defmodule AshA2ui.ActionHandler do
       text, `/errors/<field>` mapping, `/ui/feedback`) unchanged. The
       client neither knows nor needs to know `via` exists.
 
+    * `"act_effects"` — the context of an `"invoke"` or a `"page_action"`, with that
+      name under `"of"`. Sent by the dialog that asks before an action with `effects`
+      is run (admin catalog 3.75, `AshA2ui.Effects`). Reads the preview for the record and
+      answers the call with it, as `%{"known" => true, "effects" => [text]}` or
+      `%{"known" => false, "why" => text}`. Writes nothing, to the surface either.
+
     * `"prompt"` — context `%{"action" => name, "recordId" => id}`. Sent by
       the trigger button of a prompt Modal (see `AshA2ui.Encoder`)
       when it opens. The action must be an allowlisted row action declaring
@@ -479,7 +485,7 @@ defmodule AshA2ui.ActionHandler do
   # handler leaves /ui/feedback as it was (see quiet_actions/0).
   @quiet_actions ~w(query option_search context_search option_select nested_add nested_remove
                     bulk_select prompt wizard_next wizard_back open_surface document_pane
-                    document_region preview_changes document_check tape world)
+                    document_region preview_changes document_check tape world act_effects)
 
   # Actions that write, or open a form that would. On a surface pinned to an
   # instant (`:as_of`) every one is refused.
@@ -490,7 +496,7 @@ defmodule AshA2ui.ActionHandler do
   @writes ~w(submit_form invoke field_action page_action save_changes preview_changes bulk_invoke
              prompt edit_cell
              nested_add nested_remove start_create start_edit wizard_next wizard_back
-             document_submit fork_world)
+             document_submit fork_world act_effects)
 
   @pinned_refusal msg(
                     "This view shows an earlier moment, so nothing on it can be changed. Return to now to make changes."
@@ -502,7 +508,7 @@ defmodule AshA2ui.ActionHandler do
   `option_select`, `nested_add`, `nested_remove`, `bulk_select`, `prompt`,
   `wizard_next`, `wizard_back`, `open_surface`, `document_pane`,
   `document_region`, `preview_changes`, `document_check`, `tape`,
-  `world`).
+  `world`, `act_effects`).
 
   A renderer writes no pending feedback for an `ashAction` call to one of
   them, and the handler leaves `/ui/feedback` as it was unless the action
@@ -836,6 +842,11 @@ defmodule AshA2ui.ActionHandler do
   # renderer resolves the call: `value` is the final feedback map (an empty
   # map when the call left the feedback alone), `error` its code and
   # message.
+  #
+  # An `{:answer, value}` is all the call is for: nothing on the surface changes.
+  defp settle({:answer, value}, _view, call_id, _name),
+    do: {:ok, [Encoder.agent_function_response(call_id, {:ok, value})]}
+
   defp settle({tag, messages}, view, call_id, name) do
     messages =
       cond do
@@ -1137,6 +1148,8 @@ defmodule AshA2ui.ActionHandler do
   defp dispatch("field_action", context, env), do: field_action(context, env)
 
   defp dispatch("page_action", context, env), do: page_action(context, env)
+
+  defp dispatch("act_effects", context, env), do: act_effects(context, env)
 
   defp dispatch("save_changes", context, env), do: save_changes(context, env)
   defp dispatch("document_check", context, env), do: document_check(context, env)
@@ -1623,6 +1636,11 @@ defmodule AshA2ui.ActionHandler do
   end
 
   defp invoke_dispatch(context, %{view: view} = env) do
+    with {:ok, action} <- invoke_target(view, context),
+         do: invoke(action, Map.get(context, "recordId"), Map.get(context, "values"), env)
+  end
+
+  defp invoke_target(view, context) do
     requested = Map.get(context, "action")
     allowed = requested && Enum.find(view.row_actions, &(to_string(&1) == requested))
 
@@ -1641,8 +1659,70 @@ defmodule AshA2ui.ActionHandler do
          ]}
 
       true ->
-        invoke(allowed, Map.get(context, "recordId"), Map.get(context, "values"), env)
+        {:ok, allowed}
     end
+  end
+
+  # --- what an act will do (3.75, AshA2ui.Effects) -------------------------------
+
+  # The press that a dialog asks about, with its name under "of". It is checked as the
+  # press itself is, and whatever stands in its way is an answer that is not known: the
+  # act says why when it is pressed.
+  defp act_effects(%{"of" => "page_action"} = context, %{view: view} = env) do
+    header = page_action_place(view, context)
+
+    with {:ok, action} <- page_action_target(view, header, context),
+         {:ok, record_id} <- page_action_record_id(view, context) do
+      resource = view.contexts[header.context].resource
+
+      previewed(view, resource, action.run, action.effects, fn loads ->
+        page_action_record(view, header, action, record_id, env, loads)
+      end)
+    end
+  end
+
+  defp act_effects(%{"of" => "invoke"} = context, %{view: view} = env) do
+    with {:ok, name} <- invoke_target(view, context) do
+      setting = Map.get(view.actions, name)
+      record_id = Map.get(context, "recordId")
+
+      previewed(view, view.resource, name, setting && setting.effects, fn loads ->
+        with :ok <- enforce_visibility(view, setting, record_id, env.ash_opts),
+             do: fetch_record(view, record_id, env.ash_opts, loads)
+      end)
+    end
+  end
+
+  defp act_effects(_context, %{view: view}),
+    do:
+      {:error, [status(view, ~s(Malformed act_effects: "of" is neither invoke nor page_action.))]}
+
+  defp previewed(view, _resource, action, nil, _read) do
+    {:error,
+     [
+       status(
+         view,
+         "Action #{inspect(to_string(action))} declares no effects, so there is nothing to show."
+       )
+     ]}
+  end
+
+  defp previewed(view, resource, _action, name, read) do
+    result = resource |> AshA2ui.Effects.loads(name) |> read_preview(read, name)
+    {:answer, AshA2ui.Effects.answer(result, name, view.l10n)}
+  end
+
+  # A calculation that raises takes its read with it. The log gets what it raised,
+  # without the message, which can have values of the record in it.
+  defp read_preview(loads, read, name) do
+    read.(loads)
+  rescue
+    refused in World.Refused ->
+      reraise refused, __STACKTRACE__
+
+    error ->
+      Logger.error("the preview #{inspect(name)} raised #{inspect(error.__struct__)}")
+      {:error, error}
   end
 
   # --- option search / nested rows ---------------------------------------------
@@ -3296,9 +3376,16 @@ defmodule AshA2ui.ActionHandler do
     end
   end
 
-  defp page_action_record(view, header, action, record_id, %{ash_opts: ash_opts} = env) do
+  defp page_action_record(
+         view,
+         header,
+         action,
+         record_id,
+         %{ash_opts: ash_opts} = env,
+         loads \\ []
+       ) do
     context = view.contexts[header.context]
-    loads = if action.visible, do: [action.visible], else: []
+    loads = if action.visible, do: [action.visible | loads], else: loads
     loads = Enum.filter(loads, &ResolvedView.calculation_or_aggregate?(context.resource, &1))
 
     case ContextRunner.fetch_selected(view, context, record_id, env.selected, ash_opts, loads) do

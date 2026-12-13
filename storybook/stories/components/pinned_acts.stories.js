@@ -1,4 +1,4 @@
-import {expect, waitFor} from "storybook/test";
+import {expect, fn, waitFor} from "storybook/test";
 
 import {at, componentMeta, deepElements, drawn, find, textOf} from "../../support/surface.js";
 
@@ -174,5 +174,37 @@ export const Busy = {
     await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"));
     (await find(surface, '[data-a2ui-action="send_back"] button')).click();
     expect(onAction).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** An act that says what it will do asks first (3.75), over the whole page, and is run from the bar. */
+export const AsksFirst = {
+  args: {
+    ...args,
+    onAction: fn((call) => (call.name === "act_effects" ? {known: true, effects: ["The supplier is paid on Friday."]} : undefined)),
+    actions: [
+      args.actions[0],
+      run("approve", "Approve", {
+        variant: "primary",
+        effects: {
+          title: "Approve this record?",
+          cancelLabel: "Cancel",
+          label: "What this does:",
+          reading: "Reading what this does…",
+          none: "Nothing besides the act itself.",
+          unknown: "What this does is not known. It can have effects that are not shown here.",
+        },
+      }),
+    ],
+  },
+  play: async ({canvasElement, args: {onAction}}) => {
+    const surface = await says(canvasElement, "Acts on INV-2041", ["pdf", "approve"]);
+    (await find(surface, '[data-a2ui-action="approve"] button')).click();
+    const told = await find(surface, '[data-effects="known"]');
+    await expect(told.textContent).toContain("The supplier is paid on Friday.");
+    await expect(told.closest("[popover]").matches(":popover-open")).toBe(true);
+    const [asked] = onAction.mock.calls[0];
+    await expect(asked).toEqual({name: "act_effects", context: expect.objectContaining({of: "page_action", place: "pinned_acts", recordId: "i7"})});
+    await expect(onAction).toHaveBeenCalledTimes(1);
   },
 };

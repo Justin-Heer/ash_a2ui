@@ -25,6 +25,9 @@ defmodule AshA2ui.Action do
   * `confirm` is `:destructive` when the admin grid asks for confirmation
     through its ConfirmDialog before invoking the row action, as it does for
     every destroy; `nil` (the default) leaves that to the action's type.
+  * `effects` names the calculation that says what the action will do, shown
+    before it is confirmed (`AshA2ui.Effects`); `nil` (the default) asks for
+    nothing.
   * `via` delegates a row action to a host-provided function instead of
     running the mapped Ash action directly: the row button still emits the
     ordinary `invoke` event, but the handler calls
@@ -43,6 +46,7 @@ defmodule AshA2ui.Action do
     :via,
     :confirm,
     :tone,
+    :effects,
     prompt_fields: [],
     prompt_options: [],
     visible_when: [],
@@ -60,6 +64,7 @@ defmodule AshA2ui.Action do
           visible_when: [{atom, term}],
           via: {module, atom, [term]} | nil,
           confirm: :destructive | nil,
-          tone: :danger | nil
+          tone: :danger | nil,
+          effects: atom | nil
         }
 end

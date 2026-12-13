@@ -282,6 +282,8 @@ paper the shapes are drawn as they are on a page.
 | `--ash-admin-pinned-ground` / `-ink` (3.73) | `surface` / `text` | the background and the words of the acts pinned to a page |
 | `--ash-admin-pinned-edge` / `-edge-color` (3.73) | `border-width` / `border` | the line over them |
 | `--ash-admin-refused-ink` / `-ground` / `-edge` (3.74) | `text-muted` / `transparent` / `border-strong` | the words, the background and the dashed line of a button whose act is refused now |
+| `--ash-admin-effects-edge` (3.75) | `border-strong` | the line beside what an act will do, in the dialog that asks first |
+| `--ash-admin-effects-unknown-edge` (3.75) | `warning` | the same line where what it will do is not known |
 
 A page with a `page_flow` sets `--ash-admin-grid-max-height`, `-matrix-height`, `-graph-height` and `-log-height` to
 `none` in itself.

@@ -48,3 +48,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0039](0039-a-page-scrolls-or-it-fits.md) | A page scrolls, or it fits its window | proposed |
 | [0040](0040-acts-that-stay-in-view-name-their-record.md) | Acts that stay in view name their record | proposed |
 | [0041](0041-the-rule-that-refuses-an-act-says-why.md) | The rule that refuses an act says why | proposed |
+| [0042](0042-an-act-says-what-it-will-do.md) | An act says what it will do, or that this is not known | proposed |

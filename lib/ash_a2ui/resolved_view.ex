@@ -1979,7 +1979,8 @@ defmodule AshA2ui.ResolvedView do
 
     for act <- acts do
       refusals = if resource, do: AshA2ui.Refusal.rules(resource, act.run), else: []
-      %{translate_header_action(act, actions, l10n) | refusals: refusals}
+      effects = act.run && actions[act.run] && actions[act.run].effects
+      %{translate_header_action(act, actions, l10n) | refusals: refusals, effects: effects}
     end
   end
 

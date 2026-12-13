@@ -5311,7 +5311,8 @@ defmodule AshA2ui do
     describe: """
     Per-action metadata: the button label and tone, refresh targets,
     argument prompts, per-row visibility conditions, a confirmation
-    (`confirm`), and host-delegated dispatch (`via`).
+    (`confirm`), a preview of what it will do (`effects`), and
+    host-delegated dispatch (`via`).
     """,
     examples: [
       """
@@ -5347,6 +5348,12 @@ defmodule AshA2ui do
         # Asked through the admin grid's confirmation dialog, as a destroy is.
         confirm :destructive
         visible_when lifecycle_status: :active
+      end
+      """,
+      """
+      action :release do
+        # What it will do, from a calculation, and a dialog that shows it first.
+        effects :release_effects
       end
       """,
       """
@@ -5472,6 +5479,19 @@ defmodule AshA2ui do
         basic catalog has no confirmation dialog and invokes on click, as it
         does for a destroy. To colour a button without asking, declare
         `tone :danger` instead.
+        """
+      ],
+      effects: [
+        type: :atom,
+        doc: """
+        A calculation of the resource that says what running this action on a
+        record will do, as a list of sentences. Every row action,
+        `header_action` and `act` of `pinned_acts` that runs the action then
+        asks first, in the admin catalog's dialog, which shows the list. Only
+        an empty list says that there is nothing more: a preview that fails,
+        is hidden from the reader or is no list is said to be not known. Not
+        with `prompt_fields`, whose prompt is the confirmation. See
+        `AshA2ui.Effects`.
         """
       ],
       via: [
@@ -5674,7 +5694,8 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifyWorlds,
     AshA2ui.Verifiers.VerifyReceipts,
     AshA2ui.Verifiers.VerifyMarks,
-    AshA2ui.Verifiers.VerifyRefusals
+    AshA2ui.Verifiers.VerifyRefusals,
+    AshA2ui.Verifiers.VerifyEffects
   ]
 
   @moduledoc """

@@ -138,7 +138,10 @@ defmodule AshA2ui.Manifest do
   opens the prompt, whose `confirm_label` control invokes the action;
   `:destructive` (the admin catalog, a destroy action without a prompt, or
   an action declaring `confirm :destructive`) opens a confirmation dialog
-  whose `confirm_label` control does; `nil` invokes the action on click.
+  whose `confirm_label` control does; `:effects` (the admin catalog, an
+  action declaring `effects`) opens one that shows what it will do, with the
+  same control; `nil` invokes the action on click. A button of the page
+  header or of the pinned acts has the two keys only for `:effects`.
 
   A **form** (one per mode of the surface's `:form` component, create
   then update, for the actions the view declares):
@@ -418,7 +421,7 @@ defmodule AshA2ui.Manifest do
           visible_when: [condition],
           prompt_title: String.t() | nil,
           prompt_fields: [prompt_field],
-          confirm: :prompt | :destructive | nil,
+          confirm: :prompt | :destructive | :effects | nil,
           confirm_label: String.t() | nil,
           selector: String.t()
         }
@@ -509,6 +512,8 @@ defmodule AshA2ui.Manifest do
         }
 
   @type header_action :: %{
+          optional(:confirm) => :effects,
+          optional(:confirm_label) => String.t(),
           name: atom,
           label: String.t(),
           ash_action: atom | nil,
@@ -951,10 +956,15 @@ defmodule AshA2ui.Manifest do
             variant: action.variant,
             selector: ~s(#{selector} [data-a2ui-action="#{action.name}"])
           }
+          |> Map.merge(asks_first(action))
         end),
       selector: selector
     }
   end
+
+  # Only where a preview is declared, so that every other button is as it was.
+  defp asks_first(%{effects: nil}), do: %{}
+  defp asks_first(action), do: %{confirm: :effects, confirm_label: action.label}
 
   defp sections(%{section_nav: %AshA2ui.SectionNav{items: items}} = view) do
     if Experience.admin?(view) do
@@ -1334,9 +1344,19 @@ defmodule AshA2ui.Manifest do
       match?(%Ash.Resource.Actions.Destroy{}, ash_action) or
         match?(%{confirm: :destructive}, setting)
 
-    if destructive? and Experience.admin?(view),
-      do: {:destructive, ResolvedView.action_label(view, name)},
-      else: {nil, nil}
+    cond do
+      not Experience.admin?(view) ->
+        {nil, nil}
+
+      destructive? ->
+        {:destructive, ResolvedView.action_label(view, name)}
+
+      match?(%{effects: effects} when not is_nil(effects), setting) ->
+        {:effects, ResolvedView.action_label(view, name)}
+
+      true ->
+        {nil, nil}
+    end
   end
 
   defp prompt_title(view, name, setting) do

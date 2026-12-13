@@ -349,6 +349,13 @@ end
     for them. To let them run it, read the field in the calculation with
     `context.actor`, and return `:withheld` for a reason that names it.
   - No `where` on the rule, and none on an action that a table runs with `via`.
+- An action that does more than its name says shows it before it is confirmed
+  (admin catalog 3.75): `effects :release_effects` on its `action`, a
+  calculation that returns complete sentences. Its row, header and pinned
+  buttons ask first. Compute the list from the function that the action
+  itself uses, and return `nil` for "could not find out": `[]` tells the
+  reader that nothing else happens. Never use it to refuse: that is
+  `AshA2ui.Refusal`. Not with `prompt_fields`.
 - `visible_when` is simple ANDed equality on public attributes or
   expression calculations (`nil` = is_nil, list = membership) —
   deliberately not a rules engine. Rendering hides the button per row in

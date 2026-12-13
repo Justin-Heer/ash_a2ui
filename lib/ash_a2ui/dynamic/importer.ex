@@ -217,6 +217,8 @@ defmodule AshA2ui.Dynamic.Importer do
         "— keep it in the declared surface",
     {:action, :tone} =>
       "the host says which actions refuse, remove or stop — keep it in the declared surface",
+    {:action, :effects} =>
+      "the host says what an action will do — keep it in the declared surface",
     {:document_pane, :url_param} =>
       "the address of a page is the host's, so a spec's pane uses its own name"
   }

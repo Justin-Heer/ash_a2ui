@@ -183,9 +183,12 @@ defmodule AshA2ui.Refusal do
 
   @doc "What the loaded `rules` say against an act on `record`, in order."
   @spec reasons(struct, [rule]) :: reasons
-  def reasons(record, rules), do: rules |> Enum.flat_map(&read(record, &1)) |> Enum.uniq()
+  def reasons(record, rules), do: rules |> Enum.flat_map(&entries(record, &1)) |> Enum.uniq()
 
-  defp read(record, name) do
+  @doc false
+  # The list of words that the loaded calculation `name` has, as it is.
+  @spec entries(struct, atom) :: reasons
+  def entries(record, name) do
     case {Map.get(record, name), Mark.read(record, name)} do
       {%Ash.NotLoaded{}, _unseen} -> [:unknown]
       {_hidden, :unseen} -> [:hidden]
