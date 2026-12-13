@@ -8,6 +8,8 @@ defmodule AshA2ui.Verifiers.VerifyPageLayout do
       of that context's resource; each `header_action` has exactly one of
       `run` (an update action of that resource) and `href`, under a name
       unique in the header;
+    * `pinned_acts` (3.73) is declared once, reads a declared context, has an
+      `act`, and its `label` and its acts follow the same rules;
     * a `section_nav` entry names a component that starts a `section` (the
       first component declaring it), under an anchor unique in the nav;
     * `lead` is only on `:detail` components outside any `section`, and
@@ -42,6 +44,7 @@ defmodule AshA2ui.Verifiers.VerifyPageLayout do
     components = for %AshA2ui.Component{} = component <- entities, do: component
 
     with :ok <- verify_header(entities, contexts, module),
+         :ok <- verify_pinned_acts(entities, contexts, module),
          :ok <- verify_nav(entities, components, module) do
       verify_components(components, contexts, module)
     end
@@ -72,9 +75,60 @@ defmodule AshA2ui.Verifiers.VerifyPageLayout do
     end
   end
 
-  defp header_fields_error(header, resource, error) do
+  # --- pinned_acts ---------------------------------------------------------
+
+  # Its acts are a header's buttons in another place, so the rules are those.
+  defp verify_pinned_acts(entities, contexts, module) do
+    error = fn path, message -> error(module, [:a2ui, :pinned_acts | path], message) end
+
+    case Enum.filter(entities, &is_struct(&1, AshA2ui.PinnedActs)) do
+      [] -> :ok
+      [bar] -> pinned_acts_error(bar, contexts[bar.context], error)
+      _several -> error.([], "a surface declares `pinned_acts` at most once")
+    end
+  end
+
+  defp pinned_acts_error(bar, nil, error),
+    do: error.([:context], "pinned_acts reads undeclared context #{inspect(bar.context)}")
+
+  defp pinned_acts_error(%{actions: []}, _context, error),
+    do: error.([], "pinned_acts has no `act`")
+
+  defp pinned_acts_error(bar, %{resource: resource}, error) do
+    if loaded?(resource) do
+      refs = [{[:label], bar.label} | action_refs(bar.actions, :act)]
+
+      with :ok <- unknown_refs_error(refs, resource, error),
+           do: header_actions_error(bar, :act, resource, error)
+    else
+      :ok
+    end
+  end
+
+  defp action_refs(actions, kind) do
+    for action <- actions,
+        {option, name} <- [href: action.href, visible: action.visible],
+        not is_nil(name),
+        do: {[kind, action.name, option], name}
+  end
+
+  defp unknown_refs_error(refs, resource, error) do
     known = known_field_names(resource)
 
+    case Enum.find(refs, fn {_path, name} -> not MapSet.member?(known, name) end) do
+      {path, name} ->
+        error.(
+          path,
+          "#{inspect(name)} is not a public attribute, calculation or aggregate of " <>
+            inspect(resource)
+        )
+
+      nil ->
+        :ok
+    end
+  end
+
+  defp header_fields_error(header, resource, error) do
     item_refs =
       for item <- header.tags ++ header.meta,
           {option, name} <- [
@@ -86,31 +140,14 @@ defmodule AshA2ui.Verifiers.VerifyPageLayout do
           not is_nil(name),
           do: {[item.kind, item.field, option], name}
 
-    action_refs =
-      for action <- header.actions,
-          {option, name} <- [href: action.href, visible: action.visible],
-          not is_nil(name),
-          do: {[:header_action, action.name, option], name}
+    refs = [{[:title], header.title} | item_refs ++ action_refs(header.actions, :header_action)]
 
-    unknown =
-      Enum.find([{[:title], header.title} | item_refs ++ action_refs], fn {_path, name} ->
-        not MapSet.member?(known, name)
-      end)
-
-    case unknown do
-      {path, name} ->
-        error.(
-          path,
-          "#{inspect(name)} is not a public attribute, calculation or aggregate of " <>
-            inspect(resource)
-        )
-
-      nil ->
-        header_actions_error(header, resource, error)
-    end
+    with :ok <- unknown_refs_error(refs, resource, error),
+         do: header_actions_error(header, :header_action, resource, error)
   end
 
-  defp header_actions_error(header, resource, error) do
+  # `kind` is the entity that declares the buttons.
+  defp header_actions_error(header, kind, resource, error) do
     duplicate =
       header.actions
       |> Enum.frequencies_by(& &1.name)
@@ -118,37 +155,37 @@ defmodule AshA2ui.Verifiers.VerifyPageLayout do
 
     if duplicate do
       {name, _count} = duplicate
-      error.([:header_action, name], "header_action #{inspect(name)} is declared twice")
+      error.([kind, name], "#{kind} #{inspect(name)} is declared twice")
     else
-      Enum.find_value(header.actions, :ok, &header_action_error(&1, resource, error))
+      Enum.find_value(header.actions, :ok, &header_action_error(&1, kind, resource, error))
     end
   end
 
-  defp header_action_error(%{run: nil, href: nil} = action, _resource, error) do
+  defp header_action_error(%{run: nil, href: nil} = action, kind, _resource, error) do
     error.(
-      [:header_action, action.name],
-      "header_action #{inspect(action.name)} needs `run` (an action) or `href` (a link)"
+      [kind, action.name],
+      "#{kind} #{inspect(action.name)} needs `run` (an action) or `href` (a link)"
     )
   end
 
-  defp header_action_error(%{run: run, href: href} = action, _resource, error)
+  defp header_action_error(%{run: run, href: href} = action, kind, _resource, error)
        when not is_nil(run) and not is_nil(href) do
     error.(
-      [:header_action, action.name],
-      "header_action #{inspect(action.name)} declares both `run` and `href`; pick one"
+      [kind, action.name],
+      "#{kind} #{inspect(action.name)} declares both `run` and `href`; pick one"
     )
   end
 
-  defp header_action_error(%{run: nil}, _resource, _error), do: nil
+  defp header_action_error(%{run: nil}, _kind, _resource, _error), do: nil
 
-  defp header_action_error(%{run: run} = action, resource, error) do
+  defp header_action_error(%{run: run} = action, kind, resource, error) do
     case Info.action(resource, run) do
       %{type: :update} ->
         nil
 
       _other ->
         error.(
-          [:header_action, action.name, :run],
+          [kind, action.name, :run],
           "#{inspect(run)} is not an update action of #{inspect(resource)}"
         )
     end

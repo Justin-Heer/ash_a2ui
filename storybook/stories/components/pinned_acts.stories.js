@@ -1,0 +1,142 @@
+import {expect, waitFor} from "storybook/test";
+
+import {at, componentMeta, deepElements, drawn, find, textOf} from "../../support/surface.js";
+
+const LONG = "The annex to the amended and restated agreement of the fourteenth of March, as it was read from a scan";
+const record = (more = {}) => ({
+  id: "i7",
+  number: "INV-2041",
+  pdf_url: "/invoices/i7.pdf",
+  _pinned_act_approve: true,
+  _pinned_act_send_back: true,
+  ...more,
+});
+/** What the surface holds while `chosen` is, and `detail` was read for it. */
+const holding = (detail, chosen = "i7") => ({data: {detail: {invoice: detail}, context: {invoice: {value: chosen}}}});
+
+export default {
+  title: "Catalog/pinnedActs",
+  ...componentMeta("pinnedActs", {parameters: {wrap: "page", ...holding(record())}}),
+};
+
+const run = (name, label, more = {}) => ({
+  name,
+  label,
+  variant: "secondary",
+  visible: `_pinned_act_${name}`,
+  action: {
+    label,
+    action: "page_action",
+    context: {action: name, place: "pinned_acts", recordId: at("/detail/invoice/id"), contexts: at("/context")},
+  },
+  ...more,
+});
+const args = {
+  record: at("/detail/invoice"),
+  chosen: at("/context/invoice/value"),
+  label: "number",
+  actions: [
+    {name: "pdf", label: "Open the PDF", variant: "secondary", href: "pdf_url"},
+    run("send_back", "Send back", {tone: "danger"}),
+    run("approve", "Approve", {variant: "primary"}),
+  ],
+  strings: {
+    name: "Acts",
+    on: "Acts on %{record}",
+    idle: "No act is offered on %{record}",
+    unnamed: "Acts on the chosen record. Its name is not known.",
+    none: "No invoice is chosen.",
+    unread: "What is chosen could not be read.",
+  },
+};
+
+const acts = (surface) => deepElements(surface).filter((element) => element.matches("[data-a2ui-action]"));
+const says = async (canvasElement, words, names) => {
+  const surface = await drawn(canvasElement);
+  const bar = await find(surface, "[data-a2ui-pinned-acts]");
+  await expect(bar).toHaveAttribute("aria-label", "Acts");
+  await waitFor(() => expect(textOf(bar.querySelector("p"))).toBe(words));
+  expect(acts(surface).map((element) => element.getAttribute("data-a2ui-action"))).toEqual(names);
+  return surface;
+};
+
+/** The record by its name, and what can be done with it. */
+export const Plain = {
+  args,
+  play: async ({canvasElement, args: {onAction}}) => {
+    const surface = await says(canvasElement, "Acts on INV-2041", ["pdf", "send_back", "approve"]);
+    const link = await find(surface, '[data-a2ui-action="pdf"] a');
+    await expect(link).toHaveAttribute("href", "/invoices/i7.pdf");
+    (await find(surface, '[data-a2ui-action="approve"] button')).click();
+    await expect(onAction).toHaveBeenCalledTimes(1);
+    await expect(JSON.stringify(onAction.mock.calls[0])).toContain('"recordId":"i7"');
+  },
+};
+
+/** Nothing is chosen: it says so, and there is nothing to press. */
+export const NothingChosen = {
+  args,
+  parameters: holding(null, ""),
+  play: ({canvasElement}) => says(canvasElement, "No invoice is chosen.", []),
+};
+
+/** The record has no name, or the reader may not see it: the bar does not leave out that it is not known. */
+export const NameNotKnown = {
+  args,
+  parameters: holding(record({number: null})),
+  play: ({canvasElement}) =>
+    says(canvasElement, "Acts on the chosen record. Its name is not known.", ["pdf", "send_back", "approve"]),
+};
+
+/** What is chosen was not read: no button, which would be run on something else. */
+export const NotRead = {
+  args,
+  parameters: holding(null),
+  play: ({canvasElement}) => says(canvasElement, "What is chosen could not be read.", []),
+};
+
+/** The record that was read is not the one that is chosen. */
+export const AnotherRecord = {
+  args,
+  parameters: holding(record(), "i8"),
+  play: ({canvasElement}) => says(canvasElement, "What is chosen could not be read.", []),
+};
+
+/** The person may run none of them, and the record has no file. */
+export const NothingOffered = {
+  args,
+  parameters: holding(record({pdf_url: null, _pinned_act_approve: false, _pinned_act_send_back: null})),
+  play: ({canvasElement}) => says(canvasElement, "No act is offered on INV-2041", []),
+};
+
+/** Nothing leaves the bar. */
+const keepsToItself = async ({canvasElement}) => {
+  const surface = await drawn(canvasElement);
+  const bar = await find(surface, "[data-a2ui-pinned-acts]");
+  expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth + 1);
+};
+
+export const LongText = {
+  args: {...args, actions: [...args.actions, run("approve", "Approve it and send the counterparty a copy of every annex that was signed")]},
+  parameters: holding(record({number: LONG})),
+  play: keepsToItself,
+};
+
+export const Narrow = {
+  args,
+  parameters: {...holding(record({number: LONG})), width: 320},
+  play: keepsToItself,
+};
+
+/** Pressed: the one that is run says so, and a second press sends nothing. */
+export const Busy = {
+  args,
+  play: async ({canvasElement, args: {onAction}}) => {
+    const surface = await drawn(canvasElement);
+    const button = await find(surface, '[data-a2ui-action="approve"] button');
+    button.click();
+    await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"));
+    (await find(surface, '[data-a2ui-action="send_back"] button')).click();
+    expect(onAction).toHaveBeenCalledTimes(1);
+  },
+};

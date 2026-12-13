@@ -255,7 +255,7 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
            action #{inspect(action.name)} is not reachable from any component.
 
            `action` entities attach refresh metadata to a table's row_actions entry, \
-           a detail field's field_action, a page header's header_action or the form's \
+           a detail field's field_action, a page header's header_action, an act of pinned_acts or the form's \
            create/update action. \
            Reachable actions: #{inspect(MapSet.to_list(reachable))}
            """
@@ -288,9 +288,9 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
   end
 
   @doc false
-  # The actions a page header's buttons run (catalog 3.5).
+  # The actions a page header's buttons run (catalog 3.5), and the pinned acts (3.73).
   def header_actions(entities) do
-    for %AshA2ui.PageHeader{actions: actions} <- entities,
+    for %kind{actions: actions} when kind in [AshA2ui.PageHeader, AshA2ui.PinnedActs] <- entities,
         %{run: run} <- actions,
         run,
         do: run

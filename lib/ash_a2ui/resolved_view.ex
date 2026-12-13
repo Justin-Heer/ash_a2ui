@@ -124,6 +124,7 @@ defmodule AshA2ui.ResolvedView do
     diagrams: [],
     description: nil,
     page_header: nil,
+    pinned_acts: nil,
     section_nav: nil,
     flow_progress: nil,
     save_bar: nil,
@@ -365,6 +366,7 @@ defmodule AshA2ui.ResolvedView do
           diagrams: [AshA2ui.Diagram.t()],
           description: AshA2ui.Description.t() | nil,
           page_header: AshA2ui.PageHeader.t() | nil,
+          pinned_acts: AshA2ui.PinnedActs.t() | nil,
           section_nav: AshA2ui.SectionNav.t() | nil,
           flow_progress: AshA2ui.FlowProgress.t() | nil,
           save_bar: AshA2ui.SaveBar.t() | nil,
@@ -542,6 +544,7 @@ defmodule AshA2ui.ResolvedView do
     prompt_selects = resolve_prompt_selects(resource, actions, declared)
     prompt_labels = with_argument_labels(declared, declared_arguments)
     page_header = resolve_page_header(resource_or_ui_module, actions, l10n)
+    pinned_acts = resolve_pinned_acts(resource_or_ui_module, actions, l10n)
     description = resolve_description(resource_or_ui_module, l10n)
     details = resolve_details(components, contexts, fields)
 
@@ -579,7 +582,7 @@ defmodule AshA2ui.ResolvedView do
       recalculated: resolve_recalculated(details, fields),
       notes:
         resolve_notes(components, contexts, fields) ++
-          resolve_page_reads(page_header, components, contexts, fields) ++
+          resolve_page_reads({page_header, pinned_acts}, components, contexts, fields) ++
           resolve_description_reads(description, contexts, fields) ++
           resolve_save_bar_reads(AshA2ui.Info.save_bar(resource_or_ui_module), contexts, fields),
       reports: resolve_reports(resource, components),
@@ -588,6 +591,7 @@ defmodule AshA2ui.ResolvedView do
       diagrams: AshA2ui.Info.diagrams(resource_or_ui_module),
       description: description,
       page_header: page_header,
+      pinned_acts: pinned_acts,
       section_nav: resolve_section_nav(resource_or_ui_module, l10n),
       flow_progress: AshA2ui.Info.flow_progress(resource_or_ui_module),
       save_bar: resolve_save_bar(resource_or_ui_module, l10n),
@@ -949,7 +953,8 @@ defmodule AshA2ui.ResolvedView do
   @doc """
   The computed data a context's record carries beyond its fields' values:
   the page header's `_header_action_<name>` offers when the header reads
-  that context (`AshA2ui.PageHeader.data/3`), and each review summary of
+  that context (`AshA2ui.PageHeader.data/3`), those of the pinned acts
+  (`AshA2ui.PinnedActs.data/3`), and each review summary of
   that context (`AshA2ui.ReviewSummary.data/4`). `opts` carries the read's
   `:actor` and `:tenant`. Shared by the initial render and every refresh of
   `/detail/<context>`.
@@ -962,7 +967,15 @@ defmodule AshA2ui.ResolvedView do
         _other -> %{}
       end
 
-    Map.merge(header, AshA2ui.ReviewSummary.data(view, context, record, opts))
+    pinned =
+      case view.pinned_acts do
+        %{context: ^context} = bar -> AshA2ui.PinnedActs.data(bar, record, opts)
+        _other -> %{}
+      end
+
+    header
+    |> Map.merge(pinned)
+    |> Map.merge(AshA2ui.ReviewSummary.data(view, context, record, opts))
   end
 
   @doc """
@@ -1814,13 +1827,22 @@ defmodule AshA2ui.ResolvedView do
 
   defp resolve_save_bar_reads(_bar, _contexts, _fields), do: []
 
-  defp resolve_page_reads(page_header, components, contexts, fields) do
+  defp resolve_page_reads({page_header, pinned_acts}, components, contexts, fields) do
     by_name = Map.new(contexts, &{&1.name, &1})
 
     header =
       case page_header do
         %AshA2ui.PageHeader{context: name} = header when is_map_key(by_name, name) ->
           [{:page_header, nil, name, AshA2ui.PageHeader.fields(header)}]
+
+        _none ->
+          []
+      end
+
+    pinned =
+      case pinned_acts do
+        %AshA2ui.PinnedActs{context: name} = bar when is_map_key(by_name, name) ->
+          [{:pinned_acts, nil, name, AshA2ui.PinnedActs.fields(bar)}]
 
         _none ->
           []
@@ -1835,7 +1857,7 @@ defmodule AshA2ui.ResolvedView do
         {AshA2ui.Component.key(component), component, component.context, extra}
       end
 
-    for {name, component, context, read} <- header ++ extras do
+    for {name, component, context, read} <- header ++ pinned ++ extras do
       resource = by_name[context].resource
 
       %{
@@ -1902,6 +1924,22 @@ defmodule AshA2ui.ResolvedView do
             meta: Enum.map(header.meta, &translate_header_item(&1, l10n)),
             actions: Enum.map(header.actions, &translate_header_action(&1, actions, l10n))
         }
+    end
+  end
+
+  defp resolve_pinned_acts(resource_or_ui_module, actions, l10n) do
+    case AshA2ui.Info.pinned_acts(resource_or_ui_module) do
+      nil ->
+        nil
+
+      bar ->
+        none =
+          if bar.none,
+            do: Label.translate(l10n, bar.none),
+            else: L10n.t(l10n, msg("Nothing is chosen."))
+
+        acts = Enum.map(bar.actions, &translate_header_action(&1, actions, l10n))
+        %{bar | none: none, actions: acts}
     end
   end
 

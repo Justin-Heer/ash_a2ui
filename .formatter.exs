@@ -1,6 +1,8 @@
 # Used by "mix format"
 spark_locals_without_parens = [
   accept: 1,
+  act: 1,
+  act: 2,
   action: 1,
   action: 2,
   add_label: 1,
@@ -214,6 +216,7 @@ spark_locals_without_parens = [
   next_step: 1,
   next_step: 2,
   no_results_state: 1,
+  none: 1,
   note: 1,
   option_label: 1,
   option_limit: 1,
@@ -235,6 +238,8 @@ spark_locals_without_parens = [
   pending_status: 1,
   pending_status_one: 1,
   picker: 1,
+  pinned_acts: 0,
+  pinned_acts: 1,
   placeholder: 1,
   placement: 1,
   preset: 1,

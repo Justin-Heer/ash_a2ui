@@ -92,11 +92,14 @@ defmodule AshA2ui.PageHeader do
   defp visible?(%Action{visible: nil}, _record), do: true
   defp visible?(%Action{visible: field}, record), do: Map.get(record, field) == true
 
-  @doc "The header action named `name` (a string from the client) that runs an action."
-  @spec runnable(t() | nil, String.t()) :: Action.t() | nil
+  @doc """
+  The action named `name` (a string from the client) of a header, or of the
+  `AshA2ui.PinnedActs` of a page, that runs an action.
+  """
+  @spec runnable(t() | AshA2ui.PinnedActs.t() | nil, String.t()) :: Action.t() | nil
   def runnable(nil, _name), do: nil
 
-  def runnable(%__MODULE__{actions: actions}, name) when is_binary(name) do
+  def runnable(%{actions: actions}, name) when is_binary(name) do
     Enum.find(actions, &(&1.run && Atom.to_string(&1.name) == name))
   end
 

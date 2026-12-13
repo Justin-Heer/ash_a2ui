@@ -96,6 +96,14 @@ defmodule AshA2ui.Info do
     |> Enum.find(&is_struct(&1, AshA2ui.PageHeader))
   end
 
+  @doc "The `pinned_acts` entity declared in the `a2ui` section, if any (admin catalog 3.73)."
+  @spec pinned_acts(module | Spark.Dsl.t()) :: AshA2ui.PinnedActs.t() | nil
+  def pinned_acts(resource_or_ui_module) do
+    resource_or_ui_module
+    |> Extension.get_entities([:a2ui])
+    |> Enum.find(&is_struct(&1, AshA2ui.PinnedActs))
+  end
+
   @doc "The `description` entity declared in the `a2ui` section, if any (admin catalog 3.34)."
   @spec description(module | Spark.Dsl.t()) :: AshA2ui.Description.t() | nil
   def description(resource_or_ui_module) do
@@ -384,7 +392,8 @@ defmodule AshA2ui.Info do
         bulk_actions: [],
         actions: %{},
         refreshes: %{},
-        page_header: header
+        page_header: header,
+        pinned_acts: AshA2ui.PinnedActs.view_only(view.pinned_acts)
     }
   end
 

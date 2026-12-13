@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: the acts of a page that stay in view (admin catalog 3.73.0)
+
+- `pinned_acts`, a bar at the bottom of a page with the `act`s of the record of a `context`. It names the record by its
+  `label`, and says when nothing is chosen (`none`), when the name is not known, when no act is offered and when what is
+  chosen could not be read. An `act` has the options of a `header_action`, and is checked on the server as one is.
+- The bar covers neither the last row of the page nor the control that has the focus, and is not pinned where it would
+  take more than a third of the window. A `save_bar` and a `step_bar` stand above it. See ADR 0040.
+- Tokens: `--ash-admin-pinned-ground`, `-ink`, `-edge` and `-edge-color`.
+- The manifest of a surface that declares them has `pinned_acts`.
+
 ### Added: how a page uses its window, and what a column is for (admin catalog 3.72.0)
 
 - `page_flow :page | :fit` on a surface. `:page` scrolls, and nothing in it has a scrollbar of its own from top to
