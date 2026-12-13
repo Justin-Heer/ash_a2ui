@@ -2,7 +2,8 @@ import {expect, userEvent, waitFor} from "storybook/test";
 
 import {at, componentMeta, deepElements, drawn, find, textOf} from "../../support/surface.js";
 
-export default {title: "Catalog/matrixGrid", ...componentMeta("matrixGrid")};
+const meta = componentMeta("matrixGrid");
+export default {title: "Catalog/matrixGrid", ...meta};
 
 const WORDS = {
   proposed: "Proposed",
@@ -357,8 +358,11 @@ const sticks = async ({canvasElement}) => {
     return [Math.round(a.left - b.left), Math.round(a.top - b.top)];
   };
   const before = at("thead th:first-child");
-  scroller.scrollTo({left: 400, top: 300, behavior: "instant"});
-  expect([scroller.scrollLeft, scroller.scrollTop]).toEqual([400, 300]);
+  // As far as there is to go, which is another length in every theme, and more than a row and a column.
+  scroller.scrollTo({left: scroller.scrollWidth, top: scroller.scrollHeight, behavior: "instant"});
+  const [row, column] = [part(surface, "tbody tr")[0].offsetHeight, part(surface, "td")[0].offsetWidth];
+  expect(scroller.scrollTop).toBeGreaterThan(2 * row);
+  expect(scroller.scrollLeft).toBeGreaterThan(column);
   expect(at("thead th:first-child")).toEqual(before);
   expect(at("thead th:nth-child(5)")[1]).toBe(before[1]);
   expect(at("tbody tr:nth-child(9) th")[0]).toBe(before[0]);
@@ -374,11 +378,44 @@ const sticks = async ({canvasElement}) => {
 /** 40 rows by 60 columns. Axe takes longer than a test may over 2,400 cells, which are those of the other stories. */
 export const Large = story(wide(40, 60), {parameters: {a11y: {test: "off"}}, play: sticks});
 
+/** In a place of its own height, so that there is something to scroll whatever a theme makes of a row. */
 export const Narrow = story(wide(24, 8, receipts), {
   args: {beside: ["mark", "receipt"], receipt: RECEIPT},
   parameters: {width: 360},
+  render: (args, context) => {
+    const host = meta.render(args, context);
+    host.style.setProperty("--ash-admin-matrix-height", "24rem");
+    return host;
+  },
   play: sticks,
 });
+
+const HEADER = {
+  "--ash-admin-matrix-header-font": "monospace",
+  "--ash-admin-matrix-header-font-size": "17px",
+  "--ash-admin-matrix-header-font-weight": "700",
+  "--ash-admin-matrix-header-transform": "uppercase",
+  "--ash-admin-matrix-header-tracking": "2px",
+};
+/** A theme sets the headings of the columns, and nothing else with them. */
+export const ThemedHeadings = {
+  ...Marks,
+  render: (args, context) => {
+    const host = meta.render(args, context);
+    for (const [name, value] of Object.entries(HEADER)) host.style.setProperty(name, value);
+    return host;
+  },
+  play: async (context) => {
+    await Marks.play(context);
+    const surface = await drawn(context.canvasElement);
+    const set = (element) => {
+      const {fontFamily, fontSize, fontWeight, textTransform, letterSpacing} = getComputedStyle(element);
+      return [fontFamily, fontSize, fontWeight, textTransform, letterSpacing];
+    };
+    for (const heading of part(surface, "thead th")) expect(set(heading)).toEqual(Object.values(HEADER));
+    for (const other of part(surface, "tbody th, td")) for (const [index, value] of set(other).entries()) expect(value).not.toBe(Object.values(HEADER)[index]);
+  },
+};
 
 const LONG =
   "The candidate left out the dose of the second medicine and " +

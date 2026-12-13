@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added and fixed: what a theme can set of a mark, a measure and a matrix (admin catalog 3.69.0)
+
+- Tokens: `--ash-admin-mark-padding-block`, `-padding-inline` and `-gap`; `--ash-admin-assurance-width`,
+  `--ash-admin-disagreement-width`, `--ash-admin-gauge-height` and `-weight`;
+  `--ash-admin-matrix-header-font`, `-font-size`, `-font-weight`, `-transform` and `-tracking`; and
+  `--ash-admin-field-label-align`. Each default draws what was drawn.
+- Fixed: the dot in the sign of an `observed` value was nearly lost at the size of text. It is filled, and
+  bigger.
+- Fixed: the words of a meter whose limit is not known went under its bar where there was room beside it.
+
 ### Added: a cell that is a yes or a no, and a label that is not drawn (admin catalog 3.68.0)
 
 - `cell_sign :yes_no` on a `display :matrix` table whose `cell_field` is a boolean draws each cell as a tick

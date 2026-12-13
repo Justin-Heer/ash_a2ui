@@ -318,16 +318,22 @@ const TINTS = {
   conflicting: ["light-dark(#9f1239, #fda4af)", "light-dark(#fff1f2, #4c0519)"],
 };
 
+/** A colour that changes does so at once, and is not read on its way there. */
+const still = (element) => {
+  for (const part of [element, ...element.querySelectorAll("*")]) part.style.transition = "none";
+};
+
 const untinted = (element, [ink, ground] = ["initial", "initial"]) => {
   element.style.setProperty(`--ash-admin-evidence-${element.dataset.evidence}-ink`, ink);
   element.style.setProperty(`--ash-admin-evidence-${element.dataset.evidence}-ground`, ground);
 };
 
 /** A theme may tint a state. One it leaves alone has the ink and the ground of every mark. */
-export const EvidenceTinted = {
+const tinted = (page = {}) => ({
   ...Evidence,
   render: (args) => {
     const host = Evidence.render(args);
+    for (const [name, value] of Object.entries(page)) host.style.setProperty(name, value);
     for (const [state, [ink, ground]] of Object.entries(TINTS)) {
       host.style.setProperty(`--ash-admin-evidence-${state}-ink`, ink);
       if (ground) host.style.setProperty(`--ash-admin-evidence-${state}-ground`, ground);
@@ -338,7 +344,10 @@ export const EvidenceTinted = {
     await Evidence.play({canvasElement});
     const marks = marksOf(canvasElement.querySelector("a2ui-surface"));
     // Whatever the theme of the page has for them.
-    for (const element of marks.filter(({dataset}) => !TINTS[dataset.evidence])) untinted(element);
+    for (const element of marks.filter(({dataset}) => !TINTS[dataset.evidence])) {
+      still(element);
+      untinted(element);
+    }
     const inks = Object.fromEntries(
       marks.map((element) => [
         element.dataset.evidence,
@@ -348,14 +357,22 @@ export const EvidenceTinted = {
     expect(inks.submitted).toBe(inks.stale);
     expect(new Set([inks.observed, inks.inferred, inks.accepted, inks.conflicting, inks.stale]).size).toBe(5);
   },
-};
+});
+export const EvidenceTinted = tinted();
+/** On a page whose theme has a colour for the others. */
+export const EvidenceTintedPage = tinted({
+  "--ash-admin-evidence-submitted-ink": "light-dark(#334155, #e2e8f0)",
+  "--ash-admin-evidence-submitted-ground": "light-dark(#f1f5f9, #1e293b)",
+  "--ash-admin-evidence-stale-ink": "light-dark(#713f12, #fde68a)",
+  "--ash-admin-evidence-stale-ground": "light-dark(#fefce8, #422006)",
+});
 
 /** The widths of the line that a theme may choose. */
 const LINES = ["1px", "1.5px", "2px"];
 
 /** A mark in black on white, whatever the theme of the page has for it. */
 const blackOnWhite = (element, line) => {
-  for (const part of [element, ...element.querySelectorAll("*")]) part.style.transition = "none";
+  still(element);
   for (const [name, value] of [["ink", "black"], ["ground", "white"], ["width", line]]) element.style.setProperty(`--ash-admin-mark-${name}`, value);
   if (element.dataset.evidence) untinted(element, ["black", "white"]);
 };
@@ -459,6 +476,33 @@ const ownShape = (story, selector) => ({
 export const ShapeCompact = ownShape(GridCompact, "td[data-col='1'] .am-mark");
 export const ShapeMatrix = ownShape(MatrixCell, "td .am-mark");
 
+/** The sign of an observed value is a dot in a ring: at 16 pixels the dot is filled, and paper is between the two. */
+export const ObservedSign = {
+  render: ({onAction}) => {
+    const host = renderMessages(fields([field("observed", "Amount")], everyRecord), {onAction});
+    host.style.setProperty("--ash-admin-mark-glyph-size", "16px");
+    return host;
+  },
+  play: async ({canvasElement}) => {
+    const [mark] = marksOf(await drawn(canvasElement));
+    blackOnWhite(mark, "1.5px");
+    const alone = (element, twin) => {
+      if (element.matches(".am-mark-name")) Object.assign(twin.style, {height: "16px", padding: "0"});
+      if (element.matches(".am-mark-word")) twin.style.display = "none";
+    };
+    const ink = await inkOf(mark.querySelector(".am-mark-name"), {width: 16, height: 16, change: alone});
+    mark.removeAttribute("style");
+    const among = (from, to) =>
+      ink.filter((_, index) => {
+        const far = Math.hypot((index % 16) + 0.5 - 8, Math.floor(index / 16) + 0.5 - 8);
+        return far >= from && far < to;
+      });
+    expect(among(0, 2.6).every(Boolean), "the dot").toBe(true);
+    expect(among(3.4, 4.4).some(Boolean), "between the dot and the ring").toBe(false);
+    expect(among(5, 6.2).every(Boolean), "the ring").toBe(true);
+  },
+};
+
 const LONG_LEASE = "Harbour lease with the yard, the two upper floors and the parking places along the quay";
 
 /** In the first column of a dense grid a value that does not fit is cut at the edge of its mark. The pointer has it all. */
@@ -493,8 +537,8 @@ export const LongFirstColumn = {
 
 const VALUES = {yes: "Yes", no: "No"};
 const signedMatrix = (rows) => ({
-  render: ({onAction}) =>
-    renderMessages(
+  render: ({onAction}) => {
+    const host = renderMessages(
       createSurface(
         [
           basic("root", "Column", {children: ["matrix"]}),
@@ -510,7 +554,11 @@ const signedMatrix = (rows) => ({
         },
       ),
       {onAction},
-    ),
+    );
+    // As wide as what it holds, whatever the theme of the page has, or the signs are outside of the drawing.
+    host.style.setProperty("--ash-admin-mark-span", "auto");
+    return host;
+  },
 });
 const SIGNED = {width: 48, height: 34, selector: "td .am-mark", keep: ".am-mark-glyph"};
 /** A yes, a no and what is not known are told apart by their shape alone, in the same mark. */
@@ -596,6 +644,15 @@ const SET = {
   "--ash-admin-mark-glyph-size": "20px",
   "--ash-admin-mark-span": "100%",
   "--ash-admin-field-label-width": "90px",
+  "--ash-admin-mark-width": "2px",
+  "--ash-admin-mark-padding-block": "9px",
+  "--ash-admin-mark-padding-inline": "13px",
+  "--ash-admin-mark-gap": "11px",
+  "--ash-admin-gauge-height": "14px",
+  "--ash-admin-gauge-weight": "700",
+  "--ash-admin-assurance-width": "70px",
+  "--ash-admin-disagreement-width": "100%",
+  "--ash-admin-field-label-align": "start",
 };
 const themed = (story, tokens, play) => ({
   ...story,
@@ -611,6 +668,7 @@ const themed = (story, tokens, play) => ({
   },
 });
 const words = (element) => [getComputedStyle(element).textTransform, getComputedStyle(element).letterSpacing];
+const box = (element) => element.getBoundingClientRect();
 
 /** Every token of a mark, a measure and a label at a value of a theme's own. The measures follow the marks. */
 export const Themed = themed(Gauges, SET, (_surface, every) => {
@@ -621,6 +679,18 @@ export const Themed = themed(Gauges, SET, (_surface, every) => {
     expect(mark.offsetWidth).toBe(mark.closest(".field-value").clientWidth);
     // The hatching is beside the words and not under them, so it is as wide as the place.
     expect(mark.querySelector(".am-mark-chip").offsetWidth).toBeLessThan(mark.offsetWidth / 2);
+    // The room round the words is the same in every mark, but for the strip of hatching before those of an unknown one.
+    const [outer, chip] = [box(mark), box(mark.querySelector(".am-mark-chip"))];
+    expect([chip.top - outer.top, outer.bottom - chip.bottom].map(Math.round), mark.dataset.mark).toEqual([11, 11]);
+    if (mark.dataset.mark !== "unknown") expect(Math.round(chip.left - outer.left), mark.dataset.mark).toBe(15);
+    const glyph = mark.querySelector(".am-mark-glyph");
+    if (glyph) expect(Math.round(box(mark.querySelector(".am-mark-word")).left - box(glyph).right)).toBe(11);
+  }
+  for (const label of every(".field-label")) expect(box(label).top).toBe(box(label.closest(".field").querySelector(".field-value")).top);
+  for (const gauge of every(".am-gauge")) {
+    const {width, height} = box(gauge.querySelector(".am-gauge-drawing"));
+    expect([width, height]).toEqual([gauge.dataset.kind === "assurance" ? 70 : box(gauge).width, 14]);
+    expect(getComputedStyle(gauge.querySelector(".am-gauge-words")).fontWeight).toBe("700");
   }
 });
 
@@ -650,7 +720,11 @@ export const ThemedGridCell = themed(gridStory({}), SET, (_surface, every) => {
 });
 export const ThemedGridCompact = themed(gridStory({layout: "compact", columns: gaugedColumns}, {rows: gaugedRows}), SET, (_surface, every) => {
   for (const mark of every("td .am-mark")) expect(mark.offsetWidth).toBeGreaterThan(0);
-  for (const gauge of every("td .am-gauge")) expect(gauge.getBoundingClientRect().right).toBeLessThanOrEqual(gauge.closest("td").getBoundingClientRect().right);
+  for (const gauge of every("td .am-gauge")) {
+    expect(gauge.getBoundingClientRect().right).toBeLessThanOrEqual(gauge.closest("td").getBoundingClientRect().right);
+    // A dense row has one length for both, whatever the theme has for a card.
+    expect(gauge.querySelector(".am-gauge-drawing").offsetWidth).toBe(48);
+  }
 });
 export const GaugesGridCell = gridStory({columns: gaugedColumns}, {rows: gaugedRows, play: gauged});
 export const GaugesGridCompact = gridStory({columns: gaugedColumns, layout: "compact"}, {
@@ -704,6 +778,8 @@ export const GaugesWithoutColour = {
         const drawing = gauge.querySelector(".am-gauge-drawing");
         for (const part of [gauge, ...gauge.querySelectorAll("*")]) part.style.transition = "none";
         gauge.style.setProperty(`--ash-admin-${kind}-ink`, "black");
+        // A size that the drawing holds, whatever the theme of the page has.
+        gauge.style.setProperty(`--ash-admin-${kind}-width`, "3rem");
         drawings.push(await inkOf(drawing, {width: 60, height: 20}));
         gauge.removeAttribute("style");
       }

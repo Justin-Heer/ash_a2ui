@@ -257,7 +257,8 @@ const chosen = (tokens) => ({
     const [pressed, other] = [getComputedStyle(on), getComputedStyle(off)];
     // Two lines for one, and bold words: not by colour alone.
     expect(pressed.boxShadow).toContain("inset");
-    expect(other.boxShadow).toBe("none");
+    // A theme may raise every button. Only the chosen one has a line inside its edge.
+    expect(other.boxShadow).not.toContain("inset");
     expect(Number(pressed.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
     expect(faceOf(on)).not.toEqual(faceOf(off));
     for (const state of ["rest", "hover"]) {
@@ -282,6 +283,8 @@ export const ChosenThemed = chosen({
   "--ash-admin-button-chosen-background": "light-dark(#fde68a, #78350f)",
   "--ash-admin-button-chosen-border": "light-dark(#78350f, #fde68a)",
 });
+/** Where a theme raises its buttons. */
+export const ChosenRaised = chosen({"--ash-admin-button-shadow": "0 2px 0 #334155", "--ash-admin-button-quiet-shadow": "0 2px 0 #334155"});
 
 const UNDERLINED = {
   "--a2ui-button-borderless-decoration": "underline",

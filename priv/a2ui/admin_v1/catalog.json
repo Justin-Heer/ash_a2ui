@@ -8,9 +8,10 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.68.0",
+        "version": "3.69.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
+          "3.69.0": "Additive: theme tokens for the room round and inside a mark, the size of an assurance and a disagreement, the weight of the words of a measure and of a meter, the column headings of a matrixGrid and the place of a field's label beside a value that is higher. Drawn differently without one: the dot in the sign of an observed value, which is filled, and the words of a meter that is not known, which take two lines beside its bar before they go under it. No component, property or payload changes. The catalogId is unchanged.",
           "3.68.0": "Additive: sign among a matrixGrid's beside and on its cells (yes or no), the value's own sign, drawn as a tick or a cross in the place of its word, with or without a mark; and hideLabel on fieldDisplay, a label that only assistive technology gets. A renderer that ignores them draws the word and the label. The catalogId is unchanged.",
           "3.67.0": "Additive: meter on fieldDisplay and on a dataGrid column, a binding to a value against its limit, as spent of a budget: within it, over it, with none, or not known. meterUnsaved is the words for a change that is not saved, as markUnsaved. A renderer that ignores them draws the value without its meter. The catalogId is unchanged.",
           "3.66.0": "Additive: theme tokens for the words, the sign and the width of a mark, the words of the measures, the label column of a fieldDisplay and a chosen button. Drawn differently without a token: the brackets and the notch of a small mark, a fieldDisplay in a narrow place (its label is over its value), and a button that is pressed. No payload changes. The catalogId is unchanged.",

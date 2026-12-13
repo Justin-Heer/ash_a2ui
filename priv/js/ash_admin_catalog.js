@@ -637,7 +637,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.68.0";
+export const ADMIN_CATALOG_VERSION = "3.69.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -6817,6 +6817,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             letter-spacing: var(--ash-admin-field-label-tracking, var(--am-tracking-wide));
             text-transform: var(--ash-admin-field-label-transform, uppercase);
             color: var(--ash-admin-field-label-text, var(--am-text-muted));
+            align-self: var(--ash-admin-field-label-align, auto);
           }
           .field-value {
             margin: 0;

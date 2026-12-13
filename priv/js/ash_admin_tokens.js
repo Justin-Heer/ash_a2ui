@@ -91,10 +91,20 @@
  *              conflicting and stale. assurance-ink (mark-ink) ·
  *              disagreement-ink (mark-ink) (3.64) · gauge-transform
  *              (mark-transform) · gauge-tracking (mark-tracking) (3.66).
+ *              3.69: mark-padding-block (space-2xs) ·
+ *              mark-padding-inline (space-s) · mark-gap (space-2xs), from a
+ *              sign to its word · assurance-width 3rem · disagreement-width 3rem ·
+ *              gauge-height .625rem · gauge-weight (the weight around), of the
+ *              words of a measure and of a meter.
  * Fields (3.66) field-label-width minmax(8rem, 33%), the column of a field's
  *              label. Under 30rem the label is over its value.
+ *              field-label-align (3.69), where a label is beside a value that is
+ *              higher: the line of the two by default, or start, center, end.
  * Matrix (3.65) matrix-height 40rem, how high one with marks or receipts in its
- *              cells gets before it scrolls.
+ *              cells gets before it scrolls. Its column headings (3.69):
+ *              matrix-header-font (the font around) · matrix-header-font-size
+ *              (the table's) · matrix-header-font-weight (font-weight-medium) ·
+ *              matrix-header-transform · matrix-header-tracking (those around).
  *
  * ## Motion
  *

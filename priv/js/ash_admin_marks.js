@@ -24,7 +24,9 @@
  * disagreement: `--ash-admin-assurance-ink` and `--ash-admin-disagreement-ink`. 3.66:
  * `--ash-admin-mark-transform`, `-tracking`, `-glyph-size` and `-span` (`auto`, as wide as the
  * value, or `100%`, as wide as its place), and for the words of the two measures
- * `--ash-admin-gauge-transform` and `-tracking`, which are the mark's until a theme sets them.
+ * `--ash-admin-gauge-transform` and `-tracking`, which are the mark's until a theme sets them. 3.69:
+ * `--ash-admin-mark-padding-block`, `-padding-inline` and `-gap`, `--ash-admin-gauge-height` and `-weight`,
+ * `--ash-admin-assurance-width` and `--ash-admin-disagreement-width`.
  */
 
 /** Every mark and its English word, for a payload that brings none. */
@@ -99,7 +101,7 @@ export function valueMarks({html, css, nothing}) {
   // it has another size on every machine. Admitted and authorized are told by their outline.
   const GLYPHS = {
     proposed: "M3 13l.7-2.9 7-7 2.2 2.2-7 7Z",
-    observed: "M2.4 8a5.6 5.6 0 1 0 11.2 0 5.6 5.6 0 1 0-11.2 0M6.6 8a1.4 1.4 0 1 0 2.8 0 1.4 1.4 0 1 0-2.8 0",
+    observed: "M2.4 8a5.6 5.6 0 1 0 11.2 0 5.6 5.6 0 1 0-11.2 0M6 8a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7.2 8a.8.8 0 1 0 1.6 0 .8.8 0 1 0-1.6 0",
     inferred: "M8 2.2 13.8 8 8 13.8 2.2 8Z",
     submitted: "M5.4 4.2H14l-3.4 7.6H2Z",
     accepted: "M2.8 8.4 6.4 12 13.2 4.2",
@@ -120,11 +122,14 @@ export function valueMarks({html, css, nothing}) {
       --mark-across: linear-gradient(var(--mark-ink), var(--mark-ink));
       /* Never more than a third of a side: two arms that met would close it. */
       --mark-arm: min(0.625rem, 30%);
+      --mark-block: var(--ash-admin-mark-padding-block, var(--am-space-2xs));
+      --mark-inline: var(--ash-admin-mark-padding-inline, var(--am-space-s));
+      --mark-gap: var(--ash-admin-mark-gap, var(--am-space-2xs));
       box-sizing: border-box;
       display: inline-block;
       width: var(--ash-admin-mark-span, auto);
       max-width: 100%;
-      padding: var(--am-space-2xs) var(--am-space-s);
+      padding: var(--mark-block) var(--mark-inline);
       border: var(--mark-width) solid var(--mark-ink);
       background-color: var(--mark-ground);
       background-repeat: no-repeat;
@@ -147,7 +152,7 @@ export function valueMarks({html, css, nothing}) {
      * forced colours draw a transparent one, and that would be a box. */
     .am-mark[data-mark="observed"] {
       border: 0;
-      padding: calc(var(--am-space-2xs) + var(--mark-width)) calc(var(--am-space-s) + var(--mark-width));
+      padding: calc(var(--mark-block) + var(--mark-width)) calc(var(--mark-inline) + var(--mark-width));
       background-color: transparent;
       background-image: var(--mark-across), var(--mark-across), var(--mark-across), var(--mark-across),
         var(--mark-across), var(--mark-across), var(--mark-across), var(--mark-across);
@@ -173,7 +178,7 @@ export function valueMarks({html, css, nothing}) {
      * any other mark, so that the figures of a column stay under each other. */
     .am-mark[data-mark="unknown"] {
       padding-left: 1.25rem;
-      padding-right: calc(var(--am-space-s) - var(--am-space-xs));
+      padding-right: max(0px, var(--mark-inline) - var(--am-space-xs));
       background-image: repeating-linear-gradient(135deg, var(--mark-ink) 0 1px, transparent 1px 6px);
     }
     /* As wide as its words, or the hatching of a mark that fills its place would be under it. */
@@ -193,7 +198,7 @@ export function valueMarks({html, css, nothing}) {
       display: inline-flex;
       vertical-align: top;
       align-items: center;
-      gap: var(--am-space-2xs);
+      gap: var(--mark-gap);
       color: var(--mark-ink);
       font-family: var(--am-font-label);
       font-size: max(0.75rem, 12px);
@@ -268,7 +273,7 @@ export function valueMarks({html, css, nothing}) {
     .am-mark[data-inline] .am-mark-chip {
       display: flex;
       align-items: center;
-      gap: var(--am-space-2xs);
+      gap: var(--mark-gap);
     }
     /* Where a row keeps to one line, a long value is cut at the edge and not drawn over it. */
     .am-mark[data-inline] .am-mark-value {
@@ -291,7 +296,7 @@ export function valueMarks({html, css, nothing}) {
     }
     /* Its place is never wide, so it is hatched on both sides. */
     .am-mark[data-sign][data-mark="unknown"] {
-      padding-inline: var(--am-space-s);
+      padding-inline: var(--mark-inline);
     }
     /* A sign is as high as its mark, and so is beside the notch and not under it. */
     .am-mark[data-sign][data-mark="authorized"] {
@@ -332,12 +337,15 @@ export function valueMarks({html, css, nothing}) {
       print-color-adjust: exact;
     }
     .am-gauge[data-kind="assurance"] {
+      --gauge-width: var(--ash-admin-assurance-width, 3rem);
       --gauge-ink: var(--ash-admin-assurance-ink, var(--ash-admin-mark-ink, var(--am-text-muted)));
     }
     .am-gauge[data-kind="disagreement"] {
+      --gauge-width: var(--ash-admin-disagreement-width, 3rem);
       --gauge-ink: var(--ash-admin-disagreement-ink, var(--ash-admin-mark-ink, var(--am-text-muted)));
     }
     .am-gauge-words {
+      font-weight: var(--ash-admin-gauge-weight, inherit);
       text-transform: var(--ash-admin-gauge-transform, var(--ash-admin-mark-transform, none));
       letter-spacing: var(--ash-admin-gauge-tracking, var(--ash-admin-mark-tracking, normal));
     }
@@ -345,8 +353,9 @@ export function valueMarks({html, css, nothing}) {
       box-sizing: border-box;
       display: inline-flex;
       align-items: stretch;
-      width: 3rem;
-      height: 0.625rem;
+      width: var(--gauge-width);
+      max-width: 100%;
+      height: var(--ash-admin-gauge-height, 0.625rem);
       margin-inline-end: var(--am-space-2xs);
       vertical-align: -0.0625rem;
     }
@@ -397,6 +406,7 @@ export function valueMarks({html, css, nothing}) {
       line-height: 1;
     }
     .am-gauged[data-inline] .am-gauge-drawing {
+      width: 3rem;
       margin: 0;
     }
     /* Forced colours leave every gradient out, and three of the shapes are made of them. The

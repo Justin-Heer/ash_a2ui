@@ -255,6 +255,18 @@ export const RightToLeft = {
   },
 };
 
+/** Where its words do not fit on one line beside the bar, they take two there, and do not go under it. */
+export const NarrowUnknown = {
+  render: ({onAction}) => renderMessages(fields([field("unknown")], RECORDS), {onAction, width: 260}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    sound(surface, ["unknown"]);
+    const [bar, words] = ["drawing", "words"].map((name) => part(metersOf(surface)[0], name).getBoundingClientRect());
+    expect(words.left).toBeGreaterThanOrEqual(bar.right);
+    expect(words.top).toBeLessThan(bar.bottom);
+  },
+};
+
 /** No two states look the same in black and white. */
 const withoutColour = (story) => ({
   ...story,
@@ -282,7 +294,7 @@ export const Themed = {
   ...Field,
   render: (args) => {
     const host = Field.render(args);
-    for (const [name, value] of [["meter-ink", "currentColor"], ["meter-width", "140px"], ["gauge-transform", "uppercase"], ["gauge-tracking", "1px"]])
+    for (const [name, value] of [["meter-ink", "currentColor"], ["meter-width", "140px"], ["gauge-transform", "uppercase"], ["gauge-tracking", "1px"], ["gauge-weight", "700"]])
       host.style.setProperty(`--ash-admin-${name}`, value);
     return host;
   },
@@ -291,9 +303,9 @@ export const Themed = {
     expect(metersOf(surface).map((meter) => meter.dataset.state)).toEqual(DRAWN);
     for (const meter of metersOf(surface)) {
       expect(part(meter, "drawing").offsetWidth).toBe(140);
-      const {color, textTransform, letterSpacing} = getComputedStyle(part(meter, "words"));
+      const {color, textTransform, letterSpacing, fontWeight} = getComputedStyle(part(meter, "words"));
       // The ink of the value, where the stock one is muted.
-      expect([color, textTransform, letterSpacing]).toEqual([getComputedStyle(meter.parentElement).color, "uppercase", "1px"]);
+      expect([color, textTransform, letterSpacing, fontWeight]).toEqual([getComputedStyle(meter.parentElement).color, "uppercase", "1px", "700"]);
     }
     const [first] = metersOf(surface);
     expect(getComputedStyle(part(first, "fill")).backgroundColor).toBe(getComputedStyle(first.parentElement).color);
