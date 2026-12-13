@@ -74,6 +74,7 @@ defmodule AshA2ui.Test.Domain do
     resource AshA2ui.Test.MarkedLease
     resource AshA2ui.Test.MarkedResult
     resource AshA2ui.Test.MarkedExaminer
+    resource AshA2ui.Test.SignedValue
     resource AshA2ui.Test.MeteredBudget
     resource AshA2ui.Test.LeaseClaim
     resource AshA2ui.Test.ContestedLease

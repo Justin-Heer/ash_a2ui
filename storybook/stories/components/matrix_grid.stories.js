@@ -418,6 +418,41 @@ export const ThemedHeadings = {
   },
 };
 
+const ASKEW = {
+  "--ash-admin-matrix-header-align": "center",
+  "--ash-admin-matrix-cell-align": "center",
+  "--ash-admin-matrix-row-font-weight": "400",
+  "--ash-admin-mark-no-ink": "light-dark(rgb(120, 30, 90), rgb(250, 190, 225))",
+  "--ash-admin-mark-no-ground": "light-dark(rgb(255, 240, 250), rgb(60, 10, 40))",
+};
+/** A theme puts the cells under the middle of their headings, has lighter rows, and sets a no apart from a yes. */
+export const ThemedAnswers = {
+  ...SignsMarked,
+  render: (args, context) => {
+    const host = meta.render(args, context);
+    for (const [name, value] of Object.entries(ASKEW)) host.style.setProperty(name, value);
+    return host;
+  },
+  play: async (context) => {
+    await SignsMarked.play(context);
+    const surface = await drawn(context.canvasElement);
+    const middle = (element) => {
+      const {left, width} = element.getBoundingClientRect();
+      return left + width / 2;
+    };
+    const headings = part(surface, "thead th").slice(1);
+    for (const heading of headings) expect(Math.abs(middle(heading.querySelector(".words")) - middle(heading))).toBeLessThanOrEqual(1.5);
+    for (const value of cellsOf(surface)) expect(Math.abs(middle(value.querySelector(".am-mark")) - middle(value))).toBeLessThanOrEqual(1.5);
+    for (const heading of part(surface, "tbody th")) expect(getComputedStyle(heading).fontWeight).toBe("400");
+    for (const mark of part(surface, "td .am-mark")) {
+      const no = mark.dataset.sign === "no";
+      expect(getComputedStyle(mark.querySelector(".am-sign") ?? mark).color).toMatch(no ? /^rgb\((120, 30, 90|250, 190, 225)\)$/ : /^(?!rgb\((120, 30, 90|250, 190, 225)\))/);
+    }
+    // How each is known is drawn as it is without the theme.
+    expect(marks(surface)).toEqual(KINDS.flatMap((mark) => [mark, mark, "unknown"]));
+  },
+};
+
 const LONG =
   "The candidate left out the dose of the second medicine and " +
   "https://example.org/a/very/long/address/without/a/place/to/break/in/it-anywhere-at-all-1042";

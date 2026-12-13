@@ -95,6 +95,7 @@ defmodule AshA2ui.Gettext.Metadata do
       Enum.each(view.details, &collect_detail(&1, view))
       Enum.each(view.document_panes, &collect_document_pane(&1, view.l10n))
       Enum.each(view.editable_documents, &collect_editable_document(&1, view))
+      collect_mark_words(view)
       collect_form(view)
       collect_flow_progress(view.flow_progress, view.l10n)
       collect_step_bar(view.step_bar, view.l10n)
@@ -110,6 +111,14 @@ defmodule AshA2ui.Gettext.Metadata do
           registry |> AshA2ui.Canvas.build_graph(opts) |> Map.fetch!(:nodes) |> Map.values() do
       AshA2ui.Canvas.resolve(id, [registry: registry] ++ opts)
     end
+  end
+
+  # What a surface calls a mark is written with the record that has it.
+  defp collect_mark_words(view) do
+    for {_name, %{mark_words: [_ | _] = words}} <- Enum.sort(view.fields),
+        {_mark, said} <- words,
+        word <- if(is_list(said), do: Keyword.values(said), else: [said]),
+        do: Label.translate(view.l10n, word)
   end
 
   # A form's submit words and a context form's heading are written to the

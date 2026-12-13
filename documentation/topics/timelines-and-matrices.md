@@ -175,7 +175,8 @@ that everyone agrees on is a cross in a solid outline, and a "yes" that nobody
 has checked is a tick over hatching. Declare it with a `cell_mark`, with a
 `cell_evidence` or alone.
 
-- Neither sign is red or green: a "no" is an answer, and not a refusal.
+- Neither sign is red or green: a "no" is an answer, and not a refusal. A theme can set a no apart with
+  `--ash-admin-mark-no-ink` and `--ash-admin-mark-no-ground`. The outline goes on saying how it is known.
 - "Yes" or "No" is what a screen reader says and what the tooltip has, and both
   are under the table beside their sign, apart from the marks. The basic
   catalog draws the word.

@@ -265,6 +265,32 @@ passed, and `disagreement {:calc, :score_disagreement}` how far its sources
 disagree, from 0.0 to 1.0. A number that is `nil` is said to be not known. See
 `AshA2ui.Gauge`.
 
+### A yes or a no
+
+```elixir
+field :signed_by_both do
+  sign :yes_no
+end
+
+field :decided_by do
+  sign {:calc, :confirmed}
+  mark {:calc, :decided_by_mark}
+  mark_words admitted: [yes: "Confirmed", no: "Rejected"], proposed: "Rule"
+end
+```
+
+`sign :yes_no` draws a boolean as a tick or a cross with its word, "Yes" or "No". `sign {:calc, :confirmed}` is for a
+value that tells of a yes or a no, such as who decided and when: the sign of the boolean `confirmed` is drawn before it.
+A value whose answer is `nil`, or may not be seen by the reader, has a question mark and "Not known", and never a cross.
+A no is not red: it refuses nothing. See `AshA2ui.Sign`.
+
+`mark_words` are the host's own short words for a mark, or for a state of `evidence`. Where the field has a `sign`, a
+pair has one for a yes and one for a no. A word stands alone only over a value that is admitted or authorized. Over any
+other it follows the mark's, "Proposed: Rule", so that no word makes a suggestion look accepted, and a word that is
+another mark's does not compile. They are translated in the metadata domain. See
+[ADR 0043](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0043-a-host-names-a-mark-and-a-mark-keeps-its-meaning.md)
+for why.
+
 ### A value that its sources disagree about
 
 ```elixir

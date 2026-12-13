@@ -34,6 +34,7 @@ defmodule AshA2ui.Field do
     :receipt,
     :mark,
     :evidence,
+    :sign,
     :assurance,
     :disagreement,
     :meter,
@@ -45,6 +46,7 @@ defmodule AshA2ui.Field do
     badge_text: [],
     badge_tones: [],
     badge_help: [],
+    mark_words: [],
     hidden: false,
     option_limit: 100,
     option_search: [],
@@ -78,6 +80,7 @@ defmodule AshA2ui.Field do
           receipt: true | {:calc, atom} | nil,
           mark: AshA2ui.Mark.declared() | nil,
           evidence: {:calc, atom} | nil,
+          sign: AshA2ui.Sign.declared() | nil,
           assurance: {:calc, atom} | nil,
           disagreement: {:calc, atom} | nil,
           meter: AshA2ui.Meter.declared() | nil,
@@ -88,6 +91,7 @@ defmodule AshA2ui.Field do
           badge_text: keyword(String.t()),
           badge_tones: keyword(atom),
           badge_help: keyword(String.t()),
+          mark_words: AshA2ui.Mark.words(),
           order: non_neg_integer,
           hidden: boolean
         }

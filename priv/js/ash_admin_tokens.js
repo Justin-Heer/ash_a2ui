@@ -96,6 +96,8 @@
  *              sign to its word · assurance-width 3rem · disagreement-width 3rem ·
  *              gauge-height .625rem · gauge-weight (the weight around), of the
  *              words of a measure and of a meter.
+ *              3.76: mark-no-ink · mark-no-ground (the mark's), where the value
+ *              is a no.
  * Fields (3.66) field-label-width minmax(8rem, 33%), the column of a field's
  *              label. Under 30rem the label is over its value.
  *              field-label-align (3.69), where a label is beside a value that is
@@ -105,6 +107,9 @@
  *              matrix-header-font (the font around) · matrix-header-font-size
  *              (the table's) · matrix-header-font-weight (font-weight-medium) ·
  *              matrix-header-transform · matrix-header-tracking (those around).
+ *              (3.76) matrix-header-align start · matrix-cell-align start, or
+ *              center or end · matrix-row-font-weight (font-weight-medium), the
+ *              headings of its rows.
  * Page (3.72)  pane-<purpose>-ground transparent · pane-<purpose>-padding 0px ·
  *              pane-<purpose>-edge 0px (the width of its line) ·
  *              pane-<purpose>-edge-color (border), for a column whose purpose is

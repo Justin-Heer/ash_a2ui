@@ -153,6 +153,7 @@ defmodule AshA2ui.MixProject do
           AshA2ui.Gauge,
           AshA2ui.Meter,
           AshA2ui.Claims,
+          AshA2ui.Sign,
           AshA2ui.Refusal,
           AshA2ui.Effects,
           AshA2ui.Receipt,

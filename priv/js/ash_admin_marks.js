@@ -13,7 +13,9 @@
  * a line of their own under the value.
  *
  * A value that is a yes or a no has a sign of its own (3.68): a tick or a cross, in the place of
- * the word. It says what the value is, and a mark how it is known, so the two go together.
+ * the word. It says what the value is, and a mark how it is known, so the two go together. Outside a
+ * matrix (3.76, `AshA2ui.Sign`) the word is beside it, or the value that tells of the yes or the no,
+ * or the host's own word for the mark, where that says which of the two it is.
  *
  * Hatching means unknown and nothing else. Two lines (3.70) mean that the sources disagree: something is known, and
  * it is not settled. A mark is flat and square, and has no hover and
@@ -27,7 +29,8 @@
  * value, or `100%`, as wide as its place), and for the words of the two measures
  * `--ash-admin-gauge-transform` and `-tracking`, which are the mark's until a theme sets them. 3.69:
  * `--ash-admin-mark-padding-block`, `-padding-inline` and `-gap`, `--ash-admin-gauge-height` and `-weight`,
- * `--ash-admin-assurance-width` and `--ash-admin-disagreement-width`.
+ * `--ash-admin-assurance-width` and `--ash-admin-disagreement-width`. 3.76: `--ash-admin-mark-no-ink` and
+ * `--ash-admin-mark-no-ground`, the mark's until a theme sets them, for a mark round a value that is a no.
  */
 
 /** Every mark and its English word, for a payload that brings none. */
@@ -58,15 +61,30 @@ const isText = (value) => typeof value === "string" && value !== "";
 /**
  * The mark to draw for what a record carries (`{mark, label, evidence?}`): anything that is not
  * one of the marks is unknown, under that name and not under the one it came with. So is evidence
- * that is not a state, or that decides another mark than the one it came with.
+ * that is not a state, or that decides another mark than the one it came with. `sign` is the yes or the
+ * no that its words say (3.76).
  */
 export function markEntry(value) {
   const unknown = {mark: "unknown", label: WORDS.unknown};
   if (!value || typeof value !== "object" || !isText(value.mark) || !Object.hasOwn(WORDS, value.mark)) return unknown;
   const {mark, label, evidence} = value;
-  if (evidence === undefined || evidence === null) return {mark, label: isText(label) ? label : WORDS[mark]};
+  const sign = isText(label) && ANSWERS.includes(value.sign) ? {sign: value.sign} : {};
+  if (evidence === undefined || evidence === null) return {mark, label: isText(label) ? label : WORDS[mark], ...sign};
   const state = isText(evidence) && Object.hasOwn(EVIDENCE, evidence) ? EVIDENCE[evidence] : null;
-  return state?.mark === mark ? {mark, evidence, label: isText(label) ? label : state.label} : unknown;
+  return state?.mark === mark ? {mark, evidence, label: isText(label) ? label : state.label, ...sign} : unknown;
+}
+
+const ANSWERS = ["yes", "no"];
+
+/**
+ * What to draw for the sign of a value (3.76, `{sign, label, own}`), or null for nothing. What is neither a yes
+ * nor a no, nor says that there is none, is not known, and is never drawn as a no.
+ */
+export function signEntry(value) {
+  if (value?.sign === "none") return null;
+  const own = value?.own === true;
+  if (!ANSWERS.includes(value?.sign)) return {sign: "unknown", label: value?.sign === "unknown" && isText(value.label) ? value.label : "Not known", own: false};
+  return {sign: value.sign, label: isText(value.label) ? value.label : {yes: "Yes", no: "No"}[value.sign], own};
 }
 
 /** What a value can have beside its mark: its range, and its English words. */
@@ -118,8 +136,8 @@ export function valueMarks({html, css, nothing}) {
 
   const styles = css`
     .am-mark {
-      --mark-ink: var(--state-ink, var(--ash-admin-mark-ink, var(--am-text-muted)));
-      --mark-ground: var(--state-ground, var(--ash-admin-mark-ground, var(--am-surface)));
+      --mark-ink: var(--answer-ink, var(--state-ink, var(--ash-admin-mark-ink, var(--am-text-muted))));
+      --mark-ground: var(--answer-ground, var(--state-ground, var(--ash-admin-mark-ground, var(--am-surface))));
       --mark-width: var(--ash-admin-mark-width, 1.5px);
       --mark-edge: var(--mark-width);
       --mark-across: linear-gradient(var(--mark-ink), var(--mark-ink));
@@ -263,6 +281,11 @@ export function valueMarks({html, css, nothing}) {
       --state-ink: var(--ash-admin-evidence-stale-ink);
       --state-ground: var(--ash-admin-evidence-stale-ground);
     }
+    /* 3.76: a theme may set a no apart from a yes. Its outline goes on saying how it is known. */
+    .am-mark[data-answer="no"] {
+      --answer-ink: var(--ash-admin-mark-no-ink);
+      --answer-ground: var(--ash-admin-mark-no-ground);
+    }
     .am-mark-value {
       display: block;
       min-width: 0;
@@ -296,10 +319,34 @@ export function valueMarks({html, css, nothing}) {
       vertical-align: middle;
       color: var(--mark-ink, var(--am-text));
     }
+    .am-sign[data-sign="no"] {
+      color: var(--mark-ink, var(--ash-admin-mark-no-ink, var(--am-text)));
+    }
     .am-sign .am-mark-glyph,
     .am-mark .am-sign .am-mark-glyph {
       fill: none;
       stroke-width: 2.2;
+    }
+    /* 3.76: a sign and what it is of, on one line while they fit. */
+    .am-signed {
+      display: inline-flex;
+      align-items: baseline;
+      vertical-align: top;
+      gap: var(--ash-admin-mark-gap, var(--am-space-2xs));
+      max-width: 100%;
+      min-width: 0;
+    }
+    .am-signed > .am-sign {
+      align-self: start;
+      height: 1lh;
+      align-items: center;
+    }
+    .am-signed > :last-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .am-signed > .am-sign-word {
+      white-space: nowrap;
     }
     .am-mark[data-sign] .am-mark-chip {
       margin-inline: auto;
@@ -462,7 +509,7 @@ export function valueMarks({html, css, nothing}) {
    */
   const renderSignedMark = (entry, sign, words) => {
     const glyph = glyphOf(entry, true);
-    return html`<span class="am-mark" data-mark=${entry.mark} data-evidence=${entry.evidence ?? nothing} data-inline data-sign=${sign ?? "none"} title=${`${entry.label}: ${words}`}
+    return html`<span class="am-mark" data-mark=${entry.mark} data-evidence=${entry.evidence ?? nothing} data-inline data-sign=${sign ?? "none"} data-answer=${sign ?? nothing} title=${`${entry.label}: ${words}`}
       ><span class="am-mark-chip"
         >${glyph ? html`<span class="am-mark-name">${svg(glyph)}</span>` : nothing}<span class="sr-only">${entry.label}: </span
         >${sign ? renderSign(sign, words, {marked: true}) : html`<span class="sr-only">${words}</span>`}</span
@@ -470,16 +517,30 @@ export function valueMarks({html, css, nothing}) {
     >`;
   };
 
-  /** `content` with its mark round it; `inline` is the form for a dense row, `signed` the one among signs of values. */
-  const renderMark = (entry, content, {inline = false, signed = false} = {}) => {
-    const glyph = glyphOf(entry, signed);
-    return html`<span class="am-mark" data-mark=${entry.mark} data-evidence=${entry.evidence ?? nothing} ?data-inline=${inline} title=${inline ? entry.label : nothing}
+  /**
+   * 3.76: the sign of a value (`signEntry`) with its word, or with `content`, which tells of it. The word of one that
+   * is said elsewhere, as by the words of its mark, is `said` already, and so is its sign.
+   */
+  const renderSigned = (entry, content, {said = false} = {}) => {
+    if (!entry || (said && !entry.own)) return content;
+    const {sign, label, own} = entry;
+    const drawn = said ? nothing : html`<span class="am-sign" data-sign=${sign}>${svg(SIGNS[sign] ?? GLYPHS.unknown)}</span>`;
+    return html`<span class="am-signed" title=${own ? nothing : label}
+      >${drawn}${own ? html`<span class="am-sign-word">${label}</span>` : html`<span class="sr-only">${label}: </span><span>${content}</span>`}</span
+    >`;
+  };
+
+  /** `content` with its mark round it; `inline` is the form for a dense row, `signed` the one among signs of values,
+   * and `answer` the yes or the no that the value is or tells of. */
+  const renderMark = (entry, content, {inline = false, signed = false, answer} = {}) => {
+    const glyph = glyphOf(entry, signed || Boolean(entry.sign));
+    return html`<span class="am-mark" data-mark=${entry.mark} data-evidence=${entry.evidence ?? nothing} data-answer=${ANSWERS.includes(answer) ? answer : nothing} ?data-inline=${inline} title=${inline ? entry.label : nothing}
       @pointerenter=${inline ? tooltip(entry.label) : nothing}
       ><span class="am-mark-chip"
         ><span class="am-mark-name"
           >${glyph
             ? svg(glyph)
-            : nothing}<span class=${inline ? "sr-only" : "am-mark-word"}>${entry.label}</span></span
+            : nothing}${entry.sign ? html`<span class="am-sign" data-sign=${entry.sign}>${svg(SIGNS[entry.sign])}</span>` : nothing}<span class=${inline ? "sr-only" : "am-mark-word"}>${entry.label}</span></span
         ><span class="sr-only">: </span><span class="am-mark-value">${content}</span></span
       ></span
     >`;
@@ -505,5 +566,5 @@ export function valueMarks({html, css, nothing}) {
           )}</span
         >`;
 
-  return {styles, renderMark, renderSign, renderSignedMark, renderGauged};
+  return {styles, renderMark, renderSign, renderSigned, renderSignedMark, renderGauged};
 }

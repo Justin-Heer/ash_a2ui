@@ -24,6 +24,8 @@
  *
  * Tokens (3.69): `--ash-admin-matrix-header-font`, `-font-size`, `-font-weight`, `-transform` and
  * `-tracking`, for the headings of the columns. `--ash-admin-matrix-height`, how high the matrix gets before it scrolls.
+ * 3.76: `--ash-admin-matrix-header-align` and `--ash-admin-matrix-cell-align`, `start`, `center` or `end`, for the
+ * headings of the columns and for the cells, and `--ash-admin-matrix-row-font-weight`, for the headings of the rows.
  */
 
 import {GAUGE_KINDS, gaugeEntry, markEntry} from "./ash_admin_marks.js";
@@ -172,6 +174,12 @@ export function defineMatrixElement({
           text-transform: var(--ash-admin-matrix-header-transform, inherit);
           letter-spacing: var(--ash-admin-matrix-header-tracking, inherit);
         }
+        thead th:not(:first-child) {
+          text-align: var(--ash-admin-matrix-header-align, start);
+        }
+        tbody th {
+          font-weight: var(--ash-admin-matrix-row-font-weight, var(--am-font-weight-medium));
+        }
         tr > th:first-child {
           inset-inline-start: 0;
         }
@@ -187,10 +195,18 @@ export function defineMatrixElement({
         td .words {
           max-width: 16rem;
         }
+        /* In line, so that the alignment of its heading moves it. */
+        thead th:not(:first-child) .words {
+          display: inline-block;
+          vertical-align: top;
+          text-align: start;
+        }
         .cell {
           display: flex;
           align-items: center;
+          justify-content: var(--ash-admin-matrix-cell-align, start);
           gap: var(--am-space-2xs);
+          text-align: start;
         }
         .cell .am-btn {
           margin-inline-start: auto;
