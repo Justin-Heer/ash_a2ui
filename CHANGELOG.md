@@ -37,6 +37,15 @@ Requires Elixir 1.20 or later.
 - A `default_sort` of several fields keeps all of them on the next page. From the second request on
   only the first one sorted, so a page could repeat a row and leave one out.
 
+### Added: an address that names a world is refused on a host's own pages
+
+- `AshA2ui.World.Plug` answers `?world=` on the pages of an application that are no `AshA2ui.LiveRenderer`
+  with `worlds: true`. They ignored it, and showed live records under the address of another world. It
+  draws a page of the host's (`html: {Module, :function}`) with status 404 and the address of the live
+  records. A world that is unknown or malformed is refused, and so is an address that names two. As an
+  `on_mount` hook it covers live navigation and patches.
+- `AshA2ui.LiveRenderer.worlds?/1` says whether a LiveView shows the world its address names.
+
 ### Added: tokens for a line under a button that is words alone (admin catalog 3.60.0)
 
 - A `borderless` Button had no edge and no line, and the colour of the text beside it, so a reader could

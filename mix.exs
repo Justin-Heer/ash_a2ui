@@ -165,6 +165,7 @@ defmodule AshA2ui.MixProject do
           AshA2ui.World.Provider,
           AshA2ui.World.Source,
           AshA2ui.World.Refused,
+          AshA2ui.World.Plug,
           AshA2ui.Manifest
         ],
         Encoding: [

@@ -22,8 +22,31 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       plug(:fetch_session)
     end
 
+    pipeline :world_address do
+      plug(AshA2ui.World.Plug, html: {AshA2ui.Test.WorldRefusedHTML, :page})
+    end
+
+    # What `AshA2ui.World.Plug` stands before: pages that show worlds and pages that do not.
+    scope "/world-address" do
+      pipe_through([:browser, :world_address])
+
+      get("/controller", AshA2ui.Test.PlainNotesController, :index)
+      post("/controller", AshA2ui.Test.PlainNotesController, :index)
+
+      live_session :world_address, on_mount: AshA2ui.World.Plug do
+        live("/plain", AshA2ui.Test.PlainNotesLive)
+        live("/plain/:world", AshA2ui.Test.PlainNotesLive)
+        live("/unread", AshA2ui.Test.WorldsUnreadLive)
+        live("/worlds", AshA2ui.Test.WorldsLive)
+      end
+    end
+
     scope "/" do
       pipe_through(:browser)
+
+      live_session :world_address_without_plug, on_mount: AshA2ui.World.Plug do
+        live("/without-world-plug", AshA2ui.Test.PlainNotesLive)
+      end
 
       # LiveRenderer test LiveViews (defined in test/live_renderer_test.exs;
       # the `live` macro only records the module as route metadata, so it is

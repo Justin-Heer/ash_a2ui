@@ -68,6 +68,13 @@ view-only. A world is the host's own idea of a set of rows, and people act in it
 11. **What ran is said to have run.** When the world can no longer be read after an action, the answer
     is that it is done and that the page could not be read again. Answered as a refusal, it would
     be run twice.
+12. **The pages of a host that are not the library's are answered for by a plug**
+    (`AshA2ui.World.Plug`). Point 9 covers a `LiveRenderer`; a hand-written LiveView and a controller
+    ignore `?world=` and show live rows under it. The plug reads the address itself, not the params,
+    which keep only the last of two worlds: an address that names two is the address of neither. Its
+    `on_mount` hook asks the same question of a live navigation and of a patch, which make no request,
+    and sends the browser to the address as one, so that there is one answer and the host writes it
+    once. A host puts both in place, and a route with the hook alone raises.
 
 Without a provider the messages of every surface are what they were, and `?world=` means nothing to
 a page. A page that declares `worlds: true` refuses it then: the likely cause is a missing line of
