@@ -1602,6 +1602,12 @@ cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
   any cell may be among them, and every mark is `:unknown`.
 - A matrix without them still says "Not recorded" for every missing cell and
   shows the first of two records.
+- A boolean cell: `cell_sign :yes_no` draws a tick or a cross, with "Yes" or "No"
+  as its name and tooltip (admin catalog 3.68; basic: the word). It is what the
+  value is, and goes with a `cell_mark`, a `cell_evidence` or neither. A missing
+  value is `:unknown`, never a no.
+- ❌ Return evidence `:accepted` for a "yes" to get a tick, or any mark for a
+  "no". They say how the value is known. Declare `cell_sign`.
 - ❌ Put two things in one cell and expect the matrix to choose. Filter the
   query, or name a third field in the row's value.
 - ❌ Return `:unknown` marks for cells you have no record of. There is nothing

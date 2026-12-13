@@ -18,6 +18,10 @@
  * The marks are drawn small, their words being their names and tooltips, so the ones that are
  * in the matrix are said once more under it, for paper and for fingers.
  *
+ * A matrix of yes and no (3.68) shows the sign of each value in the place of its word, so that its
+ * columns are even. The word is the cell's name and tooltip, and is under the table beside its
+ * sign, apart from the marks: the one is what the value is, the other how it is known.
+ *
  * Token: `--ash-admin-matrix-height`, how high the matrix gets before it scrolls.
  */
 
@@ -30,7 +34,9 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 const heading = (value, unknown) => text(value?.text) || unknown;
 
-function readCell(cell, {marked, gauges, unknown}) {
+const SIGNS = ["yes", "no"];
+
+function readCell(cell, {marked, signed, gauges, unknown}) {
   const said = isObject(cell) ? text(cell.text) : "";
   const known = said !== "" ? cell : {};
   const bare = !marked && known.recorded === true && known.mark === undefined;
@@ -40,6 +46,10 @@ function readCell(cell, {marked, gauges, unknown}) {
     mark: bare ? null : markEntry(known.mark),
     gauges: gauges.map((kind) => [kind, gaugeEntry(kind, known[kind])]),
     address: text(address) === "" ? "" : address,
+    // Only the value of a record is a yes or a no. Where nothing is known the mark says so alone, and any other
+    // words are written out: they say more than it does.
+    sign: signed && known.recorded === true && SIGNS.includes(known.sign) ? known.sign : null,
+    wordless: signed && known.recorded !== true && (said === "" || said === unknown),
   };
 }
 
@@ -49,7 +59,7 @@ function readCell(cell, {marked, gauges, unknown}) {
  */
 export function readMatrix(value, beside = [], unknown = DEFAULT_STRINGS.unknown) {
   const has = list(beside);
-  const how = {marked: has.includes("mark"), gauges: GAUGE_KINDS.filter((kind) => has.includes(kind)), unknown};
+  const how = {marked: has.includes("mark"), signed: has.includes("sign"), gauges: GAUGE_KINDS.filter((kind) => has.includes(kind)), unknown};
   const [corner, ...columns] = list(value?.columns).map((column) => heading(column, unknown));
   const rows = list(value?.rows).map((row) => {
     const [head, ...cells] = list(row?.cells);
@@ -57,7 +67,7 @@ export function readMatrix(value, beside = [], unknown = DEFAULT_STRINGS.unknown
     const paired = cells.length === columns.length;
     return {heading: heading(head, unknown), cells: columns.map((_, index) => readCell(paired ? cells[index] : null, how))};
   });
-  return {corner: corner ?? "", columns, rows};
+  return {corner: corner ?? "", columns, rows, signed: how.signed};
 }
 
 /** One of each mark that is in the grid, in the order it is met. */
@@ -66,6 +76,12 @@ export function marksIn({rows}) {
   for (const {cells} of rows)
     for (const {mark} of cells) if (mark) found.set(`${mark.mark} ${mark.evidence ?? ""} ${mark.label}`, mark);
   return [...found.values()];
+}
+
+/** The signs that are in the grid, a yes before a no, each with its word. */
+export function signsIn({rows}) {
+  const words = Object.fromEntries(rows.flatMap(({cells}) => cells.filter(({sign}) => sign).map((cell) => [cell.sign, cell.text])));
+  return SIGNS.filter((sign) => words[sign]).map((sign) => [sign, words[sign]]);
 }
 
 const MOVES = {
@@ -86,6 +102,8 @@ export function defineMatrixElement({
   lit,
   styles,
   renderMark,
+  renderSign,
+  renderSignedMark,
   renderGauged,
   renderReceiptButton,
   adminActionSpec,
@@ -182,6 +200,12 @@ export function defineMatrixElement({
           margin: var(--am-space-xs) 0 0;
           padding: 0;
           list-style: none;
+        }
+        .legend-sign {
+          display: flex;
+          align-items: center;
+          gap: var(--am-space-2xs);
+          font-size: var(--am-font-size-s);
         }
         /* A mark round its word alone. */
         .legend .am-mark-chip {
@@ -345,8 +369,7 @@ export function defineMatrixElement({
     }
 
     renderCell(cell, row, column, grid) {
-      const words = html`<span class="words">${cell.text}</span>`;
-      const value = cell.mark ? renderMark(cell.mark, words, {inline: true}) : words;
+      const value = this.renderValue(cell, this._state);
       return html`<td tabindex=${grid ? "-1" : nothing}>
         <div class="cell">
           ${renderGauged(cell.gauges, value, {inline: true})}${grid && cell.address !== ""
@@ -358,14 +381,21 @@ export function defineMatrixElement({
       </td>`;
     }
 
-    // Each cell says its own mark to a screen reader.
+    renderValue({sign, wordless, mark, text: said}, {signed}) {
+      if (mark && (sign || wordless)) return renderSignedMark(mark, sign, said);
+      if (sign) return renderSign(sign, said);
+      const words = html`<span class="words">${said}</span>`;
+      return mark ? renderMark(mark, words, {inline: true, signed}) : words;
+    }
+
+    // Each cell says its own value and its own mark to a screen reader.
     renderLegend(state) {
-      const marks = marksIn(state);
-      return marks.length === 0
-        ? nothing
-        : html`<ul class="legend" aria-hidden="true">
-            ${marks.map((mark) => html`<li>${renderMark(mark, nothing)}</li>`)}
-          </ul>`;
+      const [signs, marks] = [signsIn(state), marksIn(state)];
+      const entries = (items) => (items.length === 0 ? nothing : html`<ul class="legend" aria-hidden="true">${items}</ul>`);
+      return [
+        entries(signs.map(([sign, word]) => html`<li class="legend-sign">${renderSign(sign, nothing)}${word}</li>`)),
+        entries(marks.map((mark) => html`<li>${renderMark(mark, nothing, {signed: state.signed})}</li>`)),
+      ];
     }
   }
 

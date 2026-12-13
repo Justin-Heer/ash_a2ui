@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a cell that is a yes or a no, and a label that is not drawn (admin catalog 3.68.0)
+
+- `cell_sign :yes_no` on a `display :matrix` table whose `cell_field` is a boolean draws each cell as a tick
+  or a cross. It says what the value is, apart from `cell_mark` and `cell_evidence`, which say how it is
+  known, and goes with either or with neither. "Yes" or "No", translated, is the cell's name and tooltip, and
+  is under the table. A cell with no value to read is unknown, and never a no. See ADR 0036.
+- `hide_label true` on a `field` draws its value on a `:detail` card and in a record panel without its label,
+  which a screen reader still gets. Its `note` is still drawn. The basic catalog draws the label.
+- A surface that declares neither sends the payload it sent before.
+
 ### Added: a value against its limit (admin catalog 3.67.0)
 
 - `meter maximum: {:calc, :budget}` on a `field` draws its number as a bar, filled as far as it goes into its

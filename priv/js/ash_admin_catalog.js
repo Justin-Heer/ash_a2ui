@@ -637,7 +637,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.67.0";
+export const ADMIN_CATALOG_VERSION = "3.68.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1247,6 +1247,8 @@ export function buildSchemas(basicCatalog = null) {
       note: Str.optional(),
       emptyText: Str.optional(),
       hideWhenEmpty: Bool.optional(),
+      // 3.68: the label is the value's name, and is not drawn.
+      hideLabel: Bool.optional(),
       // 1.17: a steps field's normalized steps, drawn as a numbered stepper.
       steps: DynamicValueSchema.nullable().optional(),
       // 3.1: how a review field's value was filled in: its state and citation.
@@ -1944,7 +1946,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
   const renderReceiptButton = createReceiptButton({html, renderActionButton});
 
   // 3.62: a value with its mark round it.
-  const {styles: markStyles, renderMark, renderGauged} = valueMarks({html, css, nothing});
+  const {styles: markStyles, renderMark, renderSign, renderSignedMark, renderGauged} = valueMarks({html, css, nothing});
   // 3.67: and against its limit.
   const {styles: meterStyles, renderMeter} = valueMeter({html, css, nothing});
 
@@ -2247,6 +2249,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     tag: TAGS.matrixGrid,
     styles: [shared, buttons, content, markStyles],
     renderMark,
+    renderSign,
+    renderSignedMark,
     renderGauged,
     renderReceiptButton,
     adminActionSpec,
@@ -6777,6 +6781,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     const tag = TAGS.fieldDisplay;
     if (customElements.get(tag)) return;
 
+    /** The field's name. 3.68: one that is hidden is there for a screen reader, and its note is for everyone. */
+    const renderLabel = ({label, note, hideLabel}) => {
+      const said = note ? html` <span class="field-note">${str(note)}</span>` : nothing;
+      if (hideLabel !== true) return html`<dt class="field-label">${str(label)}${said}</dt>`;
+      return html`<dt class="field-label ${note ? "" : "sr-only"}"><span class=${note ? "sr-only" : nothing}>${str(label)}</span>${said}</dt>`;
+    };
+
     class AshAdminFieldDisplay extends A2uiLitElement {
       static styles = [
         shared,
@@ -6968,6 +6979,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             grid-column: 2;
             margin: 0;
           }
+          /* 3.68: without its label a value has the whole width. What only a screen reader gets is placed, and stays in
+             its field. */
+          .field[data-label-hidden] {
+            position: relative;
+            grid-template-columns: minmax(0, 1fr);
+          }
+          .field[data-label-hidden] :is(.field-review, .field-action, .field-edit-error) {
+            grid-column: 1;
+          }
           /* With :host, or in the light DOM the rules above, which get the element's name there, are the stronger. */
           @container (max-width: 29.99rem) {
             :host .field {
@@ -7130,8 +7150,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const name = [str(props.label), str(spoken)].filter(Boolean).join(": ");
 
         return html`
-          <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region} ?data-changed=${draft}>
-            <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
+          <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region} ?data-changed=${draft}>
+            ${renderLabel(props)}
             <dd class="field-value">${this._amEditing
               ? this.renderEditInput(props)
               : this.marked(
@@ -7216,8 +7236,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           const review = reviewEntry(props.review);
           const region = regionAddresses(review) || nothing;
           return html`
-            <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
-              <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
+            <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
+              ${renderLabel(props)}
               <dd
                 class="field-value"
                 data-a2ui-masked
@@ -7255,8 +7275,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
         if (empty && props.emptyText) {
           return html`
-            <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
-              <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
+            <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
+              ${renderLabel(props)}
               <dd class="field-value field-value-empty">${this.marked(props, str(props.emptyText), previewed)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
@@ -7268,8 +7288,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           const tone = props.badgeTone ? badgeTone(props.badgeTone) : "neutral";
           const help = str(props.badgeHelp);
           return html`
-            <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
-              <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
+            <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
+              ${renderLabel(props)}
               <dd class="field-value">
                 ${this.marked(
                   props,
@@ -7285,8 +7305,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
         if (steps) {
           return html`
-            <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
-              <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
+            <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
+              ${renderLabel(props)}
               <dd class="field-value">${this.marked(props, renderSteps(steps), previewed)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
@@ -7295,8 +7315,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
         if (links.length > 0) {
           return html`
-            <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
-              <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
+            <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
+              ${renderLabel(props)}
               <dd class="field-value">${this.marked(props, renderLinks(this, links), previewed)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
@@ -7306,8 +7326,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         if (isBoolean) {
           const value = formatDisplayValue(props.value, props.format);
           return html`
-            <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
-              <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
+            <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
+              ${renderLabel(props)}
               <dd class="field-value">
                 ${this.marked(
                   props,
@@ -7321,8 +7341,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         }
 
         return html`
-          <dl class="field" data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
-            <dt class="field-label">${str(props.label)}${props.note ? html` <span class="field-note">${str(props.note)}</span>` : nothing}</dt>
+          <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
+            ${renderLabel(props)}
             <dd class="field-value">${this.marked(props, renderValue(props.value, props.format), previewed)}${this.renderReceipt(props)}</dd>
           ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>

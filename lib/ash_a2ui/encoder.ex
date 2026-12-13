@@ -2810,6 +2810,7 @@ defmodule AshA2ui.Encoder do
     |> put_masked_binding(view, view.resource, field, %{
       "@path" => "/ui/panel/record/_masked/#{field}"
     })
+    |> put_hidden_label(view, field)
   end
 
   # Catalog 3.12: the `masked` binding rides only on fields a field policy
@@ -2943,6 +2944,7 @@ defmodule AshA2ui.Encoder do
         |> put_mark_unsaved(view)
         |> put_empty_text(view, field)
         |> put_field_note(view, field)
+        |> put_hidden_label(view, field)
         |> maybe_put("hideWhenEmpty", hide_when_empty?(detail, field, marks) || nil)
       end)
 
@@ -3328,6 +3330,14 @@ defmodule AshA2ui.Encoder do
 
       _none ->
         display
+    end
+  end
+
+  # Catalog 3.68: the label is the value's name, and is not drawn.
+  defp put_hidden_label(display, view, field) do
+    case view.fields[field] do
+      %{hide_label: true} -> Map.put(display, "hideLabel", true)
+      _drawn -> display
     end
   end
 

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 
 import {admin, mergedCatalog} from "./catalogs.mjs";
 import {mountHook} from "./harness.mjs";
-import {marksIn, readMatrix} from "../../priv/js/ash_admin_matrix.js";
+import {marksIn, readMatrix, signsIn} from "../../priv/js/ash_admin_matrix.js";
 
 async function settle(rounds = 8) {
   for (let i = 0; i < rounds; i++) await new Promise((resolve) => setTimeout(resolve, 0));
@@ -81,6 +81,42 @@ test("each mark is in the legend one time", () => {
   assert.deepEqual(marksIn(readMatrix({columns, rows}, ["mark"])).map(({label}) => label), ["Admitted", "Unknown", "Conflicting"]);
 });
 
+const SIGNED = ["mark", "sign"];
+
+test("the value of a record has the sign that it came with, and another one has none", () => {
+  const signOf = (cell, beside = SIGNED) => read([cell], beside).length && readMatrix({columns: columns.slice(0, 2), rows: [{cells: [{text: "r"}, cell]}]}, beside).rows[0].cells[0];
+  const yes = {text: "Yes", recorded: true, sign: "yes", mark: ADMITTED};
+  assert.deepEqual([signOf(yes).sign, signOf(yes).text, signOf(yes).mark], ["yes", "Yes", ADMITTED]);
+  // Not declared, not of a record, or not a sign.
+  for (const [cell, beside] of [
+    [yes, ["mark"]],
+    [{...yes, recorded: false}],
+    [{...yes, recorded: undefined}],
+    [{...yes, text: ""}],
+    [{...yes, sign: "maybe"}],
+    [{...yes, sign: true}],
+    [{...yes, sign: undefined}],
+  ])
+    assert.equal(signOf(cell, beside).sign, null, JSON.stringify(cell));
+});
+
+test("only a cell that says no more than that it is not known is without its words", () => {
+  const wordless = (cell, beside = SIGNED) => read([cell, cell], beside)[0].wordless;
+  assert.equal(wordless({text: "Not known", recorded: false, mark: UNKNOWN}), true);
+  assert.equal(wordless(null), true);
+  assert.equal(wordless({text: "Not known", recorded: false, mark: UNKNOWN}, ["mark"]), false);
+  for (const text of ["Hidden", "No value", "More than one record"]) assert.equal(wordless({text, recorded: false, mark: UNKNOWN}), false);
+  assert.equal(wordless({text: "Yes", recorded: true, sign: "yes"}), false);
+});
+
+test("the signs that are there are under the table, each with its word", () => {
+  const cell = (sign, text) => ({text, recorded: true, sign, mark: ADMITTED});
+  const signs = (...cells) => signsIn(readMatrix({columns, rows: [{cells: [{text: "r"}, ...cells]}]}, SIGNED));
+  assert.deepEqual(signs(cell("no", "Non"), cell("yes", "Oui")), [["yes", "Oui"], ["no", "Non"]]);
+  assert.deepEqual(signs(cell("no", "Non"), null), [["no", "Non"]]);
+  assert.deepEqual(signs(null, null), []);
+});
+
 const RECEIPT = {label: "Receipt for Outcome", action: "context_select", context: {context: "receipt"}};
 const MATRIX = {
   columns,
@@ -141,6 +177,21 @@ test("without a receipt there is nothing to press, whatever a cell carries", asy
   const {root} = await mount();
   assert.equal(root.querySelectorAll("button").length, 0);
   assert.equal(root.querySelector("table").getAttribute("role"), null);
+});
+
+test("a sign is in the place of its word, which is the name and the tooltip of the cell", async () => {
+  const {root, write} = await mount({beside: SIGNED});
+  const accepted = {mark: "admitted", label: "Accepted as evidence", evidence: "accepted"};
+  const cells = [{text: "dosage"}, {text: "Yes", recorded: true, sign: "yes", mark: accepted}, {text: "Not known", recorded: false, mark: UNKNOWN}];
+  await write({columns, rows: [{cells}]});
+  const [yes, none] = root.querySelectorAll("td");
+  const words = (element) => element.textContent.replace(/\s+/g, " ").trim();
+  assert.deepEqual([words(yes), yes.querySelector("[title]").title], ["Accepted as evidence: Yes", "Accepted as evidence: Yes"]);
+  assert.deepEqual([words(none), none.querySelector("[title]").title], ["Unknown: Not known", "Unknown: Not known"]);
+  assert.equal(yes.querySelectorAll("svg").length, 1, "the one tick is that of the value");
+  assert.equal(yes.querySelectorAll(".words").length, 0);
+  assert.deepEqual([...root.querySelectorAll(".legend")].map((list) => list.querySelectorAll("li").length), [1, 2]);
+  assert.equal(root.querySelectorAll(".legend")[1].querySelector("li").querySelectorAll("svg").length, 0);
 });
 
 test("a grid that nothing is bound to draws nothing, and does not fail", async () => {

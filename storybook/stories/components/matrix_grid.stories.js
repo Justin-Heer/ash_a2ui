@@ -123,6 +123,128 @@ export const Gauges = story(
   },
 );
 
+// Cells that are a yes or a no (`cell_sign :yes_no`). The server sends the word and the sign.
+const signed = (sign, mark, more = {}) => ({text: {yes: "Yes", no: "No"}[sign], recorded: true, sign, ...(mark ? {mark} : {}), ...more});
+const said = (surface) => cellsOf(surface).map(textOf);
+/** Each cell of a yes or a no shows its sign alone, with its word as its name and its tooltip. */
+const signs = (surface) =>
+  cellsOf(surface).map((element) => {
+    const sign = element.querySelector(".am-sign");
+    if (!sign) return null;
+    const word = sign.querySelector(".sr-only");
+    const {width, height} = word.getBoundingClientRect();
+    expect([width, height], "the word is for a screen reader").toEqual([1, 1]);
+    expect(sign.querySelector("svg").getBoundingClientRect().width).toBeGreaterThanOrEqual(12);
+    expect(element.querySelector("[title]").title).toContain(textOf(word));
+    expect(getComputedStyle(sign.querySelector("svg")).fill, "a sign is lines").toBe("none");
+    const mark = element.querySelector('[data-mark="authorized"]');
+    if (mark) expect(mark.getBoundingClientRect().right - sign.getBoundingClientRect().right, "it is beside the notch").toBeGreaterThanOrEqual(8);
+    return sign.dataset.sign;
+  });
+const legends = (surface) => part(surface, ".legend").map((list) => [...list.children].map((item) => textOf(item).replace(/ ?: ?$/, "")));
+/** The columns of signs are as wide as each other. */
+const even = (surface) => {
+  const widths = part(surface, "tbody tr:first-child td").map((element) => element.offsetWidth);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2);
+};
+
+/** A yes is a tick and a no a cross, in the ink of words. What nobody recorded is neither: it is hatched. */
+export const Signs = story(
+  grid(
+    ["Rule", "1041", "1042", "1043"],
+    [
+      ["Signed by both", signed("yes"), signed("no"), signed("yes")],
+      ["Within the limit", signed("no"), unfilled(), signed("yes")],
+      ["Dated", signed("yes"), unfilled("Hidden"), unfilled("More than one record")],
+    ],
+  ),
+  {
+    args: {beside: ["sign"]},
+    play: async ({canvasElement}) => {
+      const surface = await drawn(canvasElement);
+      expect(signs(surface)).toEqual(["yes", "no", "yes", "no", null, "yes", "yes", null, null]);
+      expect(said(surface)).toEqual(["Yes", "No", "Yes", "No", "Unknown : Not known", "Yes", "Yes", "Unknown : Hidden", "Unknown : More than one record"]);
+      expect(legends(surface)).toEqual([["Yes", "No"], ["Unknown"]]);
+      // A no is an answer: it has the colour of a yes, and that is the colour of words.
+      const inks = part(surface, "td .am-sign:not(.am-mark *)").map((sign) => getComputedStyle(sign).color);
+      expect(new Set([...inks, getComputedStyle(part(surface, "td")[0]).color]).size).toBe(1);
+    },
+  },
+);
+
+const KINDS = Object.keys(WORDS);
+const COLUMNS = ["Mark", "Yes", "No", "Not known"];
+/** The sign is what the value is, and the mark round it how that is known: any of the one goes with any of the other. */
+export const SignsMarked = story(
+  grid(COLUMNS, KINDS.map((mark) => [WORDS[mark], signed("yes", marked(mark)), signed("no", marked(mark)), unfilled()])),
+  {
+    args: {beside: ["mark", "sign"]},
+    play: async ({canvasElement}) => {
+      const surface = await drawn(canvasElement);
+      expect(signs(surface)).toEqual(KINDS.flatMap(() => ["yes", "no", null]));
+      expect(marks(surface)).toEqual(KINDS.flatMap((mark) => [mark, mark, "unknown"]));
+      expect(said(surface)).toEqual(KINDS.flatMap((mark) => [`${WORDS[mark]} : Yes`, `${WORDS[mark]} : No`, "Unknown : Not known"]));
+      expect(legends(surface)).toEqual([["Yes", "No"], ["Proposed", "Unknown", "Observed", "Admitted", "Authorized", "Stale"]]);
+    },
+  },
+);
+
+/** With evidence. A tick is a yes and nothing else, so accepted evidence has none of its own here, nor under the table. */
+export const SignsEvidence = story(
+  grid(
+    COLUMNS,
+    STATES.map((state) => [EVIDENCE[state][1], signed("yes", evidenced(state)), signed("no", evidenced(state)), unfilled()]),
+  ),
+  {
+    args: {beside: ["mark", "sign"]},
+    play: async ({canvasElement}) => {
+      const surface = await drawn(canvasElement);
+      expect(signs(surface)).toEqual(STATES.flatMap(() => ["yes", "no", null]));
+      expect(said(surface).slice(9, 15)).toEqual([
+        "Accepted as evidence : Yes",
+        "Accepted as evidence : No",
+        "Unknown : Not known",
+        "Established fact : Yes",
+        "Established fact : No",
+        "Unknown : Not known",
+      ]);
+      const tick = part(surface, '.legend-sign [data-sign="yes"] path')[0].getAttribute("d");
+      const ticks = part(surface, "path").filter((path) => path.getAttribute("d") === tick);
+      expect(ticks.filter((path) => !path.closest('[data-sign="yes"]'))).toEqual([]);
+    },
+  },
+);
+
+/** With everything else a cell can have, where there is little room, from right to left. */
+export const SignsReceipts = story(
+  grid(
+    ["Rule", ...Array.from({length: 9}, (_, index) => `${1041 + index}`)],
+    Array.from({length: 6}, (_, row) => [
+      `Rule ${row + 1}`,
+      ...Array.from({length: 9}, (_, column) =>
+        (row * 9 + column) % 7 === 3
+          ? unfilled(undefined, {assurance: assurance(null), receipt: []})
+          : signed((row + column) % 3 ? "yes" : "no", marked(KINDS[(row + column) % 4]), {
+              assurance: assurance((row + column) % 6),
+              receipt: [{address: `r/${row}/${column}`}],
+            }),
+      ),
+    ]),
+  ),
+  {
+    args: {beside: ["mark", "assurance", "receipt", "sign"], receipt: RECEIPT},
+    parameters: {width: 360},
+    play: async ({canvasElement, args}) => {
+      canvasElement.querySelector("a2ui-surface").parentElement.dir = "rtl";
+      const surface = await drawn(canvasElement);
+      expect(signs(surface).filter(Boolean).length).toBe(46);
+      even(surface);
+      await userEvent.click(cellsOf(surface)[0].querySelector("button"));
+      await waitFor(() => expect(JSON.stringify(args.onAction.mock.lastCall?.[0])).toContain('"value":"r/0/0"'));
+    },
+  },
+);
+
 const wide = (rows, columns, more = () => ({})) => {
   const kinds = Object.keys(WORDS);
   return grid(

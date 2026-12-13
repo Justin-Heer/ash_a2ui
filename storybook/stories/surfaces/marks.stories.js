@@ -491,6 +491,41 @@ export const LongFirstColumn = {
   },
 };
 
+const VALUES = {yes: "Yes", no: "No"};
+const signedMatrix = (rows) => ({
+  render: ({onAction}) =>
+    renderMessages(
+      createSurface(
+        [
+          basic("root", "Column", {children: ["matrix"]}),
+          {id: "matrix", component: "matrixGrid", label: "Rules", matrix: at("/_matrix_rules"), beside: ["mark", "sign"]},
+        ],
+        {
+          _matrix_rules: {
+            columns: [{text: "Rule"}, {text: "1041"}],
+            rows: rows.map(([mark, sign]) => ({
+              cells: [{text: mark.label}, {text: VALUES[sign] ?? "Not known", recorded: Boolean(sign), ...(sign ? {sign} : {}), mark}],
+            })),
+          },
+        },
+      ),
+      {onAction},
+    ),
+});
+const SIGNED = {width: 48, height: 34, selector: "td .am-mark", keep: ".am-mark-glyph"};
+/** A yes, a no and what is not known are told apart by their shape alone, in the same mark. */
+export const SignsWithoutColour = withoutColour(signedMatrix([[entry("admitted"), "yes"], [entry("admitted"), "no"], [entry("unknown"), null]]), {
+  ...SIGNED,
+  kind: "sign",
+  among: ["yes", "no", "none"],
+});
+/** And so is every state of evidence round one of them. */
+export const SignedEvidenceWithoutColour = withoutColour(signedMatrix(STATES.map((state) => [evidence(state), "no"])), {
+  ...SIGNED,
+  kind: "evidence",
+  among: STATES,
+});
+
 /** Two states of one mark have the same outline, and the sign tells them apart. */
 export const EvidenceWithoutColour = withoutColour(Evidence, {width: 160, height: 60, kind: "evidence", among: STATES, keep: ".am-mark-glyph"});
 

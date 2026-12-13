@@ -92,13 +92,37 @@ defmodule AshA2ui.Matrix do
   `"receipt"`, a list of one `{address}`, or of none. Its `"recorded"` is
   whether the text is the value of a record.
 
+  ## Cells that are a yes or a no
+
+      component :table do
+        display :matrix
+        row_field :rule
+        column_field :case_name
+        cell_field :holds
+        cell_sign :yes_no
+        cell_mark {:calc, :holds_mark}
+      end
+
+  `cell_sign :yes_no` draws a boolean `cell_field` as a tick or a cross (admin
+  catalog 3.68, ADR 0036). It says what the value is. A mark and an evidence say
+  how it is known, so it goes with either of them, with the other options, or
+  alone. It reads no field: the sign is of the value itself, and cannot
+  disagree with it.
+
+  The cell's text is "Yes" or "No" in the reader's language, which is the name
+  and the tooltip of the sign, and what the basic catalog draws. The cell
+  carries it as `"sign"` (`"yes"` or `"no"`) as well. Where there is no value to
+  read there is no sign, and the cell is unknown as above: hatched, and never
+  a "no".
+
   ## Rules
 
   Rules (`validate/2`, run at compile time by
   `AshA2ui.Verifiers.VerifyTableDisplays` and over composed surfaces):
   `:table` only; `row_field`, `column_field` and `cell_field` are required,
   distinct public attributes of the table's resource, among its `fields`
-  when it declares them; no `sections`, `row_layout`, `row_actions`,
+  when it declares them; `cell_sign` only where the `cell_field` is a boolean;
+  no `sections`, `row_layout`, `row_actions`,
   `bulk_actions` or `editable`; and the options of a matrix only with
   `display :matrix`. `AshA2ui.Verifiers.VerifyMarks` and
   `AshA2ui.Verifiers.VerifyReceipts` check what the cells have beside them.
@@ -128,7 +152,7 @@ defmodule AshA2ui.Matrix do
           row_field: atom,
           column_field: atom,
           cell_field: atom,
-          beside: [Mark.channel() | :receipt]
+          beside: [Mark.channel() | :receipt | :sign]
         }
 
   @typedoc "What a matrix declares of its cells, shaped as a row layout declares it of its title."
@@ -158,15 +182,13 @@ defmodule AshA2ui.Matrix do
   def resolve(_component), do: nil
 
   defp declared(component) do
-    case beside(component) do
-      nil ->
-        []
+    beside = beside(component) || %{}
 
-      beside ->
-        marked? = not is_nil(beside.mark) or not is_nil(beside.evidence)
-        others = for option <- [:assurance, :disagreement, :receipt], beside[option], do: option
-        if marked?, do: [:mark | others], else: others
-    end
+    marked = if beside[:mark] || beside[:evidence], do: [:mark], else: []
+    others = for option <- [:assurance, :disagreement, :receipt], beside[option], do: option
+    sign = if component.cell_sign, do: [:sign], else: []
+
+    marked ++ others ++ sign
   end
 
   @doc false
@@ -215,13 +237,14 @@ defmodule AshA2ui.Matrix do
     with :ok <- validate_table(component),
          :ok <- validate_required(component),
          :ok <- validate_distinct(component),
-         :ok <- validate_compatible(component) do
-      validate_fields(component, resource)
+         :ok <- validate_compatible(component),
+         :ok <- validate_fields(component, resource) do
+      validate_sign(component, resource)
     end
   end
 
   def validate(component, _resource) do
-    case Enum.find(@options ++ Keyword.values(@beside), &Map.get(component, &1)) do
+    case Enum.find(@options ++ Keyword.values(@beside) ++ [:cell_sign], &Map.get(component, &1)) do
       nil -> :ok
       option -> {:error, option, "#{option} is only supported with display :matrix"}
     end
@@ -288,6 +311,17 @@ defmodule AshA2ui.Matrix do
           {:cont, :ok}
       end
     end)
+  end
+
+  defp validate_sign(%{cell_sign: sign}, resource) when is_nil(sign) or is_nil(resource), do: :ok
+
+  defp validate_sign(%{cell_field: field}, resource) do
+    if Ash.Type.get_type(ResourceInfo.attribute(resource, field).type) == Ash.Type.Boolean,
+      do: :ok,
+      else:
+        {:error, :cell_sign,
+         "cell_sign :yes_no draws a cell as a yes or a no, and cell_field #{inspect(field)} " <>
+           "is not a boolean"}
   end
 
   @doc """
@@ -473,17 +507,22 @@ defmodule AshA2ui.Matrix do
     # What the record says, under a mark that is unknown unless it has one. With
     # records that were not read there may be another one for this cell.
     beside =
-      for channel <- config.beside, into: %{} do
+      for channel <- config.beside, channel != :sign, into: %{} do
         {to_string(channel), row["_#{channel}_#{field}"]}
       end
 
     beside = if unknown.partial?, do: Map.put(beside, "mark", unknown.mark), else: beside
 
     doubted = Map.put_new(beside, "mark", unknown.mark)
+    sign = if :sign in config.beside, do: sign(value)
 
     cond do
       hidden?(row, config.cell_field) ->
         Map.merge(doubted, %{"text" => value, "recorded" => false})
+
+      sign ->
+        text = Map.fetch!(unknown.signs, sign)
+        Map.merge(beside, %{"text" => text, "recorded" => true, "sign" => sign})
 
       not nothing?(value) ->
         Map.merge(beside, %{"text" => said(value), "recorded" => true})
@@ -497,17 +536,24 @@ defmodule AshA2ui.Matrix do
     end
   end
 
+  defp sign(true), do: "yes"
+  defp sign(false), do: "no"
+  defp sign(_value), do: nil
+
   # The cells that no one record fills, and the words of the others.
   defp unknown_cell(l10n, beside) do
     mark = Mark.wire(:unknown, l10n)
 
     nothing =
-      for kind <- beside, kind != :mark, into: %{"mark" => mark, "recorded" => false} do
+      for kind <- beside,
+          kind not in [:mark, :sign],
+          into: %{"mark" => mark, "recorded" => false} do
         {to_string(kind), if(kind == :receipt, do: [], else: Gauge.wire(kind, nil, l10n))}
       end
 
     %{
       mark: mark,
+      signs: %{"yes" => L10n.t(l10n, msg("Yes")), "no" => L10n.t(l10n, msg("No"))},
       empty: L10n.t(l10n, msg("No value")),
       none: Map.put(nothing, "text", L10n.t(l10n, msg("Not known"))),
       several: Map.put(nothing, "text", L10n.t(l10n, msg("More than one record")))
