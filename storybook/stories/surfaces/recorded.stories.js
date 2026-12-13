@@ -115,3 +115,15 @@ export const RecipeCompare = {
   loaders: [() => load("recipe_compare")],
   play: says("Check the fuel pump", "Order dressings"),
 };
+
+// Fields, components and a board named as predicates (`:complete?` beside `:complete`). An id with a `?` in it would
+// leave the page empty.
+export const PredicateNames = {
+  loaders: [() => load("predicate_names_admin")],
+  play: async (story) => {
+    await says("Every lane", "Nightly", "Third")(story);
+    const bands = deepElements(story.canvasElement).filter((element) => element.dataset.swimlaneTone === "danger");
+    expect(bands).toHaveLength(1);
+  },
+};
+export const PredicateNamesBasic = {loaders: [() => load("predicate_names_basic")], play: PredicateNames.play};

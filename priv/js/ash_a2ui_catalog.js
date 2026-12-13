@@ -546,6 +546,12 @@ function componentIdOf(element) {
   }
 }
 
+// The name inside a component's id. An id is an identifier, so the encoder writes a character of a name that an
+// identifier cannot hold as `_x<hex>_` (`AshA2ui.ComponentId`); this reads it back.
+function nameInId(id) {
+  return id.replace(/_x([0-9A-F]+)_/g, (_mark, hex) => String.fromCodePoint(parseInt(hex, 16)));
+}
+
 // The tone of a basic Button (the encoder's `put_button_tone/2`): an action
 // that refuses, removes or stops says so in the component's own metadata,
 // `@metadata: {extensions: {ash_a2ui: {tone: "danger"}}}`, where the
@@ -658,7 +664,7 @@ const WIZARD_STEP_PAGE = /^form_step_(.+)$/;
 function markStep(element) {
   const match = WIZARD_STEP_PAGE.exec(componentIdOf(element));
   if (match) {
-    element.setAttribute("data-a2ui-step", match[1]);
+    element.setAttribute("data-a2ui-step", nameInId(match[1]));
   } else {
     element.removeAttribute("data-a2ui-step");
   }
@@ -2227,7 +2233,7 @@ function defineColumnElement({A2uiLitElement, A2uiController, ColumnApi, lit}) {
       if (typeof id !== "string" || !/^swimlane_.+/.test(id)) return null;
       const children = (this.controller?.props?.children ?? []).map(childRefId);
       if (!children.includes(`${id}_header`) || !children.includes(`${id}_cells`)) return null;
-      return id.slice("swimlane_".length);
+      return nameInId(id.slice("swimlane_".length));
     }
 
     // Paints a swimlane row from its tone: the band background, a border in

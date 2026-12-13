@@ -120,6 +120,21 @@ test("basic: inputs carry the path they bind, steps and the panel's buttons thei
   ]);
 });
 
+test("a step is named as it was declared, whatever its page's id is written as", async () => {
+  // `who?`, as AshA2ui.ComponentId writes it.
+  const id = "form_step_who_x3F_";
+  const predicate = wizard.map((component) =>
+    component.id === "form_step_who"
+      ? {...component, id}
+      : component.id === "root"
+        ? {...component, children: component.children.map((child) => (child === "form_step_who" ? id : child))}
+        : component,
+  );
+  const model = {...wizardModel, ui: {feedback: feedback(), wizard: {index: 0, steps: [{name: "who?"}]}}};
+  const {element} = await mount(mergedCatalog.id, predicate, model);
+  assert.deepEqual(attributeOf(element, "[data-a2ui-step]", "data-a2ui-step").sort(), ["who?", "who?.back", "who?.next"]);
+});
+
 test("admin: inputs, the grid's primary action and the action bar's submit carry their anchors", async () => {
   const components = [
     {id: "root", component: "Column", children: ["grid", "form_input_title", "action_bar"]},

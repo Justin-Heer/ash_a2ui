@@ -347,7 +347,7 @@ defmodule AshA2ui.Manifest do
   import AshA2ui.Gettext, only: [msg: 1]
 
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.Encoder
+  alias AshA2ui.{ComponentId, Encoder}
   alias AshA2ui.Experience
   alias AshA2ui.Gettext.Metadata
   alias AshA2ui.L10n
@@ -1093,7 +1093,8 @@ defmodule AshA2ui.Manifest do
   # The admin catalog's pager: its Previous and Next controls.
   defp page_anchor(view, %{query: %{}} = table, id) do
     if Experience.admin?(view) do
-      pager = ~s([data-a2ui-pager="pagination#{table_suffix(view, table)}"])
+      pager_id = ComponentId.encode("pagination#{table_suffix(view, table)}")
+      pager = ~s([data-a2ui-pager="#{pager_id}"])
 
       [
         %{
@@ -1192,10 +1193,17 @@ defmodule AshA2ui.Manifest do
   # runtime suffix per section).
   defp component_id(view, table) do
     cond do
-      table.sections || table.component.display not in [:list, :rows, :cards, :compact] -> nil
-      Experience.admin?(view) -> "data_grid#{table_suffix(view, table)}"
-      table.component.row_layout -> "record_row#{table_suffix(view, table)}_body"
-      true -> "record_row#{table_suffix(view, table)}_content"
+      table.sections || table.component.display not in [:list, :rows, :cards, :compact] ->
+        nil
+
+      Experience.admin?(view) ->
+        ComponentId.encode("data_grid#{table_suffix(view, table)}")
+
+      table.component.row_layout ->
+        ComponentId.encode("record_row#{table_suffix(view, table)}_body")
+
+      true ->
+        ComponentId.encode("record_row#{table_suffix(view, table)}_content")
     end
   end
 
