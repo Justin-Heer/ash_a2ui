@@ -43,3 +43,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0034](0034-a-cell-without-one-record-is-unknown.md) | A cell without one record to show is unknown | proposed |
 | [0035](0035-a-limit-nobody-set-is-not-no-limit.md) | A limit that nobody set is not "no limit" | proposed |
 | [0036](0036-a-sign-says-what-a-value-is.md) | A sign says what a value is, and a mark how it is known | proposed |
+| [0037](0037-sources-that-disagree-are-not-unknown.md) | Sources that disagree are not unknown | proposed |

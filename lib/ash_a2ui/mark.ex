@@ -11,7 +11,7 @@ defmodule AshA2ui.Mark do
         mark :proposed
       end
 
-  There are six:
+  There are seven:
 
   | Mark | Says | Drawn as |
   |---|---|---|
@@ -20,6 +20,7 @@ defmodule AshA2ui.Mark do
   | `:admitted` | Accepted, by a person or by a rule that a person approved. | A solid outline |
   | `:authorized` | A grant, or an effect that may run. | A solid outline with a notch in its corner |
   | `:unknown` | Nothing vouches for it. | Hatching, the words on a solid ground |
+  | `:conflicting` | Its sources disagree, and nobody has settled it (3.70, ADR 0037). | A double outline |
   | `:stale` | Was accepted. Something it rests on has changed. | A dotted outline and a clock |
 
   The outline and the word tell the marks apart. Colour only repeats them.
@@ -72,9 +73,10 @@ defmodule AshA2ui.Mark do
   alias AshA2ui.{Evidence, Field, Gauge, L10n, Matrix, Meter}
   alias Spark.Dsl.Extension
 
-  @marks [:proposed, :observed, :admitted, :authorized, :unknown, :stale]
+  @marks [:proposed, :observed, :admitted, :authorized, :unknown, :conflicting, :stale]
 
-  @type mark :: :proposed | :observed | :admitted | :authorized | :unknown | :stale
+  @type mark ::
+          :proposed | :observed | :admitted | :authorized | :unknown | :conflicting | :stale
 
   @typedoc "What a `field` or a `row_layout` declares."
   @type declared :: mark | {:calc, atom}
@@ -119,6 +121,7 @@ defmodule AshA2ui.Mark do
   def label(:admitted, l10n), do: L10n.t(l10n, msg("Admitted"))
   def label(:authorized, l10n), do: L10n.t(l10n, msg("Authorized"))
   def label(:unknown, l10n), do: L10n.t(l10n, msg("Unknown"))
+  def label(:conflicting, l10n), do: L10n.t(l10n, msg("Conflicting"))
   def label(:stale, l10n), do: L10n.t(l10n, msg("Stale"))
 
   # --- what a surface declares --------------------------------------------------------

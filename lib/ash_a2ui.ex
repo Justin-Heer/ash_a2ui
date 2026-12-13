@@ -297,9 +297,9 @@ defmodule AshA2ui do
         doc: """
         Whether this field's value is a fact, a suggestion or not known, drawn
         with it in tables, on `:detail` cards and in the form's record panel:
-        `:proposed`, `:observed`, `:admitted`, `:authorized`, `:unknown` or
-        `:stale`, or `{:calc, :name}` to read the mark of each record from
-        another public field. A record with no mark there, or one its reader
+        `:proposed`, `:observed`, `:admitted`, `:authorized`, `:unknown`,
+        `:conflicting` or `:stale`, or `{:calc, :name}` to read the mark of each
+        record from another public field. A record with no mark there, or one its reader
         may not see, is `:unknown`. `:authorized` needs a resource that
         declares `effects`. See `AshA2ui.Mark`. Admin catalog 3.62.
         """

@@ -120,12 +120,24 @@ defmodule AshA2ui.TableDisplays.MarkedMatrixTest do
       grid = grid(EvidencedMatrixUI, [], "table")
 
       assert cell(grid, "dosage", "Baseline")["mark"] ==
-               %{"mark" => "unknown", "label" => "Conflicting", "evidence" => "conflicting"}
+               %{"mark" => "conflicting", "label" => "Conflicting", "evidence" => "conflicting"}
 
       assert cell(grid, "triage", "Baseline")["mark"] == @unknown
       # An arm of the trial with no record at all.
       assert cell(grid, "dosage", "Shadow") ==
                %{"text" => "Not known", "recorded" => false, "mark" => @unknown}
+    end
+
+    test "with no value is not known while its sources disagree" do
+      result!("dosage", nil, nil, %{arm: :baseline, outcome_evidence: "conflicting"})
+      result!("triage", nil, nil, %{arm: :baseline, outcome_evidence: "established"})
+      grid = grid(EvidencedMatrixUI, [], "table")
+
+      assert %{"text" => "Not known", "recorded" => false, "mark" => %{"mark" => "conflicting"}} =
+               cell(grid, "dosage", "Baseline")
+
+      assert %{"text" => "No value", "mark" => %{"mark" => "admitted"}} =
+               cell(grid, "triage", "Baseline")
     end
 
     test "has a mark that nobody knows as unknown" do

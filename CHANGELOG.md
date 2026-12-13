@@ -12,6 +12,13 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Changed: sources that disagree have a mark of their own (admin catalog 3.70.0)
+
+- `:conflicting` is a seventh mark, drawn as a double outline. `evidence :conflicting` decides it, where it
+  decided `:unknown`, so hatching again means unknown and nothing else. See ADR 0037.
+- What changes for a surface that declares `evidence`: the outline of a value whose state is `conflicting`.
+  Its words, its sign and its tint are the same. An empty cell of a matrix under it is still "Not known".
+
 ### Added and fixed: what a theme can set of a mark, a measure and a matrix (admin catalog 3.69.0)
 
 - Tokens: `--ash-admin-mark-padding-block`, `-padding-inline` and `-gap`; `--ash-admin-assurance-width`,

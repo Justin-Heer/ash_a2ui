@@ -138,8 +138,8 @@ on `/detail/<context>` and in the record panel's `/ui/panel/record`:
 {"score": 72, "_mark_score": {"mark": "proposed", "label": "Proposed"}}
 ```
 
-`mark` is one of `proposed`, `observed`, `admitted`, `authorized`, `unknown` and `stale`, and `label` its
-words in the reader's language. The key is always there for a marked field, and the server has already
+`mark` is one of `proposed`, `observed`, `admitted`, `authorized`, `unknown`, `conflicting` and `stale`, and
+`label` its words in the reader's language. The key is always there for a marked field, and the server has already
 made `unknown` of everything that is not a mark (`AshA2ui.Mark`). A renderer draws a mark it does not
 know as `unknown`.
 
@@ -147,7 +147,7 @@ Where the field declares `evidence`, the state that decided the mark is there to
 state's words (`AshA2ui.Evidence`). There is no `evidence` key when the state is not known:
 
 ```json
-{"_mark_income": {"mark": "unknown", "label": "Conflicting", "evidence": "conflicting"}}
+{"_mark_income": {"mark": "conflicting", "label": "Conflicting", "evidence": "conflicting"}}
 ```
 
 A field's `assurance` and `disagreement` are beside it in the same places (`AshA2ui.Gauge`). `value` is

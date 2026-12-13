@@ -11,6 +11,7 @@ const WORDS = {
   admitted: "Admitted",
   authorized: "Authorized",
   unknown: "Unknown",
+  conflicting: "Conflicting",
   stale: "Stale",
 };
 const EVIDENCE = {
@@ -20,7 +21,7 @@ const EVIDENCE = {
   accepted: ["admitted", "Accepted as evidence"],
   established: ["admitted", "Established fact"],
   unverified: ["unknown", "Not verified"],
-  conflicting: ["unknown", "Conflicting"],
+  conflicting: ["conflicting", "Conflicting"],
   stale: ["stale", "Stale"],
 };
 const marked = (mark) => ({mark, label: WORDS[mark]});
@@ -185,7 +186,7 @@ export const SignsMarked = story(
       expect(signs(surface)).toEqual(KINDS.flatMap(() => ["yes", "no", null]));
       expect(marks(surface)).toEqual(KINDS.flatMap((mark) => [mark, mark, "unknown"]));
       expect(said(surface)).toEqual(KINDS.flatMap((mark) => [`${WORDS[mark]} : Yes`, `${WORDS[mark]} : No`, "Unknown : Not known"]));
-      expect(legends(surface)).toEqual([["Yes", "No"], ["Proposed", "Unknown", "Observed", "Admitted", "Authorized", "Stale"]]);
+      expect(legends(surface)).toEqual([["Yes", "No"], ["Proposed", "Unknown", "Observed", "Admitted", "Authorized", "Conflicting", "Stale"]]);
     },
   },
 );
