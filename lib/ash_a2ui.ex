@@ -1936,7 +1936,7 @@ defmodule AshA2ui do
         sum of its leaves), each counted with search, ranges, the preset,
         the context scope and every *other* filter applied, but not the
         filter's own selection. Each faceted filter costs one aggregate
-        query (one filtered count per option, run together).
+        query (a path through a relationship, one read of the related values).
         """
       ],
       filter_order: [

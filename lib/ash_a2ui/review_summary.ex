@@ -47,7 +47,7 @@ defmodule AshA2ui.ReviewSummary do
   See `data/4`.
   """
 
-  alias AshA2ui.{ContextRunner, Label, Pairs, QueryRunner, ResolvedView, Review}
+  alias AshA2ui.{ContextRunner, Label, Pairs, QueryRunner, ReaderQuery, ResolvedView, Review}
 
   defstruct [
     :link_label,
@@ -256,7 +256,7 @@ defmodule AshA2ui.ReviewSummary do
     table
     |> QueryRunner.preset_read(nil, opts)
     |> ContextRunner.apply_scope(scope)
-    |> Ash.Query.sort(sort)
+    |> ReaderQuery.sort(sort)
     |> AshA2ui.World.load(loads, AshA2ui.World.for_component(opts, table))
     |> Ash.read()
   end

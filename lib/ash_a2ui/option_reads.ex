@@ -16,6 +16,7 @@ defmodule AshA2ui.OptionReads do
   require Ash.Query
 
   alias Ash.Resource.Info, as: ResourceInfo
+  alias AshA2ui.ReaderQuery
 
   @doc false
   # The allowlisted search: a case-insensitive contains over the source's
@@ -29,7 +30,7 @@ defmodule AshA2ui.OptionReads do
       source
       |> option_query(ash_opts, row)
       |> apply_search(source.search_fields, search)
-      |> Ash.Query.sort([{source.option_sort, :asc}])
+      |> ReaderQuery.sort([{source.option_sort, :asc}])
       |> Ash.Query.limit(source.option_limit)
 
     case Ash.read(query) do
@@ -47,7 +48,7 @@ defmodule AshA2ui.OptionReads do
     query =
       source
       |> option_query(ash_opts, row)
-      |> Ash.Query.filter(^ref(source.option_value) == ^value)
+      |> Ash.Query.filter(^ReaderQuery.ref(source.option_value) == ^value)
       |> Ash.Query.limit(1)
 
     case Ash.read(query) do
@@ -75,7 +76,7 @@ defmodule AshA2ui.OptionReads do
         query =
           source
           |> option_query(ash_opts, nil)
-          |> Ash.Query.filter(^ref(source.option_value) in ^cast)
+          |> Ash.Query.filter(^ReaderQuery.ref(source.option_value) in ^cast)
 
         case Ash.read(query) do
           {:ok, records} ->
@@ -115,7 +116,7 @@ defmodule AshA2ui.OptionReads do
 
     condition =
       fields
-      |> Enum.map(&expr(contains(^ref(&1), ^ci_search)))
+      |> Enum.map(&expr(contains(^ReaderQuery.ref(&1), ^ci_search)))
       |> Enum.reduce(&expr(^&2 or ^&1))
 
     Ash.Query.filter(query, ^condition)

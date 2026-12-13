@@ -12,6 +12,7 @@ defmodule AshA2ui.Info do
 
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.Board.Counts
+  alias AshA2ui.ReaderQuery
   alias AshA2ui.ResolvedView
   alias AshA2ui.World
   alias Spark.Dsl.Extension
@@ -738,7 +739,7 @@ defmodule AshA2ui.Info do
             %{},
             option_read_opts(source.destination, opts)
           )
-          |> Ash.Query.sort([{source.option_sort, :asc}])
+          |> ReaderQuery.sort([{source.option_sort, :asc}])
           |> Ash.Query.limit(source.option_limit)
           |> Ash.read!()
 
