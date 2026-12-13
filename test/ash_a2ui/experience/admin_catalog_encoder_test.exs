@@ -405,6 +405,7 @@ defmodule AshA2ui.Experience.AdminCatalogEncoderTest do
       "tape",
       "tree",
       "fork_world",
+      "act_effects",
       "export",
       "edit_cell",
       "save_changes",

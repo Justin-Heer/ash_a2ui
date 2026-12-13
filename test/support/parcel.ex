@@ -281,15 +281,15 @@ defmodule AshA2ui.Test.ParcelsUI do
 
     action :release do
       visible_when held: true
-      effects(:release_effects)
+      effects :release_effects
     end
 
     action :recall do
-      effects(:recall_effects)
+      effects :recall_effects
     end
 
     action :destroy do
-      effects(:release_effects)
+      effects :release_effects
     end
   end
 end

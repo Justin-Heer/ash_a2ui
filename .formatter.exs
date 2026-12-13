@@ -100,6 +100,7 @@ spark_locals_without_parens = [
   editable: 1,
   editable_document: 1,
   editable_document: 2,
+  effects: 1,
   empty_state: 1,
   empty_text: 1,
   end_date_field: 1,

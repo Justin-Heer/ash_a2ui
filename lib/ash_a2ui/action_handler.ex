@@ -1686,16 +1686,24 @@ defmodule AshA2ui.ActionHandler do
       setting = Map.get(view.actions, name)
       record_id = Map.get(context, "recordId")
 
-      previewed(view, view.resource, name, setting && setting.effects, fn loads ->
-        with :ok <- enforce_visibility(view, setting, record_id, env.ash_opts),
-             do: fetch_record(view, record_id, env.ash_opts, loads)
-      end)
+      previewed(
+        view,
+        view.resource,
+        name,
+        setting && setting.effects,
+        &offered_row(view, setting, record_id, env.ash_opts, &1)
+      )
     end
   end
 
   defp act_effects(_context, %{view: view}),
     do:
       {:error, [status(view, ~s(Malformed act_effects: "of" is neither invoke nor page_action.))]}
+
+  defp offered_row(view, setting, record_id, ash_opts, loads) do
+    with :ok <- enforce_visibility(view, setting, record_id, ash_opts),
+         do: fetch_record(view, record_id, ash_opts, loads)
+  end
 
   defp previewed(view, _resource, action, nil, _read) do
     {:error,
