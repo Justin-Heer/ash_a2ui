@@ -37,7 +37,7 @@ defmodule AshA2ui.Dynamic.Parser do
   # would silently fall back to TextField — reject them loudly instead.
   @widgets ~w(text_field check_box choice_picker date_time_input)
   @formats ~w(date)
-  # Read from the value's own `<field>_<option>`; see own_mark/3.
+  # Read from the value's own `<field>_<option>`; see own_mark/4.
   @own [:mark, :evidence, :assurance, :disagreement]
 
   @top_level_keys ~w(resource title components queries fields actions contexts layout
@@ -264,6 +264,11 @@ defmodule AshA2ui.Dynamic.Parser do
     "row_field" => :row_field,
     "column_field" => :column_field,
     "cell_field" => :cell_field,
+    "cell_mark" => {:cell_mark, :mark},
+    "cell_evidence" => {:cell_evidence, :evidence},
+    "cell_assurance" => {:cell_assurance, :assurance},
+    "cell_disagreement" => {:cell_disagreement, :disagreement},
+    "cell_receipt" => {:cell_receipt, :address},
     "type" => {:type, {:enum, Map.new(AshA2ui.Chart.types(), &{Atom.to_string(&1), &1})}},
     "window" => {:window, :window},
     # A tool's parameter names have no "?", so neither does the key.
@@ -301,7 +306,8 @@ defmodule AshA2ui.Dynamic.Parser do
       @in_section ++
         ~w(heading description footer_note footer_link fields resource read_action row_actions
            query context_filter require_context select_context display date_field end_date_field
-           granularity granularities row_field column_field cell_field row_layout columns
+           granularity granularities row_field column_field cell_field cell_mark cell_evidence
+           cell_assurance cell_disagreement cell_receipt row_layout columns
            sections primary_action),
     form: ~w(fields create_action update_action context groups nested_forms),
     detail: @in_section ++ ~w(fields context hide_empty),
@@ -361,6 +367,7 @@ defmodule AshA2ui.Dynamic.Parser do
            entry
            |> Map.drop(["kind", "resource", "source" | @component_nested])
            |> convert_options(@component_keys, @component_nested, path),
+         :ok <- own_mark(opts, opts[:cell_field], path, AshA2ui.Matrix.beside_options()),
          {:ok, source_opts} <- source_options(grant, kind, opts[:type], row_entry, path),
          {:ok, nested} <- parse_component_nested(entry, path, host.allowlist) do
       opts = if resource, do: opts ++ [resource: resource], else: opts
@@ -1006,13 +1013,15 @@ defmodule AshA2ui.Dynamic.Parser do
   # A spec says which of the record's values it shows. What mark a value has is
   # the record's to say, so a spec can neither choose one nor show a value under
   # the mark, or the evidence, of another.
-  defp own_mark(opts, field, path) do
+  # `options` is what the entry calls each, where that is not its own name.
+  defp own_mark(opts, field, path, options \\ []) do
     foreign =
       for option <- @own,
-          {:calc, name} <- [opts[option]],
+          key = Keyword.get(options, option, option),
+          {:calc, name} <- [opts[key]],
           to_string(name) != "#{field}_#{option}" do
         Error.new(
-          "#{path}.#{option}",
+          "#{path}.#{key}",
           "a spec can only show the value's own #{option}, from #{field}_#{option}"
         )
       end
@@ -1340,17 +1349,21 @@ defmodule AshA2ui.Dynamic.Parser do
          do: {:ok, {:calc, name}}
   end
 
-  # {"calc": "<field>_mark"}; see own_mark/3.
+  defp convert_shaped(:address, option, value, path) when is_map(value),
+    do: convert_shaped(:receipt, option, value, path)
+
+  # {"calc": "<field>_mark"}; see own_mark/4.
   defp convert_shaped(shape, option, value, path)
        when shape in @own and is_map(value),
        do: convert_shaped(:receipt, option, value, path)
 
   defp convert_shaped(shape, option, value, path)
-       when shape in [:window, :receipt | @own] do
+       when shape in [:window, :receipt, :address | @own] do
     expected =
       case shape do
         :window -> ~s({"unit": "hours", "count": 24})
         :receipt -> ~s(true, or {"calc": "<field>"})
+        :address -> ~s({"calc": "<field>"}, the field that holds the address)
         own -> ~s({"calc": "<field>_#{own}"}, the #{own} that the record gives this value)
       end
 

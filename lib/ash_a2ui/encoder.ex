@@ -278,7 +278,7 @@ defmodule AshA2ui.Encoder do
 
   # The admin catalog's own components (priv/a2ui/admin_v1/catalog.json).
   # Every other component the encoder emits is a basic-catalog component.
-  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
+  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -382,7 +382,9 @@ defmodule AshA2ui.Encoder do
         update_data_model(
           resolved_view.surface_id,
           "/records",
-          records_value(resolved_view, records, opts)
+          %{"records" => records_value(resolved_view, records, opts)}
+          |> without_places(resolved_view)
+          |> Map.fetch!("records")
         )
 
       :full ->
@@ -3578,7 +3580,7 @@ defmodule AshA2ui.Encoder do
           "text" => heading(2, heading)
         }
         | card_header_components(view, table.component, sfx) ++
-            collection_components(table, sfx)
+            collection_components(view, table, sfx)
       ] ++ bulk_toolbar_components(view, table, sfx)
   end
 
@@ -3609,18 +3611,88 @@ defmodule AshA2ui.Encoder do
 
   # A table's collection: the templated records list, or a matrix's grid
   # (see AshA2ui.Matrix).
-  defp collection_components(table, sfx) do
-    if AshA2ui.Matrix.matrix?(table) do
-      AshA2ui.Matrix.components(table, sfx)
-    else
-      [
-        %{
-          "id" => "records_list#{sfx}",
-          "component" => "List",
-          "children" => %{"componentId" => "record_row#{sfx}", "path" => table.records_path}
-        }
-      ]
+  defp collection_components(view, %{matrix: %{} = matrix} = table, sfx) do
+    cond do
+      matrix.beside == [] -> AshA2ui.Matrix.components(table, sfx)
+      Experience.admin?(view) -> [matrix_grid(view, table, sfx)]
+      true -> marked_matrix_components(view, table, sfx)
     end
+  end
+
+  defp collection_components(_view, table, sfx) do
+    [
+      %{
+        "id" => "records_list#{sfx}",
+        "component" => "List",
+        "children" => %{"componentId" => "record_row#{sfx}", "path" => table.records_path}
+      }
+    ]
+  end
+
+  # Catalog 3.65: a matrix whose cells have something beside their text, bound
+  # whole. A cell's receipt is selected by the address it carries.
+  defp matrix_grid(view, %{matrix: matrix} = table, sfx) do
+    component = %{
+      "id" => collection_id(table, sfx),
+      "component" => "matrixGrid",
+      "label" => Experience.collection_label(view, table),
+      "matrix" => %{"@path" => AshA2ui.Matrix.path(table)},
+      "beside" => Enum.map(matrix.beside, &to_string/1),
+      "strings" => %{"unknown" => t(view, msg("Not known"))}
+    }
+
+    if cell_receipts?(view, table) do
+      [%{context: context} | _same] = view.receipts
+
+      Map.put(component, "receipt", %{
+        "label" => receipt_button_label(view, matrix.cell_field),
+        "action" => "context_select",
+        "context" => receipt_context(view, %{"context" => to_string(context)})
+      })
+    else
+      component
+    end
+  end
+
+  defp cell_receipts?(view, %{matrix: matrix} = table),
+    do:
+      :receipt in matrix.beside and Map.has_key?(receipt_sources(view, table), matrix.cell_field)
+
+  # The basic composition has its text in each cell, and under it the words of
+  # what is beside it. The heading of a row has none of those.
+  defp marked_matrix_components(view, %{matrix: matrix} = table, sfx) do
+    cell = "#{collection_id(table, sfx)}_cell"
+
+    texts =
+      for channel <- AshA2ui.Mark.channels(), channel == :mark or channel in matrix.beside do
+        %{
+          "id" => "#{cell}_#{channel}",
+          "component" => "Text",
+          "text" => %{"@path" => "#{channel}/label"},
+          "variant" => "caption"
+        }
+      end
+
+    {receipt_ids, receipt} =
+      if cell_receipts?(view, table),
+        do: basic_receipt_slot(view, matrix.cell_field, cell, "receipt"),
+        else: {[], []}
+
+    Enum.flat_map(AshA2ui.Matrix.components(table, sfx), fn
+      %{"id" => ^cell} = text ->
+        [
+          %{
+            "id" => cell,
+            "component" => "Column",
+            "children" => ["#{cell}_text" | Enum.map(texts, & &1["id"])] ++ receipt_ids
+          },
+          %{text | "id" => "#{cell}_text"}
+          | texts ++ receipt
+        ]
+
+      other ->
+        [other]
+    end)
   end
 
   # The bulk-action toolbar above the list (tables with bulk_actions only;
@@ -7356,7 +7428,7 @@ defmodule AshA2ui.Encoder do
 
     if Enum.any?(view.receipts, &(&1.component.world != component.world)),
       do: %{},
-      else: AshA2ui.Receipt.sources(view.fields, names, component.row_layout)
+      else: AshA2ui.Receipt.sources(view.fields, names, AshA2ui.Matrix.beside(component))
   end
 
   # Catalog 3.53: a field with a receipt is drawn with a button that selects
@@ -7408,7 +7480,7 @@ defmodule AshA2ui.Encoder do
 
   defp mark_sources(view, %{component: component} = scope) do
     names = Map.get(scope, :fields) || component.fields
-    AshA2ui.Mark.sources(view.fields, names, component.row_layout)
+    AshA2ui.Mark.sources(view.fields, names, AshA2ui.Matrix.beside(component))
   end
 
   # The basic catalog has no outline, ticks or bar to draw: each is its words,
@@ -7430,36 +7502,34 @@ defmodule AshA2ui.Encoder do
   # The basic composition's button, in a slot the record fills when the value
   # has an address: the ids for the value's row, and the components.
   defp basic_receipt_button(view, scope, field, owner, base) do
-    if Map.has_key?(receipt_sources(view, scope), field) do
-      id = "#{owner}_receipt"
+    if Map.has_key?(receipt_sources(view, scope), field),
+      do: basic_receipt_slot(view, field, owner, "#{base}_receipt_#{field}"),
+      else: {[], []}
+  end
 
-      {[id],
-       [
-         %{
-           "id" => id,
-           "component" => "List",
-           "children" => %{
-             "componentId" => "#{id}_button",
-             "path" => "#{base}_receipt_#{field}"
-           }
-         },
-         %{
-           "id" => "#{id}_button",
-           "component" => "Button",
-           "variant" => "borderless",
-           "child" => "#{id}_text",
-           "action" =>
-             ash_action("context_select", receipt_select(view, "address"), "#{id}_button")
-         },
-         %{
-           "id" => "#{id}_text",
-           "component" => "Text",
-           "text" => receipt_button_label(view, field)
-         }
-       ]}
-    else
-      {[], []}
-    end
+  defp basic_receipt_slot(view, field, owner, path) do
+    id = "#{owner}_receipt"
+
+    {[id],
+     [
+       %{
+         "id" => id,
+         "component" => "List",
+         "children" => %{"componentId" => "#{id}_button", "path" => path}
+       },
+       %{
+         "id" => "#{id}_button",
+         "component" => "Button",
+         "variant" => "borderless",
+         "child" => "#{id}_text",
+         "action" => ash_action("context_select", receipt_select(view, "address"), "#{id}_button")
+       },
+       %{
+         "id" => "#{id}_text",
+         "component" => "Text",
+         "text" => receipt_button_label(view, field)
+       }
+     ]}
   end
 
   # The basic composition: what the receipt has to say as a whole, its steps
@@ -8152,8 +8222,30 @@ defmodule AshA2ui.Encoder do
       Map.put(
         value,
         String.trim_leading(AshA2ui.Matrix.path(table), "/"),
-        matrix_data(view, table, rows_at(value, view, table))
+        matrix_data(view, table, rows_at(value, view, table), state_at(value, view, table))
       )
+    end)
+    |> without_places(view)
+  end
+
+  defp state_at(_value, _view, %{query: nil}), do: nil
+
+  defp state_at(value, view, table) do
+    if ResolvedView.multi_table?(view),
+      do: value["query"][to_string(table.name)],
+      else: value["query"]
+  end
+
+  # The records as they are sent: what only the grid of a matrix needs is in it.
+  defp without_places(value, view) do
+    multi? = ResolvedView.multi_table?(view)
+
+    Enum.reduce(view.tables, value, fn table, value ->
+      at = if multi?, do: ["records", to_string(table.name)], else: ["records"]
+
+      if AshA2ui.Matrix.matrix?(table),
+        do: update_in(value, at, &AshA2ui.Matrix.records(table, &1 || [])),
+        else: value
     end)
   end
 
@@ -8161,7 +8253,7 @@ defmodule AshA2ui.Encoder do
   # The grid of a matrix table over its serialized rows, with the field
   # labels this surface shows (shared with AshA2ui.ActionHandler's refresh).
   @spec matrix_data(ResolvedView.t(), ResolvedView.table(), [map]) :: map
-  def matrix_data(view, table, rows) do
+  def matrix_data(view, table, rows, query_state \\ nil) do
     config = table.matrix
 
     labels =
@@ -8171,7 +8263,7 @@ defmodule AshA2ui.Encoder do
            Label.resolve(view.l10n, nil, field)}
       end)
 
-    AshA2ui.Matrix.data(table, rows, labels, view.l10n)
+    AshA2ui.Matrix.data(table, rows, labels, view.l10n, query_state)
   end
 
   # Board lanes, and groups over a table's own rows, carry their total at
@@ -8253,12 +8345,13 @@ defmodule AshA2ui.Encoder do
     |> Map.merge(review_row_data(view, field_names, record))
     |> Map.merge(ResolvedView.detail_field_action_data(view, record, field_names))
     |> Map.merge(ResolvedView.pairs_data(view, record, field_names))
-    |> Map.merge(ResolvedView.receipt_data(view, record, field_names, row_layout(table)))
-    |> ResolvedView.put_marks(view, record, field_names, row_layout(table))
+    |> Map.merge(ResolvedView.receipt_data(view, record, field_names, beside(table)))
+    |> ResolvedView.put_marks(view, record, field_names, beside(table))
+    |> AshA2ui.Matrix.put_place(view, table, record)
   end
 
-  defp row_layout(%{component: component}), do: component.row_layout
-  defp row_layout(_no_table), do: nil
+  defp beside(%{component: component}), do: AshA2ui.Matrix.beside(component)
+  defp beside(_no_table), do: nil
 
   # Catalog 3.39: the row's own address for the table's `row_link`.
   defp row_link_data(%{component: component}, record),

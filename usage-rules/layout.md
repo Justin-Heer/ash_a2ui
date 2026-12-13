@@ -627,7 +627,8 @@ end
   `load/3`. Without that the library cannot tell that it reads a hidden one.
 - It is drawn in tables, on `:detail` cards and in the record panel (admin
   catalog 3.62: an outline or a pattern and a word; basic: the word beside
-  the value). Not in a `:matrix`, an alert, a cell edited in its row, a value
+  the value), and in a `:matrix` through `cell_mark` and the others. Not in an
+  alert, a cell edited in its row, a value
   folded by a `column`, or a group's header: that does not compile.
 - `mark :authorized` compiles only on a resource that declares `effects`.
 
@@ -1554,6 +1555,36 @@ end
   size that holds the grid: it is built from the page read.
 - Both render basic-catalog compositions under every catalog, so a client
   that only advertises the basic catalog shows them in full.
+
+### Marks and receipts in a matrix's cells
+
+```elixir
+display :matrix
+row_field :case_name
+column_field :candidate
+cell_field :outcome
+cell_mark {:calc, :outcome_mark}          # or cell_evidence, not both
+cell_assurance {:calc, :outcome_assurance}
+cell_disagreement {:calc, :outcome_disagreement}
+cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
+```
+
+- Each means for a cell what it means for a field, and reads a public field of
+  the cell's record. Admin catalog 3.65: a `matrixGrid`; basic: the words under
+  the cell.
+- Declare one wherever a missing cell could be read as "nothing happened". The
+  cells then fail towards `:unknown`: no record ("Not known", also for one the
+  reader may not see or on another page), two records ("More than one record"),
+  a hidden value ("Hidden").
+- Read all the records in one page: give the query a `page_size` that holds them
+  and a `max_page_size` that allows it. While there are more, a second record for
+  any cell may be among them, and every mark is `:unknown`.
+- A matrix without them still says "Not recorded" for every missing cell and
+  shows the first of two records.
+- ❌ Put two things in one cell and expect the matrix to choose. Filter the
+  query, or name a third field in the row's value.
+- ❌ Return `:unknown` marks for cells you have no record of. There is nothing
+  to return them from, and the library does it.
 
 ## Avoid
 

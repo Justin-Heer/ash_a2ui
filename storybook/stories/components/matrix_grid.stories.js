@@ -1,0 +1,294 @@
+import {expect, userEvent, waitFor} from "storybook/test";
+
+import {at, componentMeta, deepElements, drawn, find, textOf} from "../../support/surface.js";
+
+export default {title: "Catalog/matrixGrid", ...componentMeta("matrixGrid")};
+
+const WORDS = {
+  proposed: "Proposed",
+  observed: "Observed",
+  admitted: "Admitted",
+  authorized: "Authorized",
+  unknown: "Unknown",
+  stale: "Stale",
+};
+const EVIDENCE = {
+  observed: ["observed", "Observed"],
+  inferred: ["proposed", "Inferred"],
+  submitted: ["proposed", "Submitted"],
+  accepted: ["admitted", "Accepted as evidence"],
+  established: ["admitted", "Established fact"],
+  unverified: ["unknown", "Not verified"],
+  conflicting: ["unknown", "Conflicting"],
+  stale: ["stale", "Stale"],
+};
+const marked = (mark) => ({mark, label: WORDS[mark]});
+const evidenced = (state) => ({mark: EVIDENCE[state][0], label: EVIDENCE[state][1], evidence: state});
+const assurance = (value) => ({value, label: value === null ? "Assurance: not known" : `Assurance: ${value} of 5`});
+const disagreement = (value) => ({value, label: value === null ? "Disagreement: not known" : `Disagreement: ${Math.round(value * 100)}%`});
+
+// Cells as the server writes them. One that no record fills is unknown, with nothing to open.
+const cell = (text, mark, more = {}) => ({text, recorded: true, mark: marked(mark), ...more});
+const unfilled = (text = "Not known", more = {}) => ({text, recorded: false, mark: marked("unknown"), ...more});
+const head = (text) => ({text, recorded: true});
+const grid = (columns, rows) => ({
+  columns: columns.map(head),
+  rows: rows.map(([name, ...cells]) => ({cells: [head(name), ...cells]})),
+});
+
+const RECEIPT = {label: "Receipt for Outcome", action: "context_select", context: {context: "receipt"}};
+const story = (matrix, {args = {}, parameters = {}, ...more} = {}) => ({
+  args: {label: "Results", matrix: at("/_matrix_results"), beside: ["mark"], strings: {unknown: "Not known"}, ...args},
+  parameters: {data: {_matrix_results: matrix}, ...parameters},
+  ...more,
+});
+
+const part = (surface, selector) => deepElements(surface).filter((element) => element.matches(selector));
+const cellsOf = (surface) => part(surface, "td");
+const marks = (surface) => cellsOf(surface).map((element) => element.querySelector(".am-mark")?.dataset.mark);
+const region = (surface) => part(surface, ".region")[0];
+
+const CANDIDATES = ["Case", "Current", "Candidate 2", "Candidate 3"];
+const RESULTS = grid(CANDIDATES, [
+  ["Dosage check", cell("Improved", "admitted"), cell("Degraded", "observed"), cell("Improved", "proposed")],
+  ["Allergy flag", cell("Failed", "stale"), unfilled(), cell("Approved", "authorized")],
+  ["Triage note", cell("Improved", "unknown"), cell("No value", "admitted", {recorded: false}), unfilled("Hidden")],
+]);
+
+/** Every mark, a cell that no record fills, one that a record says is empty and one that the reader may not see. */
+export const Marks = story(RESULTS, {
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect(marks(surface)).toEqual(["admitted", "observed", "proposed", "stale", "unknown", "authorized", "unknown", "admitted", "unknown"]);
+    expect(cellsOf(surface).map(textOf)[4]).toBe("Unknown : Not known");
+    // A heading for each column and each row, and nothing to press.
+    expect(part(surface, "thead th[scope=col]").map(textOf)).toEqual(CANDIDATES);
+    expect(part(surface, "tbody th[scope=row]").map(textOf)).toEqual(["Dosage check", "Allergy flag", "Triage note"]);
+    expect(part(surface, "button")).toEqual([]);
+    expect(part(surface, "table")[0].getAttribute("role")).toBe(null);
+    expect([region(surface).tabIndex, region(surface).getAttribute("aria-label")]).toEqual([0, "Results"]);
+    // Their words are under the table, one time each, for who cannot point at a cell.
+    expect(part(surface, ".legend li").map((element) => textOf(element).replace(/ ?: ?$/, ""))).toEqual([
+      "Admitted",
+      "Observed",
+      "Proposed",
+      "Stale",
+      "Unknown",
+      "Authorized",
+    ]);
+  },
+});
+
+const STATES = Object.keys(EVIDENCE);
+/** What the evidence for a cell comes to: the outline is its mark's, the sign is its own. */
+export const Evidence = story(
+  grid(
+    ["Claim", "Income", "Address"],
+    [0, 2, 4, 6].map((index) => [
+      `Claim ${1041 + index}`,
+      ...STATES.slice(index, index + 2).map((state) => ({text: "48,000", recorded: true, mark: evidenced(state)})),
+    ]),
+  ),
+  {
+    play: async ({canvasElement}) => {
+      const surface = await drawn(canvasElement);
+      expect(cellsOf(surface).map((element) => element.querySelector(".am-mark").dataset.evidence)).toEqual(STATES);
+      expect(marks(surface)).toEqual(STATES.map((state) => EVIDENCE[state][0]));
+    },
+  },
+);
+
+const LEVELS = [0, 1, 2, 3, 4, 5, null];
+const APART = [0, 0.01, 0.25, 0.5, 0.75, 1, null];
+/** How far each cell was tested, and how far its sources disagree. Not known is hatched, and 0 is not. */
+export const Gauges = story(
+  grid(
+    ["Case", "Current", "Candidate"],
+    LEVELS.map((level, index) => [
+      `Case ${1041 + index}`,
+      cell("Improved", "admitted", {assurance: assurance(level), disagreement: disagreement(APART[index])}),
+      unfilled(undefined, {assurance: assurance(null), disagreement: disagreement(null)}),
+    ]),
+  ),
+  {
+    args: {beside: ["mark", "assurance", "disagreement"]},
+    play: async ({canvasElement}) => {
+      const surface = await drawn(canvasElement);
+      const said = cellsOf(surface).map((element) => [...element.querySelectorAll(".am-gauge")].map(textOf));
+      for (const [index, level] of LEVELS.entries()) {
+        expect(said[index * 2]).toEqual([assurance(level).label, disagreement(APART[index]).label]);
+        expect(said[index * 2 + 1]).toEqual(["Assurance: not known", "Disagreement: not known"]);
+      }
+    },
+  },
+);
+
+const wide = (rows, columns, more = () => ({})) => {
+  const kinds = Object.keys(WORDS);
+  return grid(
+    ["Case", ...Array.from({length: columns}, (_, index) => `Candidate ${index + 1}`)],
+    Array.from({length: rows}, (_, row) => [
+      `Case ${1000 + row}`,
+      ...Array.from({length: columns}, (_, column) =>
+        (row * 7 + column) % 9 === 4
+          ? unfilled(undefined, {...more(null)})
+          : cell(["Improved", "Degraded", "No change"][(row + column) % 3], kinds[(row + column) % kinds.length], more(`r/${row}/${column}`)),
+      ),
+    ]),
+  );
+};
+const receipts = (address) => ({receipt: address ? [{address}] : []});
+
+/** Each cell that has a receipt opens its own, with the pointer and from the keyboard: one tab stop, then the arrows. */
+export const Receipts = story(wide(12, 8, receipts), {
+  args: {beside: ["mark", "receipt"], receipt: RECEIPT},
+  parameters: {width: 720},
+  play: async ({canvasElement, args}) => {
+    const surface = await drawn(canvasElement);
+    const table = await find(surface, "table");
+    expect([table.getAttribute("role"), table.getAttribute("aria-label")]).toEqual(["grid", "Results"]);
+    const focused = () => table.getRootNode().activeElement;
+    const place = () => [focused().parentElement.sectionRowIndex, focused().cellIndex - 1];
+    const sent = () => args.onAction.mock.lastCall?.[0];
+
+    expect(part(surface, '[tabindex="0"]').map((element) => element.localName)).toEqual(["td"]);
+    await userEvent.tab();
+    expect(place()).toEqual([0, 0]);
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(JSON.stringify(sent())).toContain('"value":"r/0/0"'));
+
+    await userEvent.keyboard("{ArrowDown}{ArrowRight}{ArrowRight}");
+    expect(place()).toEqual([1, 2]);
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(JSON.stringify(sent())).toContain('"value":"r/1/2"'));
+
+    // To a corner and no further, with the cell out from under the headers.
+    await userEvent.keyboard("{Control>}{End}{/Control}{ArrowRight}{ArrowDown}");
+    expect(place()).toEqual([11, 7]);
+    await userEvent.keyboard("{Home}");
+    expect(place()).toEqual([11, 0]);
+    const box = focused().getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(table.querySelector("tbody th").getBoundingClientRect().right - 1);
+
+    // A cell that no record fills has nothing to open.
+    const calls = args.onAction.mock.calls.length;
+    const none = cellsOf(surface)[4];
+    expect(none.querySelector("button")).toBe(null);
+    none.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(args.onAction.mock.calls.length).toBe(calls);
+
+    await userEvent.click(cellsOf(surface)[1].querySelector("button"));
+    await waitFor(() => expect(JSON.stringify(sent())).toContain('"value":"r/0/1"'));
+    // The tab stop is where the reader was.
+    expect(part(surface, '[tabindex="0"]')).toEqual([cellsOf(surface)[1]]);
+    expect(cellsOf(surface)[1].querySelector("button").getAttribute("aria-label") ?? textOf(cellsOf(surface)[1].querySelector("button"))).toContain(
+      "Case 1000, Candidate 2",
+    );
+  },
+});
+
+/** What is not what a cell should be is unknown, in words: never blank, never 0 and never a fact. */
+export const Malformed = story(
+  {
+    columns: [head("Case"), head("Current"), {text: ""}, null],
+    rows: [
+      {cells: [head("No cells")]},
+      {cells: [head("No marks"), {text: "Improved", recorded: true}, {text: "", recorded: true, mark: marked("admitted")}, 7]},
+      {cells: [null, {...cell("Improved", "admitted"), mark: {mark: "verified", label: "Verified"}}, {text: 0, mark: marked("admitted")}, cell("   ", "admitted")]},
+      {cells: "none"},
+      null,
+    ],
+  },
+  {
+    play: async ({canvasElement}) => {
+      const surface = await drawn(canvasElement);
+      expect(new Set(marks(surface))).toEqual(new Set(["unknown"]));
+      expect(cellsOf(surface).length).toBe(15);
+      const said = cellsOf(surface).map(textOf);
+      expect(said.filter((text) => text === "Unknown : Improved").length).toBe(2);
+      expect(said.filter((text) => text === "Unknown : Not known").length).toBe(13);
+      expect(part(surface, "th").map(textOf)).not.toContain("");
+    },
+  },
+);
+
+/** A reader of another language, from right to left. */
+export const RightToLeft = story(wide(6, 12, receipts), {
+  args: {beside: ["mark", "receipt"], receipt: RECEIPT},
+  parameters: {width: 720},
+  play: async ({canvasElement}) => {
+    canvasElement.querySelector("a2ui-surface").parentElement.dir = "rtl";
+    const surface = await drawn(canvasElement);
+    cellsOf(surface)[0].focus();
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowRight}");
+    expect((await find(surface, "table")).getRootNode().activeElement).toBe(cellsOf(surface)[1]);
+  },
+});
+
+/** The headers stay while the cells scroll, both ways, also where there is little room. */
+const sticks = async ({canvasElement}) => {
+  const surface = await drawn(canvasElement);
+  const scroller = region(surface);
+  const at = (selector) => {
+    const [a, b] = [part(surface, selector)[0].getBoundingClientRect(), scroller.getBoundingClientRect()];
+    return [Math.round(a.left - b.left), Math.round(a.top - b.top)];
+  };
+  const before = at("thead th:first-child");
+  scroller.scrollTo({left: 400, top: 300, behavior: "instant"});
+  expect([scroller.scrollLeft, scroller.scrollTop]).toEqual([400, 300]);
+  expect(at("thead th:first-child")).toEqual(before);
+  expect(at("thead th:nth-child(5)")[1]).toBe(before[1]);
+  expect(at("tbody tr:nth-child(9) th")[0]).toBe(before[0]);
+  // More than half of the width is left for the cells, and the page itself does not scroll.
+  expect(part(surface, "tbody th")[0].offsetWidth).toBeLessThan(scroller.clientWidth / 2);
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+  // What is under a header does not show through it.
+  const corner = scroller.getBoundingClientRect();
+  const top = part(surface, "table")[0].getRootNode().elementFromPoint(corner.left + 20, corner.top + 12);
+  expect(top.closest("th")).toBe(part(surface, "thead th")[0]);
+};
+
+/** 40 rows by 60 columns. Axe takes longer than a test may over 2,400 cells, which are those of the other stories. */
+export const Large = story(wide(40, 60), {parameters: {a11y: {test: "off"}}, play: sticks});
+
+export const Narrow = story(wide(24, 8, receipts), {
+  args: {beside: ["mark", "receipt"], receipt: RECEIPT},
+  parameters: {width: 360},
+  play: sticks,
+});
+
+const LONG =
+  "The candidate left out the dose of the second medicine and " +
+  "https://example.org/a/very/long/address/without/a/place/to/break/in/it-anywhere-at-all-1042";
+export const LongText = story(
+  grid(["Case, with the question that was put to each of the candidates", "Current", LONG], [[LONG, cell(LONG, "observed"), cell("Improved", "admitted")]]),
+  {
+    play: async ({canvasElement}) => {
+      const surface = await drawn(canvasElement);
+      for (const box of part(surface, "th, td, .am-mark")) expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth + 1);
+    },
+  },
+);
+
+/** In a narrow place a long value fits beside its heading, so that it is read without scrolling along each line. */
+export const NarrowLongText = story(grid(["Case", "Current"], [[LONG, cell(LONG, "observed")]]), {
+  parameters: {width: 360},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const [region] = part(surface, ".region");
+    expect(region.scrollWidth).toBeLessThanOrEqual(region.clientWidth);
+  },
+});
+
+/** Without a row there is nothing to head. The table's empty state says so beside it. */
+export const Empty = story(
+  {columns: [head("Case")], rows: []},
+  {
+    play: async ({canvasElement}) => {
+      const matrix = await find(canvasElement.querySelector("a2ui-surface"), "ash-admin-matrix-grid");
+      await matrix.updateComplete;
+      expect(matrix.renderRoot.querySelector("table")).toBe(null);
+    },
+  },
+);

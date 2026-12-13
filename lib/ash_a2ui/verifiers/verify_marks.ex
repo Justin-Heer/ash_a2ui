@@ -14,9 +14,10 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     * `mark :authorized` is on a resource that declares `effects`,
     * a field that declares a mark is drawn by a table, a `:detail` card or a
       form, and by none that would draw its value without the mark: a
-      `:matrix` table, an alert, a cell that is edited in its row, a value that
-      a `column` folds into another one, and the header of a row layout's
-      group, which is one for records with different marks,
+      `:matrix` table that does not declare the same of its cells, an alert, a
+      cell that is edited in its row, a value that a `column` folds into another
+      one, and the header of a row layout's group, which is one for records with
+      different marks,
     * a row layout does not give its title a second mark.
 
   A resource is not checked when it cannot be loaded yet (cross-module compile
@@ -25,12 +26,15 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
   use Spark.Dsl.Verifier
 
-  alias AshA2ui.{Column, Component, Mark}
+  alias AshA2ui.{Column, Component, Mark, Matrix}
   alias AshA2ui.Verifiers.DrawnFields
   alias Spark.Dsl.Verifier
   alias Spark.Error.DslError
 
   @both "declares `mark` and `evidence`, which decides a mark itself. Declare one of them"
+  @both_of_cells String.replace(@both, ["`mark`", "`evidence`"], fn "`" <> name ->
+                   "`cell_" <> name
+                 end)
 
   @impl true
   def verify(dsl_state) do
@@ -87,6 +91,11 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     if both?(layout), do: {path, @both}, else: twice(path, layout, title, fields[title])
   end
 
+  defp layout_problem(%{display: :matrix} = component, _fields) do
+    if component.cell_mark && component.cell_evidence,
+      do: {[:component, Component.key(component), :cell_evidence], @both_of_cells}
+  end
+
   defp layout_problem(_component, _fields), do: nil
 
   defp twice(_path, _layout, _title, nil), do: nil
@@ -109,7 +118,7 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   # A value drawn without the mark that its field declares would read as one
   # that needs none.
   defp unmarked_problem(component, fields) do
-    marked = component |> sources(fields) |> Map.keys()
+    marked = marked(component, fields)
 
     Enum.find_value(without_marks(component), fn {where, names} ->
       with {channel, field} <- drawn_there(marked, names) do
@@ -119,6 +128,16 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     end)
   end
 
+  # A cell has what its matrix declares, so what a field declares is drawn there
+  # when the matrix declares the same.
+  defp marked(%{display: :matrix} = component, fields) do
+    cells = Mark.sources(%{}, [], Matrix.beside(component))
+
+    for {of, source} <- Mark.sources(fields, component.fields || []), cells[of] != source, do: of
+  end
+
+  defp marked(component, fields), do: component |> sources(fields) |> Map.keys()
+
   defp drawn_there(marked, :all), do: List.first(marked)
   defp drawn_there(marked, names), do: Enum.find(marked, fn {_channel, name} -> name in names end)
 
@@ -126,9 +145,10 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     layout = component.row_layout
 
     [
-      {"a :matrix table", if(component.display == :matrix, do: :all, else: [])},
+      {"a :matrix table that does not declare the same of its cells (`cell_mark` and the others)",
+       if(component.display == :matrix, do: :all, else: [])},
       {"an alert", if(component.alert, do: :all, else: [])},
-      {"a `column`", Column.folded_fields(component.columns || [])},
+      {"a `column`", Column.folded_fields(component.columns)},
       {"a cell that is edited in its row", edited(component)},
       {"the header of a group",
        if(layout, do: [layout.group_by, layout.group_subtitle], else: [])}
@@ -182,5 +202,5 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   defp hidden_name(name), do: inspect(name)
 
   defp sources(component, fields),
-    do: Mark.sources(fields, component.fields || [], component.row_layout)
+    do: Mark.sources(fields, component.fields || [], Matrix.beside(component))
 end

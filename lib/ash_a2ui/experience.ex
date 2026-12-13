@@ -252,10 +252,11 @@ defmodule AshA2ui.Experience do
   stops, drawn so without a dialog); 3.60 the tokens of a line under a
   quiet button's words; 3.61 that line by default; 3.62 the mark of a
   value (`AshA2ui.Mark`); 3.63 its evidence (`AshA2ui.Evidence`); 3.64 its
-  assurance and its disagreement (`AshA2ui.Gauge`).
+  assurance and its disagreement (`AshA2ui.Gauge`); 3.65 the `matrixGrid`
+  component (a `display :matrix` with any of those in its cells).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.64.0"
+  def admin_catalog_version, do: "3.65.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

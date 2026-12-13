@@ -1982,7 +1982,7 @@ defmodule AshA2ui.ActionHandler do
 
         {:ok,
          view
-         |> records_messages(table, rows)
+         |> records_messages(table, rows, query_state)
          |> Kernel.++(query_state_messages(view, table, query_state, rows))
          |> with_swimlane_totals(view)}
 
@@ -5364,7 +5364,7 @@ defmodule AshA2ui.ActionHandler do
         rows = rows(view, table, records, ash_opts)
 
         {:ok,
-         records_messages(view, table, rows) ++
+         records_messages(view, table, rows, query_state) ++
            query_state_messages(view, table, query_state, rows)}
 
       {:error, error} ->
@@ -5374,22 +5374,22 @@ defmodule AshA2ui.ActionHandler do
 
   # The records rewrite, plus the table's `_empty_visible` sentinel so the
   # empty state stays data-driven across refreshes.
-  defp records_messages(view, table, rows) do
-    [update_data_model(view, table.records_path, rows)]
+  defp records_messages(view, table, rows, query_state \\ nil) do
+    [update_data_model(view, table.records_path, AshA2ui.Matrix.records(table, rows))]
     |> Kernel.++(empty_state_messages(view, table, rows))
     |> Kernel.++(lane_total_messages(view, table, rows, nil))
-    |> Kernel.++(matrix_messages(view, table, rows))
+    |> Kernel.++(matrix_messages(view, table, rows, query_state))
   end
 
   # A matrix rewrites its grid at /_matrix_<table> beside its records (see
   # AshA2ui.Matrix).
-  defp matrix_messages(view, table, rows) do
+  defp matrix_messages(view, table, rows, query_state) do
     if AshA2ui.Matrix.matrix?(table),
       do: [
         update_data_model(
           view,
           AshA2ui.Matrix.path(table),
-          Encoder.matrix_data(view, table, rows)
+          Encoder.matrix_data(view, table, rows, query_state)
         )
       ],
       else: []

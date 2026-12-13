@@ -1094,6 +1094,36 @@ defmodule AshA2ui.Dynamic do
           ),
         "cell_field" =>
           Map.put(name, "description", "Matrix tables: the attribute shown in each cell."),
+        "cell_mark" =>
+          mark_schema(
+            name,
+            "Matrix tables: the mark of each cell, whether it is a fact, a suggestion or not " <>
+              "known. Its calc is <cell_field>_mark."
+          ),
+        "cell_evidence" =>
+          mark_schema(
+            name,
+            "Matrix tables: what the evidence for each cell comes to, which decides its mark. " <>
+              "Declare it in place of cell_mark; its calc is <cell_field>_evidence."
+          ),
+        "cell_assurance" =>
+          mark_schema(
+            name,
+            "Matrix tables: how many of five steps each cell has passed. Its calc is " <>
+              "<cell_field>_assurance."
+          ),
+        "cell_disagreement" =>
+          mark_schema(
+            name,
+            "Matrix tables: how far the sources of each cell disagree. Its calc is " <>
+              "<cell_field>_disagreement."
+          ),
+        "cell_receipt" =>
+          mark_schema(
+            name,
+            "Matrix tables: a button in each cell that opens its receipt, for a surface with " <>
+              "a receipt component. Its calc is the field that holds the address."
+          ),
         "end_date_field" =>
           Map.put(
             name,

@@ -871,7 +871,7 @@ defmodule AshA2ui.ResolvedView do
   Shared by the initial render, the context refreshes and every row a table
   sends.
   """
-  @spec receipt_data(t(), struct(), [atom], AshA2ui.RowLayout.t() | nil) ::
+  @spec receipt_data(t(), struct(), [atom], AshA2ui.RowLayout.t() | AshA2ui.Matrix.beside() | nil) ::
           %{String.t() => [map]}
   def receipt_data(%__MODULE__{} = view, record, fields, layout \\ nil),
     do: view.fields |> AshA2ui.Receipt.sources(fields, layout) |> AshA2ui.Receipt.row_data(record)
@@ -883,12 +883,27 @@ defmodule AshA2ui.ResolvedView do
   render, the context refreshes, the form's record panel and every row a table
   sends.
   """
-  @spec put_marks(map, t(), struct(), [atom], AshA2ui.RowLayout.t() | nil) :: map
+  @spec put_marks(
+          map,
+          t(),
+          struct(),
+          [atom],
+          AshA2ui.RowLayout.t() | AshA2ui.Matrix.beside() | nil
+        ) :: map
   def put_marks(row, %__MODULE__{} = view, record, fields, layout \\ nil) do
     view.fields
     |> AshA2ui.Mark.sources(fields, layout)
-    |> AshA2ui.Mark.data(record, row, view.l10n)
+    |> AshA2ui.Mark.data(record, row, view.l10n, &unread?(view, record, &1))
     |> Map.merge(row)
+  end
+
+  @doc false
+  # Whether a field shows no value for a reason that is not known.
+  def unread?(view, record, name) do
+    case view.fields[name] do
+      %{source: [_ | _] = source} -> Masked.unread_source?(record, source)
+      _field -> match?(%{^name => %Ash.NotLoaded{}}, record)
+    end
   end
 
   @doc """
@@ -2183,7 +2198,7 @@ defmodule AshA2ui.ResolvedView do
   # :user; [:a, :b, :attr] -> {:a, [:b]}) plus the name of every field that
   # is a public calculation or aggregate of the resource.
   defp loads(resource, table, fields),
-    do: field_loads(resource, table.fields, fields, Map.get(table, :row_layout))
+    do: field_loads(resource, table.fields, fields, AshA2ui.Matrix.beside(table))
 
   defp field_loads(resource, field_names, fields, layout \\ nil) do
     source_loads =

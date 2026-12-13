@@ -61,7 +61,7 @@ defmodule AshA2ui.Receipt do
 
   import AshA2ui.Gettext, only: [msg: 1, msg_plural: 2]
 
-  alias AshA2ui.{AsOf, Component, Field, L10n, Masked, ResolvedView, Tape, World}
+  alias AshA2ui.{AsOf, Component, Field, L10n, Masked, Matrix, ResolvedView, Tape, World}
 
   require Logger
 
@@ -145,9 +145,11 @@ defmodule AshA2ui.Receipt do
   @doc """
   The fields that have a receipt among `names`, and where each reads its
   address: `%{score: :score_receipt}`. A `row_layout`'s `receipt` is the one
-  of the field that is its title.
+  of the field that is its title, and a matrix's `cell_receipt` the one of its
+  `cell_field` (`AshA2ui.Matrix.beside/1`).
   """
-  @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | nil) :: %{atom => atom}
+  @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | Matrix.beside() | nil) ::
+          %{atom => atom}
   def sources(fields, names, layout \\ nil) do
     declared =
       for name <- names,

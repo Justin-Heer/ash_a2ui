@@ -546,6 +546,11 @@ defmodule AshA2ui.Dynamic.Importer do
     |> put_opt("row_field", component.row_field)
     |> put_opt("column_field", component.column_field)
     |> put_opt("cell_field", component.cell_field)
+    |> put_calc("cell_mark", component.cell_mark)
+    |> put_calc("cell_evidence", component.cell_evidence)
+    |> put_calc("cell_assurance", component.cell_assurance)
+    |> put_calc("cell_disagreement", component.cell_disagreement)
+    |> put_calc("cell_receipt", component.cell_receipt)
   end
 
   defp put_display(spec, _component), do: spec
@@ -602,7 +607,7 @@ defmodule AshA2ui.Dynamic.Importer do
   defp without_receipts(entries, _path, true), do: {entries, []}
 
   defp without_receipts(entries, path, false) do
-    without_option(entries, path, "receipt", fn _entry ->
+    without_options(entries, path, ~w(receipt cell_receipt), fn _entry, _option ->
       "the :receipt component it opens is not carried to the spec"
     end)
   end
@@ -610,18 +615,28 @@ defmodule AshA2ui.Dynamic.Importer do
   # A spec shows a value under the mark or the evidence that the record gives that
   # value, from `<field>_mark`, and under no other (`AshA2ui.Dynamic.Parser`).
   defp without_foreign_marks(entries, path) do
-    Enum.reduce(~w(mark evidence assurance disagreement), {entries, []}, fn option,
-                                                                            {entries, rejections} ->
-      {entries, rejected} = without_option(entries, path, option, &foreign(&1, option))
-      {entries, rejections ++ rejected}
-    end)
+    own = ~w(mark evidence assurance disagreement)
+    without_options(entries, path, own ++ Enum.map(own, &("cell_" <> &1)), &foreign/2)
   end
 
-  defp foreign(entry, option) do
-    own = "#{entry["name"] || entry["title"]}_#{option}"
+  defp foreign(entry, "cell_" <> option = key),
+    do: foreign(entry[key], entry["cell_field"], option)
 
-    if entry[option] != %{"calc" => own},
+  defp foreign(entry, option),
+    do: foreign(entry[option], entry["name"] || entry["title"], option)
+
+  defp foreign(source, field, option) do
+    own = "#{field}_#{option}"
+
+    if source != %{"calc" => own},
       do: "a spec can only show the value's own #{option}, from #{own}"
+  end
+
+  defp without_options(entries, path, options, why) do
+    Enum.reduce(options, {entries, []}, fn option, {entries, rejections} ->
+      {entries, rejected} = without_option(entries, path, option, &why.(&1, option))
+      {entries, rejections ++ rejected}
+    end)
   end
 
   # The fields, or the components with a row layout, without `option` where

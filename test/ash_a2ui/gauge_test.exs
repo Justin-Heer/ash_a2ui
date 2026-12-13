@@ -242,7 +242,7 @@ defmodule AshA2ui.GaugeTest do
         end
 
       assert compile([matrix, field(:name, :assurance, :name_assurance)]) =~
-               ~r/declares a `assurance`, and a :matrix table draws its value without one/
+               ~r/declares a `assurance`, and a :matrix table that does not declare the same/
     end
 
     test "a title with two of the same, and one with each of them does" do

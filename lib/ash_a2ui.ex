@@ -4847,7 +4847,8 @@ defmodule AshA2ui do
         renders the rows in `date_field` order, each led by its date or
         time. `:matrix` renders a grid: one row per `row_field` value, one
         column per `column_field` value, each cell showing `cell_field`.
-        Both are basic-catalog compositions. See the Timelines and Matrices
+        Both are basic-catalog compositions, but for a matrix with a `cell_mark`
+        or another option of its cells (admin catalog 3.65). See the Timelines and Matrices
         topic.
         """
       ],
@@ -4882,6 +4883,46 @@ defmodule AshA2ui do
         `display :matrix` only: the public attribute shown in each cell, from
         the record at that row and column. A cell with no record says so.
         Required with `display :matrix`.
+        """
+      ],
+      cell_mark: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        `display :matrix` only: the mark of each cell, as a field's `mark` is
+        the mark of its value (see `AshA2ui.Mark`): `{:calc, :name}`, a public
+        field of the cell's record. A cell with no record to show is
+        `:unknown`. Admin catalog 3.65.
+        """
+      ],
+      cell_evidence: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        `display :matrix` only: what the evidence for each cell comes to, as a
+        field's `evidence` (see `AshA2ui.Evidence`). It decides the cell's
+        mark, so declare one of the two. Admin catalog 3.65.
+        """
+      ],
+      cell_assurance: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        `display :matrix` only: how many of five steps each cell has passed, as
+        a field's `assurance` (see `AshA2ui.Gauge`). Admin catalog 3.65.
+        """
+      ],
+      cell_disagreement: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        `display :matrix` only: how far the sources of each cell disagree, as a
+        field's `disagreement` (see `AshA2ui.Gauge`). Admin catalog 3.65.
+        """
+      ],
+      cell_receipt: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        `display :matrix` only: a button in each cell that opens its receipt, as
+        a field's `receipt` does (see `AshA2ui.Receipt`): `{:calc, :name}`, the
+        public field of the cell's record that holds the address. Needs a
+        `:receipt` component. Admin catalog 3.65.
         """
       ],
       end_date_field: [

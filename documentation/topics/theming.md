@@ -239,6 +239,9 @@ The states are `observed`, `inferred`, `submitted`, `accepted`, `established`, `
 `conflicting` and `stale`. Two states of the same mark have the same outline, another sign and other
 words, so a colour only repeats what they say.
 
+A matrix with marks or receipts in its cells (`display :matrix`, 3.65) scrolls under its headers when
+it is higher than `--ash-admin-matrix-height` (`40rem`).
+
 The word is small text in the ink on the ground, so keep 4.5:1 between them. In forced colours and on
 paper the shapes are drawn as they are on a page.
 

@@ -109,6 +109,16 @@ defmodule AshA2ui.MarkTest do
       end
     end
 
+    test "is unknown over a value that nothing read" do
+      data = fn score ->
+        record = %MarkedValue{score: score, score_mark: "admitted"}
+        Mark.data(%{{:mark, :score} => {:calc, :score_mark}}, record, %{"score" => nil}, nil)
+      end
+
+      assert data.(nil)["_mark_score"]["mark"] == "admitted"
+      assert data.(%Ash.NotLoaded{field: :score})["_mark_score"]["mark"] == "unknown"
+    end
+
     test "has words of its own, and none has another's" do
       assert Map.new(Mark.marks(), &{&1, Mark.label(&1)}) == @words
       assert @words |> Map.values() |> Enum.uniq() |> length() == 6
@@ -561,7 +571,8 @@ defmodule AshA2ui.MarkTest do
         end
 
       for {more, where} <- [
-            {matrix, ~r/a :matrix table draws its value without one/},
+            {matrix,
+             ~r/a :matrix table that does not declare the same of its cells .* draws its value without one/},
             {folded, ~r/a `column` draws its value without one/},
             {group, ~r/the header of a group draws its value without one/},
             {editable, ~r/a cell that is edited in its row draws its value without one/}
