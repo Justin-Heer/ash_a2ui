@@ -7,12 +7,17 @@
  * colour, in forced colours and on paper. A theme sets the ink, the ground and the width of
  * the line, and no more: a mark's shape is what it means.
  *
+ * Beside its mark a value may have how far it was tested and how far its sources disagree (3.64,
+ * `AshA2ui.Gauge`): five ticks, and a bar split in the middle, whose two arms grow. They are no marks, and have
+ * a line of their own under the value.
+ *
  * Hatching means unknown and nothing else. A mark is flat and square, and has no hover and
  * no pointer, so that it is never taken for a button.
  *
  * Tokens: `--ash-admin-mark-ink`, `--ash-admin-mark-ground`, `--ash-admin-mark-width`, and for
  * each state of evidence `--ash-admin-evidence-<state>-ink` and `-ground` (observed has no
- * ground). A state's colours are those of every mark until a theme sets them.
+ * ground). A state's colours are those of every mark until a theme sets them. Assurance and
+ * disagreement: `--ash-admin-assurance-ink` and `--ash-admin-disagreement-ink`.
  */
 
 /** Every mark and its English word, for a payload that brings none. */
@@ -51,6 +56,35 @@ export function markEntry(value) {
   if (evidence === undefined || evidence === null) return {mark, label: isText(label) ? label : WORDS[mark]};
   const state = isText(evidence) && Object.hasOwn(EVIDENCE, evidence) ? EVIDENCE[evidence] : null;
   return state?.mark === mark ? {mark, evidence, label: isText(label) ? label : state.label} : unknown;
+}
+
+/** What a value can have beside its mark: its range, and its English words. */
+const GAUGES = {
+  assurance: {
+    known: (value) => Number.isInteger(value) && value >= 0 && value <= 5,
+    label: (value) => `Assurance: ${value} of 5`,
+    unknown: "Assurance: not known",
+  },
+  disagreement: {
+    known: (value) => typeof value === "number" && value >= 0 && value <= 1,
+    label: (value) => `Disagreement: ${value > 0 && value < 1 ? Math.min(99, Math.max(1, Math.round(value * 100))) : value * 100}%`,
+    unknown: "Disagreement: not known",
+  },
+};
+
+/** The kinds of them, in the order they are drawn. */
+export const GAUGE_KINDS = Object.keys(GAUGES);
+
+/**
+ * What to draw for `{value, label}`: a number out of its range is not known, under that name and
+ * not under the one it came with. `value` is then null, and never 0.
+ */
+export function gaugeEntry(kind, sent) {
+  const {known, label, unknown} = GAUGES[kind];
+  const value = sent?.value;
+  if (value === null && isText(sent.label)) return {value, label: sent.label};
+  if (!known(value)) return {value: null, label: unknown};
+  return {value, label: isText(sent.label) ? sent.label : label(value)};
 }
 
 export function valueMarks({html, css, nothing}) {
@@ -228,6 +262,84 @@ export function valueMarks({html, css, nothing}) {
       outline: 2px solid var(--am-focus);
       outline-offset: 2px;
     }
+    /* A value and what is beside its mark: a line for each under it, and one line in a dense row. */
+    .am-gauged {
+      display: inline-block;
+      max-width: 100%;
+      vertical-align: middle;
+    }
+    .am-gauge {
+      --gauge-ink: var(--ash-admin-mark-ink, var(--am-text-muted));
+      display: block;
+      margin-top: var(--am-space-2xs);
+      color: var(--gauge-ink);
+      font-family: var(--am-font-label);
+      font-size: max(0.75rem, 12px);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .am-gauge[data-kind="assurance"] {
+      --gauge-ink: var(--ash-admin-assurance-ink, var(--ash-admin-mark-ink, var(--am-text-muted)));
+    }
+    .am-gauge[data-kind="disagreement"] {
+      --gauge-ink: var(--ash-admin-disagreement-ink, var(--ash-admin-mark-ink, var(--am-text-muted)));
+    }
+    .am-gauge-drawing {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: stretch;
+      width: 3rem;
+      height: 0.625rem;
+      margin-inline-end: var(--am-space-2xs);
+      vertical-align: -0.0625rem;
+    }
+    .am-gauge[data-kind="assurance"] .am-gauge-drawing {
+      gap: 2px;
+    }
+    .am-tick {
+      box-sizing: border-box;
+      flex: 1;
+      border: 1px solid var(--gauge-ink);
+    }
+    .am-tick[data-on] {
+      background: var(--gauge-ink);
+    }
+    /* The bar is split: an arm to each side of a gap, which is there when both are full, so that it is not taken
+     * for one measure that is complete. */
+    .am-gauge[data-kind="disagreement"] .am-gauge-drawing {
+      gap: 4px;
+    }
+    .am-gauge .am-arm {
+      box-sizing: border-box;
+      display: flex;
+      flex: 1;
+      border: 1px solid var(--gauge-ink);
+    }
+    .am-gauge .am-arm:first-child {
+      justify-content: flex-end;
+    }
+    .am-arm-reach {
+      box-sizing: border-box;
+      background: var(--gauge-ink);
+    }
+    .am-gauge[data-unknown] .am-gauge-drawing {
+      border: 1px solid var(--gauge-ink);
+      background: repeating-linear-gradient(135deg, var(--gauge-ink) 0 1px, transparent 1px 4px);
+    }
+    .am-gauged[data-inline] {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--am-space-xs);
+    }
+    .am-gauged[data-inline] .am-gauge {
+      margin: 0;
+      line-height: 1;
+    }
+    .am-gauged[data-inline] .am-gauge-drawing {
+      margin: 0;
+    }
     /* Forced colours leave every gradient out, and three of the shapes are made of them. The
      * mark draws itself in the reader's own two colours, and what it holds is forced as ever. */
     @media (forced-colors: active) {
@@ -239,6 +351,11 @@ export function valueMarks({html, css, nothing}) {
       }
       :host .am-mark-value {
         forced-color-adjust: auto;
+      }
+      /* With [data-kind], or a kind's own ink is the stronger rule. */
+      :host .am-gauge[data-kind] {
+        --gauge-ink: CanvasText;
+        forced-color-adjust: none;
       }
     }
   `;
@@ -257,5 +374,25 @@ export function valueMarks({html, css, nothing}) {
     >`;
   };
 
-  return {styles, renderMark};
+  const DRAWINGS = {
+    assurance: (value) => [1, 2, 3, 4, 5].map((step) => html`<span class="am-tick" ?data-on=${step <= value}></span>`),
+    disagreement: (value) =>
+      [0, 1].map(() => html`<span class="am-arm"><span class="am-arm-reach" style=${`width: ${value * 100}%`}></span></span>`),
+  };
+
+  /** `content` with what is beside its mark, `[[kind, entry]]`; `inline` is the form for a dense row. */
+  const renderGauged = (gauges, content, {inline = false} = {}) =>
+    gauges.length === 0
+      ? content
+      : html`<span class="am-gauged" ?data-inline=${inline}
+          >${content}${gauges.map(
+            ([kind, {value, label}]) => html`<span class="sr-only">, </span
+              ><span class="am-gauge" data-kind=${kind} ?data-unknown=${value === null} title=${inline ? label : nothing}
+                ><span class="am-gauge-drawing" aria-hidden="true">${value === null ? nothing : DRAWINGS[kind](value)}</span
+                ><span class=${inline ? "sr-only" : "am-gauge-words"}>${label}</span></span
+              >`,
+          )}</span
+        >`;
+
+  return {styles, renderMark, renderGauged};
 }

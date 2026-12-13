@@ -176,11 +176,23 @@ defmodule AshA2ui.Dynamic.ImportTest do
       "components" => [
         %{
           "kind" => "table",
-          "fields" => ["name", "status"],
-          "row_layout" => %{"title" => "name", "evidence" => %{"calc" => "name_evidence"}}
+          "fields" => ["name", "status", "band"],
+          "row_layout" => %{
+            "title" => "name",
+            "evidence" => %{"calc" => "name_evidence"},
+            "assurance" => %{"calc" => "name_assurance"},
+            "disagreement" => %{"calc" => "name_disagreement"}
+          }
         }
       ],
-      "fields" => [%{"name" => "status", "evidence" => %{"calc" => "status_evidence"}}]
+      "fields" => [
+        %{"name" => "status", "evidence" => %{"calc" => "status_evidence"}},
+        %{
+          "name" => "band",
+          "assurance" => %{"calc" => "band_assurance"},
+          "disagreement" => %{"calc" => "band_disagreement"}
+        }
+      ]
     },
     %{
       "resource" => "BucketWord",

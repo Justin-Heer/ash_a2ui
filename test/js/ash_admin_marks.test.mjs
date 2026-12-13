@@ -8,7 +8,7 @@ import {readFileSync} from "node:fs";
 import {admin, mergedCatalog} from "./catalogs.mjs";
 import {mountHook} from "./harness.mjs";
 import {feedback} from "../../priv/js/ash_a2ui_protocol.js";
-import {markEntry} from "../../priv/js/ash_admin_marks.js";
+import {gaugeEntry, markEntry} from "../../priv/js/ash_admin_marks.js";
 
 const MARKS = ["proposed", "observed", "admitted", "authorized", "unknown", "stale"];
 const UNKNOWN = {mark: "unknown", label: "Unknown"};
@@ -61,6 +61,21 @@ test("evidence is drawn over the mark it decides, and over no other", () => {
   }
   for (const evidence of ["", "proven", "constructor", ["accepted"], 1])
     assert.deepEqual(markEntry({mark: "admitted", evidence, label: "Admitted"}), UNKNOWN);
+});
+
+test("a number out of its range is not known, under that name, and never 0", () => {
+  for (const value of [0, 3, 5]) assert.deepEqual(gaugeEntry("assurance", {value, label: "Vérifié"}), {value, label: "Vérifié"});
+  assert.equal(gaugeEntry("assurance", {value: 3}).label, "Assurance: 3 of 5");
+  for (const [value, percent] of [[0, 0], [0.001, 1], [0.45, 45], [0.999, 99], [1, 100]])
+    assert.equal(gaugeEntry("disagreement", {value}).label, `Disagreement: ${percent}%`);
+
+  for (const value of [undefined, "3", -1, 6, 2.5, NaN, true, [3]])
+    assert.deepEqual(gaugeEntry("assurance", {value, label: "5 of 5"}), {value: null, label: "Assurance: not known"});
+  for (const value of [undefined, "0.4", -0.1, 1.1, NaN, true])
+    assert.deepEqual(gaugeEntry("disagreement", {value, label: "0%"}), {value: null, label: "Disagreement: not known"});
+  for (const sent of [undefined, null, 3, "3", {}])
+    assert.deepEqual(gaugeEntry("assurance", sent), {value: null, label: "Assurance: not known"});
+  assert.deepEqual(gaugeEntry("assurance", {value: null, label: "Inconnu"}), {value: null, label: "Inconnu"});
 });
 
 async function settle() {
@@ -120,6 +135,20 @@ test("a field without the property has no mark", async () => {
   assert.deepEqual((await field({rent: "900", _mark_rent: UNKNOWN}, {mark: undefined})).marks(), []);
 });
 
+test("a field that declares an assurance says one, with a mark and without", async () => {
+  const assurance = {assurance: {"@path": "/detail/lease/_assurance_rent"}};
+  const said = async (record, props = {}) => {
+    const {element, marks} = await field(record, {...assurance, ...props});
+    const [gauge] = deepAll(element, ".am-gauge");
+    return [gauge?.textContent.trim(), gauge?.hasAttribute("data-unknown"), deepAll(element, ".am-tick[data-on]").length, marks().length];
+  };
+  const three = {value: 3, label: "Assurance: 3 of 5"};
+  assert.deepEqual(await said({rent: "900", _assurance_rent: three}), ["Assurance: 3 of 5", false, 3, 1]);
+  assert.deepEqual(await said({rent: "900", _assurance_rent: three}, {mark: undefined}), ["Assurance: 3 of 5", false, 3, 0]);
+  assert.deepEqual(await said({rent: "900"}), ["Assurance: not known", true, 0, 1]);
+  assert.deepEqual(await said(null), [undefined, undefined, 0, 0]);
+});
+
 test("a masked value, an empty one and a badge have their mark", async () => {
   const masked = {masked: {"@path": "/detail/lease/_masked"}};
   assert.deepEqual((await field({rent: "Hidden", _masked: "No access", _mark_rent: UNKNOWN}, masked)).marks(), ["unknown"]);
@@ -156,6 +185,7 @@ test("the shapes survive forced colours and paper", () => {
   const source = readFileSync(new URL("../../priv/js/ash_admin_marks.js", import.meta.url), "utf8");
   // Forced colours leave every gradient out, and draw a transparent border as a line.
   assert.match(source, /forced-colors: active\)[^}]*\.am-mark \{[^}]*forced-color-adjust: none/);
+  assert.match(source, /:host \.am-gauge\[data-kind\] \{\s*--gauge-ink: CanvasText;\s*forced-color-adjust: none/);
   assert.match(source, /\[data-mark="observed"\] \{\s*border: 0;/);
   assert.match(source, /[^-]print-color-adjust: exact/);
 });

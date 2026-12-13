@@ -37,6 +37,8 @@ defmodule AshA2ui.Dynamic.Parser do
   # would silently fall back to TextField — reject them loudly instead.
   @widgets ~w(text_field check_box choice_picker date_time_input)
   @formats ~w(date)
+  # Read from the value's own `<field>_<option>`; see own_mark/3.
+  @own [:mark, :evidence, :assurance, :disagreement]
 
   @top_level_keys ~w(resource title components queries fields actions contexts layout
                      document_pane)
@@ -655,6 +657,8 @@ defmodule AshA2ui.Dynamic.Parser do
     "receipt" => {:receipt, :receipt},
     "mark" => {:mark, :mark},
     "evidence" => {:evidence, :evidence},
+    "assurance" => {:assurance, :assurance},
+    "disagreement" => {:disagreement, :disagreement},
     "columns" => {:columns, {:integer, 1..6}}
   }
 
@@ -976,6 +980,8 @@ defmodule AshA2ui.Dynamic.Parser do
     "receipt" => {:receipt, :receipt},
     "mark" => {:mark, :mark},
     "evidence" => {:evidence, :evidence},
+    "assurance" => {:assurance, :assurance},
+    "disagreement" => {:disagreement, :disagreement},
     "field_action" => :field_action,
     "field_action_visible" => :field_action_visible,
     "note" => :note,
@@ -1002,7 +1008,7 @@ defmodule AshA2ui.Dynamic.Parser do
   # the mark, or the evidence, of another.
   defp own_mark(opts, field, path) do
     foreign =
-      for option <- [:mark, :evidence],
+      for option <- @own,
           {:calc, name} <- [opts[option]],
           to_string(name) != "#{field}_#{option}" do
         Error.new(
@@ -1336,11 +1342,11 @@ defmodule AshA2ui.Dynamic.Parser do
 
   # {"calc": "<field>_mark"}; see own_mark/3.
   defp convert_shaped(shape, option, value, path)
-       when shape in [:mark, :evidence] and is_map(value),
+       when shape in @own and is_map(value),
        do: convert_shaped(:receipt, option, value, path)
 
   defp convert_shaped(shape, option, value, path)
-       when shape in [:window, :receipt, :mark, :evidence] do
+       when shape in [:window, :receipt | @own] do
     expected =
       case shape do
         :window -> ~s({"unit": "hours", "count": 24})

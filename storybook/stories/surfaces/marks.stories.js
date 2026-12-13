@@ -365,6 +365,131 @@ export const WithoutColourCompact = withoutColour(GridCompact, {width: 110, heig
 /** Two states of one mark have the same outline, and the sign tells them apart. */
 export const EvidenceWithoutColour = withoutColour(Evidence, {width: 160, height: 60, kind: "evidence", among: STATES, keep: ".am-mark-glyph"});
 
+/** How far a value was tested, and how far its sources disagree (`AshA2ui.Gauge`). `null` is not known. */
+const LEVELS = [0, 1, 2, 3, 4, 5, null];
+const APART = [0, 0.01, 0.25, 0.5, 0.75, 1, null];
+const assurance = (value) => ({value, label: value === null ? "Assurance: not known" : `Assurance: ${value} of 5`});
+const disagreement = (value) => ({value, label: value === null ? "Disagreement: not known" : `Disagreement: ${Math.round(value * 100)}%`});
+const gaugesOf = (root, kind) => deepElements(root).filter((element) => element.matches(`.am-gauge[data-kind="${kind}"]`) && element.checkVisibility());
+const gaugedRows = LEVELS.map((level, index) => ({
+  id: `g${index}`,
+  name: `Case ${1041 + index}`,
+  amount: `${index + 1},250.00`,
+  _mark_amount: entry(MARKS[index % MARKS.length]),
+  _assurance_amount: assurance(level),
+  _disagreement_amount: disagreement(APART[index]),
+}));
+const gaugedColumns = [
+  {label: "Case", path: "name"},
+  {
+    label: "Income",
+    path: "amount",
+    align: "end",
+    mark: {path: "_mark_amount"},
+    assurance: {path: "_assurance_amount"},
+    disagreement: {path: "_disagreement_amount"},
+  },
+];
+
+/** Each says its number in words beside the drawing, and draws as much as it says. */
+const gauged = (surface) => {
+  expect(gaugesOf(surface, "assurance").map((gauge) => gauge.querySelectorAll(".am-tick[data-on]").length)).toEqual(LEVELS.map((level) => level ?? 0));
+  for (const [index, gauge] of gaugesOf(surface, "assurance").entries()) {
+    expect(textOf(gauge)).toBe(assurance(LEVELS[index]).label);
+    expect(gauge.hasAttribute("data-unknown")).toBe(LEVELS[index] === null);
+  }
+  for (const [index, gauge] of gaugesOf(surface, "disagreement").entries()) {
+    const reach = [...gauge.querySelectorAll(".am-arm-reach")].map((arm) => arm.getBoundingClientRect().width / Math.max(1, arm.parentElement.clientWidth));
+    expect(textOf(gauge)).toBe(disagreement(APART[index]).label);
+    expect(reach.length).toBe(APART[index] === null ? 0 : 2);
+    for (const share of reach) expect(share).toBeCloseTo(APART[index], 1);
+  }
+};
+
+export const Gauges = {
+  render: ({onAction}) =>
+    renderMessages(
+      fields(
+        gaugedRows.map(({id}) => field(id, "Income", {assurance: at(`/detail/${id}/_assurance`), disagreement: at(`/detail/${id}/_disagreement`)})),
+        Object.fromEntries(
+          gaugedRows.map((row) => [
+            row.id,
+            {value: row.amount, _mark: row._mark_amount, _assurance: row._assurance_amount, _disagreement: row._disagreement_amount},
+          ]),
+        ),
+      ),
+      {onAction},
+    ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    gauged(surface);
+    sound(surface);
+  },
+};
+export const GaugesGridCell = gridStory({columns: gaugedColumns}, {rows: gaugedRows, play: gauged});
+export const GaugesGridCompact = gridStory({columns: gaugedColumns, layout: "compact"}, {
+  rows: gaugedRows,
+  play: (surface) => {
+    gauged(surface);
+    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
+      expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+    for (const gauge of gaugesOf(surface, "assurance")) expect(gauge.title).toBe(textOf(gauge));
+  },
+});
+export const GaugesRowCard = gridStory(
+  {columns: [gaugedColumns[1], gaugedColumns[0]], layout: "cards"},
+  {rows: gaugedRows, width: 360, play: gauged},
+);
+
+/** A value may have them and no mark. A change that is not saved has neither. */
+export const GaugesAlone = {
+  render: ({onAction}) => {
+    const alone = (id, more = {}) =>
+      field(id, "Income", {mark: undefined, assurance: at(`/detail/${id}/_assurance`), disagreement: at(`/detail/${id}/_disagreement`), ...more});
+    const unsaved = editable("changed", {
+      mark: undefined,
+      markUnsaved: undefined,
+      assurance: at("/detail/changed/_assurance"),
+      assuranceUnsaved: "Assurance: not known",
+      disagreement: at("/detail/changed/_disagreement"),
+      disagreementUnsaved: "Disagreement: not known",
+    });
+    const value = {value: "48,000", _assurance: assurance(4), _disagreement: disagreement(0.25)};
+    const messages = fields([alone("saved"), unsaved], {saved: value, changed: {...value, _edit: true}});
+    messages[0].createSurface.dataModel.ui = {...messages[0].createSurface.dataModel.ui, edits: {facts: {recordId: "l1", values: {changed: "52,000"}}}};
+    return renderMessages(messages, {onAction, width: 360});
+  },
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect(marksOf(surface)).toEqual([]);
+    expect(gaugesOf(surface, "assurance").map(textOf)).toEqual(["Assurance: 4 of 5", "Assurance: not known"]);
+    expect(gaugesOf(surface, "disagreement").map(textOf)).toEqual(["Disagreement: 25%", "Disagreement: not known"]);
+  },
+};
+
+/** No two numbers of one kind look the same in black and white, and what is not known looks like none of them. */
+export const GaugesWithoutColour = {
+  ...Gauges,
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    for (const [kind, values] of [["assurance", LEVELS], ["disagreement", APART]]) {
+      const drawings = [];
+      for (const gauge of gaugesOf(surface, kind)) {
+        const drawing = gauge.querySelector(".am-gauge-drawing");
+        for (const part of [gauge, ...gauge.querySelectorAll("*")]) part.style.transition = "none";
+        gauge.style.setProperty(`--ash-admin-${kind}-ink`, "black");
+        drawings.push(await inkOf(drawing, {width: 60, height: 20}));
+        gauge.removeAttribute("style");
+      }
+      expect(drawings.length).toBe(values.length);
+      for (const [index, drawing] of drawings.entries())
+        for (const [offset, rest] of drawings.slice(index + 1).entries())
+          if (kind === "assurance" || values[index] !== 0 || values[index + 1 + offset] !== 0.01)
+            expect(differingPixels(drawing, rest), `${kind} ${values[index]} and ${values[index + 1 + offset]}`).toBeGreaterThan(20);
+    }
+  },
+};
+
 /** A surface as the encoder sends it: a table, a table drawn as cards and a detail card. */
 export const Recorded = {
   loaders: [() => load("marks_admin")],

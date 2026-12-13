@@ -83,7 +83,8 @@
  *              no token. Evidence (3.63): evidence-<state>-ink (mark-ink) ·
  *              evidence-<state>-ground (mark-ground), for observed (ink),
  *              inferred, submitted, accepted, established, unverified,
- *              conflicting and stale.
+ *              conflicting and stale. assurance-ink (mark-ink) ·
+ *              disagreement-ink (mark-ink) (3.64).
  *
  * ## Motion
  *

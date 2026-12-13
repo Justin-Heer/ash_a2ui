@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.63.0",
+        "version": "3.64.0",
         "changelog": {
+          "3.64.0": "Additive: assurance and disagreement on fieldDisplay and on a dataGrid column, bindings to {value, label} as mark is to {mark, label}. assurance is how many of five steps the value has passed (0 to 5), drawn as five ticks; disagreement how far its sources disagree (0 to 1), drawn as a bar split in the middle, whose two arms grow with it. A value that is null, or out of its range, is not known: hatched, with those words, and never 0. assuranceUnsaved and disagreementUnsaved are the words for a change that is not saved, as markUnsaved. Neither changes the mark. A renderer that ignores them draws the value without them. The catalogId is unchanged.",
           "3.63.0": "Additive: evidence in a mark, the state that decided it: observed, inferred, submitted, accepted, established, unverified, conflicting or stale. mark and label are as in 3.62, the label in the state's words, and the state has a sign and a tint of its own. Each state decides one mark (observed: observed; inferred and submitted: proposed; accepted and established: admitted; unverified and conflicting: unknown; stale: stale), and a renderer draws one that came with another mark as unknown. A renderer that ignores evidence draws the mark with the state's words. The catalogId is unchanged.",
           "3.62.0": "Additive: mark on fieldDisplay and on a dataGrid column, whether a value is a fact, a suggestion or not known. It binds the record's _mark_<field>, {mark, label}: mark is proposed, observed, admitted, authorized, unknown or stale, label its words (translated). Each is drawn round the value with an outline or a pattern of its own (dashed, four corner brackets, solid, solid with a notch, hatched, dotted) and its words. A renderer draws a mark it does not know, and one that is not there, as unknown. fieldDisplay's markUnsaved is the word for a change that is not saved, whose mark is unknown. A renderer that ignores mark shows the value as one that needs none, so it should not be given a surface that declares marks. A surface without a mark is unchanged. The catalogId is unchanged.",
           "3.61.0": "Nothing on the wire: a quiet button's words are underlined by default, as are those of a borderless basic Button. A theme turns the line off with --ash-admin-button-quiet-decoration: none and --a2ui-button-borderless-decoration: none. A quiet button that a theme gave an edge or a ground has no line, nor has an item of an open menu. The size a calendar shows has an edge where it had a line.",
@@ -533,6 +534,32 @@
               "mark": {
                 "type": "object",
                 "description": "Optional (3.62): row-relative binding ({path: \"_mark_<field>\"}) to the mark of the row's value in this column: {mark, label}, as fieldDisplay's mark. Drawn round the value.",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              "assurance": {
+                "type": "object",
+                "description": "Optional (3.64): row-relative binding ({path: \"_assurance_<field>\"}) to the assurance of the row's value in this column: {value, label}, as fieldDisplay's assurance. Drawn under the value.",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              "disagreement": {
+                "type": "object",
+                "description": "Optional (3.64): row-relative binding ({path: \"_disagreement_<field>\"}) to the disagreement of the row's value in this column: {value, label}, as fieldDisplay's disagreement. Drawn under the value.",
                 "properties": {
                   "path": {
                     "type": "string"
@@ -1397,6 +1424,22 @@
         "markUnsaved": {
           "type": "string",
           "description": "Optional (3.62): the word for the mark unknown (translated), drawn in place of the mark while the field shows a change that is not saved. Sent with mark on a field that has an edit or a preview."
+        },
+        "assurance": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Optional (3.64): binding to how far the value was tested (/detail/<context>/_assurance_<field>), an object {value, label}: value is how many of five steps it has passed, 0 to 5, or null when that is not known, label its words (translated). Drawn under the value as five ticks, as many of them filled. null, or a number out of its range, is drawn hatched as not known, and never as 0."
+        },
+        "assuranceUnsaved": {
+          "type": "string",
+          "description": "Optional (3.64): the words for an assurance that is not known (translated), drawn in place of assurance while the field shows a change that is not saved. Sent with assurance on a field that has an edit or a preview."
+        },
+        "disagreement": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Optional (3.64): binding to how far the sources of the value disagree (/detail/<context>/_disagreement_<field>), an object {value, label}: value is from 0 (not at all) to 1 (as far as they can), or null when that is not known, label its words (translated). Drawn under the value as a bar split in the middle, whose two arms grow with it. null, or a number out of its range, is drawn hatched as not known, and never as 0."
+        },
+        "disagreementUnsaved": {
+          "type": "string",
+          "description": "Optional (3.64): the words for a disagreement that is not known (translated), drawn in place of disagreement while the field shows a change that is not saved. Sent with disagreement on a field that has an edit or a preview."
         },
         "actionVisible": {
           "$ref": "common_types.json#/$defs/DataBinding",

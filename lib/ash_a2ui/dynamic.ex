@@ -1197,6 +1197,18 @@ defmodule AshA2ui.Dynamic do
                 "What the evidence for the record's title comes to, which decides its mark. " <>
                   "Declare it in place of mark; its calc is <title>_evidence."
               ),
+            "assurance" =>
+              mark_schema(
+                name,
+                "How many of five steps the record's title has passed. Its calc is " <>
+                  "<title>_assurance."
+              ),
+            "disagreement" =>
+              mark_schema(
+                name,
+                "How far the sources of the record's title disagree. Its calc is " <>
+                  "<title>_disagreement."
+              ),
             "meta" =>
               Map.put(
                 name_list,
@@ -1661,6 +1673,18 @@ defmodule AshA2ui.Dynamic do
             "What the evidence for this value comes to, which decides its mark. Declare it in " <>
               "place of mark on every field whose resource has a public <field>_evidence; its " <>
               "calc is that one."
+          ),
+        "assurance" =>
+          mark_schema(
+            name,
+            "How many of five steps this value has passed. Declare it on every field whose " <>
+              "resource has a public <field>_assurance; its calc is that one."
+          ),
+        "disagreement" =>
+          mark_schema(
+            name,
+            "How far the sources of this value disagree. Declare it on every field whose " <>
+              "resource has a public <field>_disagreement; its calc is that one."
           ),
         "field_action" =>
           Map.put(name, "description", "Update action offered as a button beside the field."),

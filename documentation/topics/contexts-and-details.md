@@ -260,6 +260,11 @@ place of `mark`. It returns `:observed`, `:inferred`, `:submitted`, `:accepted`,
 `:established`, `:unverified`, `:conflicting` or `:stale`, and that decides the
 mark. See `AshA2ui.Evidence`.
 
+`assurance {:calc, :score_assurance}` adds how many of five steps the value has
+passed, and `disagreement {:calc, :score_disagreement}` how far its sources
+disagree, from 0.0 to 1.0. A number that is `nil` is said to be not known. See
+`AshA2ui.Gauge`.
+
 ### Receipts
 
 A `:receipt` component draws where one value came from. Its context's

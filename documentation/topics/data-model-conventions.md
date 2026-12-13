@@ -150,6 +150,16 @@ state's words (`AshA2ui.Evidence`). There is no `evidence` key when the state is
 {"_mark_income": {"mark": "unknown", "label": "Conflicting", "evidence": "conflicting"}}
 ```
 
+A field's `assurance` and `disagreement` are beside it in the same places (`AshA2ui.Gauge`). `value` is
+`null` when the number is not known, and `label` says so:
+
+```json
+{
+  "_assurance_income": {"value": 3, "label": "Assurance: 3 of 5"},
+  "_disagreement_income": {"value": null, "label": "Disagreement: not known"}
+}
+```
+
 ## Multi-table surfaces: `/records/<name>` and `/query/<name>`
 
 A surface is **multi-table** exactly when it declares more than one `:table`

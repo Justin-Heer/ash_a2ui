@@ -587,6 +587,8 @@ defmodule AshA2ui.Dynamic.Importer do
       |> put_calc("receipt", layout.receipt)
       |> put_calc("mark", layout.mark)
       |> put_calc("evidence", layout.evidence)
+      |> put_calc("assurance", layout.assurance)
+      |> put_calc("disagreement", layout.disagreement)
 
     Map.put(spec, "row_layout", row_layout)
   end
@@ -608,7 +610,8 @@ defmodule AshA2ui.Dynamic.Importer do
   # A spec shows a value under the mark or the evidence that the record gives that
   # value, from `<field>_mark`, and under no other (`AshA2ui.Dynamic.Parser`).
   defp without_foreign_marks(entries, path) do
-    Enum.reduce(["mark", "evidence"], {entries, []}, fn option, {entries, rejections} ->
+    Enum.reduce(~w(mark evidence assurance disagreement), {entries, []}, fn option,
+                                                                            {entries, rejections} ->
       {entries, rejected} = without_option(entries, path, option, &foreign(&1, option))
       {entries, rejections ++ rejected}
     end)
@@ -908,6 +911,8 @@ defmodule AshA2ui.Dynamic.Importer do
       |> put_calc("receipt", field.receipt)
       |> put_calc("mark", field.mark)
       |> put_calc("evidence", field.evidence)
+      |> put_calc("assurance", field.assurance)
+      |> put_calc("disagreement", field.disagreement)
       |> put_opt("field_action", field.field_action)
       |> put_opt("field_action_visible", field.field_action_visible)
       |> put_value("note", field.note)

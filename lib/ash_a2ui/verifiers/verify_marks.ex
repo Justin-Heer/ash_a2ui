@@ -2,7 +2,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   @moduledoc """
   Verifies at compile time that the `mark` or `evidence` of fields and row
   layouts (see `AshA2ui.Mark`) can be read, and is drawn wherever the value is.
-  Evidence decides a mark, so what is said of marks here goes for both:
+  Evidence decides a mark, so what is said of marks here goes for both, and for
+  the `assurance` and the `disagreement` of `AshA2ui.Gauge`:
 
     * a value has one of the two,
     * a mark that is read from the record is a public attribute, calculation or
@@ -72,37 +73,38 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   defp both?(declares), do: not is_nil(declares.mark) and not is_nil(declares.evidence)
 
   defp drawn_problem({name, declares}, components) do
-    option = option(declares)
-
-    if option && not Enum.any?(components, &(name in (&1.fields || []))) do
+    with [option | _] <- options(declares),
+         false <- Enum.any?(components, &(name in (&1.fields || []))) do
       {[:field, name, option],
        "no table, :detail or form component of the surface draws this field"}
+    else
+      _drawn -> nil
     end
   end
 
   defp layout_problem(%{row_layout: %{title: title} = layout} = component, fields) do
-    option = option(layout)
     path = [:component, Component.key(component), :row_layout]
-
-    cond do
-      both?(layout) ->
-        {path, @both}
-
-      option && fields[title] && option(fields[title]) ->
-        {path ++ [option],
-         "its title #{inspect(title)} declares a `#{option(fields[title])}` already, declare " <>
-           "one of them"}
-
-      true ->
-        nil
-    end
+    if both?(layout), do: {path, @both}, else: twice(path, layout, title, fields[title])
   end
 
   defp layout_problem(_component, _fields), do: nil
 
-  # The option that gives a value its mark.
-  defp option(%{evidence: {:calc, _name}}), do: :evidence
-  defp option(%{mark: mark}), do: if(mark, do: :mark)
+  defp twice(_path, _layout, _title, nil), do: nil
+
+  defp twice(path, layout, title, field) do
+    Enum.find_value(options(layout), fn option ->
+      same = if option in [:mark, :evidence], do: [:mark, :evidence], else: [option]
+
+      if declared = Enum.find(options(field), &(&1 in same)) do
+        {path ++ [option],
+         "its title #{inspect(title)} declares a `#{declared}` already, declare one of them"}
+      end
+    end)
+  end
+
+  # The options that put something beside a value.
+  defp options(declares),
+    do: Enum.filter([:mark, :evidence, :assurance, :disagreement], &Map.fetch!(declares, &1))
 
   # A value drawn without the mark that its field declares would read as one
   # that needs none.
@@ -110,15 +112,15 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     marked = component |> sources(fields) |> Map.keys()
 
     Enum.find_value(without_marks(component), fn {where, names} ->
-      if field = drawn_there(marked, names) do
+      with {channel, field} <- drawn_there(marked, names) do
         {[:component, Component.key(component)],
-         "#{inspect(field)} declares a `mark`, and #{where} draws its value without one"}
+         "#{inspect(field)} declares a `#{channel}`, and #{where} draws its value without one"}
       end
     end)
   end
 
   defp drawn_there(marked, :all), do: List.first(marked)
-  defp drawn_there(marked, names), do: Enum.find(marked, &(&1 in names))
+  defp drawn_there(marked, names), do: Enum.find(marked, fn {_channel, name} -> name in names end)
 
   defp without_marks(component) do
     layout = component.row_layout
@@ -139,16 +141,16 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   defp source_problem(_component, _fields, nil), do: nil
 
   defp source_problem(component, fields, resource) do
-    Enum.find_value(sources(component, fields), fn {field, mark} ->
-      if message = source_message(mark, field, resource),
+    Enum.find_value(sources(component, fields), fn {{channel, field}, source} ->
+      if message = source_message(source, "the #{channel} of #{inspect(field)}", resource),
         do: {[:component, Component.key(component)], message}
     end)
   end
 
-  defp source_message({from, name}, field, resource) when from in [:calc, :evidence] do
+  defp source_message({from, name}, what, resource) when from in [:calc, :evidence] do
     cond do
       not DrawnFields.readable?(resource, name) ->
-        "the mark of #{inspect(field)} is read from #{inspect(name)}, which is not a public " <>
+        "#{what} is read from #{inspect(name)}, which is not a public " <>
           "attribute, calculation or aggregate of #{inspect(resource)}"
 
       Mark.hideable?(resource, name) ->
@@ -157,24 +159,24 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       hidden = Mark.hidden_elsewhere(resource, name) ->
         {other, hidden_field} = hidden
 
-        "the mark of #{inspect(field)} is read from #{inspect(name)}, which is computed from " <>
+        "#{what} is read from #{inspect(name)}, which is computed from " <>
           "#{hidden_name(hidden_field)} of #{inspect(other)}. A field policy can hide that " <>
-          "from a reader, and the mark would tell them of it. Put a field policy on " <>
-          "#{inspect(name)} that says who may see the mark"
+          "from a reader, and #{inspect(name)} would tell them of it. Put a field policy on " <>
+          "#{inspect(name)} that says who may see it"
 
       true ->
         nil
     end
   end
 
-  defp source_message(:authorized, field, resource) do
+  defp source_message(:authorized, what, resource) do
     if not Mark.authorizes?(resource) do
-      "the mark of #{inspect(field)} is :authorized, which is for a grant or an effect, and " <>
+      "#{what} is :authorized, which is for a grant or an effect, and " <>
         "#{inspect(resource)} declares no `effects`"
     end
   end
 
-  defp source_message(_mark, _field, _resource), do: nil
+  defp source_message(_mark, _what, _resource), do: nil
 
   defp hidden_name(:any), do: "a field"
   defp hidden_name(name), do: inspect(name)

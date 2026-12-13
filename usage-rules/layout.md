@@ -660,6 +660,26 @@ end
 - ❌ Return `:accepted` because an item exists. An item nobody reviewed is
   `:submitted`.
 
+### How much: `assurance` and `disagreement`
+
+```elixir
+field :income do
+  mark {:calc, :income_mark}
+  assurance {:calc, :income_assurance}          # 0 to 5, the steps it passed
+  disagreement {:calc, :income_disagreement}    # 0.0 to 1.0
+end
+```
+
+- Each reads a public field of the record, and goes where `mark` goes, with one
+  or without. Admin catalog 3.64: five ticks and a split bar, each with its
+  words; basic: the words. See `AshA2ui.Gauge`.
+- Return `nil` for "not measured". That, a number out of its range and one the
+  reader may not see are drawn as not known. `0` says "none of the five" and
+  `0.0` "the sources agree".
+- They do not change the mark.
+- ❌ Scale a percentage or a count of your own into `assurance`. It is five
+  steps that the value passes in order.
+
 ## Field actions (`field_action`)
 
 - A button beside one detail value, running an update action on the
