@@ -8,9 +8,10 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.66.0",
+        "version": "3.67.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
+          "3.67.0": "Additive: meter on fieldDisplay and on a dataGrid column, a binding to a value against its limit, as spent of a budget: within it, over it, with none, or not known. meterUnsaved is the words for a change that is not saved, as markUnsaved. A renderer that ignores them draws the value without its meter. The catalogId is unchanged.",
           "3.66.0": "Additive: theme tokens for the words, the sign and the width of a mark, the words of the measures, the label column of a fieldDisplay and a chosen button. Drawn differently without a token: the brackets and the notch of a small mark, a fieldDisplay in a narrow place (its label is over its value), and a button that is pressed. No payload changes. The catalogId is unchanged.",
           "3.64.0": "Additive: assurance and disagreement on fieldDisplay and on a dataGrid column, bindings to {value, label} as mark is to {mark, label}. assurance is how many of five steps the value has passed (0 to 5), drawn as five ticks; disagreement how far its sources disagree (0 to 1), drawn as a bar split in the middle, whose two arms grow with it. A value that is null, or out of its range, is not known: hatched, with those words, and never 0. assuranceUnsaved and disagreementUnsaved are the words for a change that is not saved, as markUnsaved. Neither changes the mark. A renderer that ignores them draws the value without them. The catalogId is unchanged.",
           "3.63.0": "Additive: evidence in a mark, the state that decided it: observed, inferred, submitted, accepted, established, unverified, conflicting or stale. mark and label are as in 3.62, the label in the state's words, and the state has a sign and a tint of its own. Each state decides one mark (observed: observed; inferred and submitted: proposed; accepted and established: admitted; unverified and conflicting: unknown; stale: stale), and a renderer draws one that came with another mark as unknown. A renderer that ignores evidence draws the mark with the state's words. The catalogId is unchanged.",
@@ -562,6 +563,19 @@
               "disagreement": {
                 "type": "object",
                 "description": "Optional (3.64): row-relative binding ({path: \"_disagreement_<field>\"}) to the disagreement of the row's value in this column: {value, label}, as fieldDisplay's disagreement. Drawn under the value.",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              "meter": {
+                "type": "object",
+                "description": "Optional (3.67): row-relative binding ({path: \"_meter_<field>\"}) to the row's value in this column against its limit, as fieldDisplay's meter. Drawn under the value.",
                 "properties": {
                   "path": {
                     "type": "string"
@@ -1442,6 +1456,14 @@
         "disagreementUnsaved": {
           "type": "string",
           "description": "Optional (3.64): the words for a disagreement that is not known (translated), drawn in place of disagreement while the field shows a change that is not saved. Sent with disagreement on a field that has an edit or a preview."
+        },
+        "meter": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Optional (3.67): binding to the value against its limit (/detail/<context>/_meter_<field>), an object {state, value, maximum, over, tone, words, text, label}. state is within, over, unlimited or unknown. words go on from the value (\"of {maximum}\") and text begins with it (\"{value} of {maximum}\"): write the numbers in the reader's locale in place of {value}, {maximum} and {over}. label has them filled in. Drawn under the value as a bar, filled as far as the value goes. Over the limit is a full bar and a part past its end, unlimited is a line and no bar, and unknown, or numbers that do not come to their state, is hatched in those words and never 0. Nothing else in it is hatched, and the tone changes its colour alone."
+        },
+        "meterUnsaved": {
+          "type": "string",
+          "description": "Optional (3.67): the words for a share that is not known (translated), drawn in place of meter while the field shows a change that is not saved. Sent with meter on a field that has an edit or a preview."
         },
         "actionVisible": {
           "$ref": "common_types.json#/$defs/DataBinding",

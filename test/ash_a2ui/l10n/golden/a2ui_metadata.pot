@@ -356,6 +356,10 @@ msgctxt "one_of:state"
 msgid "Bucketed"
 msgstr ""
 
+#: test/support/metered_budget.ex:66
+msgid "Budget"
+msgstr ""
+
 #: test/support/paginated.ex:1
 msgctxt "one_of:category"
 msgid "Bug"
@@ -1135,6 +1139,7 @@ msgstr ""
 #: test/support/listing_edit_ui.ex:1
 #: test/support/marked_value.ex:182
 #: test/support/marked_value.ex:90
+#: test/support/metered_budget.ex:66
 #: test/support/predicate_names.ex:48
 #: test/support/statement_edit_ui.ex:1
 msgid "Facts"
@@ -1290,6 +1295,10 @@ msgstr ""
 
 #: test/support/column_task.ex:1
 msgid "High priority"
+msgstr ""
+
+#: test/support/metered_budget.ex:66
+msgid "Hours"
 msgstr ""
 
 #: test/support/hub_ui.ex:1
@@ -1554,6 +1563,10 @@ msgctxt "enum:Elixir.AshA2ui.Test.Severity"
 msgid "Medium"
 msgstr ""
 
+#: test/support/metered_budget.ex:66
+msgid "Metered budget"
+msgstr ""
+
 #: test/support/word_report_ui.ex:1
 #: test/support/word_report_ui.ex:100
 #: test/support/word_report_ui.ex:23
@@ -1619,6 +1632,7 @@ msgstr ""
 #: test/support/marked_value.ex:153
 #: test/support/marked_value.ex:182
 #: test/support/marked_value.ex:90
+#: test/support/metered_budget.ex:66
 #: test/support/minimal.ex:1
 #: test/support/minimal_ui.ex:1
 #: test/support/owner_overview_ui.ex:1
@@ -2558,6 +2572,10 @@ msgctxt "one_of:arm"
 msgid "Shadow"
 msgstr ""
 
+#: test/support/metered_budget.ex:66
+msgid "Share"
+msgstr ""
+
 #: test/support/word_report_ui.ex:100
 msgid "Shortest word to list"
 msgstr ""
@@ -2613,6 +2631,10 @@ msgstr ""
 
 #: test/support/referral.ex:1
 msgid "Soft delete"
+msgstr ""
+
+#: test/support/metered_budget.ex:66
+msgid "Spent"
 msgstr ""
 
 #: test/support/board_counts.ex:132

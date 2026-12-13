@@ -3,7 +3,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   Verifies at compile time that the `mark` or `evidence` of fields and row
   layouts (see `AshA2ui.Mark`) can be read, and is drawn wherever the value is.
   Evidence decides a mark, so what is said of marks here goes for both, and for
-  the `assurance` and the `disagreement` of `AshA2ui.Gauge`:
+  the `assurance` and the `disagreement` of `AshA2ui.Gauge` and the `meter` of
+  `AshA2ui.Meter`:
 
     * a value has one of the two,
     * a mark that is read from the record is a public attribute, calculation or
@@ -18,7 +19,9 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       cell that is edited in its row, a value that a `column` folds into another
       one, and the header of a row layout's group, which is one for records with
       different marks,
-    * a row layout does not give its title a second mark.
+    * a row layout does not give its title a second mark,
+    * a field with a `meter` holds the number itself: no `source`, `steps` or
+      `pairs`.
 
   A resource is not checked when it cannot be loaded yet (cross-module compile
   ordering), as in the other verifiers.
@@ -62,7 +65,7 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   end
 
   defp problem(fields, components, resource_of) do
-    Enum.find_value(fields, &(both_problem(&1) || drawn_problem(&1, components))) ||
+    Enum.find_value(fields, &(declared_problem(&1) || drawn_problem(&1, components))) ||
       Enum.find_value(components, fn component ->
         layout_problem(component, fields) ||
           unmarked_problem(component, fields) ||
@@ -70,8 +73,19 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       end)
   end
 
-  defp both_problem({name, declares}) do
-    if both?(declares), do: {[:field, name], @both}
+  defp declared_problem({name, declares}) do
+    other = declares.meter && Enum.find([:source, :steps, :pairs], &Map.fetch!(declares, &1))
+
+    cond do
+      both?(declares) ->
+        {[:field, name], @both}
+
+      other ->
+        {[:field, name, :meter], "a field with a `meter` holds a number, and no `#{other}`"}
+
+      true ->
+        nil
+    end
   end
 
   defp both?(declares), do: not is_nil(declares.mark) and not is_nil(declares.evidence)
@@ -113,7 +127,7 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
   # The options that put something beside a value.
   defp options(declares),
-    do: Enum.filter([:mark, :evidence, :assurance, :disagreement], &Map.fetch!(declares, &1))
+    do: Enum.filter([:mark, :evidence, :assurance, :disagreement, :meter], &Map.get(declares, &1))
 
   # A value drawn without the mark that its field declares would read as one
   # that needs none.
@@ -162,12 +176,19 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
   defp source_problem(component, fields, resource) do
     Enum.find_value(sources(component, fields), fn {{channel, field}, source} ->
-      if message = source_message(source, "the #{channel} of #{inspect(field)}", resource),
-        do: {[:component, Component.key(component)], message}
+      what = "the #{channel} of #{inspect(field)}"
+
+      message =
+        case Mark.read_from(source) do
+          [] -> source_message(source, what, resource)
+          names -> Enum.find_value(names, &source_message({:calc, &1}, what, resource))
+        end
+
+      message && {[:component, Component.key(component)], message}
     end)
   end
 
-  defp source_message({from, name}, what, resource) when from in [:calc, :evidence] do
+  defp source_message({:calc, name}, what, resource) do
     cond do
       not DrawnFields.readable?(resource, name) ->
         "#{what} is read from #{inspect(name)}, which is not a public " <>

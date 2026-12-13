@@ -196,6 +196,7 @@ spark_locals_without_parens = [
   message_waiting: 1,
   meta: 1,
   meta: 2,
+  meter: 1,
   min: 1,
   missing_help: 1,
   more: 1,

@@ -69,7 +69,7 @@ defmodule AshA2ui.Mark do
   alias Ash.Policy.Info, as: PolicyInfo
   alias Ash.Resource.Calculation.{Context, Expression}
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.{Evidence, Field, Gauge, L10n, Matrix}
+  alias AshA2ui.{Evidence, Field, Gauge, L10n, Matrix, Meter}
   alias Spark.Dsl.Extension
 
   @marks [:proposed, :observed, :admitted, :authorized, :unknown, :stale]
@@ -82,13 +82,13 @@ defmodule AshA2ui.Mark do
   @typedoc "Where a value's mark is from: declared, or decided by its `evidence`."
   @type source :: declared | {:evidence, atom}
 
-  @typedoc "What a value can have beside it: its mark, and the two of `AshA2ui.Gauge`."
-  @type channel :: :mark | Gauge.kind()
+  @typedoc "What a value can have beside it: its mark, the two of `AshA2ui.Gauge` and its `AshA2ui.Meter`."
+  @type channel :: :mark | Gauge.kind() | :meter
 
   @typedoc "What is declared for the fields of a component, by channel and field."
   @type sources :: %{{channel, atom} => source}
 
-  @channels [:mark, :assurance, :disagreement]
+  @channels [:mark, :assurance, :disagreement, :meter]
 
   @doc "The marks."
   @spec marks() :: [mark]
@@ -147,7 +147,20 @@ defmodule AshA2ui.Mark do
   end
 
   defp source(:mark, %{evidence: {:calc, name}}), do: {:evidence, name}
+
+  # Of a field alone: neither a title nor a cell has a place for a bar.
+  defp source(:meter, declares) do
+    if declared = Map.get(declares, :meter), do: {:meter, declared}
+  end
+
   defp source(channel, declares), do: Map.fetch!(declares, channel)
+
+  @doc false
+  # The fields of the record that a source is read from.
+  @spec read_from(source) :: [atom]
+  def read_from({:meter, declared}), do: Meter.reads(declared)
+  def read_from({_from, name}), do: [name]
+  def read_from(_mark), do: []
 
   @doc false
   # What a read loads for `sources/3`: what is computed, and the
@@ -155,7 +168,8 @@ defmodule AshA2ui.Mark do
   # `data/4` can tell when it does.
   @spec loads(module, sources) :: [atom]
   def loads(resource, sources) do
-    for {_of, {from, name}} when from in [:calc, :evidence] <- sources,
+    for {_of, source} <- sources,
+        name <- read_from(source),
         load <- [name | hideable(resource, name)],
         uniq: true,
         do: load
@@ -167,7 +181,8 @@ defmodule AshA2ui.Mark do
   What a record carries for `sources/3`: `%{"_mark_<field>" => %{"mark" => mark,
   "label" => words}}`, with the state under `"evidence"`, and in its words,
   where that decided the mark; and `%{"_assurance_<field>" => %{"value" =>
-  number, "label" => words}}`, as `"_disagreement_<field>"`. `row` is the record
+  number, "label" => words}}`, as `"_disagreement_<field>"`; and
+  `"_meter_<field>"`, which is `AshA2ui.Meter.wire/4`. `row` is the record
   as the wire carries it, where a value that the reader may not see is masked
   already. Of a value that nothing read, nothing is known either.
   """
@@ -180,7 +195,8 @@ defmodule AshA2ui.Mark do
         match?(%{"_masked" => %{^key => _reason}}, row) or
           match?(%{^field => %Ash.NotLoaded{}}, record) or unread?.(field)
 
-      {"_#{channel}_#{field}", of_value(channel, source, record, row[key], unseen?, l10n)}
+      value = if channel == :meter, do: Map.get(record, field), else: row[key]
+      {"_#{channel}_#{field}", of_value(channel, source, record, value, unseen?, l10n)}
     end)
   end
 
@@ -188,6 +204,12 @@ defmodule AshA2ui.Mark do
 
   defp of_value(:mark, source, record, value, false, l10n),
     do: source |> of_record(record, value) |> wire(l10n)
+
+  # The number as the record has it, and not as the wire does.
+  defp of_value(:meter, {:meter, declared}, record, value, unseen?, l10n) do
+    value = if unseen?, do: :unseen, else: {:ok, value}
+    Meter.wire(declared, value, &read(record, &1), l10n)
+  end
 
   defp of_value(kind, {:calc, name}, record, _value, unseen?, l10n) do
     number = if not unseen? and not from_hidden?(record, name), do: Map.get(record, name)
@@ -234,6 +256,13 @@ defmodule AshA2ui.Mark do
     do: Extension.get_entities(resource, [:effects]) not in [nil, []]
 
   # --- what a mark is computed from -----------------------------------------------------
+
+  defp read(record, name) do
+    case Map.get(record, name) do
+      %struct{} when struct in [Ash.ForbiddenField, Ash.NotLoaded] -> :unseen
+      value -> if from_hidden?(record, name), do: :unseen, else: {:ok, value}
+    end
+  end
 
   # Whether the field `name` of this record is computed from a field that its
   # reader may not see. `loads/2` has read every such field.

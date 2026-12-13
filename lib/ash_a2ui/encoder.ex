@@ -7453,7 +7453,8 @@ defmodule AshA2ui.Encoder do
 
   # Catalog 3.62: the value's mark, the `{mark, label}` its record carries
   # (`AshA2ui.Mark`). 3.64: its assurance and its disagreement, each a
-  # `{value, label}` (`AshA2ui.Gauge`).
+  # `{value, label}` (`AshA2ui.Gauge`). 3.67: the value against its limit
+  # (`AshA2ui.Meter`).
   defp put_mark(display, marks, field, binding, base) do
     for channel <- channels(marks, field), into: display do
       {to_string(channel), %{binding => "#{base}_#{channel}_#{field}"}}
@@ -7473,6 +7474,7 @@ defmodule AshA2ui.Encoder do
   defp put_mark_unsaved(display, _view), do: display
 
   defp not_known(:mark, l10n), do: AshA2ui.Mark.label(:unknown, l10n)
+  defp not_known(:meter, l10n), do: AshA2ui.Meter.unknown(l10n)["words"]
   defp not_known(kind, l10n), do: AshA2ui.Gauge.label(kind, nil, l10n)
 
   defp channels(marks, field),

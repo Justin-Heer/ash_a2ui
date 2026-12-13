@@ -254,10 +254,11 @@ defmodule AshA2ui.Experience do
   value (`AshA2ui.Mark`); 3.63 its evidence (`AshA2ui.Evidence`); 3.64 its
   assurance and its disagreement (`AshA2ui.Gauge`); 3.65 the `matrixGrid`
   component (a `display :matrix` with any of those in its cells); 3.66 tokens
-  for a mark's words, sign and width, a field's label column and a chosen button.
+  for a mark's words, sign and width, a field's label column and a chosen button;
+  3.67 the `meter` of a value (`AshA2ui.Meter`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.66.0"
+  def admin_catalog_version, do: "3.67.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders
