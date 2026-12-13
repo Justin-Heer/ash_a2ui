@@ -202,11 +202,11 @@ export function defineLogTailElement({
           font-size: var(--am-font-size-s);
         }
         @container (max-width: 34rem) {
-          .line {
+          :host .line {
             grid-template-columns: auto minmax(0, 1fr);
             padding-block: var(--am-space-2xs);
           }
-          .text {
+          :host .text {
             grid-column: 1 / -1;
           }
         }

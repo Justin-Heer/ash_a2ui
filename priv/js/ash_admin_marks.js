@@ -4,8 +4,9 @@
  * decided the mark (3.63, `AshA2ui.Evidence`), its state has the sign and the words.
  *
  * Each mark has an outline or a pattern of its own, in one ink, so they differ without
- * colour, in forced colours and on paper. A theme sets the ink, the ground and the width of
- * the line, and no more: a mark's shape is what it means.
+ * colour, in forced colours and on paper. A theme sets the ink, the ground, the width of the
+ * line, the size of the sign, how the words are set and how wide the box is, and no more: a
+ * mark's shape is what it means.
  *
  * Beside its mark a value may have how far it was tested and how far its sources disagree (3.64,
  * `AshA2ui.Gauge`): five ticks, and a bar split in the middle, whose two arms grow. They are no marks, and have
@@ -17,7 +18,10 @@
  * Tokens: `--ash-admin-mark-ink`, `--ash-admin-mark-ground`, `--ash-admin-mark-width`, and for
  * each state of evidence `--ash-admin-evidence-<state>-ink` and `-ground` (observed has no
  * ground). A state's colours are those of every mark until a theme sets them. Assurance and
- * disagreement: `--ash-admin-assurance-ink` and `--ash-admin-disagreement-ink`.
+ * disagreement: `--ash-admin-assurance-ink` and `--ash-admin-disagreement-ink`. 3.66:
+ * `--ash-admin-mark-transform`, `-tracking`, `-glyph-size` and `-span` (`auto`, as wide as the
+ * value, or `100%`, as wide as its place), and for the words of the two measures
+ * `--ash-admin-gauge-transform` and `-tracking`, which are the mark's until a theme sets them.
  */
 
 /** Every mark and its English word, for a payload that brings none. */
@@ -108,9 +112,11 @@ export function valueMarks({html, css, nothing}) {
       --mark-ground: var(--state-ground, var(--ash-admin-mark-ground, var(--am-surface)));
       --mark-width: var(--ash-admin-mark-width, 1.5px);
       --mark-across: linear-gradient(var(--mark-ink), var(--mark-ink));
-      --mark-arm: 0.625rem;
+      /* Never more than a third of a side: two arms that met would close it. */
+      --mark-arm: min(0.625rem, 30%);
       box-sizing: border-box;
       display: inline-block;
+      width: var(--ash-admin-mark-span, auto);
       max-width: 100%;
       padding: var(--am-space-2xs) var(--am-space-s);
       border: var(--mark-width) solid var(--mark-ink);
@@ -164,8 +170,14 @@ export function valueMarks({html, css, nothing}) {
       padding-right: calc(var(--am-space-s) - var(--am-space-xs));
       background-image: repeating-linear-gradient(135deg, var(--mark-ink) 0 1px, transparent 1px 6px);
     }
+    /* As wide as its words, or the hatching of a mark that fills its place would be under it. */
     .am-mark-chip {
       display: block;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .align-end .am-mark-chip {
+      margin-inline-start: auto;
     }
     .am-mark[data-mark="unknown"] .am-mark-chip {
       padding: 0 var(--am-space-xs);
@@ -182,10 +194,14 @@ export function valueMarks({html, css, nothing}) {
       font-weight: var(--am-font-weight-semibold);
       line-height: 1.4;
     }
+    .am-mark-word {
+      text-transform: var(--ash-admin-mark-transform, none);
+      letter-spacing: var(--ash-admin-mark-tracking, normal);
+    }
     .am-mark-glyph {
       flex: none;
-      width: 0.875rem;
-      height: 0.875rem;
+      width: var(--ash-admin-mark-glyph-size, 0.875rem);
+      height: var(--ash-admin-mark-glyph-size, 0.875rem);
       fill: none;
       stroke: currentColor;
       stroke-width: 1.6;
@@ -237,7 +253,8 @@ export function valueMarks({html, css, nothing}) {
       margin-block: calc(-1 * var(--mark-width));
     }
     .am-mark[data-inline][data-mark="authorized"] {
-      --mark-notch: 0.5rem;
+      /* The line covers it on two sides. What is left is as big under any line. */
+      --mark-notch: calc(0.5rem + 2 * var(--mark-width));
     }
     .am-mark[data-inline] .am-mark-name {
       padding-right: 0;
@@ -246,6 +263,11 @@ export function valueMarks({html, css, nothing}) {
       display: flex;
       align-items: center;
       gap: var(--am-space-2xs);
+    }
+    /* Where a row keeps to one line, a long value is cut at the edge and not drawn over it. */
+    .am-mark[data-inline] .am-mark-value {
+      overflow-x: clip;
+      text-overflow: ellipsis;
     }
     /* An edited value is a control inside its mark: it has no outline of its own there,
      * which would read as a second mark, and its words say that they can be pressed. */
@@ -265,6 +287,7 @@ export function valueMarks({html, css, nothing}) {
     /* A value and what is beside its mark: a line for each under it, and one line in a dense row. */
     .am-gauged {
       display: inline-block;
+      width: var(--ash-admin-mark-span, auto);
       max-width: 100%;
       vertical-align: middle;
     }
@@ -285,6 +308,10 @@ export function valueMarks({html, css, nothing}) {
     }
     .am-gauge[data-kind="disagreement"] {
       --gauge-ink: var(--ash-admin-disagreement-ink, var(--ash-admin-mark-ink, var(--am-text-muted)));
+    }
+    .am-gauge-words {
+      text-transform: var(--ash-admin-gauge-transform, var(--ash-admin-mark-transform, none));
+      letter-spacing: var(--ash-admin-gauge-tracking, var(--ash-admin-mark-tracking, normal));
     }
     .am-gauge-drawing {
       box-sizing: border-box;
@@ -333,7 +360,11 @@ export function valueMarks({html, css, nothing}) {
       align-items: center;
       gap: var(--am-space-xs);
     }
+    .am-gauged[data-inline] > .am-mark {
+      min-width: 0;
+    }
     .am-gauged[data-inline] .am-gauge {
+      flex: none;
       margin: 0;
       line-height: 1;
     }
@@ -360,10 +391,18 @@ export function valueMarks({html, css, nothing}) {
     }
   `;
 
+  /** The tooltip of a small mark is its words, and the value too where that is cut. */
+  const tooltip = (label) => (event) => {
+    const value = event.currentTarget.querySelector(".am-mark-value");
+    const cut = value.scrollWidth > value.clientWidth;
+    event.currentTarget.title = cut ? `${label}: ${value.textContent.trim().replace(/\s+/g, " ")}` : label;
+  };
+
   /** `content` with its mark round it; `inline` is the form for a dense row. */
   const renderMark = (entry, content, {inline = false} = {}) => {
     const glyph = GLYPHS[entry.evidence] ?? GLYPHS[entry.mark];
     return html`<span class="am-mark" data-mark=${entry.mark} data-evidence=${entry.evidence ?? nothing} ?data-inline=${inline} title=${inline ? entry.label : nothing}
+      @pointerenter=${inline ? tooltip(entry.label) : nothing}
       ><span class="am-mark-chip"
         ><span class="am-mark-name"
           >${glyph

@@ -225,6 +225,64 @@ export const ThemedPressed = {
   },
 };
 
+const DIFF = {
+  status: "ok",
+  notices: [],
+  title: "Fuel pump",
+  left: {label: "As fitted", link: []},
+  right: {label: "As proposed", link: []},
+  counts: "",
+  id: "pump",
+  fingerprint: "MQ==",
+  opened: "MQ==",
+  hunks: [
+    {key: "pump", header: "", notes: [], lines: [{kind: "added", said: "Added", left: null, right: "pressure: 6 bar", notes: [], receipt: []}]},
+  ],
+};
+
+/** A choice of two, in the admin catalog's outlined and quiet buttons. */
+const chosen = (tokens) => ({
+  render: ({onAction}) => {
+    const host = renderMessages(
+      createSurface([basic("root", "Column", {children: ["diff"]}), {id: "diff", component: "diffView", label: "What changes", diff: at("/diff")}], {diff: DIFF}),
+      {onAction},
+    );
+    for (const [name, value] of Object.entries(tokens)) host.style.setProperty(name, value);
+    return host;
+  },
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const [on, off] = ["true", "false"].map((state) => controls(surface).find((element) => element.ariaPressed === state));
+    for (const element of [on, off]) element.style.transitionDuration = "0s";
+    const [pressed, other] = [getComputedStyle(on), getComputedStyle(off)];
+    // Two lines for one, and bold words: not by colour alone.
+    expect(pressed.boxShadow).toContain("inset");
+    expect(other.boxShadow).toBe("none");
+    expect(Number(pressed.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
+    expect(faceOf(on)).not.toEqual(faceOf(off));
+    for (const state of ["rest", "hover"]) {
+      hold(on, state);
+      expect(contrastOf(on), state).toBeGreaterThanOrEqual(4.5);
+    }
+    const probe = (value) => {
+      const twin = Object.assign(document.createElement("span"), {style: `color: ${value}`});
+      on.append(twin);
+      const {color} = getComputedStyle(twin);
+      twin.remove();
+      return color;
+    };
+    for (const [token, said] of [["--ash-admin-button-chosen-background", "backgroundColor"], ["--ash-admin-button-chosen-border", "borderTopColor"]])
+      if (tokens[token]) expect(pressed[said]).toBe(probe(tokens[token]));
+  },
+});
+
+/** The one that is chosen. */
+export const Chosen = chosen({});
+export const ChosenThemed = chosen({
+  "--ash-admin-button-chosen-background": "light-dark(#fde68a, #78350f)",
+  "--ash-admin-button-chosen-border": "light-dark(#78350f, #fde68a)",
+});
+
 const UNDERLINED = {
   "--a2ui-button-borderless-decoration": "underline",
   "--a2ui-button-borderless-decoration-thickness": "1px",

@@ -171,11 +171,6 @@ export function defineDiffElement({
           flex-wrap: wrap;
           gap: var(--am-space-2xs);
         }
-        .modes .am-btn[aria-pressed="true"] {
-          font-weight: var(--am-font-weight-semibold);
-          text-decoration: underline;
-          text-underline-offset: 0.25em;
-        }
         .frame {
           border: var(--am-border-width) solid var(--am-border);
           border-radius: var(--am-radius-s);

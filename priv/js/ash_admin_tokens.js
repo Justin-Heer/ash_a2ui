@@ -78,13 +78,21 @@
  *              button-quiet-underline-offset .2em ·
  *              button-quiet-hover-decoration-thickness (the one at rest when
  *              it is set, then 2px)
+ *              Chosen (3.66), a button that stays pressed and is not filled:
+ *              button-chosen-background (primary-subtle) ·
+ *              button-chosen-border (the colour of its words)
  * Marks (3.62) mark-ink (text-muted) · mark-ground (surface) ·
- *              mark-width 1.5px. A mark's shape is what it means, and has
+ *              mark-width 1.5px · mark-transform none · mark-tracking normal ·
+ *              mark-glyph-size .875rem · mark-span auto (100%: as wide as its
+ *              place) (3.66). A mark's shape is what it means, and has
  *              no token. Evidence (3.63): evidence-<state>-ink (mark-ink) ·
  *              evidence-<state>-ground (mark-ground), for observed (ink),
  *              inferred, submitted, accepted, established, unverified,
  *              conflicting and stale. assurance-ink (mark-ink) ·
- *              disagreement-ink (mark-ink) (3.64).
+ *              disagreement-ink (mark-ink) (3.64) · gauge-transform
+ *              (mark-transform) · gauge-tracking (mark-tracking) (3.66).
+ * Fields (3.66) field-label-width minmax(8rem, 33%), the column of a field's
+ *              label. Under 30rem the label is over its value.
  * Matrix (3.65) matrix-height 40rem, how high one with marks or receipts in its
  *              cells gets before it scrolls.
  *
@@ -394,6 +402,25 @@ export function createAdminStyles(css) {
     }
     .am-btn-quiet.am-btn-danger:hover:not([disabled]) {
       background: var(--am-destructive-subtle);
+    }
+    /* 3.66: the one of a set that is chosen: a ground, a double edge and bold
+     * words, so that it is not told by colour alone. A filled one keeps its
+     * fill. Forced colours leave out the ground and the second line. */
+    .am-btn[aria-pressed="true"]:not(.am-btn-primary) {
+      --am-btn-chosen-edge: var(--ash-admin-button-chosen-border, currentColor);
+      background: var(--ash-admin-button-chosen-background, var(--am-primary-subtle));
+      border-color: var(--am-btn-chosen-edge);
+      box-shadow: inset 0 0 0 1px var(--am-btn-chosen-edge);
+      font-weight: var(--am-font-weight-semibold);
+      text-decoration-line: none;
+    }
+    @media (forced-colors: active) {
+      .am-btn[aria-pressed="true"]:not(.am-btn-primary) {
+        forced-color-adjust: none;
+        color: HighlightText;
+        background: Highlight;
+        border-color: HighlightText;
+      }
     }
     .am-btn-sm {
       font-size: var(--am-font-size-s);
