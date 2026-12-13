@@ -18,7 +18,7 @@ defmodule AshA2ui.Evidence do
   | `:accepted` | A reviewer accepted the item for this claim. | `:admitted` |
   | `:established` | The accepted evidence is enough for the conclusion. | `:admitted` |
   | `:unverified` | The evidence at hand does not establish the claim. | `:unknown` |
-  | `:conflicting` | Sources disagree, and nobody has settled it. | `:unknown` |
+  | `:conflicting` | Sources disagree, and nobody has settled it. | `:conflicting` |
   | `:stale` | The record is there, and past its time. | `:stale` |
 
   The state decides the mark (`AshA2ui.Mark`): the outline is the mark's, the
@@ -42,7 +42,7 @@ defmodule AshA2ui.Evidence do
     accepted: :admitted,
     established: :admitted,
     unverified: :unknown,
-    conflicting: :unknown,
+    conflicting: :conflicting,
     stale: :stale
   ]
   @states Keyword.keys(@marks)

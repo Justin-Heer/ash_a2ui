@@ -22,7 +22,7 @@ defmodule AshA2ui.EvidenceTest do
     accepted: {:admitted, "Accepted as evidence"},
     established: {:admitted, "Established fact"},
     unverified: {:unknown, "Not verified"},
-    conflicting: {:unknown, "Conflicting"},
+    conflicting: {:conflicting, "Conflicting"},
     stale: {:stale, "Stale"}
   ]
   @unknown %{"mark" => "unknown", "label" => "Unknown"}
@@ -54,6 +54,12 @@ defmodule AshA2ui.EvidenceTest do
                "evidence" => to_string(state)
              }
     end
+  end
+
+  test "sources that disagree are not unknown, and only they are conflicting" do
+    marks = Map.new(Evidence.states(), &{&1, Evidence.mark(&1)})
+    assert for({state, :conflicting} <- marks, do: state) == [:conflicting]
+    assert for({state, :unknown} <- marks, do: state) == [:unverified]
   end
 
   test "only what was accepted is admitted, and nothing is authorized" do

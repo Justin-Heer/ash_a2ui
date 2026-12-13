@@ -15,7 +15,8 @@
  * A value that is a yes or a no has a sign of its own (3.68): a tick or a cross, in the place of
  * the word. It says what the value is, and a mark how it is known, so the two go together.
  *
- * Hatching means unknown and nothing else. A mark is flat and square, and has no hover and
+ * Hatching means unknown and nothing else. Two lines (3.70) mean that the sources disagree: something is known, and
+ * it is not settled. A mark is flat and square, and has no hover and
  * no pointer, so that it is never taken for a button.
  *
  * Tokens: `--ash-admin-mark-ink`, `--ash-admin-mark-ground`, `--ash-admin-mark-width`, and for
@@ -36,6 +37,7 @@ const WORDS = {
   admitted: "Admitted",
   authorized: "Authorized",
   unknown: "Unknown",
+  conflicting: "Conflicting",
   stale: "Stale",
 };
 
@@ -47,7 +49,7 @@ const EVIDENCE = {
   accepted: {mark: "admitted", label: "Accepted as evidence"},
   established: {mark: "admitted", label: "Established fact"},
   unverified: {mark: "unknown", label: "Not verified"},
-  conflicting: {mark: "unknown", label: "Conflicting"},
+  conflicting: {mark: "conflicting", label: "Conflicting"},
   stale: {mark: "stale", label: "Stale"},
 };
 
@@ -119,6 +121,7 @@ export function valueMarks({html, css, nothing}) {
       --mark-ink: var(--state-ink, var(--ash-admin-mark-ink, var(--am-text-muted)));
       --mark-ground: var(--state-ground, var(--ash-admin-mark-ground, var(--am-surface)));
       --mark-width: var(--ash-admin-mark-width, 1.5px);
+      --mark-edge: var(--mark-width);
       --mark-across: linear-gradient(var(--mark-ink), var(--mark-ink));
       /* Never more than a third of a side: two arms that met would close it. */
       --mark-arm: min(0.625rem, 30%);
@@ -147,6 +150,13 @@ export function valueMarks({html, css, nothing}) {
     }
     .am-mark[data-mark="stale"] {
       border-style: dotted;
+    }
+    /* 3.70: two lines, each as thick as the one of the others, and as much paper between them. */
+    .am-mark[data-mark="conflicting"] {
+      --mark-edge: calc(3 * var(--mark-width));
+      border: var(--mark-edge) double var(--mark-ink);
+      /* The second line is in the room that the others have, so that the mark is as big as they are. */
+      padding: max(1px, var(--mark-block) - 2 * var(--mark-width)) max(2px, var(--mark-inline) - 2 * var(--mark-width));
     }
     /* Corner brackets: seen, and not closed. It has no border at all, since
      * forced colours draw a transparent one, and that would be a box. */
@@ -261,7 +271,7 @@ export function valueMarks({html, css, nothing}) {
     .am-mark[data-inline] {
       padding-block: 0;
       /* The line sits in the cell's padding, so that the row is not higher for it. */
-      margin-block: calc(-1 * var(--mark-width));
+      margin-block: calc(-1 * min(var(--mark-edge), var(--am-space-2xs)));
     }
     .am-mark[data-inline][data-mark="authorized"] {
       /* The line covers it on two sides. What is left is as big under any line. */

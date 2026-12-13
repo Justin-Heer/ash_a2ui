@@ -34,6 +34,7 @@ defmodule AshA2ui.MarkTest do
     admitted: "Admitted",
     authorized: "Authorized",
     unknown: "Unknown",
+    conflicting: "Conflicting",
     stale: "Stale"
   }
 
@@ -78,8 +79,10 @@ defmodule AshA2ui.MarkTest do
   end
 
   describe "a mark" do
-    test "is one of six" do
-      assert Mark.marks() == [:proposed, :observed, :admitted, :authorized, :unknown, :stale]
+    test "is one of seven" do
+      assert Mark.marks() ==
+               [:proposed, :observed, :admitted, :authorized, :unknown, :conflicting, :stale]
+
       assert Enum.all?(Mark.marks(), &Mark.valid?/1)
       refute Enum.any?([nil, :accepted, "admitted", true], &Mark.valid?/1)
     end
@@ -121,7 +124,7 @@ defmodule AshA2ui.MarkTest do
 
     test "has words of its own, and none has another's" do
       assert Map.new(Mark.marks(), &{&1, Mark.label(&1)}) == @words
-      assert @words |> Map.values() |> Enum.uniq() |> length() == 6
+      assert @words |> Map.values() |> Enum.uniq() |> length() == 7
     end
 
     test "speaks the reader's language" do

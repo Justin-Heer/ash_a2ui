@@ -215,7 +215,7 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:119
+#: lib/ash_a2ui/mark.ex:121
 #: lib/ash_a2ui/receipt.ex:426
 msgid "Admitted"
 msgstr ""
@@ -275,7 +275,7 @@ msgstr ""
 msgid "Assurance: not known"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:120
+#: lib/ash_a2ui/mark.ex:122
 msgid "Authorized"
 msgstr ""
 
@@ -355,6 +355,7 @@ msgid "Confirm"
 msgstr ""
 
 #: lib/ash_a2ui/evidence.ex:86
+#: lib/ash_a2ui/mark.ex:124
 msgid "Conflicting"
 msgstr ""
 
@@ -595,7 +596,7 @@ msgstr ""
 msgid "More actions"
 msgstr ""
 
-#: lib/ash_a2ui/matrix.ex:559
+#: lib/ash_a2ui/matrix.ex:560
 msgid "More than one record"
 msgstr ""
 
@@ -630,7 +631,7 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: lib/ash_a2ui/matrix.ex:556
+#: lib/ash_a2ui/matrix.ex:557
 msgid "No"
 msgstr ""
 
@@ -671,7 +672,7 @@ msgid "No steps are recorded."
 msgstr ""
 
 #: lib/ash_a2ui/matrix.ex:476
-#: lib/ash_a2ui/matrix.ex:557
+#: lib/ash_a2ui/matrix.ex:558
 msgid "No value"
 msgstr ""
 
@@ -687,7 +688,7 @@ msgstr ""
 #: lib/ash_a2ui/board.ex:318
 #: lib/ash_a2ui/encoder.ex:3651
 #: lib/ash_a2ui/matrix.ex:478
-#: lib/ash_a2ui/matrix.ex:558
+#: lib/ash_a2ui/matrix.ex:559
 #: lib/ash_a2ui/tree.ex:462
 msgid "Not known"
 msgstr ""
@@ -755,7 +756,7 @@ msgstr ""
 
 #: lib/ash_a2ui/evidence.ex:80
 #: lib/ash_a2ui/graph.ex:519
-#: lib/ash_a2ui/mark.ex:118
+#: lib/ash_a2ui/mark.ex:120
 msgid "Observed"
 msgstr ""
 
@@ -852,7 +853,7 @@ msgstr ""
 msgid "Problem"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:117
+#: lib/ash_a2ui/mark.ex:119
 #: lib/ash_a2ui/receipt.ex:427
 msgid "Proposed"
 msgstr ""
@@ -1011,7 +1012,7 @@ msgid "Skipped"
 msgstr ""
 
 #: lib/ash_a2ui/evidence.ex:87
-#: lib/ash_a2ui/mark.ex:122
+#: lib/ash_a2ui/mark.ex:125
 msgid "Stale"
 msgstr ""
 
@@ -1298,7 +1299,7 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:121
+#: lib/ash_a2ui/mark.ex:123
 #: lib/ash_a2ui/receipt.ex:428
 #: lib/ash_a2ui/receipt.ex:557
 msgid "Unknown"
@@ -1375,7 +1376,7 @@ msgstr ""
 msgid "World"
 msgstr ""
 
-#: lib/ash_a2ui/matrix.ex:556
+#: lib/ash_a2ui/matrix.ex:557
 msgid "Yes"
 msgstr ""
 

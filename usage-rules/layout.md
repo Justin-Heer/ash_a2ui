@@ -616,8 +616,9 @@ end
 
 - The marks are `:proposed` (a suggestion), `:observed` (a source recorded it,
   nobody has accepted it), `:admitted` (accepted), `:authorized` (a grant, or
-  an effect that may run), `:unknown` and `:stale` (was accepted, and
-  something it rests on has changed). A calculation returns one as an atom or
+  an effect that may run), `:unknown`, `:conflicting` (its sources disagree,
+  and nobody has settled it) and `:stale` (was accepted, and something it
+  rests on has changed). A calculation returns one as an atom or
   as text. See `AshA2ui.Mark`.
 - It **fails towards `:unknown`**, and nothing needs to be written for that: a
   record with no mark or another word, a mark or a value the reader may not
@@ -640,6 +641,8 @@ Do not:
   admitted ones. A source recorded them, and that is all.
 - ❌ Compute a mark from a related record's hidden field. Give the mark a field
   policy of its own if its readers may know it.
+- ❌ Return `:unknown` for a value whose sources disagree, or `:conflicting` for
+  one nobody checked. The first needs a decision, the second a look.
 - ❌ Say a mark in a badge or a tone instead. Those carry the domain's words.
 
 ### What the evidence for it comes to: `evidence`
@@ -654,7 +657,7 @@ end
   evidence. Both on one value do not compile. Admin catalog 3.63.
 - The state decides the mark: `:observed` is observed, `:inferred` and
   `:submitted` proposed, `:accepted` and `:established` admitted, `:unverified`
-  and `:conflicting` unknown, `:stale` stale. See `AshA2ui.Evidence`.
+  unknown, `:conflicting` conflicting, `:stale` stale. See `AshA2ui.Evidence`.
 - It fails towards `:unknown` exactly as a mark does. `:unverified` is a
   finding ("we looked, and it does not establish the claim"), so return `nil`,
   not `:unverified`, when nothing is known.

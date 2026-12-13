@@ -527,8 +527,9 @@ defmodule AshA2ui.Matrix do
       not nothing?(value) ->
         Map.merge(beside, %{"text" => said(value), "recorded" => true})
 
-      # What was tested of a value that is not known is not known either.
-      doubted["mark"]["mark"] == "unknown" ->
+      # What was tested of a value that is not known is not known either. Where
+      # the sources disagree none of them has settled that there is no value.
+      doubted["mark"]["mark"] in ["unknown", "conflicting"] ->
         Map.merge(unknown.none, Map.take(doubted, ["mark", "receipt"]))
 
       true ->

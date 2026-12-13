@@ -76,7 +76,7 @@ test("a row with more or fewer cells than the columns is not known", () => {
 });
 
 test("each mark is in the legend one time", () => {
-  const cells = [ADMITTED, UNKNOWN, ADMITTED, {...UNKNOWN, label: "Conflicting", evidence: "conflicting"}].map((mark) => ({text: "a", recorded: true, mark}));
+  const cells = [ADMITTED, UNKNOWN, ADMITTED, {mark: "conflicting", label: "Conflicting", evidence: "conflicting"}].map((mark) => ({text: "a", recorded: true, mark}));
   const rows = [cells.slice(0, 2), cells.slice(2)].map((each) => ({cells: [{text: "r"}, ...each]}));
   assert.deepEqual(marksIn(readMatrix({columns, rows}, ["mark"])).map(({label}) => label), ["Admitted", "Unknown", "Conflicting"]);
 });

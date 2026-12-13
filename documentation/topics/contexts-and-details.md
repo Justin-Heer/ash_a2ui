@@ -249,8 +249,8 @@ end
 ```
 
 `score_mark` is a public attribute or calculation that returns `:proposed`,
-`:observed`, `:admitted`, `:authorized`, `:unknown` or `:stale`. Anything else it
-returns is drawn as unknown, and so is a value or a mark the reader may not see.
+`:observed`, `:admitted`, `:authorized`, `:unknown`, `:conflicting` or `:stale`.
+Anything else it returns is drawn as unknown, and so is a value or a mark the reader may not see.
 See `AshA2ui.Mark`, and
 [ADR 0031](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0031-a-mark-fails-towards-unknown.md)
 for why.

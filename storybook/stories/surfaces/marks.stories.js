@@ -15,6 +15,7 @@ const WORDS = {
   admitted: "Admitted",
   authorized: "Authorized",
   unknown: "Unknown",
+  conflicting: "Conflicting",
   stale: "Stale",
 };
 const MARKS = Object.keys(WORDS);
@@ -27,7 +28,7 @@ const EVIDENCE = {
   accepted: ["admitted", "Accepted as evidence"],
   established: ["admitted", "Established fact"],
   unverified: ["unknown", "Not verified"],
-  conflicting: ["unknown", "Conflicting"],
+  conflicting: ["conflicting", "Conflicting"],
   stale: ["stale", "Stale"],
 };
 const STATES = Object.keys(EVIDENCE);
@@ -96,7 +97,7 @@ export const Field = {
 
 const ROWS = MARKS.map((mark, index) => ({
   id: mark,
-  name: ["Harbour lease", "Elm Court", "Maple Plaza", "North depot", "East depot", "Quay house"][index],
+  name: ["Harbour lease", "Elm Court", "Maple Plaza", "North depot", "East depot", "Quay house", "Canal row"][index],
   amount: `${index + 1},250.00`,
   state: index % 2 ? "Signed" : "Draft",
   note: index === 4 ? "" : "Yes",
@@ -435,8 +436,9 @@ export const MatrixCell = {
 export const WithoutColourMatrix = withoutColour(MatrixCell, {width: 110, height: 34, selector: "td .am-mark", lines: LINES});
 
 /**
- * At the size it has on the page: a mark with brackets has no closed side, so a third of each is open, and the notch is
- * more than the line it sits in.
+ * At the size it has on the page: a mark with brackets has no closed side, so a third of each is open, the notch is
+ * more than the line it sits in, and two lines go all the way round with paper between them. One side that is double, as
+ * a theme may rule an alert, is no mark.
  */
 const ownShape = (story, selector) => ({
   ...story,
@@ -446,7 +448,7 @@ const ownShape = (story, selector) => ({
       if (!element.matches(".am-mark")) twin.style.visibility = "hidden";
     };
     for (const line of LINES)
-      for (const mark of ["observed", "authorized", "admitted"]) {
+      for (const mark of ["observed", "authorized", "admitted", "conflicting"]) {
         const element = marksOf(surface, selector).find(({dataset}) => dataset.mark === mark);
         blackOnWhite(element, line);
         const [width, height] = [Math.round(element.offsetWidth), Math.round(element.offsetHeight)];
@@ -470,6 +472,11 @@ const ownShape = (story, selector) => ({
         for (let y = inside; y < height / 2; y += 1) for (let x = Math.ceil(width * 0.6); x < width - inside; x += 1) corner += inked(x, y) ? 1 : 0;
         if (mark === "authorized") expect(corner, `the notch, ${line}`).toBeGreaterThan(20);
         if (mark === "admitted") expect(corner, `no notch, ${line}`).toBe(0);
+        // From the edge inwards, across each side: how many lines before what the mark holds.
+        const across = (at) => Array.from({length: 7}, (_, step) => (at(step) ? "#" : " ")).join("").trimEnd().split(/ +/).length;
+        const [x, y] = [Math.round(width / 2), Math.round(height / 2)];
+        const lines = [across((step) => inked(step, y)), across((step) => inked(width - 1 - step, y)), across((step) => inked(x, step)), across((step) => inked(x, height - 1 - step))];
+        if (mark !== "observed") expect(lines, `lines of ${mark}, ${line}`).toEqual(Array(4).fill(mark === "conflicting" ? 2 : 1));
       }
   },
 });
@@ -511,7 +518,7 @@ export const LongFirstColumn = {
     renderMessages(
       board(
         {layout: "compact", columns: [{label: "Lease", path: "name", mark: {path: "_mark_amount"}}, {label: "Amount", path: "amount", align: "end"}]},
-        ROWS.map((row, index) => ({...row, name: index < 5 ? LONG_LEASE : "Quay house"})),
+        ROWS.map((row, index) => ({...row, name: index < 6 ? LONG_LEASE : "Canal row"})),
       ),
       {onAction, width: 420},
     ),
@@ -527,8 +534,8 @@ export const LongFirstColumn = {
       expect(element.closest("td, th").getBoundingClientRect().right).toBeGreaterThanOrEqual(box.right);
       await userEvent.hover(element);
       const word = WORDS[element.dataset.mark];
-      expect(element.title).toBe(index < 5 ? `${word}: ${LONG_LEASE}` : word);
-      expect(textOf(element)).toContain(index < 5 ? LONG_LEASE : "Quay house");
+      expect(element.title).toBe(index < 6 ? `${word}: ${LONG_LEASE}` : word);
+      expect(textOf(element)).toContain(index < 6 ? LONG_LEASE : "Canal row");
     }
     for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
       expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);

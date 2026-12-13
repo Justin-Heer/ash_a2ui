@@ -1,5 +1,5 @@
 // The mark of a value (catalog 3.62): what a payload may make of it. Anything
-// that is not one of the six marks is drawn as unknown, under that name.
+// that is not one of the seven marks is drawn as unknown, under that name.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -10,10 +10,10 @@ import {mountHook} from "./harness.mjs";
 import {feedback} from "../../priv/js/ash_a2ui_protocol.js";
 import {gaugeEntry, markEntry} from "../../priv/js/ash_admin_marks.js";
 
-const MARKS = ["proposed", "observed", "admitted", "authorized", "unknown", "stale"];
+const MARKS = ["proposed", "observed", "admitted", "authorized", "unknown", "conflicting", "stale"];
 const UNKNOWN = {mark: "unknown", label: "Unknown"};
 
-test("a mark is one of six, with the payload's words or its own name", () => {
+test("a mark is one of seven, with the payload's words or its own name", () => {
   for (const mark of MARKS) {
     assert.deepEqual(markEntry({mark, label: "Constaté"}), {mark, label: "Constaté"});
     assert.equal(markEntry({mark}).label.toLowerCase(), mark);
@@ -47,7 +47,7 @@ const DECIDES = {
   accepted: "admitted",
   established: "admitted",
   unverified: "unknown",
-  conflicting: "unknown",
+  conflicting: "conflicting",
   stale: "stale",
 };
 
