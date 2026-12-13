@@ -12,6 +12,29 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: layouts and sources in composed surfaces
+
+- An `AshA2ui.Dynamic` spec takes a `layout` (with rows), a `document_pane`, and the components
+  `chart`, `report`, `tree`, `graph`, `diff`, `log_tail`, `tape` and `receipt`. What they read is
+  offered by the host under a name, with the new `:sources` option of `resolve/2`,
+  `spec_schema/2`, `to_dsl_source/2` and `Importer.import/2`. A spec cannot name a module or an
+  action, and whether rows are simulated or made up is part of the host's offer.
+- **A spec that had a key nobody drew is refused.** Such keys were ignored: `label`, `section`,
+  `query`, `read_action` and `row_actions` on a form; those but the first two, the form's actions,
+  `select_context`, `context_filter` and `require_context` on a detail; `context`, `create_action`
+  and `update_action` on a table; an unknown key in `via` or in an entry of `default_sort`. So were `diagram`, `page_header` and the other parts of a
+  page by `Importer.import/2`, which now reports everything it leaves out.
+- **A spec is bounded**: 12 levels, 5,000 values, 200,000 bytes of text, and each number within the
+  range its schema states (it stated some before, and they were not enforced). Its text holds no
+  Markdown link or picture, and a `footer_link` is an address on the same site. A name may not be
+  `nil`, `true` or `false`.
+- `hide_empty` in a spec was always refused. The importer lost the `option_limit` of a nested form.
+  `to_dsl_source/2` wrote source that did not compile for a `primary_action` without options, for a
+  `via` without `args` and for long texts.
+- `AshA2ui.Web.ComposerLive` offers a yes-or-no option as a choice that can be left open. It set every
+  one to `false`. It keeps a layout and a document pane, which it has no form for, and it offers no
+  sources.
+
 ### Fixed: the admin data grid and the live diagram
 
 - `display :rows` and `display :cards` drew the same table as before, and a

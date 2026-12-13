@@ -2,32 +2,8 @@
   {
     "law": "10",
     "file": "lib/ash_a2ui/dynamic/parser.ex",
-    "text": "case convert_name(String.to_atom(key), value, path, true) do",
-    "reason": "Reviewed 2026-11-26: the input is bounded by size and a name regex (or a literal in this module) before the atom is made, and the site carries a sobelow_skip note. Replacing it with String.to_existing_atom where the atom already exists is a follow-up."
-  },
-  {
-    "law": "10",
-    "file": "lib/ash_a2ui/dynamic/parser.ex",
-    "text": "do: String.to_atom(\"Elixir.\" <> module),",
-    "reason": "Reviewed 2026-11-26: the input is bounded by size and a name regex (or a literal in this module) before the atom is made, and the site carries a sobelow_skip note. Replacing it with String.to_existing_atom where the atom already exists is a follow-up."
-  },
-  {
-    "law": "10",
-    "file": "lib/ash_a2ui/dynamic/parser.ex",
-    "text": "do: String.to_atom(function),",
-    "reason": "Reviewed 2026-11-26: the input is bounded by size and a name regex (or a literal in this module) before the atom is made, and the site carries a sobelow_skip note. Replacing it with String.to_existing_atom where the atom already exists is a follow-up."
-  },
-  {
-    "law": "10",
-    "file": "lib/ash_a2ui/dynamic/parser.ex",
-    "text": "{:ok, String.to_atom(value)}",
-    "reason": "Reviewed 2026-11-26: the input is bounded by size and a name regex (or a literal in this module) before the atom is made, and the site carries a sobelow_skip note. Replacing it with String.to_existing_atom where the atom already exists is a follow-up."
-  },
-  {
-    "law": "10",
-    "file": "lib/ash_a2ui/dynamic/promoter.ex",
-    "text": "\"{#{inspect(String.to_atom(\"Elixir.\" <> module))}, :#{function}, #{inspect(args)}}\"",
-    "reason": "Reviewed 2026-11-26: the input is bounded by size and a name regex (or a literal in this module) before the atom is made, and the site carries a sobelow_skip note. Replacing it with String.to_existing_atom where the atom already exists is a follow-up."
+    "text": "do: {:ok, String.to_atom(value)},",
+    "reason": "Reviewed 2026-12-13: the name a spec gives a part of its own, or a field or action the verifiers then look for. The input is bounded by size and a name regex, the number of names by the size of a spec, and new ones are refused once half of the atom table is in use. Sources, row keys, parameters and delegates are looked up and never converted."
   },
   {
     "law": "10",

@@ -467,6 +467,10 @@ msgstr ""
 msgid "Choose a template"
 msgstr ""
 
+#: test/support/composer_live.ex:27
+msgid "Chosen"
+msgstr ""
+
 #: test/support/adoption.ex:243
 #: test/support/adoption.ex:295
 #: test/support/adoption.ex:315
@@ -1449,6 +1453,7 @@ msgstr ""
 msgid "Min length"
 msgstr ""
 
+#: test/support/composer_live.ex:27
 #: test/support/minimal.ex:1
 #: test/support/minimal_ui.ex:1
 msgid "Minimal"
@@ -1472,6 +1477,7 @@ msgstr ""
 #: test/support/board_task_ui.ex:188
 #: test/support/board_task_ui.ex:52
 #: test/support/board_task_ui.ex:87
+#: test/support/composer_live.ex:27
 #: test/support/diff.ex:98
 #: test/support/dossier_described_by_page_ui.ex:1
 #: test/support/dossier_described_ui.ex:1
@@ -2064,6 +2070,10 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
+#: test/support/composer_live.ex:27
+msgid "Record"
+msgstr ""
+
 #: test/support/world_tenants.ex:179
 #: test/support/worlds.ex:368
 #: test/support/worlds.ex:695
@@ -2297,6 +2307,11 @@ msgstr ""
 #: test/support/value_receipt.ex:75
 msgctxt "select_context"
 msgid "Select case"
+msgstr ""
+
+#: test/support/composer_live.ex:27
+msgctxt "select_context"
+msgid "Select chosen"
 msgstr ""
 
 #: test/support/hub_ui.ex:1

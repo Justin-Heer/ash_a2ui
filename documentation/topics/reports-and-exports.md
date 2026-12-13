@@ -229,8 +229,9 @@ end
   in the data table. One the actor's field policies forbid never reaches
   the wire: the table says "Hidden".
 - More types are additive; they are not separate components. Charts cannot
-  carry table or form options, `AshA2ui.Dynamic` plans cannot declare one
-  (the importer rejects it), and the basic catalog leaves them out.
+  carry table or form options, and the basic catalog leaves them out. An
+  `AshA2ui.Dynamic` spec draws one over an action the host offers as a
+  source (see Agent-Composed Surfaces).
 
 ### Dots
 

@@ -1523,5 +1523,5 @@ topics for the full contracts.
 - A `select_context` table marks the row whose record is open
   (`aria-current="true"` and the row-active background) — never mark it
   yourself.
-- `AshA2ui.Dynamic` plans cannot declare a layout — the importer rejects
-  it visibly; keep composed surfaces declared.
+- An `AshA2ui.Dynamic` spec takes `"layout": {"name", "columns": [...]}`
+  under the same rules.

@@ -33,8 +33,8 @@ defmodule AshA2ui.Dynamic.Diff do
     * `kind` — `:added` / `:removed` (a named entity appeared or
       disappeared) or `:changed` (an option of a matched entity differs).
     * `entity` — the vocabulary level: `:surface`, `:component`, `:query`,
-      `:preset`, `:field`, `:action`, `:context`, `:column`, `:group` or
-      `:nested_form`.
+      `:preset`, `:field`, `:action`, `:context`, `:column`, `:group`,
+      `:nested_form`, `:layout` or `:document_pane`.
     * `name` — the entity's own name (`nil` for surface-level changes).
     * `path` — the fully qualified human-readable location, e.g.
       `surface`, `component "table"`, `query "default" preset "drafts"`.
@@ -59,7 +59,9 @@ defmodule AshA2ui.Dynamic.Diff do
               | :context
               | :column
               | :group
-              | :nested_form,
+              | :nested_form
+              | :layout
+              | :document_pane,
             name: String.t() | nil,
             path: String.t(),
             option: String.t() | nil,
@@ -80,7 +82,9 @@ defmodule AshA2ui.Dynamic.Diff do
     {"queries", :query, &__MODULE__.name_of/1},
     {"components", :component, &__MODULE__.component_key/1},
     {"fields", :field, &__MODULE__.name_of/1},
-    {"actions", :action, &__MODULE__.name_of/1}
+    {"actions", :action, &__MODULE__.name_of/1},
+    {"layout", :layout, &__MODULE__.name_of/1},
+    {"document_pane", :document_pane, &__MODULE__.name_of/1}
   ]
 
   @surface_options ~w(resource title)
@@ -111,8 +115,9 @@ defmodule AshA2ui.Dynamic.Diff do
         diff_entities(
           entity,
           &entity_path(entity, &1),
-          Map.get(old_spec, key, []),
-          Map.get(new_spec, key, []),
+          # A layout and a document pane are one entity, not a list of them.
+          List.wrap(old_spec[key]),
+          List.wrap(new_spec[key]),
           namer,
           &entity_option_changes(entity, &1, &2, &3)
         )
@@ -213,18 +218,6 @@ defmodule AshA2ui.Dynamic.Diff do
         )
       end
 
-    column_changes =
-      diff_entities(
-        :column,
-        &~s(#{path} column "#{&1}"),
-        Map.get(old_entry, "columns", []),
-        Map.get(new_entry, "columns", []),
-        &name_of/1,
-        fn column_path, old_column, new_column ->
-          flat_changes(:column, column_path, old_column, new_column, [])
-        end
-      )
-
     group_changes =
       diff_entities(
         :group,
@@ -250,11 +243,30 @@ defmodule AshA2ui.Dynamic.Diff do
       )
 
     flat_changes(:component, path, old_entry, new_entry, ["columns" | singleton_options]) ++
-      List.flatten(singleton_changes) ++ column_changes ++ group_changes ++ nested_form_changes
+      List.flatten(singleton_changes) ++
+      column_changes(path, old_entry, new_entry) ++ group_changes ++ nested_form_changes
+  end
+
+  defp entity_option_changes(:layout, path, old_entry, new_entry) do
+    flat_changes(:layout, path, old_entry, new_entry, ["columns"]) ++
+      column_changes(path, old_entry, new_entry)
   end
 
   defp entity_option_changes(entity, path, old_entry, new_entry) do
     flat_changes(entity, path, old_entry, new_entry, [])
+  end
+
+  defp column_changes(path, old_entry, new_entry) do
+    diff_entities(
+      :column,
+      &~s(#{path} column "#{&1}"),
+      Map.get(old_entry, "columns", []),
+      Map.get(new_entry, "columns", []),
+      &name_of/1,
+      fn column_path, old_column, new_column ->
+        flat_changes(:column, column_path, old_column, new_column, [])
+      end
+    )
   end
 
   defp flat_changes(entity, path, old_entry, new_entry, nested_keys) do

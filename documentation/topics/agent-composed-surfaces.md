@@ -40,14 +40,20 @@ composer chooses among the same knobs a DSL author has, nothing more.
 }
 ```
 
-The full vocabulary — components (`table` / `form` / `detail`), field
-overrides, queries with presets and range filters, `row_layout` cards (with
+The full vocabulary — components (`table` / `form` / `detail`, and those
+that read a source), a `layout`, a `document_pane`, field overrides, queries with presets and range filters, `row_layout` cards (with
 `badge_text` and `badge_tones`), form `groups` and `nested_forms`,
 sectioned tables (`sections`), `action` metadata (`label`, `refreshes`,
 `prompt_fields`, `visible_when`, `via`), `contexts` with the tables'
 `select_context` / `context_filter` / `require_context`, related tables,
-reference links, calendar tables and boards — mirrors the DSL entity for
-entity.
+reference links, calendar tables, timelines, matrices and boards —
+mirrors the DSL entity for entity. Inline editing, file export, wizard steps, bulk actions, diagrams and the parts of a page (its
+header, its section navigation, its save bar) are declared in the DSL
+only.
+
+Every key is drawn or refused. A key that is misspelt, at any depth, or
+that another kind of component draws, is an `AshA2ui.Dynamic.Error` with
+its path. All of one entity's unknown keys come back together.
 
 A master/detail surface, as a spec: a pickerless context selected from the
 people table, and a related table over `Note` scoped by it, with a link
@@ -154,6 +160,32 @@ records, swimlane by a calculation that maps `nil` to a value of its own
 (for example `if is_nil(region), do: :none, else: region` with a
 `one_of` constraint that includes `:none`).
 
+A layout, as a spec. Its columns hold components by name (a component
+without a name is called by its kind), under the rules of the Layout topic:
+at most two rows, two or three columns in each, and one column `expanded`:
+
+```json
+{
+  "resource": "Ticket",
+  "contexts": [{"name": "ticket", "resource": "Ticket", "picker": false}],
+  "components": [
+    {"kind": "table", "name": "queue", "fields": ["subject"], "select_context": "ticket"},
+    {"kind": "detail", "name": "record", "context": "ticket", "fields": ["subject", "status"]}
+  ],
+  "layout": {
+    "name": "review",
+    "columns": [
+      {"name": "queue", "label": "Tickets", "components": ["queue"], "min": 280},
+      {"name": "record", "components": ["record"], "weight": 2, "expanded": true}
+    ]
+  }
+}
+```
+
+A `document_pane` (`name`, `context`, `source`, `regions`, `label`,
+`description`) shows the document a field of the selected record holds. The
+address parameter that opens it is the host's, so it is no key of a spec.
+
 A related table's `resource` is an allowlisted name like a context's; its
 fields, query, `context_filter` keys, `source` paths and links resolve
 against that resource, and the related-table rules (read-only, no
@@ -163,11 +195,72 @@ relationship; `link_label` a destination attribute.
 `AshA2ui.Dynamic.spec_schema/1` returns a JSON Schema of the whole spec,
 ready to hand to an LLM as a tool parameter schema.
 
+## Components that read a source
+
+A `chart`, `report`, `tree`, `graph`, `diff`, `log_tail`, `tape` or `receipt`
+reads something of the host. A spec names it, and the name means what the
+host says it means:
+
+```elixir
+sources = %{
+  "components" => MyApp.Parts.TreeSource,
+  "lineage" => MyApp.Jobs.GraphSource,
+  "cash" => {MyApp.Account, :balance_by_week, fields: [:week, :balance]},
+  "forecast" =>
+    {MyApp.Account, :projected_balance, fields: [:week, :balance], simulated: true}
+}
+
+AshA2ui.Dynamic.resolve(spec, allowlist: allowlist, sources: sources)
+```
+
+```json
+{"kind": "chart", "name": "cash", "source": "cash", "type": "line",
+ "x": "week", "y": ["balance"]}
+```
+
+- A **module** serves the kinds whose `Source` behaviour it implements. It is
+  given the actor, the tenant and the world, as on a declared surface, and
+  decides what they may see.
+- **`{resource, action, fields: [...]}`** serves charts and reports on a surface
+  over that resource. `fields` lists the keys of the action's rows that a spec
+  may show. A spec may ask the reader for the action's public arguments
+  (`params`, all of them when it names none). The action runs as the reader,
+  under its policies.
+- `simulated: true` and `synthetic: true` or `false` say what the rows are. The
+  chart then carries the label. A spec has no key for either, nor for `action`
+  or `world`. A `"type": "calibration"` needs `synthetic` to be stated.
+  Simulated and made-up rows are offered to charts only, since a report has no
+  label for them.
+
+Pass the same `:sources` to `spec_schema/2`, which then describes them, to
+`to_dsl_source/2`, which writes the module or the action in their place, to
+`deserialize/2`, and to `AshA2ui.Dynamic.Importer.import/2`. A wrong offer is a
+mistake of the host and raises.
+
+## Limits of a spec
+
+| What | Limit |
+| --- | --- |
+| Depth | 12 levels |
+| Values, in all | 5,000 |
+| Text, in all | 200,000 bytes |
+| Entries in a list of names or entities | 64 |
+| A page | 100 rows |
+| Options of a select or a context | 500 |
+| Lines of a log tail | `AshA2ui.LogTail.max_limit/0` |
+
+The schema states the range of every number. One outside it is refused, not
+cut down to it.
+
+Text is plain words. A Markdown link or picture is refused, and a table's
+`footer_link` is an address on the same site (`/...`, `#...` or `?...`).
+
 ## The validation pipeline
 
 `AshA2ui.Dynamic.resolve(spec, allowlist: allowlist)` runs:
 
-1. **Allowlist gate** — the spec's `resource` (and every context
+1. **Bounds** — the size of the spec, before anything in it is read.
+   Then the **allowlist gate** — the spec's `resource` (and every context
    `resource`, related-table `resource` and `sections` source) must be in
    the host-configured allowlist. Nothing outside it is introspectable or
    renderable.
@@ -176,7 +269,10 @@ ready to hand to an LLM as a tool parameter schema.
    so Spark's option schemas (types, `one_of` values, required options,
    defaults) apply to specs exactly as to DSL blocks. Identifier strings are
    format-checked (`^[a-zA-Z]\w*$`, ≤ 64 bytes) before becoming atoms, and
-   list sizes are bounded.
+   list sizes are bounded. New names are refused once half of the node's
+   atom table is in use. Sources, their row keys and their arguments, and the
+   modules and functions of a `via`, are compared as text and never become
+   atoms.
 3. **Field inference** — `AshA2ui.Transformers.InferFields`, unchanged:
    tables without `fields` get the public attributes, forms the create
    action's accepts.

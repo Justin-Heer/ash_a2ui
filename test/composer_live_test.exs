@@ -303,6 +303,19 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
                  [nil, nil, "Note", "Participant"]
       end
 
+      test "a layout is kept, which the form has no rows for", %{conn: conn} do
+        {:ok, view, _html} = live(conn, "/composer/related")
+        render_click(view, "import", %{"module" => "AshA2ui.Test.ComposedColumnsUI"})
+        %{"columns" => [_list, _record]} = layout = assigns(view).spec["layout"]
+
+        view
+        |> element("#composer-spec-form")
+        |> render_change(%{"spec" => %{"title" => "Records"}})
+
+        assert %{"title" => "Records", "layout" => ^layout} = assigns(view).spec
+        assert %Dynamic.Surface{} = assigns(view).surface
+      end
+
       test "a short-name import does not resolve until the resource is renamed", %{conn: conn} do
         {:ok, view, _html} = live(conn, "/composer/named")
 

@@ -33,3 +33,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0024](0024-a-receipt-says-what-it-does-not-know.md) | A receipt is data the drawer draws, gaps included | proposed |
 | [0025](0025-a-world-is-part-of-the-address.md) | A world is part of the address, and one that cannot be read is refused | proposed |
 | [0026](0026-a-graph-is-drawn-and-written.md) | A graph is drawn and written from one answer, by one engine | proposed |
+| [0027](0027-a-spec-names-its-sources.md) | A composed surface names its sources, and says nothing the host decides | proposed |

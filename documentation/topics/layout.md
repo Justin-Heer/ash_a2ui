@@ -225,8 +225,8 @@ never persisted — a reload keeps the selection and resets the active
 column. A saved set saves the query and the selected context, never layout
 state. The manifest marks each column as a tab anchor (`l.tab.<column>`),
 so a journey step or a tour names a column as it names a table. The basic
-catalog leaves the split view out. `AshA2ui.Dynamic` plans cannot declare
-a layout (the importer rejects it visibly).
+catalog leaves the split view out. An `AshA2ui.Dynamic` spec takes a
+`"layout"` with the same rules (see Agent-Composed Surfaces).
 
 ### Compact lists: `display :compact`
 
