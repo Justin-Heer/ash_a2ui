@@ -100,6 +100,7 @@ defmodule AshA2ui.ResolvedView do
     :form_context,
     :query,
     :catalog,
+    :page_flow,
     component_order: :kind,
     sectioned?: false,
     components: [],
@@ -371,6 +372,7 @@ defmodule AshA2ui.ResolvedView do
           document_panes: [AshA2ui.DocumentPane.t()],
           editable_documents: [AshA2ui.EditableDocument.t()],
           layout: AshA2ui.Layout.t() | nil,
+          page_flow: AshA2ui.Layout.page_flow() | nil,
           charts: [map],
           tapes: [AshA2ui.Tape.t()],
           log_tails: [AshA2ui.LogTail.t()],
@@ -450,6 +452,7 @@ defmodule AshA2ui.ResolvedView do
         :title,
         :record_label,
         :component_order,
+        :page_flow,
         :catalog,
         :world,
         :l10n
@@ -548,6 +551,7 @@ defmodule AshA2ui.ResolvedView do
       title: optional_label(resource_or_ui_module, :a2ui_title),
       record_label: optional_label(resource_or_ui_module, :a2ui_record_label),
       component_order: component_order(resource_or_ui_module),
+      page_flow: page_flow(resource_or_ui_module),
       catalog: catalog(opts[:catalog]),
       sectioned?: sectioned?,
       components: components,
@@ -2307,6 +2311,13 @@ defmodule AshA2ui.ResolvedView do
   defp component_order(resource_or_ui_module) do
     {:ok, order} = AshA2ui.Info.a2ui_component_order(resource_or_ui_module)
     order
+  end
+
+  defp page_flow(resource_or_ui_module) do
+    case AshA2ui.Info.a2ui_page_flow(resource_or_ui_module) do
+      {:ok, flow} -> flow
+      :error -> nil
+    end
   end
 
   defp optional_label(resource_or_ui_module, fun) do

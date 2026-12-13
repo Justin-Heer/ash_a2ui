@@ -5,7 +5,9 @@ defmodule AshA2ui.Wave4DslTest do
   `visible_when`.
   """
 
-  use ExUnit.Case, async: true
+  # Not async: capture_io(:stderr) captures a global device, which the compiler also writes to while
+  # the other test files are read.
+  use ExUnit.Case, async: false
 
   import ExUnit.CaptureIO
 

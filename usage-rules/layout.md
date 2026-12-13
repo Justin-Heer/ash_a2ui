@@ -1702,3 +1702,36 @@ cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
   yourself.
 - An `AshA2ui.Dynamic` spec takes `"layout": {"name", "columns": [...]}`
   under the same rules.
+
+## The shape of a page (`page_flow`, `purpose`)
+
+- Decide which of two pages it is. One that is **read and decided on** scrolls; one that is **watched** fits its
+  window (admin catalog 3.72):
+
+  ```elixir
+  a2ui do
+    page_flow :page   # or :fit
+
+    layout :review do
+      column :record, weight: 2, expanded: true, purpose: :evidence, components: [:pair]
+      column :decision, weight: 1, purpose: :act, components: [:verdict]
+    end
+  end
+  ```
+
+- `:page`: nothing in the page has a scrollbar of its own from top to bottom, so do not give a component a height
+  in it. `:fit`: the columns scroll. In a window too small to be divided it scrolls as `:page` does, so do not
+  declare a second surface for a phone.
+- Without `page_flow` the page scrolls and each component keeps its own height. Not with a `document_pane`; no
+  `section_nav` with `:fit`. It is not `flow_progress`, which is the place of the surface in a flow of pages.
+- `purpose` on a column says what it is for: `:act` (where the reader decides), `:evidence` (what they decide it
+  by) or `:watch` (what they keep an eye on). It changes nothing until a theme sets
+  `--ash-admin-pane-<purpose>-ground`, `-padding`, `-edge` or `-edge-color`. Never say by it what the words do
+  not.
+- One job for each control. Two buttons that do the same are one too many, and a button that does two things is
+  two.
+- Say a fact once. A title does not repeat the navigation, and a line under it does not repeat the title.
+- A label is the reader's word for the thing. No line of small words over a title, no numbers for panels, no
+  names of components, and nothing about how the page was built.
+- A banner is for an exception. What is always true of a page belongs in its `description`.
+- A figure shows what the text does not. Leave out one that repeats a number beside it.

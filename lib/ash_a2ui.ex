@@ -865,6 +865,16 @@ defmodule AshA2ui do
         `:live` is `world :live` on every component of the column: the live
         baseline beside another world (see `AshA2ui.World`).
         """
+      ],
+      purpose: [
+        type: {:one_of, AshA2ui.Layout.purposes()},
+        doc: """
+        What the column is for (admin catalog 3.72): `:act`, where the reader
+        decides, `:evidence`, what they decide it by, or `:watch`, what they
+        keep an eye on. It sets the emphasis, through tokens whose defaults
+        draw the column as one without a purpose. See "The shape of a page" in
+        `AshA2ui.Layout`.
+        """
       ]
     ]
   }
@@ -5493,6 +5503,19 @@ defmodule AshA2ui do
         declared, so a record page can interleave its detail cards and
         related tables (Overview, then the items, then the shipping details).
         The basic catalog always uses declaration order.
+        """
+      ],
+      page_flow: [
+        type: {:one_of, AshA2ui.Layout.page_flows()},
+        doc: """
+        How the page uses its window in the admin catalog (3.72). `:page`
+        scrolls, and nothing in it has a scrollbar of its own from top to
+        bottom: for a page that is read and decided on. `:fit` fills the
+        window, and the columns of its `layout` scroll: for a page that is
+        watched. Without it the page scrolls, and each component keeps the
+        height that it has of its own. Not to be confused with
+        `flow_progress`, the place of the surface in a flow of several pages.
+        See "The shape of a page" in `AshA2ui.Layout`.
         """
       ],
       record_label: [

@@ -270,6 +270,19 @@ They are not those of a grid (`--ash-admin-grid-header-*`), so a theme that sets
 The word is small text in the ink on the ground, so keep 4.5:1 between them. In forced colours and on
 paper the shapes are drawn as they are on a page.
 
+### The shape of a page
+
+| Token (3.72) | Default | Drives |
+| --- | --- | --- |
+| `--ash-admin-pane-<purpose>-ground` | `transparent` | the background of a `layout` column whose `purpose` is `act`, `evidence` or `watch` |
+| `--ash-admin-pane-<purpose>-padding` | `0px` | the room inside it: one length |
+| `--ash-admin-pane-<purpose>-edge` / `-edge-color` | `0px` / `border` | the line round it: its width and its colour |
+| `--ash-admin-fit-min-width` / `-min-height` | `48rem` / `24rem` | the least window that a page with `page_flow :fit` fills: in a smaller one it scrolls. In `rem` or `px` |
+| `--ash-admin-log-height` | `24rem` | how high a log gets before it scrolls |
+
+A page with a `page_flow` sets `--ash-admin-grid-max-height`, `-matrix-height`, `-graph-height` and `-log-height` to
+`none` in itself.
+
 ### Meters
 
 | Token (3.67) | Default | Drives |

@@ -105,6 +105,14 @@
  *              matrix-header-font (the font around) · matrix-header-font-size
  *              (the table's) · matrix-header-font-weight (font-weight-medium) ·
  *              matrix-header-transform · matrix-header-tracking (those around).
+ * Page (3.72)  pane-<purpose>-ground transparent · pane-<purpose>-padding 0px ·
+ *              pane-<purpose>-edge 0px (the width of its line) ·
+ *              pane-<purpose>-edge-color (border), for a column whose purpose is
+ *              act, evidence or watch. fit-min-width 48rem · fit-min-height 24rem:
+ *              a page that fits its window scrolls in a smaller one. log-height
+ *              24rem, how high a log gets before it scrolls. A page with a flow
+ *              sets grid-max-height, matrix-height, graph-height and log-height
+ *              to none in itself.
  *
  * ## Motion
  *

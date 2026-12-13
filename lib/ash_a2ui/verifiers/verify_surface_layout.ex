@@ -17,7 +17,11 @@ defmodule AshA2ui.Verifiers.VerifySurfaceLayout do
       column,
     * the expanded column is not `collapse: true`,
     * a surface declares either a `layout` or a `document_pane`, never
-      both.
+      both,
+    * a surface with a `document_pane`, which follows the window by itself,
+      declares no `page_flow`,
+    * and one with a `section_nav`, which goes through a page that scrolls,
+      does not declare `page_flow :fit`.
   """
 
   use Spark.Dsl.Verifier
@@ -52,11 +56,31 @@ defmodule AshA2ui.Verifiers.VerifySurfaceLayout do
       length(layouts) > 1 ->
         {:error, error(module, Enum.at(layouts, 1), "a surface declares at most one layout")}
 
+      message = page_flow_message(Verifier.get_option(dsl_state, [:a2ui], :page_flow), entities) ->
+        {:error, DslError.exception(module: module, path: [:a2ui, :page_flow], message: message)}
+
       true ->
         case Enum.find_value(layouts, &layout_error(&1, entities, module)) do
           nil -> :ok
           %DslError{} = e -> {:error, e}
         end
+    end
+  end
+
+  defp page_flow_message(nil, _entities), do: nil
+
+  defp page_flow_message(flow, entities) do
+    cond do
+      Enum.any?(entities, &is_struct(&1, AshA2ui.DocumentPane)) ->
+        "a document_pane follows the window by itself, so a surface that has one takes no " <>
+          "`page_flow`, got #{inspect(flow)}"
+
+      flow == :fit and Enum.any?(entities, &is_struct(&1, AshA2ui.SectionNav)) ->
+        "a section_nav goes through a page that scrolls, and one with `page_flow :fit` does not: " <>
+          "use `page_flow :page`"
+
+      true ->
+        nil
     end
   end
 

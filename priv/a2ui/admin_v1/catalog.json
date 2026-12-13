@@ -8,9 +8,10 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.71.0",
+        "version": "3.72.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
+          "3.72.0": "Additive: flow on entityPage and on its splitView, how the page uses its window: page (it scrolls, and nothing in it has a scrollbar of its own from top to bottom) or fit (it fills the window, and the columns of the splitView scroll); and purpose on a splitView's column, what the column is for: act, evidence or watch, which sets theme tokens whose defaults draw nothing. Without them a page is drawn as before. A renderer that ignores them draws the page that scrolls. The catalogId is unchanged.",
           "3.71.0": "Additive: claims on fieldDisplay and on a dataGrid column, a binding to what each source says of a value while its sources are in conflict. The record then carries null as the value, and the claims are drawn in its place, with who says each and when, and how many are withheld from the reader. In a receiptDrawer the mark conflicting of a step, the value state claims, and a row of the kind claim for each. A renderer that ignores claims draws an empty value with its mark, and never one of the claims as the value. The catalogId is unchanged.",
           "3.70.0": "Additive: the mark conflicting, for a value whose sources disagree: a double outline. The evidence conflicting decides it, and no longer unknown. A renderer that does not know the mark draws it as unknown, as it did. The catalogId is unchanged.",
           "3.69.0": "Additive: theme tokens for the room round and inside a mark, the size of an assurance and a disagreement, the weight of the words of a measure and of a meter, the column headings of a matrixGrid and the place of a field's label beside a value that is higher. Drawn differently without one: the dot in the sign of an observed value, which is filled, and the words of a meter that is not known, which take two lines beside its bar before they go under it. No component, property or payload changes. The catalogId is unchanged.",
@@ -128,6 +129,11 @@
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "Ids of the page body components, in order."
+        },
+        "flow": {
+          "type": "string",
+          "enum": ["page", "fit"],
+          "description": "Optional (3.72): how the page uses its window. page: it scrolls, and nothing in it has a scrollbar of its own from top to bottom. fit: it fills the window, or the box that it scrolls in, and the columns of its splitView scroll, or its body where it has none; in a window too small to be divided it scrolls as page does. Omitted: the page scrolls, and each component keeps its own height."
         },
         "headerVisible": {
           "type": "boolean",
@@ -2711,11 +2717,11 @@
           "description": "The component discriminator."
         },
         "columns": {
-          "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds} and an optional row (3.50): 1, the default, or 2. Exactly one expanded; columns are never equal.",
+          "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds}, an optional row (3.50): 1, the default, or 2, and an optional purpose (3.72): act, evidence or watch, what the column is for. Exactly one expanded; columns are never equal.",
           "oneOf": [
             {
               "type": "array",
-              "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds} and an optional row (3.50): 1, the default, or 2. Exactly one expanded; columns are never equal."
+              "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds}, an optional row (3.50): 1, the default, or 2, and an optional purpose (3.72): act, evidence or watch, what the column is for. Exactly one expanded; columns are never equal."
             },
             {
               "$ref": "common_types.json#/$defs/DataBinding"
@@ -2732,6 +2738,11 @@
               "$ref": "common_types.json#/$defs/DataBinding"
             }
           ]
+        },
+        "flow": {
+          "type": "string",
+          "enum": ["page", "fit"],
+          "description": "Optional (3.72): the flow of the page. In one that fits its window the columns scroll, each by itself, and the keyboard reaches them."
         },
         "listColumn": {
           "description": "The column a person opens on while activateOn is empty — the list beside the record. Below the wide breakpoint the element returns to it when the selection clears. A column name.",

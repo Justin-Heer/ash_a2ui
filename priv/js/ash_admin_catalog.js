@@ -189,6 +189,8 @@ import {GAUGE_KINDS, gaugeEntry, markEntry, valueMarks} from "./ash_admin_marks.
 import {meterEntry, valueMeter} from "./ash_admin_meter.js";
 // 3.71: what each source says of a value that they disagree about.
 import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
+// 3.72: how a page uses its window.
+import {createPageFit, pageFlow, pageFlowStyles} from "./ash_admin_page.js";
 
 // 3.54: the newest lines of a `:log_tail`.
 import {defineLogTailElement} from "./ash_admin_log_tail.js";
@@ -639,7 +641,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.71.0";
+export const ADMIN_CATALOG_VERSION = "3.72.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1020,6 +1022,8 @@ export function buildSchemas(basicCatalog = null) {
           text: DynamicStringSchema.nullable().optional(),
         }),
       ).optional(),
+      // 3.72: how the page uses its window, "page" or "fit".
+      flow: Str.optional(),
       weight: Num.optional(),
     }),
 
@@ -1563,6 +1567,8 @@ export function buildSchemas(basicCatalog = null) {
       columns: DynamicValueSchema.optional(),
       activateOn: DynamicValueSchema.nullable().optional(),
       listColumn: DynamicValueSchema.nullable().optional(),
+      // 3.72: that of the page. In one that fits the columns scroll.
+      flow: Str.optional(),
       children: ChildListSchema.optional(),
       weight: Num.optional(),
     }),
@@ -2496,6 +2502,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             font-weight: var(--am-font-weight-medium);
           }
         `,
+        pageFlowStyles(css),
       ];
 
       createController() {
@@ -2516,12 +2523,22 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         super.updated?.(changedProperties);
         if (this.controller?.props?.nav && !this._amNavStarted) this.startNav();
         this.markSections();
+        this._amFit ||= createPageFit(this);
+        this._amFit.update(this.flow());
+      }
+
+      /** How the page uses its window (3.72). A section nav goes through a page that scrolls. */
+      flow() {
+        const props = this.controller?.props;
+        const flow = pageFlow(props);
+        return flow === "fit" && props.nav ? "page" : flow;
       }
 
       disconnectedCallback() {
         super.disconnectedCallback();
         this.unwatchPaths();
         this.stopNav();
+        this._amFit?.stop();
         if (this._amSectionFrame) cancelAnimationFrame(this._amSectionFrame);
         this._amSectionFrame = null;
       }
@@ -2817,7 +2834,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       renderBody(props) {
-        return html`<div class="page-body">
+        // In a page that fits, a body without columns is what scrolls, so the keyboard reaches it.
+        const scrolls =
+          this.flow() === "fit" && !childRefs(props.children).some((ref) => this.bodyComponent(ref.id)?.type === "splitView");
+        return html`<div
+          class="page-body"
+          tabindex=${scrolls ? "0" : nothing}
+          role=${scrolls ? "region" : nothing}
+          aria-label=${scrolls ? str(props.title) : nothing}
+        >
           ${this.shownChildren(props).map((ref) => html`${this.renderNode(ref)}`)}
         </div>`;
       }

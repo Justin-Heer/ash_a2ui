@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: how a page uses its window, and what a column is for (admin catalog 3.72.0)
+
+- `page_flow :page | :fit` on a surface. `:page` scrolls, and nothing in it has a scrollbar of its own from top to
+  bottom. `:fit` fills the window, or the box that the page scrolls in, and the columns of its `layout` scroll. In a
+  window too small to be divided (`--ash-admin-fit-min-width` 48rem, `--ash-admin-fit-min-height` 24rem) it scrolls
+  as `:page` does. A surface without it is drawn as before. See ADR 0039.
+- `purpose :act | :evidence | :watch` on a `layout` column, with the tokens `--ash-admin-pane-<purpose>-ground`,
+  `-padding`, `-edge` and `-edge-color`. Their defaults draw what was drawn.
+- Token: `--ash-admin-log-height` (24rem), how high a log gets before it scrolls.
+
 ### Added: what each source says of a value they disagree about (admin catalog 3.71.0)
 
 - `claims {:calc, :rent_claims}` on a `field`: while its `mark` or its `evidence` is `:conflicting`, the claims of
