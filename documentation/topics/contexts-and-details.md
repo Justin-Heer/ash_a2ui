@@ -255,6 +255,11 @@ See `AshA2ui.Mark`, and
 [ADR 0031](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0031-a-mark-fails-towards-unknown.md)
 for why.
 
+Where the value rests on evidence, declare `evidence {:calc, :score_evidence}` in
+place of `mark`. It returns `:observed`, `:inferred`, `:submitted`, `:accepted`,
+`:established`, `:unverified`, `:conflicting` or `:stale`, and that decides the
+mark. See `AshA2ui.Evidence`.
+
 ### Receipts
 
 A `:receipt` component draws where one value came from. Its context's

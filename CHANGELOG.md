@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: the evidence for a value (admin catalog 3.63.0)
+
+- `evidence {:calc, :name}` on a `field` and on a `row_layout`, in place of `mark`, reads what the
+  evidence for a value comes to: `:observed`, `:inferred`, `:submitted`, `:accepted`, `:established`,
+  `:unverified`, `:conflicting` or `:stale`. The state decides the mark, and has a sign and words of
+  its own. Anything else is `:unknown`. See `AshA2ui.Evidence` and ADR 0032.
+- `evidence` and `mark` on one value do not compile.
+- Two tokens for each state, `--ash-admin-evidence-<state>-ink` and `--ash-admin-evidence-<state>-ground`
+  (`observed` has no ground), which are the mark's ink and ground until a theme sets them.
+
 ### Added: the mark of a value (admin catalog 3.62.0)
 
 - `mark` on a `field` and on a `row_layout` says whether a value is a fact, a suggestion or not known:

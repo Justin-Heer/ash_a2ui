@@ -1,8 +1,10 @@
 defmodule AshA2ui.Verifiers.VerifyMarks do
   @moduledoc """
-  Verifies at compile time that the `mark` of fields and row layouts (see
-  `AshA2ui.Mark`) can be read, and is drawn wherever the value is:
+  Verifies at compile time that the `mark` or `evidence` of fields and row
+  layouts (see `AshA2ui.Mark`) can be read, and is drawn wherever the value is.
+  Evidence decides a mark, so what is said of marks here goes for both:
 
+    * a value has one of the two,
     * a mark that is read from the record is a public attribute, calculation or
       aggregate of every resource whose records draw the value,
     * it is not computed from a field of another record that a field policy can
@@ -14,7 +16,7 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       `:matrix` table, an alert, a cell that is edited in its row, a value that
       a `column` folds into another one, and the header of a row layout's
       group, which is one for records with different marks,
-    * a row layout's `mark` does not repeat its title's.
+    * a row layout does not give its title a second mark.
 
   A resource is not checked when it cannot be loaded yet (cross-module compile
   ordering), as in the other verifiers.
@@ -26,6 +28,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   alias AshA2ui.Verifiers.DrawnFields
   alias Spark.Dsl.Verifier
   alias Spark.Error.DslError
+
+  @both "declares `mark` and `evidence`, which decides a mark itself. Declare one of them"
 
   @impl true
   def verify(dsl_state) do
@@ -43,15 +47,7 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
     target = DrawnFields.target(dsl_state, module)
 
-    problem =
-      Enum.find_value(fields, &drawn_problem(&1, components)) ||
-        Enum.find_value(components, fn component ->
-          layout_problem(component, fields) ||
-            unmarked_problem(component, fields) ||
-            source_problem(component, fields, DrawnFields.resource(component, target, contexts))
-        end)
-
-    case problem do
+    case problem(fields, components, &DrawnFields.resource(&1, target, contexts)) do
       nil ->
         :ok
 
@@ -60,24 +56,53 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     end
   end
 
-  defp drawn_problem({name, %{mark: mark}}, components) when not is_nil(mark) do
-    if not Enum.any?(components, &(name in (&1.fields || []))) do
-      {[:field, name, :mark],
+  defp problem(fields, components, resource_of) do
+    Enum.find_value(fields, &(both_problem(&1) || drawn_problem(&1, components))) ||
+      Enum.find_value(components, fn component ->
+        layout_problem(component, fields) ||
+          unmarked_problem(component, fields) ||
+          source_problem(component, fields, resource_of.(component))
+      end)
+  end
+
+  defp both_problem({name, declares}) do
+    if both?(declares), do: {[:field, name], @both}
+  end
+
+  defp both?(declares), do: not is_nil(declares.mark) and not is_nil(declares.evidence)
+
+  defp drawn_problem({name, declares}, components) do
+    option = option(declares)
+
+    if option && not Enum.any?(components, &(name in (&1.fields || []))) do
+      {[:field, name, option],
        "no table, :detail or form component of the surface draws this field"}
     end
   end
 
-  defp drawn_problem(_unmarked, _components), do: nil
+  defp layout_problem(%{row_layout: %{title: title} = layout} = component, fields) do
+    option = option(layout)
+    path = [:component, Component.key(component), :row_layout]
 
-  defp layout_problem(%{row_layout: %{mark: mark, title: title}} = component, fields)
-       when not is_nil(mark) do
-    if fields[title] && fields[title].mark do
-      {[:component, Component.key(component), :row_layout, :mark],
-       "its title #{inspect(title)} declares a `mark` already, declare one of them"}
+    cond do
+      both?(layout) ->
+        {path, @both}
+
+      option && fields[title] && option(fields[title]) ->
+        {path ++ [option],
+         "its title #{inspect(title)} declares a `#{option(fields[title])}` already, declare " <>
+           "one of them"}
+
+      true ->
+        nil
     end
   end
 
   defp layout_problem(_component, _fields), do: nil
+
+  # The option that gives a value its mark.
+  defp option(%{evidence: {:calc, _name}}), do: :evidence
+  defp option(%{mark: mark}), do: if(mark, do: :mark)
 
   # A value drawn without the mark that its field declares would read as one
   # that needs none.
@@ -120,7 +145,7 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     end)
   end
 
-  defp source_message({:calc, name}, field, resource) do
+  defp source_message({from, name}, field, resource) when from in [:calc, :evidence] do
     cond do
       not DrawnFields.readable?(resource, name) ->
         "the mark of #{inspect(field)} is read from #{inspect(name)}, which is not a public " <>

@@ -143,6 +143,13 @@ words in the reader's language. The key is always there for a marked field, and 
 made `unknown` of everything that is not a mark (`AshA2ui.Mark`). A renderer draws a mark it does not
 know as `unknown`.
 
+Where the field declares `evidence`, the state that decided the mark is there too, and `label` is the
+state's words (`AshA2ui.Evidence`). There is no `evidence` key when the state is not known:
+
+```json
+{"_mark_income": {"mark": "unknown", "label": "Conflicting", "evidence": "conflicting"}}
+```
+
 ## Multi-table surfaces: `/records/<name>` and `/query/<name>`
 
 A surface is **multi-table** exactly when it declares more than one `:table`

@@ -641,6 +641,25 @@ Do not:
   policy of its own if its readers may know it.
 - ❌ Say a mark in a badge or a tone instead. Those carry the domain's words.
 
+### What the evidence for it comes to: `evidence`
+
+```elixir
+field :income do
+  evidence {:calc, :income_evidence}
+end
+```
+
+- In place of `mark`, on a `field` or a `row_layout`, where the value rests on
+  evidence. Both on one value do not compile. Admin catalog 3.63.
+- The state decides the mark: `:observed` is observed, `:inferred` and
+  `:submitted` proposed, `:accepted` and `:established` admitted, `:unverified`
+  and `:conflicting` unknown, `:stale` stale. See `AshA2ui.Evidence`.
+- It fails towards `:unknown` exactly as a mark does. `:unverified` is a
+  finding ("we looked, and it does not establish the claim"), so return `nil`,
+  not `:unverified`, when nothing is known.
+- ❌ Return `:accepted` because an item exists. An item nobody reviewed is
+  `:submitted`.
+
 ## Field actions (`field_action`)
 
 - A button beside one detail value, running an update action on the

@@ -172,6 +172,17 @@ defmodule AshA2ui.Dynamic.ImportTest do
       ]
     },
     %{
+      "resource" => "MarkedValue",
+      "components" => [
+        %{
+          "kind" => "table",
+          "fields" => ["name", "status"],
+          "row_layout" => %{"title" => "name", "evidence" => %{"calc" => "name_evidence"}}
+        }
+      ],
+      "fields" => [%{"name" => "status", "evidence" => %{"calc" => "status_evidence"}}]
+    },
+    %{
       "resource" => "BucketWord",
       "components" => [
         %{

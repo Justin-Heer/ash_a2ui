@@ -584,16 +584,17 @@ defmodule AshA2ui.Dynamic.Importer do
       |> put_opt("group_subtitle", layout.group_subtitle)
       |> put_opt("group_icon", layout.group_icon)
       |> put_value("columns", layout.columns)
-      |> put_receipt(layout.receipt)
-      |> put_mark(layout.mark)
+      |> put_calc("receipt", layout.receipt)
+      |> put_calc("mark", layout.mark)
+      |> put_calc("evidence", layout.evidence)
 
     Map.put(spec, "row_layout", row_layout)
   end
 
-  defp put_receipt(spec, {:calc, name}),
-    do: Map.put(spec, "receipt", %{"calc" => to_string(name)})
-
-  defp put_receipt(spec, receipt), do: put_value(spec, "receipt", receipt)
+  # An option that may read another field of the record: its name, `true`, or a mark.
+  defp put_calc(spec, key, {:calc, name}), do: Map.put(spec, key, %{"calc" => to_string(name)})
+  defp put_calc(spec, key, true), do: Map.put(spec, key, true)
+  defp put_calc(spec, key, value), do: put_opt(spec, key, value)
 
   # A receipt opens the surface's `:receipt` component, so it goes where that one goes.
   defp without_receipts(entries, _path, true), do: {entries, []}
@@ -604,18 +605,20 @@ defmodule AshA2ui.Dynamic.Importer do
     end)
   end
 
-  defp put_mark(spec, {:calc, name}), do: Map.put(spec, "mark", %{"calc" => to_string(name)})
-  defp put_mark(spec, mark), do: put_opt(spec, "mark", mark)
-
-  # A spec shows a value under the mark that the record gives that value, from
-  # `<field>_mark`, and under no other (`AshA2ui.Dynamic.Parser`).
+  # A spec shows a value under the mark or the evidence that the record gives that
+  # value, from `<field>_mark`, and under no other (`AshA2ui.Dynamic.Parser`).
   defp without_foreign_marks(entries, path) do
-    without_option(entries, path, "mark", fn entry ->
-      own = "#{entry["name"] || entry["title"]}_mark"
-
-      if entry["mark"] != %{"calc" => own},
-        do: "a spec can only show the value's own mark, from #{own}"
+    Enum.reduce(["mark", "evidence"], {entries, []}, fn option, {entries, rejections} ->
+      {entries, rejected} = without_option(entries, path, option, &foreign(&1, option))
+      {entries, rejections ++ rejected}
     end)
+  end
+
+  defp foreign(entry, option) do
+    own = "#{entry["name"] || entry["title"]}_#{option}"
+
+    if entry[option] != %{"calc" => own},
+      do: "a spec can only show the value's own #{option}, from #{own}"
   end
 
   # The fields, or the components with a row layout, without `option` where
@@ -902,8 +905,9 @@ defmodule AshA2ui.Dynamic.Importer do
       |> put_value("pairs", field.pairs)
       |> put_value("steps", field.steps)
       |> put_opt("review", field.review)
-      |> put_receipt(field.receipt)
-      |> put_mark(field.mark)
+      |> put_calc("receipt", field.receipt)
+      |> put_calc("mark", field.mark)
+      |> put_calc("evidence", field.evidence)
       |> put_opt("field_action", field.field_action)
       |> put_opt("field_action_visible", field.field_action_visible)
       |> put_value("note", field.note)

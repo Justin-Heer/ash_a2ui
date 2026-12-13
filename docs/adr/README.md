@@ -38,3 +38,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0029](0029-a-tone-is-drawn-and-asks-nothing.md) | An action's tone is drawn, and asks nothing | proposed |
 | [0030](0030-a-button-of-words-alone-is-underlined.md) | A button that is words alone is underlined | proposed |
 | [0031](0031-a-mark-fails-towards-unknown.md) | A mark fails towards unknown | proposed |
+| [0032](0032-evidence-decides-the-mark.md) | Evidence decides the mark | proposed |

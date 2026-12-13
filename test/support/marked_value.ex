@@ -38,6 +38,8 @@ defmodule AshA2ui.Test.MarkedValue do
     attribute :stage, :atom, public?: true, constraints: [one_of: [:todo, :done]]
     attribute :income, :integer, public?: true
     attribute :income_mark, :atom, public?: true
+    attribute :name_evidence, :string, public?: true
+    attribute :status_evidence, :string, public?: true
   end
 
   actions do
@@ -50,6 +52,11 @@ defmodule AshA2ui.Test.MarkedValue do
     calculate :band_mark,
               :string,
               expr(if(income > 50, do: "admitted", else: "observed")),
+              public?: true
+
+    calculate :band_evidence,
+              :string,
+              expr(if(income > 50, do: "established", else: "conflicting")),
               public?: true
 
     calculate :through_mark, :string, expr(band_mark), public?: true
@@ -132,6 +139,35 @@ defmodule AshA2ui.Test.MarkedValuesUI do
     component :form do
       fields [:name, :score, :status]
       update_action :update
+    end
+  end
+end
+
+defmodule AshA2ui.Test.EvidencedValuesUI do
+  @moduledoc "Fixture surface: values whose evidence decides their mark."
+
+  use AshA2ui.Standalone
+
+  a2ui do
+    for_resource AshA2ui.Test.MarkedValue
+    surface_id "evidenced_values"
+
+    field :status do
+      evidence {:calc, :status_evidence}
+    end
+
+    field :band do
+      evidence {:calc, :band_evidence}
+    end
+
+    component :table do
+      fields [:name, :status, :band]
+
+      row_layout do
+        title :name
+        meta [:status, :band]
+        evidence {:calc, :name_evidence}
+      end
     end
   end
 end

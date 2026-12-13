@@ -51,10 +51,14 @@ defmodule AshA2ui.Mark do
   A field that declares no mark is drawn without one. That says nothing about
   its value.
 
+  Where there is evidence for a value, declare `evidence` in place of `mark`
+  (`AshA2ui.Evidence`). What it comes to decides the mark.
+
   ## On the wire
 
   Each record carries `_mark_<field>`: `%{"mark" => "proposed", "label" =>
-  "Proposed"}`, the mark and its words in the reader's language. The admin
+  "Proposed"}`, the mark and its words in the reader's language, and the state
+  of its `"evidence"` where that decided the mark. The admin
   catalog draws the outline and the words, the basic catalog the words beside
   the value.
   """
@@ -65,7 +69,7 @@ defmodule AshA2ui.Mark do
   alias Ash.Policy.Info, as: PolicyInfo
   alias Ash.Resource.Calculation.{Context, Expression}
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.{Field, L10n}
+  alias AshA2ui.{Evidence, Field, L10n}
   alias Spark.Dsl.Extension
 
   @marks [:proposed, :observed, :admitted, :authorized, :unknown, :stale]
@@ -74,6 +78,9 @@ defmodule AshA2ui.Mark do
 
   @typedoc "What a `field` or a `row_layout` declares."
   @type declared :: mark | {:calc, atom}
+
+  @typedoc "Where a value's mark is from: declared, or decided by its `evidence`."
+  @type source :: declared | {:evidence, atom}
 
   @doc "The marks."
   @spec marks() :: [mark]
@@ -110,31 +117,32 @@ defmodule AshA2ui.Mark do
 
   @doc """
   The marks declared for the fields `names`: `%{score: {:calc, :score_mark}}`.
-  A `row_layout`'s mark is the one of the field that is its title.
+  A `row_layout`'s mark is the one of the field that is its title. Evidence
+  decides a mark, and is `{:evidence, name}`.
   """
   @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | nil) :: %{
-          atom => declared
+          atom => source
         }
   def sources(fields, names, layout \\ nil) do
-    declared =
-      for name <- names,
-          %{mark: mark} when not is_nil(mark) <- [fields[name]],
-          into: %{},
-          do: {name, mark}
+    titled = if layout, do: [{layout.title, layout}], else: []
 
-    case layout do
-      %{mark: mark, title: title} when not is_nil(mark) -> Map.put(declared, title, mark)
-      _no_mark -> declared
-    end
+    for {name, declares} <- Enum.map(names, &{&1, fields[&1]}) ++ titled,
+        source = source(declares),
+        into: %{},
+        do: {name, source}
   end
+
+  defp source(%{evidence: {:calc, name}}), do: {:evidence, name}
+  defp source(%{mark: mark}), do: mark
+  defp source(nil), do: nil
 
   @doc false
   # What a read loads for `sources/3`: the marks that are computed, and the
   # fields they are computed from that a field policy can hide, so that
   # `data/4` can tell when it does.
-  @spec loads(module, %{atom => declared}) :: [atom]
+  @spec loads(module, %{atom => source}) :: [atom]
   def loads(resource, sources) do
-    for {_field, {:calc, name}} <- sources,
+    for {_field, {from, name}} when from in [:calc, :evidence] <- sources,
         load <- [name | hideable(resource, name)],
         uniq: true,
         do: load
@@ -144,23 +152,38 @@ defmodule AshA2ui.Mark do
 
   @doc """
   The marks that a record carries for `sources/3`: `%{"_mark_<field>" =>
-  %{"mark" => mark, "label" => words}}`. `row` is the record as the wire
+  %{"mark" => mark, "label" => words}}`, with the state under `"evidence"`, and
+  in its words, where that decided the mark. `row` is the record as the wire
   carries it, where a value that the reader may not see is masked already.
   """
-  @spec data(%{atom => declared}, struct, map, L10n.t()) :: %{
+  @spec data(%{atom => source}, struct, map, L10n.t()) :: %{
           String.t() => %{String.t() => String.t()}
         }
   def data(sources, record, row, l10n) do
-    Map.new(sources, fn {field, declared} ->
-      mark = of_value(declared, record, row, to_string(field))
-      {"_mark_#{field}", %{"mark" => Atom.to_string(mark), "label" => label(mark, l10n)}}
+    Map.new(sources, fn {field, source} ->
+      {"_mark_#{field}", source |> of_value(record, row, to_string(field)) |> wire(l10n)}
     end)
   end
 
-  defp of_value(declared, record, row, key) do
+  defp wire({:evidence, state}, l10n) do
+    %{
+      "mark" => Atom.to_string(Evidence.mark(state)),
+      "label" => Evidence.label(state, l10n),
+      "evidence" => Atom.to_string(state)
+    }
+  end
+
+  defp wire(mark, l10n), do: %{"mark" => Atom.to_string(mark), "label" => label(mark, l10n)}
+
+  defp of_value(source, record, row, key) do
     if match?(%{"_masked" => %{^key => _reason}}, row),
       do: :unknown,
-      else: of_record(declared, record, row[key])
+      else: of_record(source, record, row[key])
+  end
+
+  defp of_record({:evidence, name}, record, _value) do
+    state = Evidence.normalize(Map.get(record, name))
+    if state && not from_hidden?(record, name), do: {:evidence, state}, else: :unknown
   end
 
   defp of_record({:calc, name}, %resource{} = record, _value) do

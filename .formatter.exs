@@ -93,6 +93,7 @@ spark_locals_without_parens = [
   empty_text: 1,
   end_date_field: 1,
   events: 1,
+  evidence: 1,
   expand: 1,
   expand_label: 1,
   expanded: 1,
