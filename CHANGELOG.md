@@ -27,6 +27,16 @@ Requires Elixir 1.20 or later.
   `sortable` calculation that reads it. The counts of a path filter through a relationship are
   tallied from one read of the related values, in place of a filtered count per option.
 
+### Fixed: a `default_sort` that is not `sortable`
+
+- A query with such a default loaded, and then refused the next request of the page (a preset, a
+  filter, the next page): `Sort field "position" is not allowlisted`. The page only sent back the sort
+  it was given. A refresh after an action dropped the reader's preset and filters for the same reason.
+  The query's own default, the same field in the same direction, is now read as the default. Any other
+  sort must still be in `sortable`.
+- A `default_sort` of several fields keeps all of them on the next page. From the second request on
+  only the first one sorted, so a page could repeat a row and leave one out.
+
 ### Added: tokens for a line under a button that is words alone (admin catalog 3.60.0)
 
 - A `borderless` Button had no edge and no line, and the colour of the text beside it, so a reader could
