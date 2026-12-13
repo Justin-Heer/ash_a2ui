@@ -83,7 +83,7 @@ defmodule AshA2ui.World do
   ## Actions
 
   An action runs in the tenant the world is read in, with the provider's
-  `action_context/2`. The record it is taken on, and every record a form, a cell or a
+  `action_context/2`, and so do the reasons that refuse it (`AshA2ui.Refusal`). The record it is taken on, and every record a form, a cell or a
   prompt picks, is first looked for in the world, so that one of the live records the
   browser names is not found. An action that ran on a page whose world is then gone is
   said to be done, and the page not to have been read again.

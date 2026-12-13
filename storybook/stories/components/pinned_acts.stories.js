@@ -122,6 +122,29 @@ export const NothingOffered = {
   play: ({canvasElement}) => says(canvasElement, "No act is offered on INV-2041", []),
 };
 
+/** What cannot be done now stays in the bar and says why, over the bar. */
+export const NotAvailableNow = {
+  args: {
+    ...args,
+    actions: [
+      args.actions[0],
+      run("approve", "Approve", {
+        variant: "primary",
+        refusal: {path: "_refused_approve", label: "Not available now:", unknown: "Whether this can be done now is not known."},
+      }),
+    ],
+  },
+  parameters: holding(record({_refused_approve: ["The delivery is not confirmed."]})),
+  play: async ({canvasElement, args: {onAction}}) => {
+    const surface = await says(canvasElement, "Acts on INV-2041", ["pdf", "approve"]);
+    const button = await find(surface, '[data-a2ui-action="approve"] button');
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+    button.click();
+    await expect(button.getRootNode().getElementById(button.getAttribute("aria-describedby"))).toBeVisible();
+    await expect(onAction).not.toHaveBeenCalled();
+  },
+};
+
 /** Nothing leaves the bar. */
 const keepsToItself = async ({canvasElement}) => {
   const surface = await drawn(canvasElement);

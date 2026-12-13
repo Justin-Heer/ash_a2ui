@@ -5673,7 +5673,8 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifyGraphs,
     AshA2ui.Verifiers.VerifyWorlds,
     AshA2ui.Verifiers.VerifyReceipts,
-    AshA2ui.Verifiers.VerifyMarks
+    AshA2ui.Verifiers.VerifyMarks,
+    AshA2ui.Verifiers.VerifyRefusals
   ]
 
   @moduledoc """

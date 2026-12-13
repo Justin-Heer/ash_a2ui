@@ -384,6 +384,7 @@ defmodule AshA2ui.WorldRefusalsTest do
     @elsewhere ~w(
       lib/ash_a2ui/world.ex
       lib/ash_a2ui/actor.ex
+      lib/ash_a2ui/refusal.ex
       lib/ash_a2ui/shell/search.ex
       lib/ash_a2ui/canvas/object_resolver.ex
     )

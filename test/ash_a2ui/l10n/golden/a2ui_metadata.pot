@@ -344,6 +344,7 @@ msgstr ""
 
 #: test/support/dossier_described_page_ui.ex:1
 #: test/support/dossier_page_ui.ex:1
+#: test/support/parcel.ex:194
 #: test/support/worlds.ex:695
 msgid "Breadcrumb"
 msgstr ""
@@ -871,6 +872,7 @@ msgstr ""
 #: test/support/kitchen_sink.ex:1
 #: test/support/kitchen_sink_v1_ui.ex:1
 #: test/support/paginated.ex:1
+#: test/support/parcel.ex:194
 #: test/support/post.ex:1
 #: test/support/promotion.ex:1
 #: test/support/review_item.ex:1
@@ -1155,6 +1157,7 @@ msgstr ""
 #: test/support/marked_value.ex:182
 #: test/support/marked_value.ex:90
 #: test/support/metered_budget.ex:66
+#: test/support/parcel.ex:194
 #: test/support/predicate_names.ex:48
 #: test/support/statement_edit_ui.ex:1
 msgid "Facts"
@@ -1662,6 +1665,7 @@ msgstr ""
 #: test/support/minimal_ui.ex:1
 #: test/support/owner_overview_ui.ex:1
 #: test/support/paginated.ex:1
+#: test/support/parcel.ex:194
 #: test/support/predicate_names.ex:48
 #: test/support/promotion.ex:1
 #: test/support/record_page_ui.ex:1
@@ -1981,6 +1985,10 @@ msgstr ""
 msgid "Paper"
 msgstr ""
 
+#: test/support/parcel.ex:194
+msgid "Parcel"
+msgstr ""
+
 #: test/support/diff.ex:65
 #: test/support/diff.ex:98
 #: test/support/tree.ex:101
@@ -2228,6 +2236,10 @@ msgstr ""
 msgid "Reassign"
 msgstr ""
 
+#: test/support/parcel.ex:194
+msgid "Recall"
+msgstr ""
+
 #: test/support/diff.ex:65
 #: test/support/marked_matrix.ex:156
 #: test/support/marked_matrix.ex:92
@@ -2282,10 +2294,19 @@ msgctxt "one_of:status"
 msgid "Rejected"
 msgstr ""
 
+#: test/support/parcel.ex:194
+msgid "Release"
+msgstr ""
+
+#: test/support/parcel.ex:194
+msgid "Released"
+msgstr ""
+
 #: test/support/grouped_bulk_tasks_ui.ex:1
 msgid "Remark"
 msgstr ""
 
+#: test/support/parcel.ex:194
 #: test/support/worlds.ex:695
 msgid "Rename"
 msgstr ""
@@ -2457,6 +2478,10 @@ msgstr ""
 #: test/support/tabbed_presets_ui.ex:1
 #: test/support/value_receipt.ex:137
 msgid "Score"
+msgstr ""
+
+#: test/support/parcel.ex:194
+msgid "Seal"
 msgstr ""
 
 #: test/support/hub_ui.ex:1

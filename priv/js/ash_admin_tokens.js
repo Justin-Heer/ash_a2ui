@@ -116,6 +116,9 @@
  * Acts (3.73)  pinned-ground surface · pinned-ink text · pinned-edge
  *              border-width (the line over the bar) · pinned-edge-color border,
  *              for the acts pinned to the bottom of a page.
+ *              (3.74) refused-ink text-muted · refused-ground transparent ·
+ *              refused-edge border-strong, for a button whose act is refused
+ *              now. Its words are read, so the ink keeps a contrast of 4.5:1.
  *
  * ## Motion
  *

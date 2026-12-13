@@ -178,10 +178,15 @@ defmodule AshA2ui.Mark do
   def loads(resource, sources) do
     for {_of, source} <- sources,
         name <- read_from(source),
-        load <- [name | hideable(resource, name)],
+        load <- loads_of(resource, name),
         uniq: true,
         do: load
   end
+
+  @doc false
+  # The same for one calculation `name`, which `read/2` then reads.
+  @spec loads_of(module, atom) :: [atom]
+  def loads_of(resource, name), do: [name | hideable(resource, name)]
 
   # --- the marks of one record --------------------------------------------------------
 
@@ -284,7 +289,11 @@ defmodule AshA2ui.Mark do
 
   # --- what a mark is computed from -----------------------------------------------------
 
-  defp read(record, name) do
+  @doc false
+  # The value of `name` on a record that was read with `loads_of/2`: `:unseen` when
+  # its reader may not see it, or a field of the record that it is computed from.
+  @spec read(struct, atom) :: {:ok, term} | :unseen
+  def read(record, name) do
     case Map.get(record, name) do
       %struct{} when struct in [Ash.ForbiddenField, Ash.NotLoaded] -> :unseen
       value -> if from_hidden?(record, name), do: :unseen, else: {:ok, value}
