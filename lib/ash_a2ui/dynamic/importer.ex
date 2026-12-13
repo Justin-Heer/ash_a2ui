@@ -105,6 +105,8 @@ defmodule AshA2ui.Dynamic.Importer do
     receipts? = Enum.any?(carried, &(&1.name == :receipt))
     {components, layout_receipts} = without_receipts(components, "components", receipts?)
     {fields, field_receipts} = without_receipts(field_specs(module), "fields", receipts?)
+    {components, layout_marks} = without_foreign_marks(components, "components")
+    {fields, field_marks} = without_foreign_marks(fields, "fields")
     {actions, action_rejections} = action_specs(module, resource, carried)
     {layout, layout_rejections} = layout_spec(module, carried)
     {pane, pane_rejections} = document_pane_spec(module, carried)
@@ -127,9 +129,11 @@ defmodule AshA2ui.Dynamic.Importer do
         pane_rejections ++
         component_rejections ++
         layout_receipts ++
+        layout_marks ++
         leftovers(AshA2ui.Info.queries(module), :query, "queries") ++
         leftovers(AshA2ui.Info.fields(module), :field, "fields") ++
         field_receipts ++
+        field_marks ++
         action_rejections ++ leftovers(AshA2ui.Info.contexts(module), :context, "contexts")
 
     {spec, beyond} = within_bounds(spec, nil, "")
@@ -581,6 +585,7 @@ defmodule AshA2ui.Dynamic.Importer do
       |> put_opt("group_icon", layout.group_icon)
       |> put_value("columns", layout.columns)
       |> put_receipt(layout.receipt)
+      |> put_mark(layout.mark)
 
     Map.put(spec, "row_layout", row_layout)
   end
@@ -594,18 +599,41 @@ defmodule AshA2ui.Dynamic.Importer do
   defp without_receipts(entries, _path, true), do: {entries, []}
 
   defp without_receipts(entries, path, false) do
+    without_option(entries, path, "receipt", fn _entry ->
+      "the :receipt component it opens is not carried to the spec"
+    end)
+  end
+
+  defp put_mark(spec, {:calc, name}), do: Map.put(spec, "mark", %{"calc" => to_string(name)})
+  defp put_mark(spec, mark), do: put_opt(spec, "mark", mark)
+
+  # A spec shows a value under the mark that the record gives that value, from
+  # `<field>_mark`, and under no other (`AshA2ui.Dynamic.Parser`).
+  defp without_foreign_marks(entries, path) do
+    without_option(entries, path, "mark", fn entry ->
+      own = "#{entry["name"] || entry["title"]}_mark"
+
+      if entry["mark"] != %{"calc" => own},
+        do: "a spec can only show the value's own mark, from #{own}"
+    end)
+  end
+
+  # The fields, or the components with a row layout, without `option` where
+  # `why` gives a reason to leave it out.
+  defp without_option(entries, path, option, why) do
     entries
     |> Enum.with_index()
     |> Enum.map_reduce([], fn {entry, index}, rejections ->
       at = "#{path}[#{index}]"
 
       case entry do
-        %{"receipt" => _receipt} ->
-          {Map.delete(entry, "receipt"), rejections ++ [lost_receipt("#{at}.receipt")]}
+        %{^option => _value} ->
+          {entry, rejected} = drop_option(entry, at, option, why)
+          {entry, rejections ++ rejected}
 
-        %{"row_layout" => %{"receipt" => _receipt} = layout} ->
-          {%{entry | "row_layout" => Map.delete(layout, "receipt")},
-           rejections ++ [lost_receipt("#{at}.row_layout.receipt")]}
+        %{"row_layout" => %{^option => _value} = layout} ->
+          {layout, rejected} = drop_option(layout, "#{at}.row_layout", option, why)
+          {%{entry | "row_layout" => layout}, rejections ++ rejected}
 
         _none ->
           {entry, rejections}
@@ -613,8 +641,11 @@ defmodule AshA2ui.Dynamic.Importer do
     end)
   end
 
-  defp lost_receipt(path) do
-    Rejection.new(path, "receipt", "the :receipt component it opens is not carried to the spec")
+  defp drop_option(entry, at, option, why) do
+    case why.(entry) do
+      nil -> {entry, []}
+      reason -> {Map.delete(entry, option), [Rejection.new("#{at}.#{option}", option, reason)]}
+    end
   end
 
   # --- the layout and the document pane --------------------------------------------------
@@ -872,6 +903,7 @@ defmodule AshA2ui.Dynamic.Importer do
       |> put_value("steps", field.steps)
       |> put_opt("review", field.review)
       |> put_receipt(field.receipt)
+      |> put_mark(field.mark)
       |> put_opt("field_action", field.field_action)
       |> put_opt("field_action_visible", field.field_action_visible)
       |> put_value("note", field.note)

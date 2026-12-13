@@ -2074,6 +2074,7 @@ defmodule AshA2ui.Encoder do
     layout = table.component.row_layout
     columns = Map.new(table.component.columns, &{&1.name, &1})
     receipts = receipt_sources(view, table)
+    marks = mark_sources(view, table)
 
     table
     |> grid_column_fields()
@@ -2090,6 +2091,7 @@ defmodule AshA2ui.Encoder do
       |> put_column_review(view, field, columns[field])
       |> put_column_field_action(view, table, field)
       |> put_receipt_action(view, receipts, field, "path", "")
+      |> put_mark(marks, field, "path", "")
       |> put_masked_binding(view, table.resource, field, %{"path" => "_masked/#{field}"})
     end)
   end
@@ -2800,6 +2802,7 @@ defmodule AshA2ui.Encoder do
     }
 
     display
+    |> put_mark(AshA2ui.Mark.sources(view.fields, [field]), field, "@path", "/ui/panel/record/")
     |> maybe_put("format", admin_display_format(view, field))
     |> put_link_binding(view, field, "/ui/panel/record/_links/#{field}")
     |> put_masked_binding(view, view.resource, field, %{
@@ -2912,6 +2915,7 @@ defmodule AshA2ui.Encoder do
     base = "detail_#{detail.name}"
     resource = view.contexts[detail.context].resource
     receipts = receipt_sources(view, detail)
+    marks = mark_sources(view, detail)
 
     fields =
       Enum.map(detail.fields, fn field ->
@@ -2931,11 +2935,13 @@ defmodule AshA2ui.Encoder do
         |> put_detail_review(view, field, "#{detail.detail_path}/")
         |> put_field_action(view, detail, field)
         |> put_receipt_action(view, receipts, field, "@path", "#{detail.detail_path}/")
+        |> put_mark(marks, field, "@path", "#{detail.detail_path}/")
         |> put_edit(view, detail, field)
         |> put_preview(view, detail, field)
+        |> put_mark_unsaved(view)
         |> put_empty_text(view, field)
         |> put_field_note(view, field)
-        |> maybe_put("hideWhenEmpty", field in detail.component.hide_empty || nil)
+        |> maybe_put("hideWhenEmpty", hide_when_empty?(detail, field, marks) || nil)
       end)
 
     {heading_ids, heading} = detail_heading(view, detail, base)
@@ -2950,6 +2956,10 @@ defmodule AshA2ui.Encoder do
       | heading ++ fields
     ]
   end
+
+  # A marked field with no value still has something to say: its mark.
+  defp hide_when_empty?(detail, field, marks),
+    do: field in detail.component.hide_empty and not Map.has_key?(marks, field)
 
   # An alert's message: a record field's binding, or (catalog 3.42) the
   # declared text, translated; a text with a `message_link` is sent as its
@@ -5129,6 +5139,7 @@ defmodule AshA2ui.Encoder do
   # Rows of equal-weight Columns, each a caption label over the bound value).
   defp card_row_components(view, table, layout, action_ids, sfx) do
     base = "record_row#{sfx}"
+    marks = mark_sources(view, table)
 
     badge =
       if layout.badge do
@@ -5158,10 +5169,12 @@ defmodule AshA2ui.Encoder do
             ""
           )
 
+        {mark_ids, mark} = basic_mark(marks, field, "#{base}_meta_#{field}", "")
+
         {receipt_ids, receipt} =
           basic_receipt_button(view, table, field, "#{base}_meta_#{field}", "")
 
-        {["#{base}_meta_label_#{field}", value_id | receipt_ids],
+        {["#{base}_meta_label_#{field}", value_id | mark_ids ++ receipt_ids],
          [
            %{
              "id" => "#{base}_meta_label_#{field}",
@@ -5169,7 +5182,7 @@ defmodule AshA2ui.Encoder do
              "text" => view.fields[field].label,
              "variant" => "caption"
            }
-           | value_components ++ receipt
+           | value_components ++ mark ++ receipt
          ]}
       end)
 
@@ -5186,6 +5199,24 @@ defmodule AshA2ui.Encoder do
         ""
       )
 
+    {mark_ids, mark} = basic_mark(marks, layout.title, "#{base}_title", "")
+    {badge_mark_ids, badge_mark} = basic_mark(marks, layout.badge, "#{base}_badge", "")
+
+    # The title's mark is beside the title, where it is not read as the badge's.
+    {heading_id, heading} =
+      if mark_ids == [] do
+        {title_id, []}
+      else
+        heading = %{
+          "id" => "#{base}_heading",
+          "component" => "Row",
+          "align" => "center",
+          "children" => [title_id | mark_ids]
+        }
+
+        {heading["id"], [heading]}
+      end
+
     {receipt_ids, receipt} =
       basic_receipt_button(view, table, layout.title, "#{base}_title", "")
 
@@ -5201,7 +5232,7 @@ defmodule AshA2ui.Encoder do
         "component" => "Row",
         "justify" => "spaceBetween",
         "align" => "center",
-        "children" => [title_id, "#{base}_header_right"]
+        "children" => [heading_id, "#{base}_header_right"]
       }
     ] ++
       title_components ++
@@ -5210,9 +5241,9 @@ defmodule AshA2ui.Encoder do
           "id" => "#{base}_header_right",
           "component" => "Row",
           "align" => "center",
-          "children" => Enum.map(badge, & &1["id"]) ++ receipt_ids ++ action_ids
+          "children" => Enum.map(badge, & &1["id"]) ++ badge_mark_ids ++ receipt_ids ++ action_ids
         }
-      ] ++ badge ++ receipt ++ meta_components
+      ] ++ heading ++ mark ++ badge ++ badge_mark ++ receipt ++ meta_components
   end
 
   # The basic card has no leading or trailing slot, disclosure or group
@@ -5337,6 +5368,7 @@ defmodule AshA2ui.Encoder do
     else
       field = view.fields[field_name]
       base = cell_base(field_name, sfx)
+      {mark_ids, mark} = view |> mark_sources(table) |> basic_mark(field_name, base, "")
       {receipt_ids, receipt} = basic_receipt_button(view, table, field_name, base, "")
 
       {value_id, value_components} =
@@ -5351,7 +5383,7 @@ defmodule AshA2ui.Encoder do
         %{
           "id" => cell_id(field_name, sfx),
           "component" => "Row",
-          "children" => ["#{base}_label", value_id | receipt_ids]
+          "children" => ["#{base}_label", value_id | mark_ids ++ receipt_ids]
         },
         %{
           "id" => "#{base}_label",
@@ -5359,7 +5391,7 @@ defmodule AshA2ui.Encoder do
           "text" => Label.resolve(view.l10n, nil, field_name),
           "variant" => "caption"
         }
-        | value_components ++ receipt
+        | value_components ++ mark ++ receipt
       ]
     end
   end
@@ -5905,13 +5937,17 @@ defmodule AshA2ui.Encoder do
   # Texts (nothing editable). Nested-form rows are edit machinery and stay
   # out of the display.
   defp panel_view(view, form) do
+    marks = AshA2ui.Mark.sources(view.fields, form.fields)
+
     rows =
       Enum.flat_map(form.fields, fn field ->
+        {mark_ids, mark} = basic_mark(marks, field, "panel_view_#{field}", "/ui/panel/record/")
+
         [
           %{
             "id" => "panel_view_#{field}",
             "component" => "Row",
-            "children" => ["panel_view_#{field}_label", "panel_view_#{field}_value"]
+            "children" => ["panel_view_#{field}_label", "panel_view_#{field}_value" | mark_ids]
           },
           %{
             "id" => "panel_view_#{field}_label",
@@ -5924,6 +5960,7 @@ defmodule AshA2ui.Encoder do
             "component" => "Text",
             "text" => %{"@path" => "/ui/panel/record/#{field}"}
           }
+          | mark
         ]
       end)
 
@@ -6420,10 +6457,14 @@ defmodule AshA2ui.Encoder do
 
   defp detail_components(view, detail) do
     base = "detail_#{detail.name}"
+    marks = mark_sources(view, detail)
 
     field_rows =
       Enum.flat_map(detail.fields, fn field ->
         {value_id, value_components} = detail_value(view, detail, base, field)
+
+        {mark_ids, mark} =
+          basic_mark(marks, field, "#{base}_field_#{field}", "#{detail.detail_path}/")
 
         {receipt_ids, receipt} =
           basic_receipt_button(
@@ -6438,14 +6479,14 @@ defmodule AshA2ui.Encoder do
           %{
             "id" => "#{base}_field_#{field}",
             "component" => "Row",
-            "children" => ["#{base}_label_#{field}", value_id | receipt_ids]
+            "children" => ["#{base}_label_#{field}", value_id | mark_ids ++ receipt_ids]
           },
           %{
             "id" => "#{base}_label_#{field}",
             "component" => "Text",
             "text" => heading(5, detail_field_label(view, field))
           }
-          | value_components ++ receipt
+          | value_components ++ mark ++ receipt
         ]
       end)
 
@@ -7338,6 +7379,47 @@ defmodule AshA2ui.Encoder do
     end
   end
 
+  # Catalog 3.62: the value's mark, the `{mark, label}` its record carries
+  # (`AshA2ui.Mark`).
+  defp put_mark(display, marks, field, binding, base) do
+    if Map.has_key?(marks, field),
+      do: Map.put(display, "mark", %{binding => "#{base}_mark_#{field}"}),
+      else: display
+  end
+
+  # The mark is of the value the record holds. A change that is not saved is
+  # drawn in its place, and nothing vouches for that one.
+  defp put_mark_unsaved(%{"mark" => _mark} = display, view)
+       when is_map_key(display, "edit") or is_map_key(display, "preview"),
+       do: Map.put(display, "markUnsaved", AshA2ui.Mark.label(:unknown, view.l10n))
+
+  defp put_mark_unsaved(display, _view), do: display
+
+  defp mark_sources(view, %{component: component} = scope) do
+    names = Map.get(scope, :fields) || component.fields
+    AshA2ui.Mark.sources(view.fields, names, component.row_layout)
+  end
+
+  # The basic catalog has no outline to draw: the mark is its words, beside the
+  # value. The ids for the value's row, and the components.
+  defp basic_mark(marks, field, owner, base) do
+    if Map.has_key?(marks, field) do
+      id = "#{owner}_mark"
+
+      {[id],
+       [
+         %{
+           "id" => id,
+           "component" => "Text",
+           "text" => %{"@path" => "#{base}_mark_#{field}/label"},
+           "variant" => "caption"
+         }
+       ]}
+    else
+      {[], []}
+    end
+  end
+
   # The basic composition's button, in a slot the record fills when the value
   # has an address: the ids for the value's row, and the components.
   defp basic_receipt_button(view, scope, field, owner, base) do
@@ -8165,6 +8247,7 @@ defmodule AshA2ui.Encoder do
     |> Map.merge(ResolvedView.detail_field_action_data(view, record, field_names))
     |> Map.merge(ResolvedView.pairs_data(view, record, field_names))
     |> Map.merge(ResolvedView.receipt_data(view, record, field_names, row_layout(table)))
+    |> ResolvedView.put_marks(view, record, field_names, row_layout(table))
   end
 
   defp row_layout(%{component: component}), do: component.row_layout

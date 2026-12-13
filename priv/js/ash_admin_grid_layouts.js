@@ -193,7 +193,7 @@ export function gridLayouts({html, css, nothing, str, getByPath, cellIcon}) {
     const value = getByPath(row, column.path);
     const empty = value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
     return empty && str(column.emptyText) !== "" && !column.receipt && !column.action
-      ? html`<span class="am-empty-text">${str(column.emptyText)}</span>`
+      ? grid.renderMarked(row, column, html`<span class="am-empty-text">${str(column.emptyText)}</span>`)
       : grid.renderCell(row, column);
   };
 

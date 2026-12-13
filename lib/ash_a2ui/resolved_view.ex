@@ -877,6 +877,20 @@ defmodule AshA2ui.ResolvedView do
     do: view.fields |> AshA2ui.Receipt.sources(fields, layout) |> AshA2ui.Receipt.row_data(record)
 
   @doc """
+  A record as the wire carries it (`row`) with the marks of the fields that
+  declare one: `_mark_<field>` (`AshA2ui.Mark.data/4`). Shared by the initial
+  render, the context refreshes, the form's record panel and every row a table
+  sends.
+  """
+  @spec put_marks(map, t(), struct(), [atom], AshA2ui.RowLayout.t() | nil) :: map
+  def put_marks(row, %__MODULE__{} = view, record, fields, layout \\ nil) do
+    view.fields
+    |> AshA2ui.Mark.sources(fields, layout)
+    |> AshA2ui.Mark.data(record, row, view.l10n)
+    |> Map.merge(row)
+  end
+
+  @doc """
   The pairs data a table row carries for its `pairs` fields (catalog 3.10):
   `_pairs_<field>`, the normalized items (`AshA2ui.Pairs.normalize/3`),
   each saying whether it offers the field's action when the field has one.
@@ -2200,12 +2214,16 @@ defmodule AshA2ui.ResolvedView do
           calculation_or_aggregate?(resource, source),
           do: source
 
+    mark_loads =
+      AshA2ui.Mark.loads(resource, AshA2ui.Mark.sources(fields, field_names, layout))
+
     Enum.uniq(
       source_loads ++
         calc_loads ++
         review_loads ++
         action_loads ++
-        receipt_loads ++ AshA2ui.Links.loads(resource, field_names, fields)
+        receipt_loads ++
+        mark_loads ++ AshA2ui.Links.loads(resource, field_names, fields)
     )
   end
 

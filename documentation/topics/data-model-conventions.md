@@ -129,6 +129,20 @@ region is one table (`/records/<component_name>`), and `action` entities with
 `refreshes` metadata narrow which regions a successful action rewrites — see
 below and [Multi-Section Surfaces](multi-section-surfaces.md).
 
+### `_mark_<field>` — whether a value is a fact
+
+A field with a `mark` (and a `row_layout`'s title with one) adds its mark to the record, in table rows,
+on `/detail/<context>` and in the record panel's `/ui/panel/record`:
+
+```json
+{"score": 72, "_mark_score": {"mark": "proposed", "label": "Proposed"}}
+```
+
+`mark` is one of `proposed`, `observed`, `admitted`, `authorized`, `unknown` and `stale`, and `label` its
+words in the reader's language. The key is always there for a marked field, and the server has already
+made `unknown` of everything that is not a mark (`AshA2ui.Mark`). A renderer draws a mark it does not
+know as `unknown`.
+
 ## Multi-table surfaces: `/records/<name>` and `/query/<name>`
 
 A surface is **multi-table** exactly when it declares more than one `:table`

@@ -177,6 +177,7 @@ spark_locals_without_parens = [
   links: 1,
   live: 1,
   live_end?: 1,
+  mark: 1,
   max_file_size: 1,
   max_files: 1,
   max_page_size: 1,

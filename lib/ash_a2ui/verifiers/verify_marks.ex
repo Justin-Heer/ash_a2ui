@@ -1,0 +1,159 @@
+defmodule AshA2ui.Verifiers.VerifyMarks do
+  @moduledoc """
+  Verifies at compile time that the `mark` of fields and row layouts (see
+  `AshA2ui.Mark`) can be read, and is drawn wherever the value is:
+
+    * a mark that is read from the record is a public attribute, calculation or
+      aggregate of every resource whose records draw the value,
+    * it is not computed from a field of another record that a field policy can
+      hide, because nothing then says whether this reader may see it. A field
+      policy on the mark itself settles that, and the rule does not apply,
+    * `mark :authorized` is on a resource that declares `effects`,
+    * a field that declares a mark is drawn by a table, a `:detail` card or a
+      form, and by none that would draw its value without the mark: a
+      `:matrix` table, an alert, a cell that is edited in its row, a value that
+      a `column` folds into another one, and the header of a row layout's
+      group, which is one for records with different marks,
+    * a row layout's `mark` does not repeat its title's.
+
+  A resource is not checked when it cannot be loaded yet (cross-module compile
+  ordering), as in the other verifiers.
+  """
+
+  use Spark.Dsl.Verifier
+
+  alias AshA2ui.{Column, Component, Mark}
+  alias AshA2ui.Verifiers.DrawnFields
+  alias Spark.Dsl.Verifier
+  alias Spark.Error.DslError
+
+  @impl true
+  def verify(dsl_state) do
+    module = Verifier.get_persisted(dsl_state, :module)
+    entities = Verifier.get_entities(dsl_state, [:a2ui])
+
+    contexts =
+      for %AshA2ui.Context{} = context <- entities, into: %{}, do: {context.name, context}
+
+    fields = for %AshA2ui.Field{} = field <- entities, into: %{}, do: {field.name, field}
+
+    components =
+      for %Component{name: name} = component when name in [:table, :detail, :form] <- entities,
+          do: component
+
+    target = DrawnFields.target(dsl_state, module)
+
+    problem =
+      Enum.find_value(fields, &drawn_problem(&1, components)) ||
+        Enum.find_value(components, fn component ->
+          layout_problem(component, fields) ||
+            unmarked_problem(component, fields) ||
+            source_problem(component, fields, DrawnFields.resource(component, target, contexts))
+        end)
+
+    case problem do
+      nil ->
+        :ok
+
+      {path, message} ->
+        {:error, DslError.exception(module: module, path: [:a2ui | path], message: message)}
+    end
+  end
+
+  defp drawn_problem({name, %{mark: mark}}, components) when not is_nil(mark) do
+    if not Enum.any?(components, &(name in (&1.fields || []))) do
+      {[:field, name, :mark],
+       "no table, :detail or form component of the surface draws this field"}
+    end
+  end
+
+  defp drawn_problem(_unmarked, _components), do: nil
+
+  defp layout_problem(%{row_layout: %{mark: mark, title: title}} = component, fields)
+       when not is_nil(mark) do
+    if fields[title] && fields[title].mark do
+      {[:component, Component.key(component), :row_layout, :mark],
+       "its title #{inspect(title)} declares a `mark` already, declare one of them"}
+    end
+  end
+
+  defp layout_problem(_component, _fields), do: nil
+
+  # A value drawn without the mark that its field declares would read as one
+  # that needs none.
+  defp unmarked_problem(component, fields) do
+    marked = component |> sources(fields) |> Map.keys()
+
+    Enum.find_value(without_marks(component), fn {where, names} ->
+      if field = drawn_there(marked, names) do
+        {[:component, Component.key(component)],
+         "#{inspect(field)} declares a `mark`, and #{where} draws its value without one"}
+      end
+    end)
+  end
+
+  defp drawn_there(marked, :all), do: List.first(marked)
+  defp drawn_there(marked, names), do: Enum.find(marked, &(&1 in names))
+
+  defp without_marks(component) do
+    layout = component.row_layout
+
+    [
+      {"a :matrix table", if(component.display == :matrix, do: :all, else: [])},
+      {"an alert", if(component.alert, do: :all, else: [])},
+      {"a `column`", Column.folded_fields(component.columns || [])},
+      {"a cell that is edited in its row", edited(component)},
+      {"the header of a group",
+       if(layout, do: [layout.group_by, layout.group_subtitle], else: [])}
+    ]
+  end
+
+  defp edited(%{name: :table, editable: %{fields: fields}}) when is_list(fields), do: fields
+  defp edited(_component), do: []
+
+  defp source_problem(_component, _fields, nil), do: nil
+
+  defp source_problem(component, fields, resource) do
+    Enum.find_value(sources(component, fields), fn {field, mark} ->
+      if message = source_message(mark, field, resource),
+        do: {[:component, Component.key(component)], message}
+    end)
+  end
+
+  defp source_message({:calc, name}, field, resource) do
+    cond do
+      not DrawnFields.readable?(resource, name) ->
+        "the mark of #{inspect(field)} is read from #{inspect(name)}, which is not a public " <>
+          "attribute, calculation or aggregate of #{inspect(resource)}"
+
+      Mark.hideable?(resource, name) ->
+        nil
+
+      hidden = Mark.hidden_elsewhere(resource, name) ->
+        {other, hidden_field} = hidden
+
+        "the mark of #{inspect(field)} is read from #{inspect(name)}, which is computed from " <>
+          "#{hidden_name(hidden_field)} of #{inspect(other)}. A field policy can hide that " <>
+          "from a reader, and the mark would tell them of it. Put a field policy on " <>
+          "#{inspect(name)} that says who may see the mark"
+
+      true ->
+        nil
+    end
+  end
+
+  defp source_message(:authorized, field, resource) do
+    if not Mark.authorizes?(resource) do
+      "the mark of #{inspect(field)} is :authorized, which is for a grant or an effect, and " <>
+        "#{inspect(resource)} declares no `effects`"
+    end
+  end
+
+  defp source_message(_mark, _field, _resource), do: nil
+
+  defp hidden_name(:any), do: "a field"
+  defp hidden_name(name), do: inspect(name)
+
+  defp sources(component, fields),
+    do: Mark.sources(fields, component.fields || [], component.row_layout)
+end

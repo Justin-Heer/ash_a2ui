@@ -78,6 +78,9 @@
  *              button-quiet-underline-offset .2em ·
  *              button-quiet-hover-decoration-thickness (the one at rest when
  *              it is set, then 2px)
+ * Marks (3.62) mark-ink (text-muted) · mark-ground (surface) ·
+ *              mark-width 1.5px. A mark's shape is what it means, and has
+ *              no token.
  *
  * ## Motion
  *

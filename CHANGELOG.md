@@ -12,6 +12,18 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: the mark of a value (admin catalog 3.62.0)
+
+- `mark` on a `field` and on a `row_layout` says whether a value is a fact, a suggestion or not known:
+  `:proposed`, `:observed`, `:admitted`, `:authorized`, `:unknown` or `:stale`, or `{:calc, :name}` to
+  read it from each record. Tables, `:detail` cards and the form's record panel draw it round the
+  value, each mark with an outline or a pattern of its own and its word; the basic catalog says the
+  word. See `AshA2ui.Mark` and ADR 0031.
+- A mark fails towards `:unknown`: one that is missing, is not a mark, or that its reader may not see,
+  the mark of a value the reader may not see, and a mark computed from a field they may not see.
+- Three tokens: `--ash-admin-mark-ink`, `--ash-admin-mark-ground` and `--ash-admin-mark-width`.
+- A host that ships its own copy of the elements needs the new `priv/js/ash_admin_marks.js` too.
+
 ### Changed: a button that is words alone is underlined (admin catalog 3.61.0)
 
 - **Existing pages look different.** A `borderless` Button and the admin catalog's quiet button (row

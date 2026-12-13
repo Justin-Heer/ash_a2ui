@@ -787,6 +787,7 @@ defmodule AshA2ui.Info do
         |> Map.merge(ResolvedView.detail_review_data(resolved_view, record, fields, context_name))
         |> Map.merge(ResolvedView.detail_field_action_data(resolved_view, record, fields))
         |> Map.merge(ResolvedView.receipt_data(resolved_view, record, fields))
+        |> ResolvedView.put_marks(resolved_view, record, fields)
         |> Map.merge(ResolvedView.detail_edit_data(resolved_view, details, record))
         |> Map.merge(
           ResolvedView.detail_document_data(resolved_view, context_name, record, fields)

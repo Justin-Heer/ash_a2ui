@@ -1,0 +1,336 @@
+defmodule AshA2ui.Mark do
+  @moduledoc """
+  The mark of a value: whether what is shown is a fact, a suggestion or not
+  known (admin catalog 3.62, ADR 0031).
+
+      field :score do
+        mark {:calc, :score_mark}
+      end
+
+      field :suggested_owner do
+        mark :proposed
+      end
+
+  There are six:
+
+  | Mark | Says | Drawn as |
+  |---|---|---|
+  | `:proposed` | A suggestion. Nobody has accepted it. | A dashed outline |
+  | `:observed` | A source recorded it. Nobody has accepted it as fact. | Four corner brackets, no side, no ground |
+  | `:admitted` | Accepted, by a person or by a rule that a person approved. | A solid outline |
+  | `:authorized` | A grant, or an effect that may run. | A solid outline with a notch in its corner |
+  | `:unknown` | Nothing vouches for it. | Hatching, the words on a solid ground |
+  | `:stale` | Was accepted. Something it rests on has changed. | A dotted outline and a clock |
+
+  The outline and the word tell the marks apart. Colour only repeats them.
+
+  `mark` on a `field` marks its value wherever a table, a `:detail` card or the
+  form's record panel draws it. `mark` on a `row_layout` marks its title. It is
+  one of the marks, for a field whose every value has the same one, or
+  `{:calc, name}`: a public attribute, calculation or aggregate of the same
+  record that returns a mark, as an atom or as text.
+
+  ## What is never drawn as a fact
+
+  The server decides these, for every record, whatever the surface declares:
+
+    * A field that declares a mark always has one. Where the record's is `nil`,
+      is not a mark, was not read, or is hidden from the reader by a field
+      policy, the mark is `:unknown`.
+    * A value that the reader may not see is `:unknown`, whatever the record
+      says of it.
+    * A mark that is computed from a field of the record that the reader may
+      not see is `:unknown`, so it does not tell them what that field holds. A
+      module calculation names the fields it reads in its `load/3`.
+    * A mark that the surface declares for every value (`mark :admitted`)
+      speaks of a value. Where there is none, it is `:unknown`.
+    * `:authorized` is the mark of a grant or an effect. A resource that
+      declares no `effects` has neither, so `mark :authorized` on it does not
+      compile, and a record of it that says `:authorized` is `:unknown`.
+
+  A field that declares no mark is drawn without one. That says nothing about
+  its value.
+
+  ## On the wire
+
+  Each record carries `_mark_<field>`: `%{"mark" => "proposed", "label" =>
+  "Proposed"}`, the mark and its words in the reader's language. The admin
+  catalog draws the outline and the words, the basic catalog the words beside
+  the value.
+  """
+
+  import AshA2ui.Gettext, only: [msg: 1]
+
+  alias Ash.Policy.Check.Static
+  alias Ash.Policy.Info, as: PolicyInfo
+  alias Ash.Resource.Calculation.{Context, Expression}
+  alias Ash.Resource.Info, as: ResourceInfo
+  alias AshA2ui.{Field, L10n}
+  alias Spark.Dsl.Extension
+
+  @marks [:proposed, :observed, :admitted, :authorized, :unknown, :stale]
+
+  @type mark :: :proposed | :observed | :admitted | :authorized | :unknown | :stale
+
+  @typedoc "What a `field` or a `row_layout` declares."
+  @type declared :: mark | {:calc, atom}
+
+  @doc "The marks."
+  @spec marks() :: [mark]
+  def marks, do: @marks
+
+  @doc "Whether `value` is a mark."
+  @spec valid?(term) :: boolean
+  def valid?(value), do: value in @marks
+
+  @doc """
+  The mark that a record's value says, as an atom or as text. Everything else
+  is `:unknown`: `nil`, another word, a value that was not read and one that
+  the reader may not see.
+  """
+  @spec normalize(term) :: mark
+  def normalize(value) when value in @marks, do: value
+
+  def normalize(value) when is_binary(value),
+    do: Enum.find(@marks, :unknown, &(Atom.to_string(&1) == value))
+
+  def normalize(_value), do: :unknown
+
+  @doc "A mark in the reader's words."
+  @spec label(mark, L10n.t()) :: String.t()
+  def label(mark, l10n \\ nil)
+  def label(:proposed, l10n), do: L10n.t(l10n, msg("Proposed"))
+  def label(:observed, l10n), do: L10n.t(l10n, msg("Observed"))
+  def label(:admitted, l10n), do: L10n.t(l10n, msg("Admitted"))
+  def label(:authorized, l10n), do: L10n.t(l10n, msg("Authorized"))
+  def label(:unknown, l10n), do: L10n.t(l10n, msg("Unknown"))
+  def label(:stale, l10n), do: L10n.t(l10n, msg("Stale"))
+
+  # --- what a surface declares --------------------------------------------------------
+
+  @doc """
+  The marks declared for the fields `names`: `%{score: {:calc, :score_mark}}`.
+  A `row_layout`'s mark is the one of the field that is its title.
+  """
+  @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | nil) :: %{
+          atom => declared
+        }
+  def sources(fields, names, layout \\ nil) do
+    declared =
+      for name <- names,
+          %{mark: mark} when not is_nil(mark) <- [fields[name]],
+          into: %{},
+          do: {name, mark}
+
+    case layout do
+      %{mark: mark, title: title} when not is_nil(mark) -> Map.put(declared, title, mark)
+      _no_mark -> declared
+    end
+  end
+
+  @doc false
+  # What a read loads for `sources/3`: the marks that are computed, and the
+  # fields they are computed from that a field policy can hide, so that
+  # `data/4` can tell when it does.
+  @spec loads(module, %{atom => declared}) :: [atom]
+  def loads(resource, sources) do
+    for {_field, {:calc, name}} <- sources,
+        load <- [name | hideable(resource, name)],
+        uniq: true,
+        do: load
+  end
+
+  # --- the marks of one record --------------------------------------------------------
+
+  @doc """
+  The marks that a record carries for `sources/3`: `%{"_mark_<field>" =>
+  %{"mark" => mark, "label" => words}}`. `row` is the record as the wire
+  carries it, where a value that the reader may not see is masked already.
+  """
+  @spec data(%{atom => declared}, struct, map, L10n.t()) :: %{
+          String.t() => %{String.t() => String.t()}
+        }
+  def data(sources, record, row, l10n) do
+    Map.new(sources, fn {field, declared} ->
+      mark = of_value(declared, record, row, to_string(field))
+      {"_mark_#{field}", %{"mark" => Atom.to_string(mark), "label" => label(mark, l10n)}}
+    end)
+  end
+
+  defp of_value(declared, record, row, key) do
+    if match?(%{"_masked" => %{^key => _reason}}, row),
+      do: :unknown,
+      else: of_record(declared, record, row[key])
+  end
+
+  defp of_record({:calc, name}, %resource{} = record, _value) do
+    mark = normalize(Map.get(record, name))
+
+    cond do
+      from_hidden?(record, name) -> :unknown
+      mark == :authorized and not authorizes?(resource) -> :unknown
+      true -> mark
+    end
+  end
+
+  defp of_record(_mark, _record, value) when value in [nil, "", []], do: :unknown
+  defp of_record(mark, _record, _value), do: normalize(mark)
+
+  @doc """
+  Whether records of `resource` are grants or effects: it has an `effects`
+  section with something in it, whichever extension adds that section.
+  """
+  @spec authorizes?(module) :: boolean
+  def authorizes?(resource),
+    do: Extension.get_entities(resource, [:effects]) not in [nil, []]
+
+  # --- what a mark is computed from -----------------------------------------------------
+
+  # Whether the mark `name` of this record is computed from a field that its
+  # reader may not see. `loads/2` has read every such field.
+  defp from_hidden?(%resource{} = record, name) do
+    case for {field, %Ash.ForbiddenField{}} <- Map.from_struct(record), do: field do
+      [] -> false
+      hidden -> Enum.any?(reads(resource, name), &match_own?(&1, hidden))
+    end
+  end
+
+  defp match_own?({:own, _resource, field}, hidden), do: field in hidden
+  defp match_own?(_other, _hidden), do: false
+
+  # The fields of the record itself that `name` is computed from and that a
+  # field policy can hide.
+  defp hideable(resource, name) do
+    if PolicyInfo.field_policies(resource) == [] do
+      []
+    else
+      for {:own, ^resource, field} when field != name <- reads(resource, name),
+          hideable?(resource, field),
+          do: field
+    end
+  end
+
+  @doc false
+  # A field of another record that `name` is computed from and that a field
+  # policy can hide, as `{resource, field}`. Nothing read with the record says
+  # whether the reader may see it.
+  @spec hidden_elsewhere(module, atom) :: {module, atom} | nil
+  def hidden_elsewhere(resource, name) do
+    Enum.find_value(reads(resource, name), fn
+      {:other, read, field} -> hideable?(read, field) && {read, field}
+      _own -> nil
+    end)
+  end
+
+  @doc false
+  # Whether a field policy can hide `field`: one that does more than allow.
+  # `:any` stands for the fields of a relationship that names none.
+  @spec hideable?(module, atom) :: boolean
+  def hideable?(resource, :any),
+    do: Enum.any?(PolicyInfo.field_policies(resource), &(not open?(&1)))
+
+  def hideable?(resource, field) do
+    resource
+    |> PolicyInfo.field_policies_for_field(field)
+    |> List.wrap()
+    |> Enum.any?(&(not open?(&1)))
+  end
+
+  defp open?(%{policies: [%{type: :authorize_if, check_module: Static, check_opts: opts} | _]}),
+    do: opts[:result] == true
+
+  defp open?(_policy), do: false
+
+  # Everything `name` is computed from, through the calculations and aggregates
+  # it names: of the record itself (`:own`) or of one it is related to.
+  defp reads(resource, name), do: reads(:own, resource, name, MapSet.new())
+
+  defp reads(scope, resource, name, seen) do
+    if MapSet.member?(seen, {scope, resource, name}) do
+      seen
+    else
+      resource
+      |> read_by(name)
+      |> Enum.reduce(MapSet.put(seen, {scope, resource, name}), fn {path, field}, seen ->
+        follow(scope, resource, path, field, seen)
+      end)
+    end
+  end
+
+  defp follow(scope, resource, path, field, seen) do
+    scope = if path == [], do: scope, else: :other
+    read = if path == [], do: resource, else: ResourceInfo.related(resource, path)
+
+    cond do
+      is_nil(read) -> seen
+      related = related(read, field) -> MapSet.put(seen, {:other, related, :any})
+      true -> reads(scope, read, field, seen)
+    end
+  end
+
+  defp related(resource, name) do
+    relationship = ResourceInfo.relationship(resource, name)
+    relationship && relationship.destination
+  end
+
+  defp read_by(resource, name) do
+    calculation = ResourceInfo.calculation(resource, name)
+    aggregate = ResourceInfo.aggregate(resource, name)
+
+    cond do
+      calculation -> calculation_reads(resource, calculation)
+      aggregate -> aggregate_reads(aggregate)
+      true -> []
+    end
+  end
+
+  defp calculation_reads(_resource, %{calculation: {Expression, opts}}),
+    do: references(opts[:expr])
+
+  defp calculation_reads(resource, %{calculation: {module, opts}} = calculation) do
+    context = %Context{
+      type: calculation.type,
+      constraints: calculation.constraints,
+      arguments: %{}
+    }
+
+    loaded(resource, resource |> Ash.Query.new() |> module.load(opts, context), [])
+  end
+
+  defp aggregate_reads(%{relationship_path: path, field: field, filter: filter}) do
+    filtered = for {inner, field} <- references(filter), do: {path ++ inner, field}
+    [{path, field || :any} | filtered]
+  end
+
+  # An aggregate written inside an expression names its relationship and not
+  # always its field, so it is a reference to the relationship.
+  defp references(expression) do
+    for %{relationship_path: path, attribute: attribute} <- Ash.Filter.list_refs(expression),
+        do: {path, field_name(attribute)}
+  end
+
+  defp field_name(%{name: name}), do: name
+  defp field_name(name), do: name
+
+  # A load statement as `{path, field}`.
+  defp loaded(resource, statement, path) do
+    statement
+    |> List.wrap()
+    |> Enum.flat_map(fn
+      {name, [_ | _] = nested} when is_atom(name) ->
+        case related(resource, name) do
+          nil -> [{path, name}]
+          related -> loaded(related, nested, path ++ [name])
+        end
+
+      {name, _arguments} when is_atom(name) ->
+        [{path, name}]
+
+      name when is_atom(name) ->
+        [{path, name}]
+
+      _other ->
+        []
+    end)
+  end
+end
