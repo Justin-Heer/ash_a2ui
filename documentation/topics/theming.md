@@ -237,6 +237,8 @@ colours, its words and its size. The outline is what the mark means, so it has n
 | `--ash-admin-mark-padding-block` (3.69) | `space-2xs` | the room over and under what is in a mark; a dense row has none |
 | `--ash-admin-mark-padding-inline` (3.69) | `space-s` | the room before and after it; before the words of an unknown value is a strip of hatching of one width |
 | `--ash-admin-mark-gap` (3.69) | `space-2xs` | from the sign to the word, or to the value in a dense row |
+| `--ash-admin-mark-no-ink` (3.76) | the mark's ink | the mark of a value that is a no (`sign`, `cell_sign`), or the sign alone; its words are read, so keep 4.5:1 |
+| `--ash-admin-mark-no-ground` (3.76) | the mark's ground | the ground of the same mark. Its outline goes on saying how the no is known |
 | `--ash-admin-evidence-<state>-ink` (3.63) | the mark's ink | the same, where the value has evidence (`AshA2ui.Evidence`) |
 | `--ash-admin-evidence-<state>-ground` (3.63) | the mark's ground | its ground; `observed` has none |
 | `--ash-admin-assurance-ink` (3.64) | the mark's ink | the ticks of an `assurance`, and its words |
@@ -255,7 +257,7 @@ The states are `observed`, `inferred`, `submitted`, `accepted`, `established`, `
 words, so a colour only repeats what they say.
 
 A matrix with marks or receipts in its cells (`display :matrix`, 3.65) scrolls under its headers when
-it is higher than `--ash-admin-matrix-height` (`40rem`). A theme sets the headings of its columns (3.69):
+it is higher than `--ash-admin-matrix-height` (`40rem`). A theme sets its headings and its cells (3.69):
 
 | Token (3.69) | Default | Drives |
 | --- | --- | --- |
@@ -264,6 +266,9 @@ it is higher than `--ash-admin-matrix-height` (`40rem`). A theme sets the headin
 | `--ash-admin-matrix-header-font-weight` | `font-weight-medium` | `font-weight` |
 | `--ash-admin-matrix-header-transform` | the one around | `text-transform` |
 | `--ash-admin-matrix-header-tracking` | the one around | `letter-spacing` |
+| `--ash-admin-matrix-header-align` (3.76) | `start` | where the headings of the columns are: `start`, `center` or `end` |
+| `--ash-admin-matrix-cell-align` (3.76) | `start` | where what is in a cell is: the same |
+| `--ash-admin-matrix-row-font-weight` (3.76) | `font-weight-medium` | `font-weight` of the headings of the rows |
 
 They are not those of a grid (`--ash-admin-grid-header-*`), so a theme that sets one leaves the other as it is.
 

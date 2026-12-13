@@ -151,7 +151,7 @@ msgstr ""
 msgid "%{first}; %{rest}"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:642
+#: lib/ash_a2ui/experience.ex:643
 msgid "%{first}–%{last} of %{total}"
 msgstr ""
 
@@ -169,6 +169,10 @@ msgstr ""
 
 #: lib/ash_a2ui/presence_bar.ex:108
 msgid "%{label}: +%{count}"
+msgstr ""
+
+#: lib/ash_a2ui/mark.ex:351
+msgid "%{mark}: %{word}"
 msgstr ""
 
 #: lib/ash_a2ui/column.ex:215
@@ -261,8 +265,8 @@ msgstr ""
 msgid "Acts on the chosen record. Its name is not known."
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:7881
-#: lib/ash_a2ui/encoder.ex:7907
+#: lib/ash_a2ui/encoder.ex:7882
+#: lib/ash_a2ui/encoder.ex:7908
 msgid "Add"
 msgstr ""
 
@@ -270,7 +274,7 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:124
+#: lib/ash_a2ui/mark.ex:156
 #: lib/ash_a2ui/receipt.ex:444
 msgid "Admitted"
 msgstr ""
@@ -330,7 +334,7 @@ msgstr ""
 msgid "Assurance: not known"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:125
+#: lib/ash_a2ui/mark.ex:157
 msgid "Authorized"
 msgstr ""
 
@@ -397,7 +401,7 @@ msgid "Clear"
 msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:7482
-#: lib/ash_a2ui/encoder.ex:7691
+#: lib/ash_a2ui/encoder.ex:7692
 #: lib/ash_a2ui/tree.ex:374
 #: lib/ash_a2ui/upload.ex:198
 msgid "Close"
@@ -415,7 +419,7 @@ msgid "Confirm"
 msgstr ""
 
 #: lib/ash_a2ui/evidence.ex:86
-#: lib/ash_a2ui/mark.ex:127
+#: lib/ash_a2ui/mark.ex:159
 #: lib/ash_a2ui/receipt.ex:447
 msgid "Conflicting"
 msgstr ""
@@ -444,7 +448,7 @@ msgstr ""
 msgid "Correlation"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:342
+#: lib/ash_a2ui/experience.ex:343
 msgid "Create %{resource}"
 msgstr ""
 
@@ -507,7 +511,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:362
+#: lib/ash_a2ui/experience.ex:363
 msgid "Edit %{resource}"
 msgstr ""
 
@@ -543,7 +547,7 @@ msgstr ""
 msgid "Executing"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:7751
+#: lib/ash_a2ui/encoder.ex:7752
 msgid "Export CSV"
 msgstr ""
 
@@ -697,10 +701,11 @@ msgid "Next page"
 msgstr ""
 
 #: lib/ash_a2ui/matrix.ex:557
+#: lib/ash_a2ui/sign.ex:59
 msgid "No"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:405
+#: lib/ash_a2ui/experience.ex:406
 msgid "No %{resource} records yet."
 msgstr ""
 
@@ -771,6 +776,7 @@ msgstr ""
 #: lib/ash_a2ui/encoder.ex:3723
 #: lib/ash_a2ui/matrix.ex:478
 #: lib/ash_a2ui/matrix.ex:559
+#: lib/ash_a2ui/sign.ex:60
 #: lib/ash_a2ui/tree.ex:462
 msgid "Not known"
 msgstr ""
@@ -846,7 +852,7 @@ msgstr ""
 
 #: lib/ash_a2ui/evidence.ex:80
 #: lib/ash_a2ui/graph.ex:519
-#: lib/ash_a2ui/mark.ex:123
+#: lib/ash_a2ui/mark.ex:155
 msgid "Observed"
 msgstr ""
 
@@ -943,7 +949,7 @@ msgstr ""
 msgid "Problem"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:122
+#: lib/ash_a2ui/mark.ex:154
 #: lib/ash_a2ui/receipt.ex:445
 msgid "Proposed"
 msgstr ""
@@ -968,7 +974,7 @@ msgstr ""
 msgid "Relation"
 msgstr ""
 
-#: lib/ash_a2ui/encoder.ex:7928
+#: lib/ash_a2ui/encoder.ex:7929
 #: lib/ash_a2ui/upload.ex:197
 msgid "Remove"
 msgstr ""
@@ -1012,7 +1018,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:349
+#: lib/ash_a2ui/experience.ex:350
 msgid "Save changes"
 msgstr ""
 
@@ -1089,7 +1095,7 @@ msgstr ""
 msgid "Show this moment"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:645
+#: lib/ash_a2ui/experience.ex:646
 msgid "Showing %{first}–%{last}"
 msgstr ""
 
@@ -1110,7 +1116,7 @@ msgid "Source not given"
 msgstr ""
 
 #: lib/ash_a2ui/evidence.ex:87
-#: lib/ash_a2ui/mark.ex:128
+#: lib/ash_a2ui/mark.ex:160
 msgid "Stale"
 msgstr ""
 
@@ -1297,7 +1303,7 @@ msgstr ""
 msgid "This graph could not be read."
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:316
+#: lib/ash_a2ui/experience.ex:317
 msgid "This is taking longer than usual. Still working…"
 msgstr ""
 
@@ -1411,7 +1417,7 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:126
+#: lib/ash_a2ui/mark.ex:158
 #: lib/ash_a2ui/receipt.ex:446
 #: lib/ash_a2ui/receipt.ex:599
 msgid "Unknown"
@@ -1449,7 +1455,7 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:359
+#: lib/ash_a2ui/experience.ex:360
 msgid "View %{resource}"
 msgstr ""
 
@@ -1509,7 +1515,7 @@ msgstr ""
 msgid "Why it is unknown"
 msgstr ""
 
-#: lib/ash_a2ui/experience.ex:314
+#: lib/ash_a2ui/experience.ex:315
 msgid "Working…"
 msgstr ""
 
@@ -1518,6 +1524,7 @@ msgid "World"
 msgstr ""
 
 #: lib/ash_a2ui/matrix.ex:557
+#: lib/ash_a2ui/sign.ex:58
 msgid "Yes"
 msgstr ""
 

@@ -12,6 +12,18 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: the sign of a value, and a host's own words for a mark (admin catalog 3.76.0)
+
+- `sign :yes_no` on a boolean `field` draws a tick or a cross with "Yes" or "No", in tables, on rows and on cards.
+  `sign {:calc, :confirmed}` draws it before a value that tells of a yes or a no, such as who decided. What is neither
+  `true` nor `false`, or may not be seen, is "Not known" and never a no. See `AshA2ui.Sign` and ADR 0043.
+- `mark_words` on a `field` gives a mark, or a state of evidence, the host's own short word: `mark_words admitted: [yes:
+  "Confirmed", no: "Rejected"], proposed: "Rule"`. Only an admitted or an authorized value has the word alone. Any other
+  keeps the mark's in front of it ("Proposed: Rule"), and a word that is another mark's does not compile.
+- Tokens: `--ash-admin-mark-no-ink` and `--ash-admin-mark-no-ground` set a no apart from a yes, also in a matrix with
+  `cell_sign`. Unset, both are drawn alike, as before.
+- Tokens: `--ash-admin-matrix-header-align`, `--ash-admin-matrix-cell-align` and `--ash-admin-matrix-row-font-weight`.
+
 ### Added: what an act will do, before it is confirmed (admin catalog 3.75.0)
 
 - `effects :release_effects` on an `action`: a calculation that returns what the action does besides what its name says.

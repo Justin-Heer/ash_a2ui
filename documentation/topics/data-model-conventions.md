@@ -150,6 +150,18 @@ state's words (`AshA2ui.Evidence`). There is no `evidence` key when the state is
 {"_mark_income": {"mark": "conflicting", "label": "Conflicting", "evidence": "conflicting"}}
 ```
 
+A field's `sign` is beside it as `_sign_<field>` (`AshA2ui.Sign`). `sign` is `yes`, `no`, `unknown` or `none`, for a
+value that is not there. `own` says that the value itself is the yes or the no. Where a host has words of its own for the
+mark of each (`mark_words`), the mark says which of the two they are:
+
+```json
+{
+  "decided_by": "Ana Whitfield",
+  "_sign_decided_by": {"sign": "no", "label": "No"},
+  "_mark_decided_by": {"mark": "admitted", "label": "Rejected", "sign": "no"}
+}
+```
+
 A field's `assurance` and `disagreement` are beside it in the same places (`AshA2ui.Gauge`). `value` is
 `null` when the number is not known, and `label` says so:
 

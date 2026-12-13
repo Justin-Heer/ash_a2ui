@@ -722,6 +722,7 @@ msgid "Confirm"
 msgstr ""
 
 #: test/support/calendar_event.ex:180
+#: test/support/signed_value.ex:59
 msgid "Confirmed"
 msgstr ""
 
@@ -829,6 +830,14 @@ msgstr ""
 #: test/support/worlds.ex:368
 #: test/support/worlds.ex:436
 msgid "Customer name"
+msgstr ""
+
+#: test/support/signed_value.ex:59
+msgid "Dated"
+msgstr ""
+
+#: test/support/signed_value.ex:59
+msgid "Decided by"
 msgstr ""
 
 #: test/support/referral.ex:1
@@ -1159,6 +1168,7 @@ msgstr ""
 #: test/support/metered_budget.ex:66
 #: test/support/parcel.ex:229
 #: test/support/predicate_names.ex:48
+#: test/support/signed_value.ex:59
 #: test/support/statement_edit_ui.ex:1
 msgid "Facts"
 msgstr ""
@@ -1672,6 +1682,7 @@ msgstr ""
 #: test/support/review_item.ex:1
 #: test/support/secured_lease.ex:117
 #: test/support/shared_owner_visits_ui.ex:1
+#: test/support/signed_value.ex:59
 #: test/support/signup.ex:36
 #: test/support/signup.ex:54
 #: test/support/tape.ex:32
@@ -1712,6 +1723,10 @@ msgstr ""
 
 #: test/support/hub_ui.ex:1
 msgid "No contracts yet"
+msgstr ""
+
+#: test/support/signed_value.ex:59
+msgid "No decision yet"
 msgstr ""
 
 #: test/support/hub_ui.ex:1
@@ -1818,6 +1833,10 @@ msgstr ""
 
 #: test/support/diagram_flow.ex:138
 msgid "Offline"
+msgstr ""
+
+#: test/support/signed_value.ex:59
+msgid "On file"
 msgstr ""
 
 #: test/support/dossier_described_page_ui.ex:1
@@ -2224,6 +2243,10 @@ msgstr ""
 msgid "Read"
 msgstr ""
 
+#: test/support/signed_value.ex:59
+msgid "Read by nobody"
+msgstr ""
+
 #: test/support/experience_ui.ex:101
 msgid "Read only"
 msgstr ""
@@ -2280,6 +2303,10 @@ msgstr ""
 #: test/support/bulk_presets_ui.ex:1
 #: test/support/bulk_tasks_ui.ex:1
 msgid "Reject"
+msgstr ""
+
+#: test/support/signed_value.ex:59
+msgid "Rejected"
 msgstr ""
 
 #: test/support/bulk_cards_ui.ex:1
@@ -2355,6 +2382,10 @@ msgstr ""
 msgid "Reprioritize"
 msgstr ""
 
+#: test/support/signed_value.ex:59
+msgid "Request"
+msgstr ""
+
 #: test/support/table_displays.ex:101
 #: test/support/table_displays.ex:132
 msgid "Result"
@@ -2390,6 +2421,10 @@ msgstr ""
 #: test/support/enrollment.ex:1
 #: test/support/enrollment.ex:79
 msgid "Role"
+msgstr ""
+
+#: test/support/signed_value.ex:59
+msgid "Rule"
 msgstr ""
 
 #: test/support/log_tail.ex:60
@@ -2642,6 +2677,10 @@ msgstr ""
 
 #: test/support/visit_document_ui.ex:1
 msgid "Show referral"
+msgstr ""
+
+#: test/support/signed_value.ex:59
+msgid "Signed value"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:134

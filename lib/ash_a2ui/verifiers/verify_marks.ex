@@ -4,7 +4,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   layouts (see `AshA2ui.Mark`) can be read, and is drawn wherever the value is.
   Evidence decides a mark, so what is said of marks here goes for both, and for
   the `assurance` and the `disagreement` of `AshA2ui.Gauge`, the `meter` of
-  `AshA2ui.Meter` and the `claims` of `AshA2ui.Claims`:
+  `AshA2ui.Meter`, the `claims` of `AshA2ui.Claims` and the `sign` of
+  `AshA2ui.Sign`:
 
     * a value has one of the two,
     * a mark that is read from the record is a public attribute, calculation or
@@ -27,7 +28,12 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       be, and nothing else draws it: no `steps`, `pairs`, `meter`, badge or link,
       not the title or the badge of a row layout, nor the cell of a matrix,
     * and it is not edited in its place, where there would be no one value to
-      begin with.
+      begin with,
+    * a `sign` is of a boolean, its own or the one that it names, and not of a value
+      that is edited in its place, whose answer is the record's until it is saved,
+    * `mark_words` are for marks, or states of evidence, that the field can have, are
+      not the word of another mark, and have one for a yes and one for a no only
+      where there is a `sign`.
 
   A resource is not checked when it cannot be loaded yet (cross-module compile
   ordering), as in the other verifiers.
@@ -35,7 +41,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
   use Spark.Dsl.Verifier
 
-  alias AshA2ui.{Column, Component, Mark, Matrix}
+  alias Ash.Resource.Info, as: ResourceInfo
+  alias AshA2ui.{Column, Component, Evidence, Mark, Matrix}
   alias AshA2ui.Verifiers.DrawnFields
   alias Spark.Dsl.Verifier
   alias Spark.Error.DslError
@@ -92,6 +99,12 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       message = declares.claims && claims_message(declares) ->
         {[:field, name, :claims], message}
 
+      message = sign_message(declares) ->
+        {[:field, name, :sign], message}
+
+      message = words_message(declares) ->
+        {[:field, name, :mark_words], message}
+
       true ->
         nil
     end
@@ -128,6 +141,78 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       true ->
         nil
     end
+  end
+
+  defp sign_message(%{sign: nil}), do: nil
+
+  defp sign_message(%{sign: sign} = declares) do
+    other =
+      sign == :yes_no && Enum.find(@not_plain, &(Map.get(declares, &1) not in [nil, false, []]))
+
+    cond do
+      declares.edit ->
+        "a value that has a `sign` is not edited in its place: the sign is that of the value " <>
+          "that is stored"
+
+      other ->
+        "`sign :yes_no` draws the value as a yes or a no, and the field declares `#{other}`"
+
+      true ->
+        nil
+    end
+  end
+
+  defp words_message(%{mark_words: []}), do: nil
+
+  defp words_message(%{mark: nil, evidence: nil}),
+    do: "`mark_words` are the words of a mark. Declare a `mark` or an `evidence`"
+
+  defp words_message(%{mark_words: words} = declares) do
+    allowed =
+      case declares do
+        %{evidence: {:calc, _name}} -> Evidence.states()
+        %{mark: {:calc, _name}} -> Mark.marks()
+        %{mark: mark} -> [mark]
+      end
+
+    Enum.find_value(words, fn {name, word} ->
+      if name in allowed do
+        word_message(declares, name, word)
+      else
+        "`mark_words` has a word for #{inspect(name)}, which this field never says. It can " <>
+          "say #{Enum.map_join(allowed, ", ", &inspect/1)}"
+      end
+    end)
+  end
+
+  defp word_message(declares, name, word) do
+    cond do
+      not word?(word) ->
+        "the word for #{inspect(name)} is text, or `[yes: text, no: text]`, got: " <>
+          inspect(word)
+
+      is_list(word) and is_nil(declares.sign) ->
+        "`mark_words` has a word for a yes and one for a no, and the field has no `sign` " <>
+          "that says which it is"
+
+      claimed = claimed(declares, name, word) ->
+        "#{inspect(name)} cannot be called #{inspect(claimed)}, which is the word of " <>
+          "another mark"
+
+      true ->
+        nil
+    end
+  end
+
+  defp word?(word) when is_binary(word), do: String.trim(word) != ""
+  defp word?(yes: yes, no: no), do: word?(yes) and word?(no) and yes != no
+  defp word?(no: no, yes: yes), do: word?(yes: yes, no: no)
+  defp word?(_word), do: false
+
+  defp claimed(declares, name, word) do
+    mark = if declares.evidence, do: Evidence.mark(name), else: name
+    words = if is_list(word), do: Keyword.values(word), else: [word]
+    Enum.find_value(words, &Mark.claimed(mark, &1))
   end
 
   defp both?(declares), do: not is_nil(declares.mark) and not is_nil(declares.evidence)
@@ -171,7 +256,7 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   defp options(declares),
     do:
       Enum.filter(
-        [:mark, :evidence, :assurance, :disagreement, :meter, :claims],
+        [:mark, :evidence, :assurance, :disagreement, :meter, :claims, :sign],
         &Map.get(declares, &1)
       )
 
@@ -191,7 +276,10 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   # A cell has what its matrix declares, so what a field declares is drawn there
   # when the matrix declares the same.
   defp marked(%{display: :matrix} = component, fields) do
-    cells = Mark.sources(%{}, [], Matrix.beside(component))
+    cells =
+      %{}
+      |> Mark.sources([], Matrix.beside(component))
+      |> Map.put({:sign, component.cell_field}, component.cell_sign)
 
     for {of, source} <- Mark.sources(fields, component.fields || []), cells[of] != source, do: of
   end
@@ -215,6 +303,7 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       {"a cell that is edited in its row", edited(component)},
       {"a title or a badge", {:claims, if(layout, do: [layout.title, layout.badge], else: [])}},
       {"a card that is edited in its place", {:claims, edited_detail(component)}},
+      {"a card that is edited in its place", {:sign, edited_detail(component)}},
       {"the header of a group",
        if(layout, do: [layout.group_by, layout.group_subtitle], else: [])}
     ]
@@ -238,10 +327,26 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
         case Mark.read_from(source) do
           [] -> source_message(source, what, resource)
           names -> Enum.find_value(names, &source_message({:calc, &1}, what, resource))
-        end
+        end || (channel == :sign && answer_message(field, source, resource))
 
       message && {[:component, Component.key(component)], message}
     end)
+  end
+
+  # The answer is read as it is, and a text that says "no" is not `false`.
+  defp answer_message(field, source, resource) do
+    name = if match?({:calc, _name}, source), do: elem(source, 1), else: field
+
+    if not boolean?(resource, name),
+      do: "the sign of #{inspect(field)} is that of #{inspect(name)}, which is not a boolean"
+  end
+
+  defp boolean?(resource, name) do
+    case ResourceInfo.field(resource, name) do
+      %Ash.Resource.Aggregate{kind: kind} -> kind == :exists
+      %{type: type} -> Ash.Type.get_type(type) == Ash.Type.Boolean
+      nil -> false
+    end
   end
 
   defp source_message({:calc, name}, what, resource) do

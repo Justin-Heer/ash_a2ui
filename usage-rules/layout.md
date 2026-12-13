@@ -664,6 +664,35 @@ end
 - ❌ Return `:accepted` because an item exists. An item nobody reviewed is
   `:submitted`.
 
+### A yes or a no, and a word of your own: `sign` and `mark_words`
+
+```elixir
+field :dated do
+  sign :yes_no                        # a boolean: a tick or a cross, with its word
+end
+
+field :decided_by do
+  sign {:calc, :confirmed}            # a value that tells of a yes or a no
+  mark {:calc, :decided_by_mark}
+  mark_words admitted: [yes: "Confirmed", no: "Rejected"], proposed: "Rule"
+end
+```
+
+- `name` in `{:calc, name}` is a public boolean of the same record. `nil`, and one
+  the reader may not see, is "Not known" and never a no. Admin catalog 3.76. See
+  `AshA2ui.Sign`.
+- `mark_words` are by mark, or by state where the field has `evidence`. A pair
+  needs a `sign`. Literal text, translated in the metadata domain.
+- A word stands alone over an admitted or authorized value only. Elsewhere it
+  follows the mark's: "Proposed: Rule". So write what is left to say ("Rule"), and
+  not "Proposed by rule".
+- A title of a `row_layout` that needs either declares its `mark` on the `field`.
+- A field with a `sign` is not edited in its place.
+- ❌ Turn a yes or a no into text to show it in words. Keep the boolean, and give
+  it a `sign`.
+- ❌ Give a mark the word of another one. What the library recognises does not
+  compile, and the rest misleads your readers.
+
 ### How much: `assurance` and `disagreement`
 
 ```elixir

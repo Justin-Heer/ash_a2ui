@@ -55,11 +55,37 @@ defmodule AshA2ui.Mark do
   Where there is evidence for a value, declare `evidence` in place of `mark`
   (`AshA2ui.Evidence`). What it comes to decides the mark.
 
+  ## Words of the host's own
+
+  "Admitted" is true of everything that is accepted, and says little of a
+  decision. `mark_words` gives a mark, or a state of evidence, a short word of the
+  host's own (admin catalog 3.76, ADR 0043):
+
+      field :decided_by do
+        sign {:calc, :confirmed}
+        mark {:calc, :decided_by_mark}
+        mark_words admitted: [yes: "Confirmed", no: "Rejected"], proposed: "Rule"
+      end
+
+  One word, or one for a yes and one for a no where the field has a `sign`
+  (`AshA2ui.Sign`). They are translated in the metadata domain.
+
+  The library cannot read them, so it does not rely on them:
+
+    * Only a value that is admitted or authorized has the host's word alone. On any
+      other it follows the mark's: "Proposed: Rule". No word makes such a value
+      look accepted.
+    * A word that is another mark's does not compile.
+    * A mark that is `:unknown` because nothing was said, or because the reader may
+      not see it, keeps the library's word. A word for `:unknown` is for a record
+      that says so itself.
+
   ## On the wire
 
   Each record carries `_mark_<field>`: `%{"mark" => "proposed", "label" =>
-  "Proposed"}`, the mark and its words in the reader's language, and the state
-  of its `"evidence"` where that decided the mark. The admin
+  "Proposed"}`, the mark and its words in the reader's language, the state
+  of its `"evidence"` where that decided the mark, and the `"sign"` that its words
+  say, where they are those of a yes or a no. The admin
   catalog draws the outline and the words, the basic catalog the words beside
   the value.
   """
@@ -70,7 +96,7 @@ defmodule AshA2ui.Mark do
   alias Ash.Policy.Info, as: PolicyInfo
   alias Ash.Resource.Calculation.{Context, Expression}
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.{Claims, Evidence, Field, Gauge, L10n, Matrix, Meter}
+  alias AshA2ui.{Claims, Evidence, Field, Gauge, L10n, Label, Matrix, Meter, Sign}
   alias Spark.Dsl.Extension
 
   @marks [:proposed, :observed, :admitted, :authorized, :unknown, :conflicting, :stale]
@@ -86,14 +112,20 @@ defmodule AshA2ui.Mark do
 
   @typedoc """
   What a value can have beside it: its mark, the two of `AshA2ui.Gauge`, its
-  `AshA2ui.Meter` and the `AshA2ui.Claims` about it.
+  `AshA2ui.Meter`, the `AshA2ui.Claims` about it and its `AshA2ui.Sign`.
   """
-  @type channel :: :mark | Gauge.kind() | :meter | :claims
+  @type channel :: :mark | Gauge.kind() | :meter | :claims | :sign
+
+  @typedoc "The host's words for a mark or a state of evidence: one, or one for a yes and one for a no."
+  @type words :: [{mark | Evidence.state(), String.t() | [yes: String.t(), no: String.t()]}]
 
   @typedoc "What is declared for the fields of a component, by channel and field."
-  @type sources :: %{{channel, atom} => source}
+  @type sources :: %{{channel | :mark_words, atom} => source | Sign.declared() | words}
 
-  @channels [:mark, :assurance, :disagreement, :meter, :claims]
+  @channels [:mark, :assurance, :disagreement, :meter, :claims, :sign]
+
+  # The marks that vouch for a value as much as a mark can.
+  @settled [:admitted, :authorized]
 
   @doc "The marks."
   @spec marks() :: [mark]
@@ -138,7 +170,8 @@ defmodule AshA2ui.Mark do
   :score_mark}}`, with the `:assurance` and the `:disagreement` of each. What a
   `row_layout` declares is of the field that is its title, and what a matrix
   declares of its cells is of its `cell_field` (`AshA2ui.Matrix.beside/1`).
-  Evidence decides a mark, and is `{:evidence, name}`.
+  Evidence decides a mark, and is `{:evidence, name}`. The host's words for a mark are
+  under `{:mark_words, name}`, and are no channel.
   """
   @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | Matrix.beside() | nil) ::
           sources
@@ -146,7 +179,7 @@ defmodule AshA2ui.Mark do
     titled = if layout, do: [{layout.title, layout}], else: []
 
     for {name, %{} = declares} <- Enum.map(names, &{&1, fields[&1]}) ++ titled,
-        channel <- @channels,
+        channel <- [:mark_words | @channels],
         source = source(channel, declares),
         into: %{},
         do: {{channel, name}, source}
@@ -161,6 +194,12 @@ defmodule AshA2ui.Mark do
 
   # Of a field alone too: a title and a cell have room for one value.
   defp source(:claims, declares), do: Map.get(declares, :claims)
+  defp source(:sign, declares), do: Map.get(declares, :sign)
+
+  defp source(:mark_words, declares) do
+    with [] <- Map.get(declares, :mark_words, []), do: nil
+  end
+
   defp source(channel, declares), do: Map.fetch!(declares, channel)
 
   @doc false
@@ -196,7 +235,8 @@ defmodule AshA2ui.Mark do
   where that decided the mark; and `%{"_assurance_<field>" => %{"value" =>
   number, "label" => words}}`, as `"_disagreement_<field>"`; and
   `"_meter_<field>"`, which is `AshA2ui.Meter.wire/4`, and `"_claims_<field>"`,
-  which is `AshA2ui.Claims.wire/3` where the mark is `:conflicting`. `row` is the record
+  which is `AshA2ui.Claims.wire/3` where the mark is `:conflicting`; and
+  `"_sign_<field>"`, which is `AshA2ui.Sign.wire/4`. `row` is the record
   as the wire carries it, where a value that the reader may not see is masked
   already. Of a value that nothing read, nothing is known either. `write` is how
   a value goes to the wire.
@@ -204,8 +244,17 @@ defmodule AshA2ui.Mark do
   @spec data(sources, struct, map, L10n.t(), (atom -> boolean), (term -> term)) ::
           %{String.t() => map}
   def data(sources, record, row, l10n, unread? \\ fn _field -> false end, write \\ & &1) do
+    {words, sources} = Map.split_with(sources, &match?({{:mark_words, _field}, _words}, &1))
     {claims, sources} = Map.split_with(sources, &match?({{:claims, _field}, _source}, &1))
-    beside = beside(sources, record, row, l10n, unread?)
+
+    beside =
+      for {{:mark_words, field}, words} <- words,
+          reduce: beside(sources, record, row, l10n, unread?) do
+        data ->
+          said? = said?(sources[{:mark, field}], record)
+          answer = data["_sign_#{field}"]["sign"]
+          Map.update!(data, "_mark_#{field}", &named(&1, words, said?, answer, l10n))
+      end
 
     Enum.reduce(claims, beside, fn {{:claims, field}, {:calc, name}}, data ->
       claims =
@@ -243,6 +292,14 @@ defmodule AshA2ui.Mark do
     Meter.wire(declared, value, &read(record, &1), l10n)
   end
 
+  defp of_value(:sign, :yes_no, _record, value, unseen?, l10n),
+    do: Sign.wire(:yes_no, if(unseen?, do: :unseen, else: {:ok, value}), true, l10n)
+
+  defp of_value(:sign, {:calc, name} = declared, record, value, unseen?, l10n) do
+    answer = if unseen?, do: :unseen, else: read(record, name)
+    Sign.wire(declared, answer, value in [nil, "", []], l10n)
+  end
+
   defp of_value(kind, {:calc, name}, record, _value, unseen?, l10n) do
     number = if not unseen? and not from_hidden?(record, name), do: Map.get(record, name)
     Gauge.wire(kind, Gauge.normalize(kind, number), l10n)
@@ -260,6 +317,51 @@ defmodule AshA2ui.Mark do
   end
 
   def wire(mark, l10n), do: %{"mark" => Atom.to_string(mark), "label" => label(mark, l10n)}
+
+  # Whether an unknown mark is what was said, and not what is left where nothing was.
+  defp said?({:calc, name}, record), do: read(record, name) in [{:ok, :unknown}, {:ok, "unknown"}]
+  defp said?(source, _record), do: source == :unknown
+
+  # `entry` in the host's words. The mark's own stay in front of them, unless
+  # there is no stronger mark that they could claim.
+  defp named(%{"mark" => "unknown"} = entry, _words, false, _answer, _l10n)
+       when not is_map_key(entry, "evidence"),
+       do: entry
+
+  defp named(%{"mark" => mark} = entry, words, _said?, answer, l10n) do
+    key = entry["evidence"] || mark
+
+    case Enum.find_value(words, fn {name, word} -> Atom.to_string(name) == key && word end) do
+      nil -> entry
+      word when is_binary(word) -> named(entry, word, l10n)
+      [_ | _] = pair when answer == "yes" -> signed(entry, pair[:yes], answer, l10n)
+      [_ | _] = pair when answer == "no" -> signed(entry, pair[:no], answer, l10n)
+      _no_answer -> entry
+    end
+  end
+
+  defp signed(entry, word, sign, l10n),
+    do: entry |> named(word, l10n) |> Map.put("sign", sign)
+
+  defp named(%{"mark" => mark, "label" => label} = entry, word, l10n) do
+    word = Label.translate(l10n, word)
+
+    if normalize(mark) in @settled,
+      do: %{entry | "label" => word},
+      else: %{entry | "label" => L10n.t(l10n, msg("%{mark}: %{word}"), mark: label, word: word)}
+  end
+
+  @doc false
+  # The word of another mark, or of a state that decides another one, that `word` is.
+  @spec claimed(mark, String.t()) :: String.t() | nil
+  def claimed(mark, word) do
+    others =
+      for(other <- @marks, other != mark, do: label(other)) ++
+        for state <- Evidence.states(), Evidence.mark(state) != mark, do: Evidence.label(state)
+
+    said = word |> String.trim() |> String.downcase()
+    Enum.find(others, &(String.downcase(&1) == said))
+  end
 
   defp of_record({:evidence, name}, record, _value) do
     state = Evidence.normalize(Map.get(record, name))

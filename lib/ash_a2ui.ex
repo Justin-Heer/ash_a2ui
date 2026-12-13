@@ -315,6 +315,30 @@ defmodule AshA2ui do
         `:unknown`. See `AshA2ui.Evidence`. Admin catalog 3.63.
         """
       ],
+      mark_words: [
+        type: :keyword_list,
+        default: [],
+        doc: """
+        Short words of the host's own for what the `mark` or the `evidence` of this
+        field says, by mark or by state: `mark_words accepted: "Signed off"`, or a
+        word for a yes and one for a no of its `sign`:
+        `mark_words admitted: [yes: "Confirmed", no: "Rejected"]`. Only an admitted
+        or an authorized value has such a word alone. On any other it follows the
+        mark's own ("Proposed: Rule"), and a word that is another mark's does not
+        compile. Translated in the metadata domain. See `AshA2ui.Mark`. Admin
+        catalog 3.76.
+        """
+      ],
+      sign: [
+        type: {:or, [{:one_of, [:yes_no]}, {:tuple, [{:literal, :calc}, :atom]}]},
+        doc: """
+        A tick or a cross beside this field's value, in tables and on `:detail`
+        cards. `:yes_no` for a boolean field, or `{:calc, :name}` for a value that
+        tells of a yes or a no, which is the public boolean `name` of the same
+        record. What is neither `true` nor `false` has no cross. See `AshA2ui.Sign`.
+        Admin catalog 3.76.
+        """
+      ],
       assurance: [
         type: {:tuple, [{:literal, :calc}, :atom]},
         doc: """

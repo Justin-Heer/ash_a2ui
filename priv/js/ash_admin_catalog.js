@@ -185,7 +185,7 @@ import {defineTapeElement} from "./ash_admin_tape.js";
 import {createReceiptButton, defineReceiptElement, receiptAddress} from "./ash_admin_receipt.js";
 
 // 3.62: the mark of a value. 3.64: how far it was tested, and how far its sources disagree.
-import {GAUGE_KINDS, gaugeEntry, markEntry, valueMarks} from "./ash_admin_marks.js";
+import {GAUGE_KINDS, gaugeEntry, markEntry, signEntry, valueMarks} from "./ash_admin_marks.js";
 import {meterEntry, valueMeter} from "./ash_admin_meter.js";
 // 3.71: what each source says of a value that they disagree about.
 import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
@@ -647,7 +647,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.75.0";
+export const ADMIN_CATALOG_VERSION = "3.76.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1080,6 +1080,8 @@ export function buildSchemas(basicCatalog = null) {
           meter: RecordAny.optional(),
           // 3.71: what each source says, where they are in conflict.
           claims: RecordAny.optional(),
+          // 3.76: the yes or the no that it is, or tells of.
+          sign: RecordAny.optional(),
           // 3.12: the row's masked-field reason ({path}, row-relative); a
           // non-empty one draws the cell as plain text (the masked word).
           masked: RecordAny.optional(),
@@ -1301,6 +1303,8 @@ export function buildSchemas(basicCatalog = null) {
       meterUnsaved: Str.optional(),
       // 3.71: what each source says of it, where they are in conflict (AshA2ui.Claims).
       claims: DynamicValueSchema.nullable().optional(),
+      // 3.76: the yes or the no that it is, or tells of (AshA2ui.Sign).
+      sign: DynamicValueSchema.nullable().optional(),
       // 3.11: editing in place: the card, field and input (static), the
       // stored value, whether the record offers editing, the unsaved change
       // and a refused save's message (bindings).
@@ -1994,7 +1998,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
   const renderReceiptButton = createReceiptButton({html, renderActionButton});
 
   // 3.62: a value with its mark round it.
-  const {styles: markStyles, renderMark, renderSign, renderSignedMark, renderGauged} = valueMarks({html, css, nothing});
+  const {styles: markStyles, renderMark, renderSign, renderSigned, renderSignedMark, renderGauged} = valueMarks({html, css, nothing});
   // 3.67: and against its limit.
   const {styles: meterStyles, renderMeter} = valueMeter({html, css, nothing});
   // 3.71: and what each source says of it.
@@ -5551,7 +5555,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // 3.71: how many claims there are. A cell has no room for them, and no one value to draw.
         const claims = column.claims ? claimsEntry(at(column.claims)) : null;
         if (claims) value = html`<span class="am-claims-count">${claims.summary}</span>`;
-        const marked = column.mark ? renderMark(markEntry(at(column.mark)), value, form) : value;
+        // 3.76: a yes or a no, in the words of the mark where it has words for it.
+        const mark = column.mark ? markEntry(at(column.mark)) : null;
+        const sign = column.sign ? signEntry(at(column.sign)) : null;
+        const said = renderSigned(sign, value, {said: Boolean(mark?.sign)});
+        const marked = mark ? renderMark(mark, said, {...form, signed: Boolean(sign), answer: sign?.sign}) : said;
         return renderGauged(
           GAUGE_KINDS.filter((kind) => column[kind]).map((kind) => [kind, gaugeEntry(kind, at(column[kind]))]),
           column.meter ? renderMeter(meterEntry(at(column.meter)), str(column.label), marked, form) : marked,
@@ -7340,7 +7348,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const empty = props.value == null || props.value === "";
         const drawn = (name) => declared(name) && (unsaved || props[name] != null || !empty);
         const said = (name, none) => (unsaved ? {...none, label: str(props[`${name}Unsaved`])} : props[name]);
-        const marked = drawn("mark") ? renderMark(markEntry(said("mark", {mark: "unknown"})), value) : value;
+        // 3.76: its sign, which is that of the value that is stored.
+        const mark = drawn("mark") ? markEntry(said("mark", {mark: "unknown"})) : null;
+        const sign = declared("sign") && !unsaved && props.sign != null ? signEntry(props.sign) : null;
+        const signed = renderSigned(sign, value, {said: Boolean(mark?.sign)});
+        const marked = mark ? renderMark(mark, signed, {signed: Boolean(sign), answer: sign?.sign}) : signed;
         return renderGauged(
           GAUGE_KINDS.filter(drawn).map((kind) => [kind, gaugeEntry(kind, said(kind, {value: null}))]),
           drawn("meter") ? renderMeter(meterEntry(unsaved ? {state: "unknown", words: str(props.meterUnsaved)} : props.meter), str(props.label), marked) : marked,
