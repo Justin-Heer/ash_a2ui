@@ -43,6 +43,24 @@ export const SwimlanesNotCounted = {
   },
 };
 export const BasicFallback = {loaders: [() => load("manifest_notes_basic")]};
+// With `link_buttons: true` the basic composition has a button over the value of every linked field, in every row. The
+// second note has no person and no subject, and no note is open yet: none of those is drawn as a button.
+const linkButtons = (surface) =>
+  deepElements(surface).filter((element) => element.localName === "button" && element.matches(".nb-link"));
+export const LinkButtons = {
+  loaders: [async () => ({...(await load("link_buttons")), reply: await load("link_buttons_select")})],
+  play: async ({canvasElement, loaded}) => {
+    const surface = await drawn(canvasElement);
+    const buttons = () => deepElements(surface).filter((element) => element.localName === "button");
+    const named = () => buttons().every((button) => textOf(button) !== "");
+    await waitFor(() => expect(linkButtons(surface)).toHaveLength(2));
+    await expect(named()).toBe(true);
+    // Opening the first note gives its detail a person.
+    canvasElement.firstElementChild.story.feed(loaded.reply.messages);
+    await waitFor(() => expect(linkButtons(surface)).toHaveLength(3));
+    await expect(named()).toBe(true);
+  },
+};
 
 // A surface in a world that is not the live one (`AshA2ui.World`) says so first, and over each part that shows the
 // live records beside it.

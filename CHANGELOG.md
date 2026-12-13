@@ -47,6 +47,12 @@ Requires Elixir 1.20 or later.
 - A name that is empty, or holds `/` or `~`, is refused when the surface compiles: a data path cannot hold it as one
   step, so its value was never found.
 
+### Fixed: a link button with no text on a row without a reference
+
+- With `link_buttons: true`, which `AshA2ui.LiveRenderer` sets, a row with no link for a field had a button all the
+  same: one without a name, or one that opened nothing. The merged catalog (`createAshA2uiCatalog`) now draws the
+  value alone there, as a cell without a link does, and nothing where there is no value. The payload is unchanged.
+
 ### Added: tokens for a line under a button that is words alone (admin catalog 3.60.0)
 
 - A `borderless` Button had no edge and no line, and the colour of the text beside it, so a reader could
