@@ -162,7 +162,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       for module <- [
             WorldsUnreadLive,
             PlainNotesLive,
-            AshA2ui.Test.PlainNotesController,
+            PlainNotesController,
             nil,
             NoSuchLive
           ],
