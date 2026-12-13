@@ -72,6 +72,10 @@
  *              button-quiet-border transparent · button-quiet-shadow none ·
  *              button-quiet-press-shadow (its raise) ·
  *              button-quiet-press-transform none
+ *              Quiet words (3.60): button-quiet-decoration none ·
+ *              button-quiet-decoration-thickness auto ·
+ *              button-quiet-underline-offset auto ·
+ *              button-quiet-hover-decoration-thickness (the one at rest)
  *
  * ## Motion
  *
@@ -341,9 +345,17 @@ export function createAdminStyles(css) {
       color: var(--am-primary);
       background: var(--ash-admin-button-quiet-background, transparent);
       border-color: var(--ash-admin-button-quiet-border, transparent);
+      /* 3.60: a line under the words, for a theme that gives them no edge. */
+      text-decoration-line: var(--ash-admin-button-quiet-decoration, none);
+      text-decoration-thickness: var(--ash-admin-button-quiet-decoration-thickness, auto);
+      text-underline-offset: var(--ash-admin-button-quiet-underline-offset, auto);
     }
     .am-btn-quiet:hover:not([disabled]) {
       background: var(--am-primary-subtle);
+      text-decoration-thickness: var(
+        --ash-admin-button-quiet-hover-decoration-thickness,
+        var(--ash-admin-button-quiet-decoration-thickness, auto)
+      );
     }
     .am-btn-quiet.am-btn-danger {
       color: var(--am-destructive-text);

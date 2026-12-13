@@ -191,9 +191,9 @@
  *
  * What this bridge leaves as it is (accept consciously): the admin catalog
  * draws 1px button edges and its quiet buttons as words. Both have tokens
- * since admin catalog 3.59 (--ash-admin-button-border-width, -shadow,
- * -press-transform, -quiet-border, -quiet-shadow, ...; the list is at the top
- * of ash_admin_tokens.js), which a host sets to make them match.
+ * (--ash-admin-button-border-width, -shadow, -press-transform, -quiet-border,
+ * -quiet-shadow, -quiet-decoration, ...; the list is at the top of
+ * ash_admin_tokens.js), which a host sets to make them match.
  * ------------------------------------------------------------------------- */
 :root {
   /* Shadows: the hard offset replaces all three soft tiers. */

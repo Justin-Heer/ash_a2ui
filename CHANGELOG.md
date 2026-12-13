@@ -37,6 +37,15 @@ Requires Elixir 1.20 or later.
 - A `default_sort` of several fields keeps all of them on the next page. From the second request on
   only the first one sorted, so a page could repeat a row and leave one out.
 
+### Added: tokens for a line under a button that is words alone (admin catalog 3.60.0)
+
+- A `borderless` Button had no edge and no line, and the colour of the text beside it, so a reader could
+  not see that it is something to press. A theme can now underline it at rest with
+  `--a2ui-button-borderless-decoration`, `-decoration-thickness`, `-underline-offset` and
+  `-hover-decoration-thickness`, and the admin catalog's quiet button with the same four names after
+  `--ash-admin-button-quiet`. The defaults draw what was drawn. See
+  [Theming](documentation/topics/theming.md).
+
 ### Added: a button that refuses, removes or stops, and tokens for how a button is drawn (admin catalog 3.59.0)
 
 - `tone :danger` on an `action`, a `header_action` or a `step_action` draws its buttons red: red
