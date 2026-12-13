@@ -301,7 +301,13 @@ defmodule AshA2ui.MeterTest do
     end
 
     test "one of a value that is no number of its own" do
-      for {option, more} <- [steps: quote(do: steps(true)), pairs: quote(do: pairs(true))] do
+      others = [
+        source: quote(do: source([:budget, :spent])),
+        steps: quote(do: steps(true)),
+        pairs: quote(do: pairs(true))
+      ]
+
+      for {option, more} <- others do
         assert compile([table(), meter([maximum: {:calc, :budget}], more)]) =~
                  "a field with a `meter` holds a number, and no `#{option}`"
       end
