@@ -327,3 +327,56 @@ export const Defaults = {
     expect([strike.boxShadow, strike.transform]).toEqual(["none", "none"]);
   },
 };
+
+/** The button of a reference, in a row template: each row has it, whatever the row holds. */
+const REFERENCES = [
+  {note: "Kickoff", person: "Ana Reyes", due: "2030-03-12", _links: {person: {surface: "person", recordId: "1"}, note: {surface: "note", recordId: "1"}, due: {surface: "day", recordId: "1"}}},
+  {note: "No person", person: "", due: null, _links: {}},
+  // The reader may not open this person, whose id the row still has.
+  {note: "A hidden person", person: "7f3a", due: null, _links: {}},
+  // The person has no name. A note without a title is a heading without words.
+  {note: "", person: "", due: null, _links: {person: {surface: "person", recordId: "4"}, note: {surface: "note", recordId: "4"}}},
+];
+const reference = (field, text) => [
+  basic(`value_${field}_link`, "Button", {
+    child: `value_${field}`,
+    variant: "borderless",
+    action: ashAction("open_surface", {field, surface: at(`_links/${field}/surface`), recordId: at(`_links/${field}/recordId`)}),
+  }),
+  basic(`value_${field}`, "Text", {text}),
+];
+const references = () =>
+  createSurface(
+    [
+      basic("root", "List", {children: {componentId: "row", path: "/rows"}}),
+      basic("row", "Row", {align: "center", children: ["value_note_link", "value_person_link", "value_due_link"]}),
+      ...reference("note", {"@call": "formatString", args: {value: "#### ${note}"}}),
+      ...reference("person", at("person")),
+      ...reference("due", {"@call": "formatDate", args: {value: at("due"), format: "MMM d, yyyy"}}),
+    ],
+    {rows: REFERENCES},
+  );
+
+/** A row without a reference has the text a plain cell would have, and no button. */
+export const References = {
+  render: ({onAction}) => renderMessages(references(), {onAction}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const labels = () => controls(surface).map(textOf);
+    await waitFor(() => expect(labels()).toEqual(["Kickoff", "Ana Reyes", "Mar 12, 2030"]));
+    for (const words of ["No person", "A hidden person", "7f3a"]) await expect(textOf(surface)).toContain(words);
+
+    // The button comes and goes with the reference, also after it was moved.
+    const moved = deepElements(surface).filter((element) => element.localName === "ash-a2ui-button");
+    for (const element of moved) element.parentNode.insertBefore(element, element.nextSibling);
+    const set = (path, value) =>
+      canvasElement.firstElementChild.story.feed([{version: "1.0", updateDataModel: {surfaceId: "story", path, value}}]);
+    set("/rows/0/_links", {});
+    set("/rows/2/_links", {person: {surface: "person", recordId: "3"}});
+    await waitFor(() => expect(labels()).toEqual(["7f3a"]));
+    set("/rows/2/person", "");
+    await waitFor(() => expect(labels()).toEqual([]));
+    set("/rows/0/_links", REFERENCES[0]._links);
+    await waitFor(() => expect(labels()).toEqual(["Kickoff", "Ana Reyes", "Mar 12, 2030"]));
+  },
+};

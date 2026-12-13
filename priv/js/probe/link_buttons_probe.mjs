@@ -146,10 +146,14 @@ async function openCase(browser, base, query) {
     // __rootOf answers the one this renderer uses.
     window.__hosts = (id) => window.__deepAll("*").filter((el) => el.context?.componentModel?.id === id);
     window.__rootOf = (host) => host.shadowRoot ?? host;
-    // The first link Button with a value (rows without a reference render
-    // an empty one; see the Relationships guide).
+    // The first link Button with a value (the merged catalog draws none in a
+    // row without a reference, a stock renderer an empty one; see the
+    // Relationships guide).
     window.__linkHost = (id) =>
-      window.__hosts(id).find((host) => window.__deepText(window.__linkButton(host)) !== "");
+      window.__hosts(id).find((host) => {
+        const button = window.__linkButton(host);
+        return button && window.__deepText(button) !== "";
+      });
     window.__linkButton = (host) => window.__rootOf(host).querySelector("button");
     // The rendered element carrying the link's text (the value Text's p or
     // span), inside the link's button.

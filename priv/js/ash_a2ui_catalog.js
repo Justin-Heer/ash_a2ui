@@ -552,6 +552,32 @@ function nameInId(id) {
   return id.replace(/_x([0-9A-F]+)_/g, (_mark, hex) => String.fromCodePoint(parseInt(hex, 16)));
 }
 
+// Whether a reference link's button has a record to open and a text to show. It sits in the row template, so every
+// row has one: a row whose reference is empty, or leads to a record the reader may not see, has no `_links` entry, and
+// a record without a label has no text. Both are data, so both are followed. A button whose surface is not bound is
+// not the encoder's, and opens what it says.
+function referenceOf(element) {
+  const {dataContext, componentModel} = element.context;
+  const surface = componentActionSpec(componentModel)?.context.surface;
+  if (bindingPath(surface) === null) return {opens: true, words: true};
+  const text = dataContext.surface.componentsModel.get(childRefId(componentModel.properties.child))?.properties.text;
+
+  const watched = element._a2uiReference;
+  if (watched?.dataContext !== dataContext || watched.surface !== surface || watched.text !== text) {
+    unwatchReference(element);
+    const follow = (value) => dataContext.subscribeDynamicValue(value, () => element.requestUpdate());
+    element._a2uiReference = {dataContext, surface, text, values: [follow(surface), follow(text)]};
+  }
+  const [opens, words] = element._a2uiReference.values.map(({value}) => String(value ?? ""));
+  // A card's title is a Markdown heading: its marks are no words.
+  return {opens: opens !== "", words: words.replace(/^#+ /, "").trim() !== ""};
+}
+
+function unwatchReference(element) {
+  for (const subscription of element._a2uiReference?.values ?? []) subscription.unsubscribe();
+  element._a2uiReference = null;
+}
+
 // The tone of a basic Button (the encoder's `put_button_tone/2`): an action
 // that refuses, removes or stops says so in the component's own metadata,
 // `@metadata: {extensions: {ash_a2ui: {tone: "danger"}}}`, where the
@@ -1266,7 +1292,11 @@ function defineAnatomyElements({lit, basicCatalog}) {
       const isDisabled = props.isValid === false;
       const variant = props.variant ?? "default";
       const link = this.isReferenceLink(variant);
-      this.toggleAttribute("data-a2ui-link", link);
+      const {opens, words} = link ? referenceOf(this) : {opens: true, words: true};
+      this.toggleAttribute("data-a2ui-link", link && opens && words);
+      if (!words) return nothing;
+      // Nothing to open: the value alone, as a cell without a link draws it.
+      if (!opens) return html`${this.renderNode(props.child)}`;
       const classes = {
         "a2ui-button": true,
         [variant]: true,
@@ -1299,10 +1329,17 @@ function defineAnatomyElements({lit, basicCatalog}) {
       markStepControl(this);
     }
 
+    // Moved to another place, it follows its data again.
+    connectedCallback() {
+      super.connectedCallback();
+      if (this.hasUpdated) this.requestUpdate();
+    }
+
     disconnectedCallback() {
       super.disconnectedCallback();
       unwatchAutoApply(this);
       unmarkStepControl(this);
+      unwatchReference(this);
     }
 
     // A reference link: the encoder's `<value id>_link` borderless Button
