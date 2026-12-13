@@ -407,7 +407,8 @@ defmodule AshA2ui.Bulk do
   The toolbar above a bulk table's list: one `bulk_invoke` Button per bulk
   action, then "Select page" and "Clear" (`bulk_select`). `bind` adds the
   surface's usual carried bindings (`"query"`, `"contexts"`) to a context;
-  `label` names each action's button (the action's `label`).
+  `label` names each action's button (the action's `label`), and `tone`
+  says how it is drawn (the action's `tone`).
   """
   @spec toolbar_components(
           map,
@@ -415,7 +416,8 @@ defmodule AshA2ui.Bulk do
           (map -> map),
           (atom -> String.t()),
           L10n.t(),
-          (atom, String.t(), map -> {String.t(), [map]} | nil) | nil
+          (atom, String.t(), map -> {String.t(), [map]} | nil) | nil,
+          (atom -> :danger | nil)
         ) :: [map]
   def toolbar_components(
         table,
@@ -423,7 +425,8 @@ defmodule AshA2ui.Bulk do
         bind,
         label \\ &Label.humanize/1,
         l10n \\ nil,
-        prompt \\ nil
+        prompt \\ nil,
+        tone \\ fn _action -> nil end
       ) do
     base = "bulk#{sfx}"
     records = %{"@path" => table.records_path}
@@ -447,7 +450,7 @@ defmodule AshA2ui.Bulk do
 
           nil ->
             [button, text] = button(id, label.(action), "bulk_invoke", context)
-            {button["id"], [button, text]}
+            {button["id"], [AshA2ui.Encoder.put_button_tone(button, tone.(action)), text]}
         end
       end)
 

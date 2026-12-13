@@ -631,6 +631,30 @@ defmodule AshA2ui.ResolvedView do
   end
 
   @doc """
+  The tone `action`'s `action` entity declares (`:danger`), else `nil`.
+  Every button that runs the action is drawn in it, in both compositions.
+  """
+  @spec action_tone(t(), atom | nil) :: :danger | nil
+  def action_tone(%__MODULE__{actions: actions}, action) do
+    case Map.get(actions, action) do
+      %{tone: tone} -> tone
+      _undeclared -> nil
+    end
+  end
+
+  @doc """
+  The tone of the form's submit button. One button serves the form's create
+  and update actions, so it has a tone only when they agree on it.
+  """
+  @spec form_tone(t()) :: :danger | nil
+  def form_tone(%__MODULE__{create_action: create, update_action: update} = view) do
+    case for(action <- [create, update], action, uniq: true, do: action_tone(view, action)) do
+      [tone] -> tone
+      _none_or_different -> nil
+    end
+  end
+
+  @doc """
   Whether the surface declares any contexts (switching on the reserved
   `/context/<name>` state, the context picker sections, and the
   `"contexts"` binding write/query action contexts carry).
@@ -1842,6 +1866,7 @@ defmodule AshA2ui.ResolvedView do
     %{
       action
       | label: header_action_label(action, actions, l10n),
+        tone: action.tone || header_action_tone(action, actions),
         title: action.title && Label.translate(l10n, action.title)
     }
   end
@@ -1853,6 +1878,14 @@ defmodule AshA2ui.ResolvedView do
     case run && Map.get(actions, run) do
       %{label: label} when is_binary(label) -> Label.translate(l10n, label)
       _none -> Label.resolve(l10n, nil, run || name)
+    end
+  end
+
+  # Catalog 3.59: a button that runs an action is drawn in its tone.
+  defp header_action_tone(%{run: run}, actions) do
+    case run && Map.get(actions, run) do
+      %{tone: tone} -> tone
+      _none -> nil
     end
   end
 

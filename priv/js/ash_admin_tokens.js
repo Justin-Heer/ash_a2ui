@@ -42,8 +42,10 @@
  * Accent       primary · on-primary · primary-hover · primary-subtle
  * Feedback     success · success-subtle · warning · warning-subtle ·
  *              error · error-subtle · error-strong
- * Destructive  destructive · on-destructive · destructive-hover ·
- *              destructive-subtle
+ * Destructive  destructive (a red button's face) · on-destructive ·
+ *              destructive-hover · destructive-subtle ·
+ *              destructive-text (3.59: red words on a surface; falls back to
+ *              destructive. One red is rarely readable both ways on a dark page)
  * Misc         hover-tint · focus (focus-ring color) ·
  *              shadow-1 · shadow-2 · shadow-3
  * Lines (1.1)  border-width (falls back to --a2ui-border-width, then 1px)
@@ -58,12 +60,25 @@
  *              grid-header-text · grid-header-font-size ·
  *              grid-header-font-weight · grid-header-transform ·
  *              grid-header-tracking · grid-row-active (press tint)
+ * Buttons      Every `.am-btn`, link or button, and a graph's tools.
+ *  (3.59)      button-background · button-hover-background · button-border
+ *              (colour) · button-border-width 1px · button-radius (radius-m) ·
+ *              button-radius-sm (button-radius, then radius-s)
+ *              Raise: button-shadow none · button-press-shadow (the raise) ·
+ *              button-press-transform none · button-disabled-shadow (the raise)
+ *              Filled edges: button-primary-border · button-destructive-border
+ *              Outlined red edge: button-danger-border (destructive-text)
+ *              Quiet: button-quiet-background transparent ·
+ *              button-quiet-border transparent · button-quiet-shadow none ·
+ *              button-quiet-press-shadow (its raise) ·
+ *              button-quiet-press-transform none
  *
  * ## Motion
  *
  * Micro-interactions are color/opacity/shadow transitions of 120–200ms and
  * one indeterminate spinner; a blanket `prefers-reduced-motion` rule in the
- * shared stylesheet collapses all of them (no animated travel anywhere).
+ * shared stylesheet collapses all of them. Nothing travels by default; a
+ * theme's button-press-transform does not either under reduced motion.
  */
 
 /**
@@ -149,6 +164,8 @@ export function createAdminStyles(css) {
       --am-on-destructive: var(--ash-admin-on-destructive, #ffffff);
       --am-destructive-hover: var(--ash-admin-destructive-hover, var(--am-error-strong));
       --am-destructive-subtle: var(--ash-admin-destructive-subtle, var(--am-error-subtle));
+      /* 3.59: red words, apart from the red face of a button. */
+      --am-destructive-text: var(--ash-admin-destructive-text, var(--am-destructive));
 
       /* Interaction chrome */
       --am-hover-tint: var(--ash-admin-hover-tint, var(--a2ui-color-secondary, #f1f5f9));
@@ -239,8 +256,14 @@ export function createAdminStyles(css) {
     }
   `;
 
+  // 3.59: a button's face, edge, corner, raise and press are tokens, read here
+  // and not on :host, so that each default is the one its own rule had. The
+  // two private names carry the raise of the button's kind to the states.
   const buttons = css`
     .am-btn {
+      --am-btn-raise: var(--ash-admin-button-shadow, none);
+      --am-btn-press-raise: var(--ash-admin-button-press-shadow, var(--am-btn-raise));
+      --am-btn-press-move: var(--ash-admin-button-press-transform, none);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -249,20 +272,36 @@ export function createAdminStyles(css) {
       font-size: var(--am-font-size-m);
       font-weight: var(--am-font-weight-medium);
       color: var(--am-text);
-      background: var(--am-surface);
-      border: 1px solid var(--am-border-strong);
-      border-radius: var(--am-radius-m);
+      background: var(--ash-admin-button-background, var(--am-surface));
+      border: var(--ash-admin-button-border-width, 1px) solid
+        var(--ash-admin-button-border, var(--am-border-strong));
+      border-radius: var(--ash-admin-button-radius, var(--am-radius-m));
+      box-shadow: var(--am-btn-raise);
       padding: var(--am-space-xs) var(--am-space-l);
       min-height: 2.25rem;
       cursor: pointer;
       text-decoration: none;
       white-space: nowrap;
+      transition-property: background-color, border-color, color, opacity,
+        box-shadow, transform;
     }
     .am-btn:hover {
-      background: var(--am-hover-tint);
+      background: var(--ash-admin-button-hover-background, var(--am-hover-tint));
     }
     .am-btn:active {
       border-color: var(--am-text-faint);
+    }
+    .am-btn:active:where(:not([disabled], [aria-disabled="true"])) {
+      box-shadow: var(--am-btn-press-raise);
+      transform: var(--am-btn-press-move);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .am-btn:active {
+        transform: none !important;
+      }
+    }
+    .am-btn:is([disabled], [aria-disabled="true"]) {
+      box-shadow: var(--ash-admin-button-disabled-shadow, var(--am-btn-raise));
     }
     .am-btn[disabled] {
       opacity: 0.55;
@@ -271,31 +310,43 @@ export function createAdminStyles(css) {
     .am-btn-primary {
       color: var(--am-on-primary);
       background: var(--am-primary);
-      border-color: var(--am-primary);
+      border-color: var(--ash-admin-button-primary-border, var(--am-primary));
     }
     .am-btn-primary:hover:not([disabled]) {
       background: var(--am-primary-hover);
-      border-color: var(--am-primary-hover);
+      border-color: var(--ash-admin-button-primary-border, var(--am-primary-hover));
     }
     .am-btn-destructive {
       color: var(--am-on-destructive);
       background: var(--am-destructive);
-      border-color: var(--am-destructive);
+      border-color: var(--ash-admin-button-destructive-border, var(--am-destructive));
     }
     .am-btn-destructive:hover:not([disabled]) {
       background: var(--am-destructive-hover);
-      border-color: var(--am-destructive-hover);
+      border-color: var(--ash-admin-button-destructive-border, var(--am-destructive-hover));
+    }
+    /* 3.59: the outlined button of a refusal, beside the filled and the quiet
+     * one. */
+    .am-btn-danger:not(.am-btn-quiet) {
+      color: var(--am-destructive-text);
+      border-color: var(--ash-admin-button-danger-border, var(--am-destructive-text));
+    }
+    .am-btn-danger:not(.am-btn-quiet):hover:not([disabled]) {
+      background: var(--am-destructive-subtle);
     }
     .am-btn-quiet {
+      --am-btn-raise: var(--ash-admin-button-quiet-shadow, none);
+      --am-btn-press-raise: var(--ash-admin-button-quiet-press-shadow, var(--am-btn-raise));
+      --am-btn-press-move: var(--ash-admin-button-quiet-press-transform, none);
       color: var(--am-primary);
-      background: transparent;
-      border-color: transparent;
+      background: var(--ash-admin-button-quiet-background, transparent);
+      border-color: var(--ash-admin-button-quiet-border, transparent);
     }
     .am-btn-quiet:hover:not([disabled]) {
       background: var(--am-primary-subtle);
     }
     .am-btn-quiet.am-btn-danger {
-      color: var(--am-destructive);
+      color: var(--am-destructive-text);
     }
     .am-btn-quiet.am-btn-danger:hover:not([disabled]) {
       background: var(--am-destructive-subtle);
@@ -304,7 +355,10 @@ export function createAdminStyles(css) {
       font-size: var(--am-font-size-s);
       min-height: 1.75rem;
       padding: var(--am-space-2xs) var(--am-space-s);
-      border-radius: var(--am-radius-s);
+      border-radius: var(
+        --ash-admin-button-radius-sm,
+        var(--ash-admin-button-radius, var(--am-radius-s))
+      );
     }
     .am-spinner {
       width: 1em;

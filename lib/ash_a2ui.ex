@@ -3114,6 +3114,14 @@ defmodule AshA2ui do
         default: :secondary,
         doc: "The button's emphasis. The primary ones are drawn last, after the `separator`."
       ],
+      tone: [
+        type: {:in, [:danger]},
+        doc: """
+        `:danger` draws the button as one that refuses, removes or stops (an
+        `action`'s `tone`, admin catalog 3.59). An action that `run`s a row
+        action takes the tone its `action` entity declares.
+        """
+      ],
       href: [type: :string, doc: "The address."],
       page: [
         type: :atom,
@@ -3960,6 +3968,14 @@ defmodule AshA2ui do
         type: {:one_of, [:primary, :secondary, :quiet]},
         default: :secondary,
         doc: "The button's emphasis."
+      ],
+      tone: [
+        type: {:in, [:danger]},
+        doc: """
+        `:danger` draws the button as one that refuses, removes or stops (an
+        `action`'s `tone`, admin catalog 3.59). A button that `run`s an
+        action takes the tone its `action` entity declares.
+        """
       ],
       title: [
         type: :string,
@@ -5045,9 +5061,9 @@ defmodule AshA2ui do
   @action %Spark.Dsl.Entity{
     name: :action,
     describe: """
-    Per-action metadata: the button label, refresh targets, argument
-    prompts, per-row visibility conditions, a confirmation (`confirm`), and
-    host-delegated dispatch (`via`).
+    Per-action metadata: the button label and tone, refresh targets,
+    argument prompts, per-row visibility conditions, a confirmation
+    (`confirm`), and host-delegated dispatch (`via`).
     """,
     examples: [
       """
@@ -5083,6 +5099,12 @@ defmodule AshA2ui do
         # Asked through the admin grid's confirmation dialog, as a destroy is.
         confirm :destructive
         visible_when lifecycle_status: :active
+      end
+      """,
+      """
+      action :reject do
+        # A red button. It asks for nothing more: `confirm` does that.
+        tone :danger
       end
       """,
       """
@@ -5126,6 +5148,22 @@ defmodule AshA2ui do
         label becoming the button's accessible name and tooltip ("check").
         Carried by field actions (a field's `field_action`, admin catalog
         3.2); other buttons draw the label.
+        """
+      ],
+      tone: [
+        type: {:in, [:danger]},
+        doc: """
+        `:danger` draws this action's buttons as ones that refuse, remove or
+        stop: red words, or a red face where the button is a primary one. It
+        covers the row button, the prompt's button and its Confirm, the bulk
+        toolbar button, a field's `field_action`, the form's submit, and the
+        `header_action` or `step_action` that `run`s the action. Colour only:
+        the label still has to say what the button does, and nothing is asked
+        before the action runs. `confirm :destructive` is the option that
+        asks; the two are independent, and an action may declare both. The
+        form has one submit button for creating and editing, so it is red
+        only when every action it runs declares the tone. See "Tone" in
+        `usage-rules/actions.md`.
         """
       ],
       refreshes: [
@@ -5184,7 +5222,8 @@ defmodule AshA2ui do
         dialog does not say the action cannot be undone. Row actions only,
         and not with `prompt_fields`, whose prompt is the confirmation. The
         basic catalog has no confirmation dialog and invokes on click, as it
-        does for a destroy.
+        does for a destroy. To colour a button without asking, declare
+        `tone :danger` instead.
         """
       ],
       via: [

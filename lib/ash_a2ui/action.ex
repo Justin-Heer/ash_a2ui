@@ -19,6 +19,9 @@ defmodule AshA2ui.Action do
   * `icon` names an icon a renderer may draw the action's button as, the
     label becoming its accessible name and tooltip. Field actions (a
     field's `field_action`) carry it; other buttons draw the label.
+  * `tone` is `:danger` when the action's buttons are drawn as ones that
+    refuse, remove or stop; `nil` (the default) draws them as any other. It
+    paints and asks for nothing.
   * `confirm` is `:destructive` when the admin grid asks for confirmation
     through its ConfirmDialog before invoking the row action, as it does for
     every destroy; `nil` (the default) leaves that to the action's type.
@@ -39,6 +42,7 @@ defmodule AshA2ui.Action do
     :prompt_title,
     :via,
     :confirm,
+    :tone,
     prompt_fields: [],
     prompt_options: [],
     visible_when: [],
@@ -55,6 +59,7 @@ defmodule AshA2ui.Action do
           prompt_title: String.t() | nil,
           visible_when: [{atom, term}],
           via: {module, atom, [term]} | nil,
-          confirm: :destructive | nil
+          confirm: :destructive | nil,
+          tone: :danger | nil
         }
 end

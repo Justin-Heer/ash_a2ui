@@ -199,7 +199,7 @@ export function defineFileUploadElement({
           border-radius: var(--am-radius-s);
         }
         .file-action[data-a2ui-upload-remove] {
-          color: var(--am-destructive);
+          color: var(--am-destructive-text);
         }
         .file-action:hover {
           background: var(--am-hover-tint);

@@ -27,6 +27,26 @@ Requires Elixir 1.20 or later.
   `sortable` calculation that reads it. The counts of a path filter through a relationship are
   tallied from one read of the related values, in place of a filtered count per option.
 
+### Added: a button that refuses, removes or stops, and tokens for how a button is drawn (admin catalog 3.59.0)
+
+- `tone :danger` on an `action`, a `header_action` or a `step_action` draws its buttons red: red
+  words, or a red face on a primary button. It asks nothing. `confirm :destructive` is still the
+  option that asks, and a destroy still asks. Both renderers draw it; in a basic `Button` it travels
+  in `@metadata.extensions.ash_a2ui.tone`, and a client that does not read it draws the button as
+  before (ADR 0029).
+- A tone that no button would draw is refused at compile time, as is one on only one of the actions
+  that a form's submit runs. An `AshA2ui.Dynamic` spec cannot name a tone.
+- `renderActionButton` gets `destructive: true` for such an action, also with `tone: "default"`.
+- The admin catalog's buttons take their face, edge, corner, raise and press from
+  `--ash-admin-button-*`, links drawn as buttons and a graph's tools included. The merged catalog has
+  `--a2ui-button-quiet-box-shadow`, `--a2ui-button-quiet-press-box-shadow`,
+  `--a2ui-button-quiet-press-transform` and `--a2ui-button-disabled-box-shadow`. The defaults draw
+  what was drawn. See [Theming](documentation/topics/theming.md).
+- `--ash-admin-destructive-text` colours red words, apart from the face of a red button. It falls
+  back to `--ash-admin-destructive`.
+- In the shipped theme a filled red button stays red under the pointer. It turned black in the light
+  scheme.
+
 ### Added: recipes for composed surfaces, and a judge
 
 - A spec can name a recipe and give its `bindings` instead of writing the surface. A host offers

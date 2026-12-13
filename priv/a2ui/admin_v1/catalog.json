@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.58.0",
+        "version": "3.59.0",
         "changelog": {
+          "3.59.0": "Additive: an action drawn as one that refuses, removes or stops. tone (danger) on a dataGrid rowActions entry and on a column's action and pairAction, on fieldDisplay's action, and on the entityPage header's and the stepBar's actions, beside variant; actionBar's destructive is sent for a form that declares it. It is colour only: destructive on a rowActions entry stays what opens the ConfirmDialog. A renderer that ignores it draws the button in its variant. A basic Button says the same in its own metadata (@metadata.extensions.ash_a2ui.tone), its schema being the specification's. renderActionButton gets it as destructive, now with tone default too. The admin buttons' face, edge, corner, raise and press are tokens (--ash-admin-button-*), and red words have one apart from a red face (--ash-admin-destructive-text); every default is what was drawn before.",
           "3.58.0": "Additive: the graphView component, the things of a :graph and what connects them. graph binds its whole state at /graph/<name>; child is a treeView bound to its outline, which has the same nodes and edges in words; selectAction selects a node in the graph's context. A treeView may have no openAction: a tree that is sent whole has nothing to ask for. A node that is not resolved is drawn, in a group of its own. A surface without a graph is unchanged. The catalogId is unchanged.",
           "3.57.0": "Additive: the diffView component, the two sides of a :diff line by line. diff binds its whole state at /diff/<name>; receiptAction, on a surface with a receipt, opens the receipt of a line. A line that could not be compared says so in words, and one whose comparison changed since it was opened too. A surface without a comparison is unchanged. The catalogId is unchanged.",
           "3.56.0": "Additive: the treeView component, the entries of a :tree. tree binds its whole state at /tree/<name>; openAction is the tree event, answered with that state and the entry open, and selectAction selects an entry in the tree's context. What could not be read is said at its entry and never drawn as an end. A surface without a tree is unchanged. The catalogId is unchanged.",
@@ -185,7 +186,7 @@
             },
             "actions": {
               "type": "array",
-              "description": "The header's buttons: {name, label, variant, href?, visible?, title?, action?}. variant is primary, secondary or quiet. A link's href names the field holding its address (no address, no button); visible names a boolean field (the button shows while it is true). A button that runs an action carries action, an envelope {label, action: page_action, context: {action, recordId, contexts?}} dispatched as the ash_a2ui catalog's ashAction with its bindings resolved, and visible is _header_action_<name>; the server re-checks every call.",
+              "description": "The header's buttons: {name, label, variant, tone? (3.59), href?, visible?, title?, action?}. variant is primary, secondary or quiet. A link's href names the field holding its address (no address, no button); visible names a boolean field (the button shows while it is true). A button that runs an action carries action, an envelope {label, action: page_action, context: {action, recordId, contexts?}} dispatched as the ash_a2ui catalog's ashAction with its bindings resolved, and visible is _header_action_<name>; the server re-checks every call.",
               "items": {
                 "type": "object",
                 "properties": {
@@ -202,6 +203,11 @@
                       "secondary",
                       "quiet"
                     ]
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": ["danger"],
+                    "description": "Optional (3.59): danger draws the button as one that refuses, removes or stops. It asks for nothing."
                   },
                   "href": {
                     "type": "string"
@@ -466,6 +472,11 @@
                   "icon": {
                     "type": "string",
                     "description": "Optional: an icon name the button may draw as (\"check\")."
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": ["danger"],
+                    "description": "Optional (3.59): danger draws the button as one that refuses, removes or stops. It asks for nothing."
                   }
                 },
                 "required": [
@@ -722,6 +733,11 @@
                   "icon": {
                     "type": "string",
                     "description": "Optional: an icon name the button may draw as (\"check\")."
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": ["danger"],
+                    "description": "Optional (3.59): danger draws the button as one that refuses, removes or stops. It asks for nothing."
                   }
                 },
                 "required": [
@@ -859,6 +875,11 @@
               "destructive": {
                 "type": "boolean",
                 "description": "true when dispatch must be confirmed through ConfirmDialog (destroy actions, and actions declaring confirm :destructive)."
+              },
+              "tone": {
+                "type": "string",
+                "enum": ["danger"],
+                "description": "Optional (3.59): danger draws the entry's button, and its prompt's Confirm, as ones that refuse, remove or stop. It asks for nothing: destructive is what asks, through the ConfirmDialog."
               },
               "confirmTitle": {
                 "type": "string",
@@ -1307,6 +1328,11 @@
             "icon": {
               "type": "string",
               "description": "Optional: an icon name the button may draw as (\"check\")."
+            },
+            "tone": {
+              "type": "string",
+              "enum": ["danger"],
+              "description": "Optional (3.59): danger draws the button as one that refuses, removes or stops. It asks for nothing."
             }
           },
           "required": [
@@ -2163,6 +2189,11 @@
             "properties": {
               "name": {"type": "string"},
               "variant": {"type": "string", "enum": ["primary", "secondary"]},
+              "tone": {
+                "type": "string",
+                "enum": ["danger"],
+                "description": "Optional (3.59): danger draws the button as one that refuses, removes or stops. It asks for nothing."
+              },
               "label": {"type": "string", "pattern": "\\S"}, "href": {"type": "string"}, "pagePath": {"type": "string"}, "live": {"type": "string", "enum": ["navigate", "patch"]},
               "selection": {"type": "string", "description": "The selected row's path, /ui/selected/<table>: the action is disabled while it holds nothing."},
               "hrefPath": {"type": "string", "description": "The key of the selected row holding the address (_step_<action>), in place of href."},

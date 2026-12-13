@@ -11,6 +11,7 @@ defmodule AshA2ui.PageHeader.Action do
     :href,
     :visible,
     :title,
+    :tone,
     variant: :secondary,
     __spark_metadata__: nil
   ]
@@ -22,6 +23,7 @@ defmodule AshA2ui.PageHeader.Action do
           href: atom | nil,
           visible: atom | nil,
           title: String.t() | nil,
-          variant: :primary | :secondary | :quiet
+          variant: :primary | :secondary | :quiet,
+          tone: :danger | nil
         }
 end

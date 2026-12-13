@@ -220,8 +220,8 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
     basic = "priv/a2ui/v1_0/catalogs/basic/v1/catalog.json" |> File.read!() |> Jason.decode!()
 
-    assert contract(catalog)["version"] == "3.58.0"
-    assert Experience.admin_catalog_version() == "3.58.0"
+    assert contract(catalog)["version"] == "3.59.0"
+    assert Experience.admin_catalog_version() == "3.59.0"
     assert changelog(catalog)["3.0.0"] =~ "Breaking"
     assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
     assert catalog["$id"] == catalog["catalogId"]
@@ -245,7 +245,7 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     inputs = Regex.scan(~r/"(\w+)"/, list, capture: :all_but_first) |> List.flatten()
     assert Enum.sort(inputs ++ ["Modal"]) == Enum.sort(owned)
     assert source =~ "export const ADMIN_BASIC_KINDS = [...INPUT_OVERRIDE_KINDS, \"Modal\"]"
-    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.58.0")
+    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.59.0")
 
     # the functions state who may call them
     for {name, function} <- catalog["functions"],
@@ -273,7 +273,9 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     field = catalog["components"]["fieldDisplay"]
     action = field["properties"]["action"]
     assert action["required"] == ["label", "action", "context"]
-    assert Map.keys(action["properties"]) |> Enum.sort() == ~w(action context icon label)
+
+    assert Map.keys(action["properties"]) |> Enum.sort() ==
+             ~w(action context icon label tone)
 
     visible = field["properties"]["actionVisible"]
     assert visible["$ref"] == "common_types.json#/$defs/DataBinding"
@@ -328,6 +330,29 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     document = catalog["components"]["editableDocument"]
     assert document["properties"]["submitWhilePending"]["type"] == "boolean"
     refute "submitWhilePending" in document["required"]
+  end
+
+  test "catalog 3.59 adds an action's tone wherever an action is drawn, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.59.0"] =~ "Additive: an action drawn as one that refuses"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+
+    grid = catalog["components"]["dataGrid"]["properties"]
+    column = grid["columns"]["items"]["properties"]
+    header = catalog["components"]["entityPage"]["properties"]["header"]["properties"]
+
+    for entry <- [
+          grid["rowActions"]["items"],
+          column["action"],
+          column["pairAction"],
+          catalog["components"]["fieldDisplay"]["properties"]["action"],
+          header["actions"]["items"],
+          catalog["components"]["stepBar"]["properties"]["actions"]["items"]
+        ] do
+      assert entry["properties"]["tone"]["enum"] == ["danger"]
+      refute "tone" in entry["required"]
+    end
   end
 
   test "catalog 3.58 adds things and what connects them, under the same id" do

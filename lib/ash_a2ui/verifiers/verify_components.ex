@@ -287,8 +287,9 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
     for %AshA2ui.SaveBar{confirm: %{then_action: action}} <- entities, action, do: action
   end
 
+  @doc false
   # The actions a page header's buttons run (catalog 3.5).
-  defp header_actions(entities) do
+  def header_actions(entities) do
     for %AshA2ui.PageHeader{actions: actions} <- entities,
         %{run: run} <- actions,
         run,
@@ -332,6 +333,20 @@ defmodule AshA2ui.Verifiers.VerifyComponents do
   end
 
   defp editable_action(declared, _target), do: [declared]
+
+  @doc false
+  # Every action the form's one submit button runs (ResolvedView's rule: a
+  # form bound to a context only edits).
+  def form_actions(components, target) do
+    case Enum.find(components, &(&1.name == :form)) do
+      nil -> []
+      %{context: context} = form when not is_nil(context) -> List.wrap(form.update_action)
+      form -> declared_form_actions(form) ++ form_defaults(form, target)
+    end
+  end
+
+  defp declared_form_actions(form),
+    do: Enum.reject([form.create_action, form.update_action], &is_nil/1)
 
   # The primary create/update actions a form falls back to when it omits
   # create_action/update_action.

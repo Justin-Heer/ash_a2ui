@@ -39,4 +39,6 @@ export const admin = adminCatalog.createAshAdminCatalog({
   loadPdf,
   // ash_a2ui_graph.js, as a test puts it there.
   loadGraph: async () => globalThis.__testGraphEngine,
+  // A host's own buttons, as a test puts them there; without, the stock ones.
+  renderActionButton: (opts) => globalThis.__testRenderActionButton?.(opts),
 });

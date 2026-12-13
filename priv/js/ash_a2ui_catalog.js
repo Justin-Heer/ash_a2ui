@@ -546,6 +546,15 @@ function componentIdOf(element) {
   }
 }
 
+// The tone of a basic Button (the encoder's `put_button_tone/2`): an action
+// that refuses, removes or stops says so in the component's own metadata,
+// `@metadata: {extensions: {ash_a2ui: {tone: "danger"}}}`, where the
+// specification lets a vendor add what its schema does not have. A renderer
+// that does not read it draws the button in its variant.
+function buttonTone(element) {
+  return element.extensions?.ash_a2ui?.tone;
+}
+
 // Selection attributes, for tools that find a table's rows and row actions
 // by identity rather than by text (see AshA2ui.Manifest). The basic
 // composition's rows are Cards with no row semantics, so a role cannot find
@@ -1015,6 +1024,7 @@ function defineAnatomyElements({lit, basicCatalog}) {
         /* The neobrutalist button system (digest §3), layered after the
          * upstream styles so equal specificity resolves to these. */
         .a2ui-button {
+          --nb-button-raise: var(--a2ui-button-box-shadow, 4px 4px 0 0 var(--a2ui-color-border, #141414));
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -1156,22 +1166,26 @@ function defineAnatomyElements({lit, basicCatalog}) {
 
         /* The quiet utility tier: row actions and pagination — sm, white,
          * shadowless. Utility chrome beside the one loud primary; hover is
-         * a tint, never the press (the press belongs to the buttons that
-         * carry shadows). */
+         * a tint, not the press (the press belongs to the buttons that
+         * carry shadows). A theme that wants every button to look like one
+         * raises the tier with --a2ui-button-quiet-box-shadow, and presses
+         * it with --a2ui-button-quiet-press-box-shadow and
+         * --a2ui-button-quiet-press-transform. */
         .a2ui-button.nb-quiet {
           min-height: var(--a2ui-button-height-sm, 2.25rem);
           padding: var(--a2ui-button-padding-sm, 0.375rem 0.75rem);
           font-size: var(--a2ui-button-font-size-sm, 0.8125rem);
-          box-shadow: none;
+          --nb-button-raise: var(--a2ui-button-quiet-box-shadow, none);
+          box-shadow: var(--nb-button-raise);
         }
         .a2ui-button.nb-quiet:hover:not(:disabled) {
-          transform: none;
-          box-shadow: none;
+          transform: var(--a2ui-button-quiet-press-transform, none);
+          box-shadow: var(--a2ui-button-quiet-press-box-shadow, var(--nb-button-raise));
           background: var(--a2ui-button-quiet-hover, var(--a2ui-color-background, #d6ebfc));
         }
         .a2ui-button.nb-quiet:active:not(:disabled) {
-          transform: none;
-          box-shadow: none;
+          transform: var(--a2ui-button-quiet-press-transform, none);
+          box-shadow: var(--a2ui-button-quiet-press-box-shadow, var(--nb-button-raise));
         }
         .a2ui-button.nb-quiet.primary {
           background: var(--a2ui-color-primary, #3b82f6);
@@ -1183,6 +1197,27 @@ function defineAnatomyElements({lit, basicCatalog}) {
 
         .a2ui-button:disabled {
           opacity: 0.5;
+        }
+        /* A disabled button keeps its raise unless a theme flattens it. */
+        .a2ui-button:disabled:not(.borderless):not(.nb-link) {
+          box-shadow: var(--a2ui-button-disabled-box-shadow, var(--nb-button-raise));
+        }
+
+        /* An action that refuses, removes or stops (its tone, see
+         * buttonTone below): red words, or a red face where the button is
+         * the primary one, which takes the danger pair for the accent one
+         * and keeps every primary rule. */
+        .a2ui-button.nb-danger:not(.primary) {
+          --_a2ui-text-color: var(
+            --a2ui-button-danger-text,
+            var(--a2ui-button-danger-background, #b91c1c)
+          );
+          color: var(--_a2ui-text-color);
+        }
+        .a2ui-button.primary.nb-danger {
+          --a2ui-color-primary: var(--a2ui-button-danger-background, #b91c1c);
+          --a2ui-color-on-primary: var(--a2ui-button-danger-color, #ffffff);
+          --a2ui-color-primary-hover: var(--a2ui-button-danger-background, #b91c1c);
         }
 
         /* The reduced-motion kill-switch. The scoping shim rewrites these
@@ -1222,6 +1257,7 @@ function defineAnatomyElements({lit, basicCatalog}) {
         ["a2ui-button-" + variant]: true,
         "nb-quiet": this.isQuietUtility(),
         "nb-link": link,
+        "nb-danger": buttonTone(this) === "danger",
       };
 
       return html`

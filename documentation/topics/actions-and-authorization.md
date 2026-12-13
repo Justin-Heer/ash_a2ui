@@ -274,6 +274,30 @@ selected records done."). It is a plain string with no markup or
 interpolation, so translated text goes in as is. Like every DSL option it
 is fixed when the UI module compiles.
 
+## A button that refuses, removes or stops (`tone`)
+
+```elixir
+action :reject do
+  label "Reject"
+  tone :danger
+end
+```
+
+Every button that runs the action is drawn red, in both renderers: red words, or a red face where the
+button is a primary one. The label still has to say what it does, because a colour is not announced.
+
+The tone asks nothing. To have the person confirm, declare `confirm :destructive`, which is red as well.
+A destroy always asks. The two options are independent:
+
+| | red | asks first |
+| --- | --- | --- |
+| `tone :danger` | yes | no |
+| `confirm :destructive` | in the admin catalog | in the admin catalog |
+| a destroy | in the admin catalog | in the admin catalog |
+
+In a basic `Button` the tone is in the component's own metadata
+(`@metadata.extensions.ash_a2ui.tone`). A client that does not know it draws the button in its variant.
+
 ## Conditional row actions (`visible_when`)
 
 Per-row availability driven by record state:

@@ -16,6 +16,7 @@ defmodule AshA2ui.StepBar.Action do
     :href_field,
     :run,
     :selection,
+    :tone,
     variant: :secondary,
     when_selected: nil,
     until_selected: :disabled,
@@ -32,6 +33,7 @@ defmodule AshA2ui.StepBar.Action do
           run: atom | nil,
           selection: atom | nil,
           variant: :primary | :secondary,
+          tone: :danger | nil,
           when_selected: [variant: :primary | :secondary, selection: atom] | nil,
           until_selected: :disabled | :hidden
         }

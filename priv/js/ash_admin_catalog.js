@@ -631,7 +631,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.58.0";
+export const ADMIN_CATALOG_VERSION = "3.59.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1120,6 +1120,9 @@ export function buildSchemas(basicCatalog = null) {
           action: Str,
           context: RecordAny.optional(),
           destructive: Bool.optional(),
+          // 3.59: "danger" draws the entry's buttons as ones that refuse,
+          // remove or stop. It asks for nothing: `destructive` does.
+          tone: Str.optional(),
           // 3.13: the ConfirmDialog's heading and body for a destructive
           // entry, translated by the server; a body only for a destroy.
           confirmTitle: Str.optional(),
@@ -1307,7 +1310,7 @@ export function buildSchemas(basicCatalog = null) {
 
     // 3.37: a step's bar, pinned to the bottom of the page. previous
     // {label, href?, pagePath?, live?}; actions [{name, label, variant,
-    // href?, pagePath?, live?, selection?, hrefPath?, action?,
+    // tone? (3.59), href?, pagePath?, live?, selection?, hrefPath?, action?,
     // whenSelected? (3.44), untilSelected? (3.44)}]; static:
     // the element reads /page and each selection path itself.
     stepBar: EmptyObject.extend({
@@ -1670,6 +1673,9 @@ function fieldErrors(props, selfError) {
   return errors;
 }
 
+/** Whether an action's wire entry declares `tone: "danger"` (3.59). */
+const isDanger = (entry) => entry?.tone === "danger";
+
 /**
  * The button tone of a primary action variant (the A2UI Button variants):
  * primary is the filled call to action, borderless reads as a link,
@@ -1811,14 +1817,25 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
   // --- action buttons ----------------------------------------------------------
 
+  /** The classes of a link drawn as a button (`a.am-btn`), as stockActionButton's. */
+  function buttonLinkClass(primary, danger) {
+    if (primary) return danger ? "am-btn am-btn-destructive" : "am-btn am-btn-primary";
+    return danger ? "am-btn am-btn-danger" : "am-btn";
+  }
+
   /**
    * The stock action button: a native `<button class="am-btn ...">`.
    *
    * `opts` is the whole contract of the `deps.renderActionButton` seam:
    *   label          string or Lit template, the button's content
    *   tone           "default" (outlined) | "primary" (filled) | "quiet" (link-like)
-   *   destructive    boolean; a primary tone draws as the destructive fill,
-   *                  a quiet one as danger text
+   *   destructive    boolean; the action refuses, removes or stops. A primary
+   *                  tone draws as the destructive fill, a quiet one as red
+   *                  words, and since 3.59 a default one as red words and a red
+   *                  edge. Colour only: the dialog of an action that asks first
+   *                  is the catalog's, opened before `onClick` sends anything.
+   *                  True for a destroy, for `confirm :destructive` and (3.59)
+   *                  for an action that declares `tone :danger`
    *   size           "md" (default) | "sm"
    *   busy           undefined when the button has no busy state; otherwise
    *                  true draws a spinner and disables the button, with
@@ -1846,7 +1863,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     if (tone === "primary") classes.push(destructive ? "am-btn-destructive" : "am-btn-primary");
     if (tone === "quiet") classes.push("am-btn-quiet");
     if (size === "sm") classes.push("am-btn-sm");
-    if (tone === "quiet" && destructive) classes.push("am-btn-danger");
+    if (tone !== "primary" && destructive) classes.push("am-btn-danger");
     return html`<button
       type="button"
       class=${classes.join(" ")}
@@ -2559,6 +2576,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
               name: action.name,
               label: str(action.label),
               variant: action.variant || "secondary",
+              danger: isDanger(action),
               title: action.title || null,
               href: action.href ? value(action.href) || null : null,
               entry: action.action || null,
@@ -2696,7 +2714,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                 ${model.actions.map((action) =>
                   action.href
                     ? html`<a
-                        class=${action.variant === "primary" ? "am-btn am-btn-primary" : "am-btn"}
+                        class=${buttonLinkClass(action.variant === "primary", action.danger)}
                         data-a2ui-action=${action.name}
                         href=${action.href}
                         title=${action.title || nothing}
@@ -2706,6 +2724,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                         >${renderActionButton({
                           label: action.label,
                           tone: action.variant === "secondary" ? "default" : action.variant,
+                          destructive: action.danger,
                           busy: action.busy,
                           onClick: () => this.onHeaderAction(action),
                         })}</span
@@ -3664,8 +3683,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
       /**
        * What the bar draws: `previous` ({label, href, live} or null) and
-       * `actions` in drawing order, each {name, label, variant, href, live,
-       * entry, enabled, busy}, with `separator` (or null) between the
+       * `actions` in drawing order, each {name, label, variant, danger
+       * (3.59), href, live, entry, enabled, busy}, with `separator` (or null) between the
        * secondary and the primary ones. A navigation's href is resolved now;
        * one with no address, and an action whose selection is empty, is not
        * enabled. 3.44: `variant` is the `whenSelected` one while its table
@@ -3704,6 +3723,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
               name: str(action.name),
               label: str(action.label),
               variant: variant === "primary" ? "primary" : "secondary",
+              danger: isDanger(action),
               href,
               live: live(action),
               entry,
@@ -3737,7 +3757,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       renderLink(link, {lead = false, primary = false} = {}) {
-        const classes = primary ? "am-btn am-btn-primary" : "am-btn";
+        const classes = buttonLinkClass(primary, link.danger === true);
         const words = lead
           ? html`<span aria-hidden="true">‹ </span>${link.label}`
           : html`${link.label}<span aria-hidden="true"> ›</span>`;
@@ -3753,6 +3773,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           ? renderActionButton({
               label: action.label,
               tone: primary ? "primary" : "default",
+              destructive: action.danger,
               busy: action.busy,
               disabled: !action.enabled,
               onClick: () => this.onAction(action),
@@ -5054,6 +5075,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           icon: typeof entry.icon === "string" && entry.icon !== "" ? entry.icon : undefined,
           tone: "quiet",
           size: "sm",
+          destructive: isDanger(entry),
           busy,
           onClick: (event) => {
             event?.stopPropagation?.();
@@ -5133,6 +5155,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             icon: typeof entry.icon === "string" && entry.icon !== "" ? entry.icon : undefined,
             tone: "quiet",
             size: "sm",
+            destructive: isDanger(entry),
             busy,
             onClick: (event) => {
               event?.stopPropagation?.();
@@ -5746,7 +5769,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       renderRowAction(action, row, index, {menuItem = false} = {}) {
         const rowIdentity = this.rowIdentity(row, index);
         const label = str(action?.label);
-        const destructive = action?.destructive === true;
+        const destructive = action?.destructive === true || isDanger(action);
         const busy =
           this._amBusyRowAction !== null &&
           this._amBusyRowAction.row === rowIdentity &&
@@ -5889,6 +5912,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                 ${renderActionButton({
                   label: str(spec.confirmLabel) || "Confirm",
                   tone: "primary",
+                  destructive: isDanger(prompt.entry),
                   busy: prompt.busy,
                   onClick: () => this.confirmPrompt(),
                 })}
@@ -7071,6 +7095,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           icon: typeof entry.icon === "string" && entry.icon !== "" ? entry.icon : undefined,
           tone: "quiet",
           size: "sm",
+          destructive: isDanger(entry),
           busy: Boolean(this._amFieldActionBusy),
           onClick: () => this.onFieldAction(entry),
         })}</dd>`;
