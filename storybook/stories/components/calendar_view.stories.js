@@ -122,8 +122,17 @@ export const SwitchSize = {
   },
 };
 
+/** The size shown is told by its edge. The sizes to press are words alone, and underlined. */
 export const Week = {
   args: {...BASE, granularity: "week", granularities: ["month", "week", "day"]},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const line = async (label) => getComputedStyle(await findByText(surface, label)).textDecorationLine;
+    const edge = async (label) => getComputedStyle(await findByText(surface, label)).borderTopColor;
+    await expect(await line("Week")).toBe("none");
+    await expect(await edge("Week")).not.toBe(await edge("Month"));
+    await expect(await edge("Week")).not.toBe("rgba(0, 0, 0, 0)");
+  },
   parameters: parameters(
     state(
       {

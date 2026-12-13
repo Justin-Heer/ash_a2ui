@@ -76,6 +76,18 @@ export const Plain = {
   },
 };
 
+/** The open menu: its items are told by the menu around them, and have no line of their own. */
+export const MoreActions = {
+  args: {rowActions: [EDIT, VIEW, {...EDIT, label: "Copy", action: "copy"}, DESTROY], actionsLabel: "Actions"},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const more = await find(surface, '[data-a2ui-reveal="actions"]');
+    more.click();
+    const item = await find(surface, '[role="menuitem"]');
+    await expect(getComputedStyle(item).textDecorationLine).toBe("none");
+  },
+};
+
 /** A row action sends its envelope with the row's values filled in. */
 export const RowAction = {
   args: {rowActions: [EDIT, VIEW]},

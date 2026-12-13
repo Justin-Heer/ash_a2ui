@@ -1621,7 +1621,7 @@ export function defineEditableDocumentElement({
               (row) => html`<tr data-row=${row.key}>
                 ${row.cells.map((cell) => html`<td>${this.renderHole(cell, view)}</td>`)}
                 <td>${renderActionButton({
-                  label: html`<span aria-hidden="true">×</span><span class="sr-only">${view.removeRowLabel}</span>`,
+                  label: html`<span aria-hidden="true"><span class="am-glyph">×</span></span><span class="sr-only">${view.removeRowLabel}</span>`,
                   tone: "quiet",
                   size: "sm",
                   onClick: () => this.removeRow(rows.field, row.key),

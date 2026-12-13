@@ -223,7 +223,7 @@ A neobrutalist host, for instance, sets `--ash-admin-border-width: 2px`,
 ### Buttons
 
 The two catalogs draw their own buttons, so a theme sets two groups of tokens. No default changes what
-was drawn before the token existed.
+was drawn before the token existed, but one: since 3.61 a button that is words alone is underlined.
 
 | Admin catalog (3.59) | Default | Drives |
 | --- | --- | --- |
@@ -238,9 +238,9 @@ was drawn before the token existed.
 | `--ash-admin-button-quiet-background` / `-quiet-border` | `transparent` | the quiet button, which is words alone |
 | `--ash-admin-button-quiet-shadow` | `none` | its raise |
 | `--ash-admin-button-quiet-press-shadow` / `-quiet-press-transform` | its raise / `none` | while it is pressed |
-| `--ash-admin-button-quiet-decoration` (3.60) | `none` | the line of its words (a `text-decoration-line`) |
-| `--ash-admin-button-quiet-decoration-thickness` / `-quiet-underline-offset` (3.60) | `auto` | how thick that line is, and how far below the words |
-| `--ash-admin-button-quiet-hover-decoration-thickness` (3.60) | the thickness at rest | under the pointer |
+| `--ash-admin-button-quiet-decoration` (3.60) | `underline` since 3.61; `none` once the theme sets `-quiet-background` or `-quiet-border` | the line of its words (a `text-decoration-line`) |
+| `--ash-admin-button-quiet-decoration-thickness` / `-quiet-underline-offset` (3.60) | `1px` / `0.2em` | how thick that line is, and how far below the words |
+| `--ash-admin-button-quiet-hover-decoration-thickness` (3.60) | the thickness at rest when that is set, else `2px` | under the pointer |
 | `--ash-admin-destructive` / `-on-destructive` / `-destructive-hover` | `error` / `#ffffff` / `error-strong` | a red face, the words on it, and the face under the pointer |
 | `--ash-admin-destructive-text` | `destructive` | red words on the page |
 
@@ -249,9 +249,9 @@ was drawn before the token existed.
 | `--a2ui-button-quiet-box-shadow` | `none` | the raise of a row action or a pager button |
 | `--a2ui-button-quiet-press-box-shadow` / `-quiet-press-transform` | its raise / `none` | under the pointer and pressed |
 | `--a2ui-button-disabled-box-shadow` | the raise | a disabled button; `none` lays it flat |
-| `--a2ui-button-borderless-decoration` | `none` | the line of a `borderless` button's words (a `text-decoration-line`); under the pointer they are always underlined |
-| `--a2ui-button-borderless-decoration-thickness` / `-borderless-underline-offset` | `auto` / `2px` | how thick that line is, and how far below the words |
-| `--a2ui-button-borderless-hover-decoration-thickness` | the thickness at rest | under the pointer |
+| `--a2ui-button-borderless-decoration` | `underline` since 3.61 | the line of a `borderless` button's words (a `text-decoration-line`); under the pointer they are always underlined |
+| `--a2ui-button-borderless-decoration-thickness` / `-borderless-underline-offset` | `1px` / `2px` | how thick that line is, and how far below the words |
+| `--a2ui-button-borderless-hover-decoration-thickness` | the thickness at rest when that is set, else `2px` | under the pointer |
 | `--a2ui-button-danger-background` / `-danger-color` | `#b91c1c` / `#ffffff` | the face of a primary red button, and its words |
 | `--a2ui-button-danger-text` | the red face | the words of any other red button |
 
@@ -268,23 +268,19 @@ on the page itself.
 }
 ```
 
-A `borderless` Button, and the admin catalog's quiet one, are words alone, and a `borderless` one has the
-colour of the text around it. Where plain text sits beside them (the entries of a `:tree` in the basic
-catalog, a value and the button of its receipt) a reader cannot tell which words to press until the pointer is
-on them. A theme can underline them:
+A `borderless` Button, and the admin catalog's quiet one, are words alone. They are underlined, so that a
+reader knows them from the text beside them before the pointer is on them. A button with an edge or a ground has
+no line, and neither has a quiet button that the theme gave one, nor an item of an open menu. A theme that says
+it another way turns the line off:
 
 ```css
 :root {
-  --a2ui-button-borderless-decoration: underline;
-  --a2ui-button-borderless-decoration-thickness: 1px;
-  --a2ui-button-borderless-hover-decoration-thickness: 2px;
-  --ash-admin-button-quiet-decoration: underline;
-  --ash-admin-button-quiet-decoration-thickness: 1px;
-  --ash-admin-button-quiet-hover-decoration-thickness: 2px;
+  --a2ui-button-borderless-decoration: none;
+  --ash-admin-button-quiet-decoration: none;
 }
 ```
 
-A reference link (`link_buttons: true`) is underlined without them and has its own tokens
+A reference link (`link_buttons: true`) has its own line and its own tokens
 (`--a2ui-link-decoration`, `-decoration-thickness`, `-underline-offset` and their `-hover` forms).
 
 A host that draws the admin catalog's buttons itself (`renderActionButton(opts)`, a dependency of

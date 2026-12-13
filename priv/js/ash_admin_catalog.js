@@ -631,7 +631,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.60.0";
+export const ADMIN_CATALOG_VERSION = "3.61.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -6381,8 +6381,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       renderTurnButton(previous, enabled, direction) {
         return renderActionButton({
           label: previous
-            ? html`<span class="pager-chevron" aria-hidden="true">‹</span> Previous`
-            : html`Next <span class="pager-chevron" aria-hidden="true">›</span>`,
+            ? html`<span class="pager-chevron" aria-hidden="true"><span class="am-glyph">‹</span></span> Previous`
+            : html`Next <span class="pager-chevron" aria-hidden="true"><span class="am-glyph">›</span></span>`,
           tone: "quiet",
           size: "sm",
           disabled: !enabled,
@@ -8033,10 +8033,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             display: inline-flex;
             gap: var(--am-space-2xs, 2px);
           }
+          /* The other sizes are underlined, as words to press. */
           .cal-sizes .am-btn[aria-pressed="true"] {
             font-weight: var(--am-font-weight-semibold);
-            text-decoration: underline;
-            text-underline-offset: 0.25em;
+            border-color: currentColor;
+            text-decoration-line: none;
           }
           .cal-tools .cal-day {
             font-weight: var(--am-font-weight-semibold);
