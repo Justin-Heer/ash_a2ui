@@ -456,23 +456,25 @@ defmodule AshA2ui.DynamicTest do
                error_texts(%{
                  "resource" => "Minimal",
                  "components" => [%{"kind" => "table"}],
-                 "layout" => "wide"
+                 "page_header" => "wide"
                })
 
-      assert text =~ ~s(unknown spec key "layout")
+      assert text =~ ~s(unknown spec key "page_header")
     end
 
     test "the spec linter reports EVERY unknown top-level key, not just the first" do
-      assert [%Error{path: "layout", message: layout_message}, %Error{path: "theme"}] =
+      assert [%Error{path: "page_header", message: header_message}, %Error{path: "theme"}] =
                errors(%{
                  "resource" => "Minimal",
                  "components" => [%{"kind" => "table"}],
                  "theme" => "dark",
-                 "layout" => "wide"
+                 "page_header" => "wide"
                })
 
-      assert layout_message =~ ~s(unknown spec key "layout")
-      assert layout_message =~ "resource, title, components, queries, fields, actions, contexts"
+      assert header_message =~ ~s(unknown spec key "page_header")
+
+      assert header_message =~
+               "resource, title, components, queries, fields, actions, contexts, layout, document_pane"
 
       # Unknown keys never reach the parsed entities: a spec that carries
       # ONLY unknown keys still fails with the linter's error (not a
@@ -485,12 +487,11 @@ defmodule AshA2ui.DynamicTest do
       assert [text] = error_texts(%{"resource" => "Minimal", "components" => [%{}]})
       assert text =~ ~s(each component must declare a "kind")
 
-      # :chart is a supported kind now (the chart package): an incomplete
-      # chart fails the chart verifier, not the kind vocabulary.
+      # :chart is a supported kind: one without a source is asked for it.
       assert [text] =
                error_texts(%{"resource" => "Minimal", "components" => [%{"kind" => "chart"}]})
 
-      assert text =~ "a :chart component must declare an `action`"
+      assert text =~ "a chart names its source"
 
       assert [text] =
                error_texts(%{
@@ -498,7 +499,7 @@ defmodule AshA2ui.DynamicTest do
                  "components" => [%{"kind" => "sankey"}]
                })
 
-      assert text =~ "expected one of"
+      assert text =~ "kind must be one of"
     end
 
     test "rejects malformed names with the format rule" do
