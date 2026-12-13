@@ -199,6 +199,9 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
       const record = props.record && typeof props.record === "object" ? props.record : null;
       if (!record || str(record.id) !== chosen) return say("unread", {before: str(words.unread)});
 
+      // A value that the reader may not see has a word in its place, which is neither a name nor an address.
+      const read = (key) => (record._masked?.[key] === undefined ? str(record[key]).trim() : "");
+
       const actions = (Array.isArray(props.actions) ? props.actions : [])
         .filter((act) => act && typeof act === "object")
         .map((act) => ({
@@ -207,13 +210,13 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
           variant: act.variant || "secondary",
           danger: isDanger(act),
           title: act.title || null,
-          href: act.href ? str(record[act.href]) || null : null,
+          href: act.href ? read(act.href) || null : null,
           entry: act.action || null,
           offered: act.visible ? record[act.visible] === true : true,
           busy: this._amBusyAction === act.name,
         }))
         .filter((act) => act.offered && (act.entry || act.href));
-      const name = str(record[props.label]).trim();
+      const name = read(props.label);
       if (name === "") return say("unnamed", {before: str(words.unnamed)}, actions);
       return say("chosen", around(str(actions.length > 0 ? words.on : words.idle), name), actions);
     }

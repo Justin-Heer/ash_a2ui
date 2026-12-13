@@ -73,6 +73,37 @@ defmodule AshA2ui.PinnedActsTest.PlainUI do
   end
 end
 
+defmodule AshA2ui.PinnedActsTest.HiddenUI do
+  @moduledoc "A bar whose name a field policy hides from all but an administrator."
+
+  use AshA2ui.Standalone
+
+  a2ui do
+    for_resource AshA2ui.Test.SecureLease
+    surface_id "lease_acts"
+
+    context :lease do
+      resource AshA2ui.Test.SecureLease
+      option_label :name
+      picker false
+    end
+
+    pinned_acts do
+      context :lease
+      label :rate
+
+      act :change do
+        run :update
+      end
+    end
+
+    component :detail, :facts do
+      context :lease
+      fields [:name]
+    end
+  end
+end
+
 defmodule AshA2ui.PinnedActsTest do
   @moduledoc """
   The acts of a page that stay in view (`pinned_acts`, admin catalog 3.73):
@@ -89,8 +120,8 @@ defmodule AshA2ui.PinnedActsTest do
   alias Ash.DataLayer.Ets
   alias AshA2ui.{ActionHandler, Info, Manifest}
   alias AshA2ui.Gettext.Metadata
-  alias AshA2ui.PinnedActsTest.{DossierUI, PlainUI}
-  alias AshA2ui.Test.{Dossier, Messages, SchemaHelper}
+  alias AshA2ui.PinnedActsTest.{DossierUI, HiddenUI, PlainUI}
+  alias AshA2ui.Test.{Dossier, Messages, SchemaHelper, SecureLease}
 
   @manager %{id: "m1", role: :manager}
   @clerk %{id: "c1", role: :clerk}
@@ -207,6 +238,24 @@ defmodule AshA2ui.PinnedActsTest do
       closed = Ash.update!(dossier, %{state: :closed}, authorize?: false)
       {_components, model} = surface(DossierUI, closed)
       assert model["detail"]["dossier"]["_pinned_act_finish"] == false
+    end
+
+    test "knows that a name is hidden, and does not send it" do
+      lease =
+        Ash.create!(SecureLease, %{name: "Quay", rate: Decimal.new(4711)}, authorize?: false)
+
+      on_exit(fn -> Ets.stop(SecureLease) end)
+      state = %{"lease" => %{"search" => "", "value" => lease.id}}
+
+      {_components, model} = surface(HiddenUI, nil, context_state: state)
+      record = model["detail"]["lease"]
+      assert is_binary(record["_masked"]["rate"])
+      refute inspect(model) =~ "4711"
+
+      {_components, model} =
+        surface(HiddenUI, nil, context_state: state, actor: %{id: "a", role: :admin})
+
+      refute Map.has_key?(model["detail"]["lease"], "_masked")
     end
 
     test "has the library's words when nothing is chosen and the surface has none" do

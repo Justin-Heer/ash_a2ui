@@ -88,6 +88,19 @@ export const NameNotKnown = {
     says(canvasElement, "Acts on the chosen record. Its name is not known.", ["pdf", "send_back", "approve"]),
 };
 
+/** A hidden value has a word in its place: it is not the name, and the hidden address is not one. */
+export const NameHidden = {
+  args,
+  parameters: holding(
+    record({
+      number: "Hidden",
+      pdf_url: "Hidden",
+      _masked: {number: "You do not have access to this value.", pdf_url: "You do not have access to this value."},
+    }),
+  ),
+  play: ({canvasElement}) => says(canvasElement, "Acts on the chosen record. Its name is not known.", ["send_back", "approve"]),
+};
+
 /** What is chosen was not read: no button, which would be run on something else. */
 export const NotRead = {
   args,
