@@ -138,7 +138,7 @@ const signs = (surface) =>
     expect(element.querySelector("[title]").title).toContain(textOf(word));
     expect(getComputedStyle(sign.querySelector("svg")).fill, "a sign is lines").toBe("none");
     const mark = element.querySelector('[data-mark="authorized"]');
-    if (mark) expect(mark.getBoundingClientRect().right - sign.getBoundingClientRect().right, "it is beside the notch").toBeGreaterThanOrEqual(8);
+    if (mark) expect(mark.getBoundingClientRect().right - sign.getBoundingClientRect().right, "it is beside the notch").toBeGreaterThanOrEqual(11);
     return sign.dataset.sign;
   });
 const legends = (surface) => part(surface, ".legend").map((list) => [...list.children].map((item) => textOf(item).replace(/ ?: ?$/, "")));
