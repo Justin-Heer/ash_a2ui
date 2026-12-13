@@ -3,7 +3,8 @@ defmodule AshA2ui.PageHeader.Action do
   Target struct for a `page_header`'s `header_action` entity: a header
   button, a link (`href`) or an update action of the record (`run`). `refusals`
   and `effects` are not declared here: they are filled with the rules of that action
-  (`AshA2ui.Refusal`) and with the preview that its `action` declares (`AshA2ui.Effects`).
+  (`AshA2ui.Refusal`) and with the preview that its `action` declares (`AshA2ui.Effects`). Only an
+  `act` of `pinned_acts` can have a `key` (`AshA2ui.Keys`).
   """
 
   defstruct [
@@ -15,6 +16,7 @@ defmodule AshA2ui.PageHeader.Action do
     :title,
     :tone,
     :effects,
+    :key,
     variant: :secondary,
     refusals: [],
     __spark_metadata__: nil
@@ -30,6 +32,7 @@ defmodule AshA2ui.PageHeader.Action do
           variant: :primary | :secondary | :quiet,
           tone: :danger | nil,
           refusals: [AshA2ui.Refusal.rule()],
-          effects: atom | nil
+          effects: atom | nil,
+          key: String.t() | nil
         }
 end

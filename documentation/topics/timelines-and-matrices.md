@@ -202,9 +202,9 @@ that shows more than is known. These are `unknown`, whatever their record says:
 An empty value whose mark is another than `unknown` says "No value". A value
 with a mark that nobody knows is drawn `unknown` as well.
 
-- The admin catalog draws one table, whose headers stay in sight. A matrix
-  with receipts has one tab stop: the arrow keys, Home and End move between
-  the cells, Enter opens the receipt of the one that has the focus. The marks
+- The admin catalog draws one table, whose headers stay in sight. It has one
+  tab stop: the arrow keys, Home and End move between the cells, and with
+  receipts Enter opens that of the cell that has the focus. The marks
   are small, so each that is in the matrix is under it with its word.
   `--ash-admin-matrix-height` is how high it gets before it scrolls.
   On paper it does not scroll: its header is on every page, and the columns

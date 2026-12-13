@@ -28,6 +28,8 @@ defmodule AshA2ui.Action do
   * `effects` names the calculation that says what the action will do, shown
     before it is confirmed (`AshA2ui.Effects`); `nil` (the default) asks for
     nothing.
+  * `key` is the letter that presses the action's button on the row that has the
+    focus (`AshA2ui.Keys`); `nil` (the default) gives it none.
   * `via` delegates a row action to a host-provided function instead of
     running the mapped Ash action directly: the row button still emits the
     ordinary `invoke` event, but the handler calls
@@ -47,6 +49,7 @@ defmodule AshA2ui.Action do
     :confirm,
     :tone,
     :effects,
+    :key,
     prompt_fields: [],
     prompt_options: [],
     visible_when: [],
@@ -65,6 +68,7 @@ defmodule AshA2ui.Action do
           via: {module, atom, [term]} | nil,
           confirm: :destructive | nil,
           tone: :danger | nil,
-          effects: atom | nil
+          effects: atom | nil,
+          key: String.t() | nil
         }
 end

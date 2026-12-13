@@ -8,10 +8,11 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.77.0",
+        "version": "3.78.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.75.0": "Additive: effects on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: the button asks first, in the confirmation dialog, which shows what the act will do to the record. The dialog asks for it when it opens, with an act_effects call that carries the context of the press and its name under of, and is answered with {known: true, effects: [text]} or {known: false, why: text}. Only an empty effects list says that there is nothing more. Any other answer, a failure and no answer are drawn as not known, with unknown. A renderer that ignores it runs the act on press, as before. The catalogId is unchanged.",
+          "3.78.0": "Additive: key on an action of pinnedActs and on a rowActions entry of a dataGrid, a letter that presses the button, and shortcutSheet, the list of those keys with the switch that turns them off, which entityPage names in shortcuts. They work only where the button is shown and can be pressed, not while the person types and not with a dialog open. Every matrixGrid is a grid with one tab stop, also without receipts: the arrows, Home and End move between its cells. The catalog id is unchanged.",
           "3.77.0": "Additive: a list whose rows are quieter. rowClick of a dataGrid: iconPosition only draws the icon of the inline button in place of its label, which stays its accessible name; shown focus keeps the button out of sight until it has the focus. gaugePlace foot on a column draws the assurance and the disagreement of a row's title at the foot of its row, as wide as the row. mark may be none, for a record that says that its value has none; a mark that is not there stays unknown. Tokens of the theme: row-open-edge-width and row-open-edge-ink. A renderer that ignores them draws the icon beside the label, the button, the gauges under the title, and an unknown mark. The catalogId is unchanged.",
           "3.76.0": "Additive: sign on a column of dataGrid and on fieldDisplay binds to the yes or the no that a value is, or tells of: {sign, label, own}. mark may carry sign, the yes or the no that its words say, where a host has words of its own for it. Each draws a tick or a cross. The label of a mark may be the host's words: alone for admitted and authorized, after the mark's own for every other. Tokens of the theme: mark-no-ink and mark-no-ground, matrix-header-align, matrix-cell-align and matrix-row-font-weight. A surface that declares none is drawn as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.74.0": "Additive: refusal on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: where the record says what speaks against the act, as a list of words. An empty list is the only answer that lets the button run it. With anything else the button stays in its place and in the tab order, is announced as not available with the words, and only shows them when it is pressed. A renderer that ignores it draws a button that the server refuses. The catalogId is unchanged.",
@@ -134,6 +135,10 @@
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "Ids of the page body components, in order."
+        },
+        "shortcuts": {
+          "$ref": "common_types.json#/$defs/ComponentId",
+          "description": "Optional (3.78): the id of the shortcutSheet component, drawn after the page's last row and over its pinned acts (not among the children)."
         },
         "pinned": {
           "$ref": "common_types.json#/$defs/ComponentId",
@@ -1044,6 +1049,11 @@
                 },
                 "required": ["path", "label", "unknown"],
                 "additionalProperties": false
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z]$",
+                "description": "Optional (3.78): the letter that presses this button while it is shown and can be pressed. On the row that the focus is in."
               },
               "effects": {
                 "type": "object",
@@ -2387,6 +2397,90 @@
         }
       ]
     },
+    "shortcutSheet": {
+      "type": "object",
+      "description": "Additive (3.78): the keys of the acts that the surface was sent with, behind a button and the key ?, and the switch that turns single keys off in this browser (WCAG 2.1.4). It is sent only where an act has a key, and the entityPage names it in shortcuts. Every word is the server's.",
+      "properties": {
+        "component": {
+          "const": "shortcutSheet"
+        },
+        "groups": {
+          "type": "array",
+          "description": "The keys by what they act on.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "keys": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z]$"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "label",
+              "keys"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "strings": {
+          "type": "object",
+          "description": "open: the button. title and where: the heading and the line under it. use: the switch. off: what is said while the keys are off. close: the button that closes the list.",
+          "properties": {
+            "open": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "where": {
+              "type": "string"
+            },
+            "use": {
+              "type": "string"
+            },
+            "off": {
+              "type": "string"
+            },
+            "close": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "open",
+            "title",
+            "where",
+            "use",
+            "off",
+            "close"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "component",
+        "groups",
+        "strings"
+      ]
+    },
     "pinnedActs": {
       "type": "object",
       "description": "Additive (3.73): the acts of a page that stay in view, and the last thing in the entityPage that names it in pinned. A bar that sticks to the bottom of the window and names the record that its buttons act on. While nothing is chosen, or what is chosen was not read (record.id is not chosen), it says so and has no buttons. It never covers the control that has the focus, and is not pinned where it would take more than a third of the window. Every word is the server's.",
@@ -2455,6 +2549,11 @@
                 },
                 "required": ["path", "label", "unknown"],
                 "additionalProperties": false
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z]$",
+                "description": "Optional (3.78): the letter that presses this button while it is shown and can be pressed. On the whole page, while a record is chosen."
               },
               "effects": {
                 "type": "object",
@@ -3853,7 +3952,7 @@
       "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
     },
     "anyComponent": {
-      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/pinnedActs"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}, {"$ref": "#/components/matrixGrid"}]
+      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/pinnedActs"}, {"$ref": "#/components/shortcutSheet"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}, {"$ref": "#/components/matrixGrid"}]
     },
     "anyFunction": {
       "oneOf": [

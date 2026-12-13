@@ -384,6 +384,35 @@ can have effects that are not shown. The reader can still confirm it then. `AshA
 
 The dialog does not refuse anything. What must not be done yet is for `AshA2ui.Refusal`.
 
+## A key for an act
+
+For people who decide on one record after another, an act can have a key:
+
+```elixir
+action :approve do
+  key "v"          # on the row that has the focus
+end
+
+pinned_acts do
+  context :invoice
+  label :number
+
+  act :send_back do
+    run :send_back
+    key "b"        # on the chosen record, wherever the focus is
+  end
+end
+```
+
+The key presses the button. What the button asks, shows or refuses is the same, and where there is no button there is no
+key. Nothing happens while the person types or while a dialog is open. A key is one letter from a to z, and two acts of
+a surface cannot have the same one. `a` opens the menu of a row's other actions, and anything with a modifier belongs to
+the browser, the shell or a screen reader: those do not compile, and the message says why.
+
+After its last row the page gets a button, "Keyboard shortcuts", that lists the keys. `?` opens the same list. In it a
+person turns the keys off, for this browser, which somebody who speaks to their computer needs (WCAG 2.1.4).
+`AshA2ui.Keys` has the rules. The basic catalog has no keys.
+
 ## `row_actions` is the allowlist
 
 This is the load-bearing security property of the DSL:

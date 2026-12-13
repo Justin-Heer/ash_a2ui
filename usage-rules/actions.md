@@ -356,6 +356,14 @@ end
   itself uses, and return `nil` for "could not find out": `[]` tells the
   reader that nothing else happens. Never use it to refuse: that is
   `AshA2ui.Refusal`. Not with `prompt_fields`.
+- An act that people run on one record after another can have a key (admin
+  catalog 3.78): `key "v"` on the `action` of a table's row action, where it is
+  for the row that has the focus, or on an `act` of `pinned_acts`, where it is for
+  the chosen record. It presses the button, so everything that the button does
+  stays. One letter from a to z, not `a`, and one act each. The page lists its
+  keys under `?`, with a switch that turns them off. See `AshA2ui.Keys`.
+  - ❌ Listen for keys in a hook of your own: it runs an act that the page refuses,
+    and nobody can turn it off.
 - `visible_when` is simple ANDed equality on public attributes or
   expression calculations (`nil` = is_nil, list = membership) —
   deliberately not a rules engine. Rendering hides the button per row in

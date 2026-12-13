@@ -4300,9 +4300,24 @@ defmodule AshA2ui do
           run :approve
           visible :awaiting_approval?
           variant :primary
+          key "v"
         end
         """
-      ]
+      ],
+      schema:
+        @header_action.schema ++
+          [
+            key: [
+              type: :string,
+              doc: """
+              A letter from a to z that presses this button of the bar (admin
+              catalog 3.78). It does what the button does, and works only while that is
+              shown and can be pressed, not while the person types or has a dialog open.
+              The page then lists its keys under `?`, where they can be turned off. Two
+              acts of a surface cannot have the same key. See `AshA2ui.Keys`.
+              """
+            ]
+          ]
   }
 
   @pinned_acts %Spark.Dsl.Entity{
@@ -5404,6 +5419,12 @@ defmodule AshA2ui do
       end
       """,
       """
+      action :approve do
+        # V presses the button of the row that has the focus.
+        key "v"
+      end
+      """,
+      """
       action :reject do
         # A red button. It asks for nothing more: `confirm` does that.
         tone :danger
@@ -5539,6 +5560,16 @@ defmodule AshA2ui do
         is hidden from the reader or is no list is said to be not known. Not
         with `prompt_fields`, whose prompt is the confirmation. See
         `AshA2ui.Effects`.
+        """
+      ],
+      key: [
+        type: :string,
+        doc: """
+        A letter from a to z that presses this button of the row that has the focus (admin
+        catalog 3.78). It does what the button does, and works only while that is
+        shown and can be pressed, not while the person types or has a dialog open.
+        The page then lists its keys under `?`, where they can be turned off. Two
+        acts of a surface cannot have the same key. See `AshA2ui.Keys`.
         """
       ],
       via: [
@@ -5742,7 +5773,8 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifyReceipts,
     AshA2ui.Verifiers.VerifyMarks,
     AshA2ui.Verifiers.VerifyRefusals,
-    AshA2ui.Verifiers.VerifyEffects
+    AshA2ui.Verifiers.VerifyEffects,
+    AshA2ui.Verifiers.VerifyActKeys
   ]
 
   @moduledoc """

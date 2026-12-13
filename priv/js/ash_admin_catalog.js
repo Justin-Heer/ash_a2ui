@@ -191,6 +191,8 @@ import {meterEntry, valueMeter} from "./ash_admin_meter.js";
 import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
 // 3.73: the acts pinned to the bottom of a page.
 import {definePinnedActsElement} from "./ash_admin_pinned_acts.js";
+// 3.78: the keys of acts, and the sheet that lists them.
+import {defineShortcutSheetElement, keyHolders, keyOf, press, shownKey} from "./ash_admin_keys.js";
 // 3.74: why an act cannot be done now.
 import {refusals} from "./ash_admin_refusal.js";
 // 3.75: what an act will do, before it is confirmed.
@@ -647,7 +649,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.77.0";
+export const ADMIN_CATALOG_VERSION = "3.78.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -759,6 +761,7 @@ const TAGS = {
   fileUpload: "ash-admin-file-upload",
   stepBar: "ash-admin-step-bar",
   pinnedActs: "ash-admin-pinned-acts",
+  shortcutSheet: "ash-admin-shortcut-sheet",
 };
 
 /** Basic input kinds this catalog replaces with a11y-hardened elements. */
@@ -1033,6 +1036,8 @@ export function buildSchemas(basicCatalog = null) {
       flow: Str.optional(),
       // 3.73: the id of the pinnedActs component, the last thing in the page.
       pinned: Str.optional(),
+      // 3.78: the id of the shortcutSheet component, after the last row.
+      shortcuts: Str.optional(),
       weight: Num.optional(),
     }),
 
@@ -1391,6 +1396,13 @@ export function buildSchemas(basicCatalog = null) {
       chosen: DynamicValueSchema.nullable().optional(),
       label: Str,
       actions: ArrayOf(RecordAny),
+      strings: RecordAny,
+      weight: Num.optional(),
+    }),
+
+    // 3.78: the keys of the page's acts, as {label, keys: [{key, label}]}.
+    shortcutSheet: EmptyObject.extend({
+      groups: ArrayOf(RecordAny),
       strings: RecordAny,
       weight: Num.optional(),
     }),
@@ -1943,10 +1955,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
    *                  `onClick`, which shows and says the reasons and sends nothing
    *   describedBy    the id of those reasons, beside the button, for its
    *                  `aria-describedby`
+   *   shortcut       undefined, or the key that presses the button (3.78), for its
+   *                  `aria-keyshortcuts`
+   *   showShortcut   boolean (3.78); the key is also drawn after the label
    *   onClick        (event) => void, called for an enabled button
    */
   function stockActionButton(opts) {
-    const {label, tone = "default", destructive = false, size = "md", busy, disabled = false, pressed, primaryAction = false, hasPopup = false, expanded = false, menuItem = false, revealKey, icon, iconPosition, unavailable = false, describedBy, onClick} = opts;
+    const {label, tone = "default", destructive = false, size = "md", busy, disabled = false, pressed, primaryAction = false, hasPopup = false, expanded = false, menuItem = false, revealKey, icon, iconPosition, unavailable = false, describedBy, shortcut, showShortcut = false, onClick} = opts;
     // 3.35: an icon beside the label (decorative), only with a position.
     const paths = ["leading", "trailing", "only"].includes(iconPosition) ? cellIcon(icon) : null;
     const alone = iconPosition === "only" && Boolean(paths) && typeof label === "string" && label !== "";
@@ -1975,13 +1990,17 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       aria-haspopup=${hasPopup ? "menu" : nothing}
       aria-expanded=${hasPopup ? (expanded ? "true" : "false") : nothing}
       role=${menuItem ? "menuitem" : nothing}
+      aria-keyshortcuts=${shortcut ? shortcut.toUpperCase() : nothing}
       data-a2ui-reveal=${revealKey || nothing}
       @click=${onClick}
     >
       ${busy === true ? html`<span class="am-spinner" aria-hidden="true"></span>` : nothing}
-      ${iconPosition === "leading" || (alone && busy !== true) ? drawnIcon : nothing}${alone ? nothing : label}${iconPosition === "trailing" ? drawnIcon : nothing}
+      ${iconPosition === "leading" || (alone && busy !== true) ? drawnIcon : nothing}${alone ? nothing : label}${iconPosition === "trailing" ? drawnIcon : nothing}${shortcut && showShortcut ? renderKey(shortcut) : nothing}
     </button>`;
   }
+
+  /** 3.78: the key of a button, beside its words. Its button says it to a screen reader. */
+  const renderKey = (key) => html`<kbd aria-hidden="true">${key.toUpperCase()}</kbd>`;
 
   /**
    * Every button the catalog draws for an action goes through here, so a
@@ -2248,6 +2267,16 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     component._ask.open({effects: act.effects, label: act.label, destructive: act.danger, spec, run});
   };
 
+  defineShortcutSheetElement({
+    A2uiLitElement,
+    A2uiController,
+    api: adminApis.shortcutSheet,
+    tag: TAGS.shortcutSheet,
+    lit,
+    styles: [shared, buttons],
+    str,
+    renderActionButton,
+  });
   definePinnedActsElement({
     A2uiLitElement,
     A2uiController,
@@ -2262,6 +2291,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       renderActionButton,
       renderRefusable,
       buttonLinkClass,
+      renderKey,
       send(component, act) {
         const spec = adminActionSpec(act.entry);
         if (spec) runAct(component, act, spec);
@@ -3041,7 +3071,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           ${props.nav
             ? html`<div class="page-with-nav">${this.renderNav(props.nav)} ${this.renderBody(props)}</div>`
             : this.renderBody(props)}
-          ${childRefs([props.pinned]).map((ref) => this.renderNode(ref))}
+          ${childRefs([props.shortcuts, props.pinned]).map((ref) => this.renderNode(ref))}
         `;
       }
 
@@ -4616,6 +4646,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
       connectedCallback() {
         super.connectedCallback();
+        keyHolders.add(this);
         this._amCompact = false;
         this._amColumns = null;
         this._amResize = new ResizeObserver(() => this.refit());
@@ -4624,6 +4655,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
       disconnectedCallback() {
         super.disconnectedCallback();
+        keyHolders.remove(this);
         dropActionBusySubscriptions(this);
         this.unwatchSort();
         this.unwatchCurrent();
@@ -5976,6 +6008,27 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
 
       /** `place` tells the buttons of a row's card from those of its table row: the grid draws both, and shows one. */
+      /** 3.78: what presses the act whose key is `letter`, on the row that the focus is in, or null. */
+      pressFor(letter, path) {
+        const id = path.find((each) => each?.dataset?.a2uiRowId !== undefined && path.includes(this))?.dataset.a2uiRowId;
+        if (id === undefined) return null;
+        const {rows = [], rowActions = []} = this.controller?.props ?? {};
+        const row = rows.find((each, index) => this.rowIdentity(each, index) === id);
+        if (!row || !rowActions.some((action) => keyOf(action) === letter && rowActionVisible(action, row))) return null;
+        const button = () =>
+          [...this.renderRoot.querySelectorAll(`[data-a2ui-key="${letter}"] [data-am-button]`)].find(
+            (each) => each.closest("[data-a2ui-row-id]")?.dataset.a2uiRowId === id,
+          );
+        return async () => {
+          // One that is in the row's menu is pressed there, so that it can say why it is refused.
+          if (!button()) {
+            this.openRowMenu(id);
+            await this.updateComplete;
+          }
+          press(button());
+        };
+      }
+
       renderRowActions(row, index, rowActions, place = "row") {
         const rowIdentity = this.rowIdentity(row, index);
         const offered = rowActions.filter((action) => rowActionVisible(action, row));
@@ -6049,6 +6102,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           role=${menuItem ? "none" : nothing}
           class="row-action"
           data-a2ui-action=${rowActionKey(action)}
+          data-a2ui-key=${keyOf(action) ?? nothing}
           >${renderRefusable(
             {
               refusal: action?.refusal,
@@ -6059,7 +6113,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                 this.onRowAction(action, index);
               },
             },
-            (opts) => renderActionButton({label, tone: "quiet", size: "sm", destructive, busy, menuItem, ...opts}),
+            (opts) => renderActionButton({label, tone: "quiet", size: "sm", destructive, busy, menuItem, shortcut: shownKey(action) ?? undefined, ...opts}),
           )}</span
         >`;
       }

@@ -10,10 +10,11 @@
  * is drawn as unknown, and so is a cell of a marked matrix that comes without its mark.
  *
  * It is one `<table>` with a header for each column and each row, which stay in sight while
- * the cells scroll under them. A matrix with receipts is a WAI-ARIA grid: one cell is in the
- * tab order, the arrows, Home and End move between the cells, and Enter or Space opens the
- * receipt of the one that has the focus. One without has nothing to press, and what scrolls is
- * in the tab order.
+ * the cells scroll under them. It is a WAI-ARIA grid (3.78, before only with receipts): one cell
+ * is in the tab order, the arrows, Home and End move between the cells, and Control with Home or
+ * End goes to the first or the last. With receipts, Enter or Space opens that of the cell that has
+ * the focus. One that has no cells yet has nothing to move between, and what scrolls is in the
+ * tab order.
  *
  * The marks are drawn small, their words being their names and tooltips, so the ones that are
  * in the matrix are said once more under it, for paper and for fingers.
@@ -287,7 +288,7 @@ export function defineMatrixElement({
     updated(changed) {
       super.updated(changed);
       if (this.props) applyWeight(this, this.props);
-      if (this.receipts) this.rest();
+      this.rest();
     }
 
     get receipts() {
@@ -324,8 +325,8 @@ export function defineMatrixElement({
       const at = this.placeOf(event);
       if (!at || event.altKey || event.metaKey || event.shiftKey) return;
       if (event.key === "Enter" || event.key === " ") {
-        // On the button the browser presses it.
-        if (event.target.localName !== "td") return;
+        // On the button the browser presses it. Without one, Space scrolls.
+        if (!this.receipts || event.target.localName !== "td") return;
         event.preventDefault();
         this.openReceipt(this._state.rows[at[0]]?.cells[at[1]]?.address);
         return;
@@ -357,8 +358,7 @@ export function defineMatrixElement({
       const {props, _state: state} = this;
       if (!props || state.rows.length === 0) return nothing;
       const label = text(props.label) || nothing;
-      // Where every cell can have a button it is a grid, and the keys move in it.
-      const grid = this.receipts;
+      const grid = state.rows.some((row) => row.cells.length > 0);
       return html`<div
           class="region"
           role=${grid ? nothing : "region"}
@@ -381,7 +381,7 @@ export function defineMatrixElement({
                 (row) =>
                   html`<tr>
                     <th scope="row"><span class="words">${row.heading}</span></th>
-                    ${row.cells.map((cell, index) => this.renderCell(cell, row.heading, state.columns[index], grid))}
+                    ${row.cells.map((cell, index) => this.renderCell(cell, row.heading, state.columns[index]))}
                   </tr>`,
               )}
             </tbody>
@@ -390,11 +390,11 @@ export function defineMatrixElement({
         ${this.renderLegend(state)}`;
     }
 
-    renderCell(cell, row, column, grid) {
+    renderCell(cell, row, column) {
       const value = this.renderValue(cell, this._state);
-      return html`<td tabindex=${grid ? "-1" : nothing}>
+      return html`<td tabindex="-1">
         <div class="cell">
-          ${renderGauged(cell.gauges, value, {inline: true})}${grid && cell.address !== ""
+          ${renderGauged(cell.gauges, value, {inline: true})}${this.receipts && cell.address !== ""
             ? renderReceiptButton({...this.props.receipt, label: `${text(this.props.receipt.label)}: ${row}, ${column}`}, () =>
                 this.openReceipt(cell.address),
               )
