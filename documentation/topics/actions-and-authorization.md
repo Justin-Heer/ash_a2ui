@@ -337,6 +337,32 @@ Note `visible_when` is a UX affordance layered *inside* the `row_actions`
 allowlist — it narrows when an allowlisted action applies, and Ash policies
 remain the real authorization boundary.
 
+## An action that cannot be run yet (`AshA2ui.Refusal`)
+
+`visible_when` hides an action. One that is the reader's to run, and cannot be run yet, says why instead (admin catalog
+3.74). The reasons come from the action itself:
+
+```elixir
+update :approve do
+  validate {AshA2ui.Refusal, reasons: :approval_reasons}
+end
+
+calculations do
+  # [] when nothing speaks against it, else ["The delivery is not confirmed.", ...]
+  calculate :approval_reasons, {:array, :string}, MyApp.ApprovalReasons, public?: true
+end
+```
+
+The action refuses while there is a reason, whoever runs it. Each surface that has the action in its `row_actions`, its
+`page_header` or its `pinned_acts` reads the same calculation and needs no declaration. The button stays, is reached with
+the keyboard, is announced as not available with its reasons, and only shows them when it is pressed.
+
+Only an empty list lets the action run. `nil`, anything that is no list and a failure mean that it is not known, and
+refuse it. Put `:withheld` in the place of a reason that the reader may not know. `AshA2ui.Refusal` has the rules for
+fields that a policy hides, and
+[ADR 0041](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0041-the-rule-that-refuses-an-act-says-why.md) the
+reasons.
+
 ## `row_actions` is the allowlist
 
 This is the load-bearing security property of the DSL:

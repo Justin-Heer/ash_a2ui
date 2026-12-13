@@ -335,6 +335,20 @@ end
   pre-filled as `""`. The field, read action and argument are
   compile-verified, and the read action must require no other argument
   without a default.
+- An action that is the reader's and cannot be run yet says why (admin
+  catalog 3.74): `validate {AshA2ui.Refusal, reasons: :approval_reasons}` on
+  the update or destroy action, with a calculation that returns a list of
+  complete sentences. The action refuses while there is one, and the buttons
+  of `row_actions`, `page_header` and `pinned_acts` show the same list. Never
+  write a second condition for the page, and never use `visible_when` for
+  "not yet": it hides the act and with it what is missing.
+  - Return `[]` only when nothing speaks against it. Return `nil` for "could
+    not find out": it refuses.
+  - A calculation gets hidden fields as they are. One in its `load` hides all
+    of its reasons from a reader who may not see it, and refuses the action
+    for them. To let them run it, read the field in the calculation with
+    `context.actor`, and return `:withheld` for a reason that names it.
+  - No `where` on the rule, and none on an action that a table runs with `via`.
 - `visible_when` is simple ANDed equality on public attributes or
   expression calculations (`nil` = is_nil, list = membership) —
   deliberately not a rules engine. Rendering hides the button per row in

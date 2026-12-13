@@ -12,6 +12,17 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: why an act cannot be done now (admin catalog 3.74.0)
+
+- `AshA2ui.Refusal`, a validation for an update or destroy action: `validate {AshA2ui.Refusal, reasons:
+  :approval_reasons}`. The calculation returns what speaks against the act, in words. While it returns anything but an
+  empty list, the action refuses with them, whoever runs it.
+- A surface that offers such an action, as a row action, a `header_action` or an `act` of `pinned_acts`, keeps its
+  button and gives the same reasons. There is nothing to declare. The button is reached with the keyboard and announced
+  with its reasons, and pressing it only shows them. `visible_when` and `visible` still hide an act. See ADR 0041.
+- A reason can be `:withheld`, and one that depends on a field that the reader may not see is not shown to them.
+- Tokens: `--ash-admin-refused-ink`, `-ground` and `-edge`. `renderActionButton` gets `unavailable` and `describedBy`.
+
 ### Added: the acts of a page that stay in view (admin catalog 3.73.0)
 
 - `pinned_acts`, a bar at the bottom of a page with the `act`s of the record of a `context`. It names the record by its

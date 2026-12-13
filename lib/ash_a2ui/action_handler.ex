@@ -6084,6 +6084,9 @@ defmodule AshA2ui.ActionHandler do
   defp leaf_messages(%{fields: [_ | _]}, _l10n), do: []
   defp leaf_messages(message, _l10n) when is_binary(message), do: [message]
 
+  defp leaf_messages(%AshA2ui.Refusal.Refused{reasons: r}, l10n),
+    do: AshA2ui.Refusal.words(r, l10n)
+
   defp leaf_messages(%UnknownError{error: message} = error, _l10n)
        when is_binary(message) do
     if String.starts_with?(message, ["** (", "unknown error: "]),

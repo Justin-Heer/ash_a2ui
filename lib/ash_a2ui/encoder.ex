@@ -1713,6 +1713,7 @@ defmodule AshA2ui.Encoder do
       "visible" => "_header_action_#{action.name}",
       "action" => %{"label" => action.label, "action" => "page_action", "context" => context}
     }
+    |> put_refusal(action.run, action.refusals, view)
     |> put_tone(action.tone)
     |> maybe_put("title", action.title)
   end
@@ -2566,11 +2567,23 @@ defmodule AshA2ui.Encoder do
         |> put_tone(setting && setting.tone)
         |> maybe_destructive(view, action, setting)
         |> put_visible_path(setting, action)
+        |> put_refusal(action, refusals(table, action), view)
         |> put_admin_prompt(view, table, action, setting, sfx)
       end)
 
     view_entries ++ select_context_entries(view, table) ++ edit_entries ++ declared_entries
   end
+
+  defp refusals(table, action) do
+    case List.keyfind(Map.get(table, :refusals, []), action, 0) do
+      {_action, rules} -> rules
+      nil -> []
+    end
+  end
+
+  # Catalog 3.74: where the record says why the action cannot be run on it.
+  defp put_refusal(button, action, rules, view),
+    do: maybe_put(button, "refusal", AshA2ui.Refusal.wire(action, rules, view.l10n))
 
   # The master/detail row button (`select_context`): the same
   # `context_select` envelope the basic composition's per-row button
@@ -8391,6 +8404,7 @@ defmodule AshA2ui.Encoder do
 
     row
     |> Map.merge((table && AshA2ui.Conditions.row_visibility(view, table, record)) || %{})
+    |> Map.merge(AshA2ui.Refusal.row_data(table, record, view.l10n))
     |> Map.merge(
       AshA2ui.RowLayout.badge_data(table && table.component.row_layout, record, view.l10n)
     )

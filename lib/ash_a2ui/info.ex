@@ -379,7 +379,8 @@ defmodule AshA2ui.Info do
   """
   @spec view_only(ResolvedView.t()) :: ResolvedView.t()
   def view_only(%ResolvedView{} = view) do
-    tables = Enum.map(view.tables, &Map.merge(&1, %{row_actions: [], bulk_actions: []}))
+    tables =
+      Enum.map(view.tables, &Map.merge(&1, %{row_actions: [], refusals: [], bulk_actions: []}))
 
     header =
       view.page_header &&

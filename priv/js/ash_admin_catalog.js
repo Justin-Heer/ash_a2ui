@@ -191,6 +191,8 @@ import {meterEntry, valueMeter} from "./ash_admin_meter.js";
 import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
 // 3.73: the acts pinned to the bottom of a page.
 import {definePinnedActsElement} from "./ash_admin_pinned_acts.js";
+// 3.74: why an act cannot be done now.
+import {refusals} from "./ash_admin_refusal.js";
 // 3.72: how a page uses its window.
 import {createPageFit, pageFlow, pageFlowStyles} from "./ash_admin_page.js";
 
@@ -643,7 +645,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.73.0";
+export const ADMIN_CATALOG_VERSION = "3.74.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1161,6 +1163,9 @@ export function buildSchemas(basicCatalog = null) {
           // {content, title, confirmLabel, open}. Static, like the rest of
           // the entry: the grid resolves them against the clicked row.
           visiblePath: Str.optional(),
+          // 3.74: where the row says why the action is refused on it,
+          // {path, label, unknown} (ash_admin_refusal.js).
+          refusal: RecordAny.optional(),
           prompt: RecordAny.optional(),
         }),
       ).optional(),
@@ -1918,10 +1923,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
    *                  action): the icon is drawn beside the label, before or
    *                  after it, and the label stays the button's name; the stock
    *                  button draws a cell icon (CELL_ICONS) there
+   *   unavailable    boolean (3.74); the act is refused now. The button stays in the
+   *                  tab order, as `aria-disabled` and not `disabled`, and calls
+   *                  `onClick`, which shows and says the reasons and sends nothing
+   *   describedBy    the id of those reasons, beside the button, for its
+   *                  `aria-describedby`
    *   onClick        (event) => void, called for an enabled button
    */
   function stockActionButton(opts) {
-    const {label, tone = "default", destructive = false, size = "md", busy, disabled = false, pressed, primaryAction = false, hasPopup = false, expanded = false, menuItem = false, revealKey, icon, iconPosition, onClick} = opts;
+    const {label, tone = "default", destructive = false, size = "md", busy, disabled = false, pressed, primaryAction = false, hasPopup = false, expanded = false, menuItem = false, revealKey, icon, iconPosition, unavailable = false, describedBy, onClick} = opts;
     // 3.35: an icon beside the label (decorative), only with a position.
     const paths = iconPosition === "leading" || iconPosition === "trailing" ? cellIcon(icon) : null;
     const drawnIcon = paths
@@ -1937,7 +1947,10 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       class=${classes.join(" ")}
       data-am-button
       ?data-primary-action=${primaryAction}
+      ?data-unavailable=${unavailable}
       ?disabled=${disabled || busy === true}
+      aria-disabled=${unavailable ? "true" : nothing}
+      aria-describedby=${describedBy || nothing}
       aria-busy=${busy === undefined ? nothing : busy ? "true" : "false"}
       aria-pressed=${pressed === undefined ? nothing : pressed ? "true" : "false"}
       aria-haspopup=${hasPopup ? "menu" : nothing}
@@ -1980,6 +1993,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
   const {styles: meterStyles, renderMeter} = valueMeter({html, css, nothing});
   // 3.71: and what each source says of it.
   const {styles: claimStyles, renderClaims} = valueClaims({html, css, nothing});
+  // 3.74: a button whose act may be refused.
+  const {styles: refusalStyles, renderRefusable} = refusals({html, css, nothing});
 
   // --- shared read-only content: links, values -------------------------------
 
@@ -2208,11 +2223,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     tag: TAGS.pinnedActs,
     bars: `${TAGS.saveBar}, ${TAGS.stepBar}`,
     lit,
-    styles: {shared, buttons},
+    styles: {shared, buttons, refusals: refusalStyles},
     str,
     acts: {
       isDanger,
       renderActionButton,
+      renderRefusable,
       buttonLinkClass,
       send(component, act) {
         const spec = adminActionSpec(act.entry);
@@ -2419,6 +2435,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       static styles = [
         shared,
         buttons,
+        refusalStyles,
         content,
         css`
           :host {
@@ -2706,6 +2723,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
               title: action.title || null,
               href: action.href ? value(action.href) || null : null,
               entry: action.action || null,
+              refusal: action.refusal,
+              record,
               offered: action.visible ? record[action.visible] === true : true,
               busy: this._amBusyAction === action.name,
             }))
@@ -2847,13 +2866,22 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                         >${action.label}</a
                       >`
                     : html`<span data-a2ui-action=${action.name}
-                        >${renderActionButton({
-                          label: action.label,
-                          tone: action.variant === "secondary" ? "default" : action.variant,
-                          destructive: action.danger,
-                          busy: action.busy,
-                          onClick: () => this.onHeaderAction(action),
-                        })}</span
+                        >${renderRefusable(
+                          {
+                            refusal: action.refusal,
+                            record: action.record,
+                            id: action.name,
+                            onClick: () => this.onHeaderAction(action),
+                          },
+                          (opts) =>
+                            renderActionButton({
+                              label: action.label,
+                              tone: action.variant === "secondary" ? "default" : action.variant,
+                              destructive: action.danger,
+                              busy: action.busy,
+                              ...opts,
+                            }),
+                        )}</span
                       >`,
                 )}
               </div>`
@@ -3972,6 +4000,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       static styles = [
         shared,
         buttons,
+        refusalStyles,
         content,
         css`
           :host {
@@ -5157,7 +5186,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           ${this.rowLink() ? this.renderRowLink(row) : nothing}
           ${this.inlinePrimary() ? this.renderPrimaryAction(row, index) : nothing}
           ${this.selectRowModel() ? this.renderSelectButton(row) : nothing}
-          ${hasActions ? this.renderRowActions(row, index, rowActions) : nothing}
+          ${hasActions ? this.renderRowActions(row, index, rowActions, "card") : nothing}
         </div>`;
       }
 
@@ -5860,7 +5889,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
 
-      renderRowActions(row, index, rowActions) {
+      /** `place` tells the buttons of a row's card from those of its table row: the grid draws both, and shows one. */
+      renderRowActions(row, index, rowActions, place = "row") {
         const rowIdentity = this.rowIdentity(row, index);
         const offered = rowActions.filter((action) => rowActionVisible(action, row));
         // Table contract: a row left with no runnable action shows the
@@ -5884,7 +5914,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const overflow = offered.slice(keep);
         const menuOpen = this._amMenuRow === rowIdentity;
         return html`<div class="row-actions">
-          ${inline.map((action) => this.renderRowAction(action, row, index))}
+          ${inline.map((action) => this.renderRowAction(action, row, index, {place}))}
           ${overflow.length > 0
             ? html`
                 ${renderActionButton({
@@ -5909,7 +5939,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                       @keydown=${(event) => this.onMenuKey(event)}
                     >
                       ${overflow.map((action) =>
-                        this.renderRowAction(action, row, index, {menuItem: true}),
+                        this.renderRowAction(action, row, index, {menuItem: true, place}),
                       )}
                     </div>`
                   : nothing}
@@ -5921,7 +5951,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       /** One row-action button in its manifest wrapper (the wrapper names
        * the action, whatever draws the button); inside the menu the button
        * is a menuitem and the wrapper steps aside. */
-      renderRowAction(action, row, index, {menuItem = false} = {}) {
+      renderRowAction(action, row, index, {menuItem = false, place = "row"} = {}) {
         const rowIdentity = this.rowIdentity(row, index);
         const label = str(action?.label);
         const destructive = action?.destructive === true || isDanger(action);
@@ -5933,18 +5963,18 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           role=${menuItem ? "none" : nothing}
           class="row-action"
           data-a2ui-action=${rowActionKey(action)}
-          >${renderActionButton({
-            label,
-            tone: "quiet",
-            size: "sm",
-            destructive,
-            busy,
-            menuItem,
-            onClick: () => {
-              this.closeRowMenu();
-              this.onRowAction(action, index);
+          >${renderRefusable(
+            {
+              refusal: action?.refusal,
+              record: row,
+              id: `${place}-${rowIdentity}-${rowActionKey(action)}`,
+              onClick: () => {
+                this.closeRowMenu();
+                this.onRowAction(action, index);
+              },
             },
-          })}</span
+            (opts) => renderActionButton({label, tone: "quiet", size: "sm", destructive, busy, menuItem, ...opts}),
+          )}</span
         >`;
       }
 

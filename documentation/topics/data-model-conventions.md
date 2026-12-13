@@ -632,6 +632,12 @@ actions carry two extra keys (server-computed; see
 Rows of tables without conditional actions are unchanged (no underscore
 keys).
 
+## Why an action is refused: `"_refused_<action>"`
+
+A row, and the record at `/detail/<context>`, carry this key for each action with an `AshA2ui.Refusal` that a button of
+theirs runs: a list of words, empty when nothing speaks against the action. The button's `refusal` names the key
+(catalog 3.74). Anything but an empty list, a key that is not there included, means that the action is not run.
+
 ## Per-row selection: `"_selected"`
 
 Rows of a table that declares `bulk_actions` carry `"_selected"`, bound by

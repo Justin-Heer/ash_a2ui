@@ -109,12 +109,13 @@ const around = (text, name) => {
 export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, tag, bars, lit, styles, str, acts}) {
   if (customElements.get(tag)) return;
   const {html, css, nothing} = lit;
-  const {isDanger, renderActionButton, buttonLinkClass, send, settled} = acts;
+  const {isDanger, renderActionButton, renderRefusable, buttonLinkClass, send, settled} = acts;
 
   class AshAdminPinnedActs extends A2uiLitElement {
     static styles = [
       styles.shared,
       styles.buttons,
+      styles.refusals,
       css`
         :host {
           display: block;
@@ -212,6 +213,8 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
           title: act.title || null,
           href: act.href ? read(act.href) || null : null,
           entry: act.action || null,
+          refusal: act.refusal,
+          record,
           offered: act.visible ? record[act.visible] === true : true,
           busy: this._amBusyAction === act.name,
         }))
@@ -233,13 +236,15 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
     renderAct(act) {
       const primary = act.variant === "primary";
       const body = act.entry
-        ? renderActionButton({
-            label: act.label,
-            tone: primary ? "primary" : act.variant === "quiet" ? "quiet" : "default",
-            destructive: act.danger,
-            busy: act.busy,
-            onClick: () => this.onAct(act),
-          })
+        ? renderRefusable({refusal: act.refusal, record: act.record, id: act.name, onClick: () => this.onAct(act)}, (opts) =>
+            renderActionButton({
+              label: act.label,
+              tone: primary ? "primary" : act.variant === "quiet" ? "quiet" : "default",
+              destructive: act.danger,
+              busy: act.busy,
+              ...opts,
+            }),
+          )
         : html`<a class=${buttonLinkClass(primary, act.danger)} href=${act.href}>${act.label}</a>`;
       return html`<span data-a2ui-action=${act.name} title=${act.title || nothing}>${body}</span>`;
     }

@@ -229,6 +229,7 @@ defmodule AshA2ui.ResolvedView do
           query: AshA2ui.Query.t() | nil,
           loads: list,
           row_actions: [atom],
+          refusals: [{atom, [AshA2ui.Refusal.rule()]}],
           bulk_actions: [atom],
           records_path: String.t(),
           query_path: String.t() | nil,
@@ -543,8 +544,8 @@ defmodule AshA2ui.ResolvedView do
     declared = Map.new(declared_fields, &{&1.name, &1})
     prompt_selects = resolve_prompt_selects(resource, actions, declared)
     prompt_labels = with_argument_labels(declared, declared_arguments)
-    page_header = resolve_page_header(resource_or_ui_module, actions, l10n)
-    pinned_acts = resolve_pinned_acts(resource_or_ui_module, actions, l10n)
+    page_header = resolve_page_header(resource_or_ui_module, actions, contexts, l10n)
+    pinned_acts = resolve_pinned_acts(resource_or_ui_module, actions, contexts, l10n)
     description = resolve_description(resource_or_ui_module, l10n)
     details = resolve_details(components, contexts, fields)
 
@@ -954,7 +955,8 @@ defmodule AshA2ui.ResolvedView do
   The computed data a context's record carries beyond its fields' values:
   the page header's `_header_action_<name>` offers when the header reads
   that context (`AshA2ui.PageHeader.data/3`), those of the pinned acts
-  (`AshA2ui.PinnedActs.data/3`), and each review summary of
+  (`AshA2ui.PinnedActs.data/3`), what refuses the actions that they run
+  (`AshA2ui.Refusal.data/3`), and each review summary of
   that context (`AshA2ui.ReviewSummary.data/4`). `opts` carries the read's
   `:actor` and `:tenant`. Shared by the initial render and every refresh of
   `/detail/<context>`.
@@ -973,8 +975,14 @@ defmodule AshA2ui.ResolvedView do
         _other -> %{}
       end
 
+    refusals =
+      for %{context: ^context, actions: acts} <- [view.page_header, view.pinned_acts],
+          %{run: run, refusals: rules} <- acts,
+          do: {run, rules}
+
     header
     |> Map.merge(pinned)
+    |> Map.merge(AshA2ui.Refusal.data(refusals, record, view.l10n))
     |> Map.merge(AshA2ui.ReviewSummary.data(view, context, record, opts))
   end
 
@@ -1333,6 +1341,7 @@ defmodule AshA2ui.ResolvedView do
     Enum.map(table_components, fn component ->
       name = AshA2ui.Component.key(component)
       query = resolve_query(resource_or_ui_module, component)
+      refusals = row_refusals(resource, component, actions)
       # A related table (`resource` on the component) reads its own resource.
       resource = AshA2ui.Component.resource(component, resource)
 
@@ -1346,11 +1355,13 @@ defmodule AshA2ui.ResolvedView do
           Enum.uniq(
             loads(resource, component, fields) ++
               condition_loads(resource, component, actions) ++
+              AshA2ui.Refusal.loads(resource, Enum.flat_map(refusals, &elem(&1, 1))) ++
               primary_action_loads(resource, component) ++
               row_link_loads(resource, component) ++
               step_bar_loads(resource_or_ui_module, resource, name)
           ),
         row_actions: component.row_actions,
+        refusals: refusals,
         bulk_actions: component.bulk_actions,
         records_path: (multi? && "/records/#{name}") || "/records",
         query_path: query && ((multi? && "/query/#{name}") || "/query"),
@@ -1857,16 +1868,35 @@ defmodule AshA2ui.ResolvedView do
         {AshA2ui.Component.key(component), component, component.context, extra}
       end
 
-    for {name, component, context, read} <- header ++ pinned ++ extras do
-      resource = by_name[context].resource
+    reads =
+      for {name, component, context, read} <- header ++ pinned ++ extras do
+        resource = by_name[context].resource
 
+        %{
+          name: name,
+          component: component,
+          context: context,
+          fields: read,
+          loads: field_loads(resource, read, fields),
+          detail_path: detail_path(component, context)
+        }
+      end
+
+    reads ++ refusal_reads([page_header, pinned_acts], by_name)
+  end
+
+  # What refuses the buttons is read with the record and is no field of it: the
+  # record carries the words (`AshA2ui.Refusal.data/3`).
+  defp refusal_reads(places, by_name) do
+    for %{context: context, actions: acts} when is_map_key(by_name, context) <- places,
+        [_ | _] = rules <- [Enum.flat_map(acts, & &1.refusals)] do
       %{
-        name: name,
-        component: component,
+        name: :refusals,
+        component: nil,
         context: context,
-        fields: read,
-        loads: field_loads(resource, read, fields),
-        detail_path: detail_path(component, context)
+        fields: [],
+        loads: AshA2ui.Refusal.loads(by_name[context].resource, rules),
+        detail_path: "/detail/#{context}"
       }
     end
   end
@@ -1910,7 +1940,7 @@ defmodule AshA2ui.ResolvedView do
 
   # The page header with its words translated once, here: a run action's
   # button defaults to the action's own label.
-  defp resolve_page_header(resource_or_ui_module, actions, l10n) do
+  defp resolve_page_header(resource_or_ui_module, actions, contexts, l10n) do
     case AshA2ui.Info.page_header(resource_or_ui_module) do
       nil ->
         nil
@@ -1922,12 +1952,12 @@ defmodule AshA2ui.ResolvedView do
             crumbs: Enum.map(header.crumbs, &%{&1 | label: Label.translate(l10n, &1.label)}),
             tags: Enum.map(header.tags, &translate_header_item(&1, l10n)),
             meta: Enum.map(header.meta, &translate_header_item(&1, l10n)),
-            actions: Enum.map(header.actions, &translate_header_action(&1, actions, l10n))
+            actions: page_acts(header, actions, contexts, l10n)
         }
     end
   end
 
-  defp resolve_pinned_acts(resource_or_ui_module, actions, l10n) do
+  defp resolve_pinned_acts(resource_or_ui_module, actions, contexts, l10n) do
     case AshA2ui.Info.pinned_acts(resource_or_ui_module) do
       nil ->
         nil
@@ -1938,8 +1968,18 @@ defmodule AshA2ui.ResolvedView do
             do: Label.translate(l10n, bar.none),
             else: L10n.t(l10n, msg("Nothing is chosen."))
 
-        acts = Enum.map(bar.actions, &translate_header_action(&1, actions, l10n))
-        %{bar | none: none, actions: acts}
+        %{bar | none: none, actions: page_acts(bar, actions, contexts, l10n)}
+    end
+  end
+
+  # The buttons of the page header or of the pinned acts, each with the rules that
+  # refuse its action on the record of the context.
+  defp page_acts(%{context: context, actions: acts}, actions, contexts, l10n) do
+    resource = Enum.find_value(contexts, &(&1.name == context && &1.resource))
+
+    for act <- acts do
+      refusals = if resource, do: AshA2ui.Refusal.rules(resource, act.run), else: []
+      %{translate_header_action(act, actions, l10n) | refusals: refusals}
     end
   end
 
@@ -2055,6 +2095,15 @@ defmodule AshA2ui.ResolvedView do
       end
     end)
     |> Enum.uniq()
+  end
+
+  # The rules that refuse a row action. One that a host's function runs (`via`) may
+  # not run the action that has the rule, so nothing is said of it.
+  defp row_refusals(resource, component, actions) do
+    for name <- component.row_actions,
+        not match?(%{via: {module, _, _}} when not is_nil(module), actions[name]),
+        [_ | _] = rules <- [AshA2ui.Refusal.rules(resource, name)],
+        do: {name, rules}
   end
 
   # A primary action's `label_from` is loaded with the table when it is a
