@@ -12,6 +12,21 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Security: a hidden field cannot be read through a query
+
+- A field that a field policy hides from the reader was drawn as "Hidden", but a surface that named
+  it in `filters`, `range_filters`, `path_filters`, `search_fields`, `sortable`, a preset's `filter`,
+  a calendar, a context's scope or an option search still compared its real value. Which rows came
+  back, and in what order, gave the value away. The options and counts of a path filter listed the
+  values themselves. Such a field is now empty to every query of that reader.
+- A path filter or a search through a relationship no longer finds a row by a related record the
+  reader may not read.
+- **What changes for a host:** only readers a policy hides a field or a related record from see
+  fewer rows, or another order. To find rows by a field its readers may not see, give the preset a
+  `read_action` that filters. A field or relationship marked `sortable? false` is refused in a
+  `sortable` calculation that reads it. The counts of a path filter through a relationship are
+  tallied from one read of the related values, in place of a filtered count per option.
+
 ### Added: recipes for composed surfaces, and a judge
 
 - A spec can name a recipe and give its `bindings` instead of writing the surface. A host offers

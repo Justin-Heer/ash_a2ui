@@ -116,6 +116,10 @@ masked word out of data that is written back or taken further:
 - **CSV exports keep an empty cell**, exactly as before: an export is a
   data file, not a surface.
 
+A query does not say what a masked field holds either: filters, ranges,
+search, sorts, presets, facets and picker options take it as empty for that
+reader.
+
 `Ash.NotLoaded` and a `nil` the reader may see are not masked: they stay
 `null` and carry no `_masked` entry.
 

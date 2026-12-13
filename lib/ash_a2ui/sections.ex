@@ -50,11 +50,10 @@ defmodule AshA2ui.Sections do
   tables.
   """
 
-  import Ash.Expr
-
   require Ash.Query
 
   alias Ash.Resource.Info, as: ResourceInfo
+  alias AshA2ui.ReaderQuery
   alias AshA2ui.ResolvedView
   alias AshA2ui.World
 
@@ -406,7 +405,7 @@ defmodule AshA2ui.Sections do
     query =
       config.resource
       |> World.for_read(config.read_action, %{}, read_opts(config.resource, opts))
-      |> Ash.Query.filter(not is_nil(^ref(config.scope_by)))
+      |> Ash.Query.filter(not is_nil(^ReaderQuery.ref(config.scope_by)))
       |> Ash.Query.unset(:sort)
       |> Ash.Query.sort([{config.scope_by, :asc}])
       |> Ash.Query.select([config.scope_by])
@@ -441,7 +440,7 @@ defmodule AshA2ui.Sections do
         authorize?: Keyword.get(opts, :authorize?, true)
       ] ++ AshA2ui.AsOf.read_opt(opts) ++ World.read_opt(opts)
     )
-    |> Ash.Query.sort([{config.sort, :asc}])
+    |> ReaderQuery.sort([{config.sort, :asc}])
     |> Ash.Query.limit(config.limit)
     |> Ash.read()
   end

@@ -89,11 +89,12 @@ defmodule AshA2ui.World do
   said to be done, and the page not to have been read again.
   """
 
-  import Ash.Expr, only: [expr: 1, ref: 1, ref: 2]
+  import Ash.Expr, only: [expr: 1]
 
   alias Ash.Error.Query.NotFound
   alias Ash.Query.Exists
   alias Ash.Resource.Info, as: ResourceInfo
+  alias AshA2ui.ReaderQuery
   alias AshA2ui.World.Refused
 
   require Logger
@@ -396,10 +397,10 @@ defmodule AshA2ui.World do
 
     case context do
       %{@query_world => world} when relationships != [] ->
-        exists(resource, relationships, world, condition.(ref(field)))
+        exists(resource, relationships, world, condition.(ReaderQuery.ref(field)))
 
       _live ->
-        condition.(ref(relationships, field))
+        condition.(ReaderQuery.ref(relationships, field))
     end
   end
 
