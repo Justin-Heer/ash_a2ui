@@ -212,7 +212,8 @@ surfaces keep the plain `/query` paths and need no `"component"`.
 
 `AshA2ui.QueryRunner` validates the context before anything touches Ash:
 
-- a sort field not in `sortable` → rejected,
+- a sort field not in `sortable` → rejected, except the query's own
+  `default_sort` in its own direction (below),
 - a filter name not in `filters` → rejected,
 - a filter value that doesn't cast to the field's type/constraints →
   rejected,
@@ -231,6 +232,12 @@ Search builds a case-insensitive `contains` expression OR'd across the
 declared `search_fields`; filters are equality (`in` when a list of values
 is submitted, e.g. from a `multipleSelection` ChoicePicker); sort falls back
 to `default_sort` when the client requests none.
+
+The `default_sort` need not be `sortable`. The state the page is given names
+the sort its rows were read in (`"sort"`), and the page sends that state back,
+so the first field of the `default_sort` in its declared direction is read as
+no request: every field of the `default_sort` applies. The other direction of
+that field, and any other field, must be in `sortable`.
 
 ## Pagination mechanism
 
