@@ -237,6 +237,65 @@ Pass the same `:sources` to `spec_schema/2`, which then describes them, to
 `deserialize/2`, and to `AshA2ui.Dynamic.Importer.import/2`. A wrong offer is a
 mistake of the host and raises.
 
+## Recipes
+
+A recipe is an arrangement that a person wrote. A spec names it and says what
+goes in it:
+
+```json
+{
+  "recipe": "review",
+  "bindings": {
+    "resource": "Claim",
+    "queue": ["number", "status"],
+    "record": ["number", "claimant", "amount", "status"],
+    "evidence": [{"kind": "graph", "name": "links", "source": "claim_links", "context": "record"}]
+  }
+}
+```
+
+The host says which there are. Without this, none:
+
+```elixir
+config :ash_a2ui, :recipes, [
+  AshA2ui.Dynamic.Recipes.Review,
+  AshA2ui.Dynamic.Recipes.Directory,
+  AshA2ui.Dynamic.Recipes.Compare,
+  MyApp.Recipes
+]
+```
+
+| Recipe | Arrangement |
+| --- | --- |
+| `review` | a queue, the record chosen in it, the evidence for it |
+| `directory` | a list, the record chosen in it |
+| `compare` | two records of one resource, each chosen by the reader |
+
+`AshA2ui.Dynamic.Recipe` shows how to write one. What it makes is a spec like
+any other: the same allowlist, sources, limits and verifiers hold, and it cannot
+name another recipe. A recipe that raises is refused in words. The log says where
+it raised, and not the bindings.
+
+`resolve/2` returns a surface that holds the spec the recipe made, so a stored
+surface does not change when the recipe does. `surface.recipe` and the promoted
+source say which recipe it was.
+
+## Evaluating composed surfaces
+
+Three questions, in this order:
+
+1. Is the spec valid? `spec_schema/2` is a JSON Schema.
+2. Can it be built? `resolve/2`, over what the host allows.
+3. Does it answer what was asked? `AshA2ui.Dynamic.Judge.judge/2` asks the judge
+   the host configured:
+
+```elixir
+config :ash_a2ui, :judge, MyApp.SurfaceJudge
+```
+
+This package ships no judge and calls no model. Without a judge, or when it
+fails, the answer is `{:not_judged, reason}`. Count it apart: it is not a pass.
+
 ## Limits of a spec
 
 | What | Limit |

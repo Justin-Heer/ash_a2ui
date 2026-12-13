@@ -100,3 +100,18 @@ export const DiffBasicNarrow = {
   loaders: [() => load("diff_basic")],
   render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
 };
+
+// What the recipes of `AshA2ui.Dynamic` make: the arrangement a person wrote, over the bindings of a spec.
+export const RecipeReview = {
+  loaders: [() => load("recipe_review")],
+  play: says("Check the fuel pump", "Not known whether it differs"),
+};
+export const RecipeReviewNarrow = {
+  loaders: [() => load("recipe_review")],
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};
+export const RecipeDirectory = {loaders: [() => load("recipe_directory")], play: says("Survey the hull", "Ana Reyes")};
+export const RecipeCompare = {
+  loaders: [() => load("recipe_compare")],
+  play: says("Check the fuel pump", "Order dressings"),
+};

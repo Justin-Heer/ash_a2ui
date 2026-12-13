@@ -277,6 +277,7 @@ defmodule AshA2ui.Dynamic.Promoter do
       #   spec fingerprint: #{Serializer.fingerprint(spec)}
       #   spec format:      #{Serializer.spec_format()}
       #   resource:         #{inspect(resource)}
+      #{if opts[:recipe], do: "# recipe: #{opts[:recipe]}"}
       use AshA2ui.Standalone
 
       a2ui do
