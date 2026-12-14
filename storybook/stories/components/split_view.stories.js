@@ -1,6 +1,6 @@
 import {expect, userEvent, waitFor} from "storybook/test";
 
-import {at, basic, componentMeta, deepElements, drawn, find, textOf} from "../../support/surface.js";
+import {at, basic, componentMeta, deepElements, drawn, find, linesOf, rowOf, textOf} from "../../support/surface.js";
 
 export default {title: "Catalog/splitView", ...componentMeta("splitView", {parameters: {wrap: "page"}})};
 
@@ -296,19 +296,6 @@ const exportRow = [
   text("export_text", "Export CSV"),
 ];
 const LONG = "Averyveryverylongunbrokenreferencenumber-0000000000000001042";
-/** The lines that the words `value` are drawn in. */
-const linesOf = (surface, value) => {
-  const words = deepElements(surface)
-    .flatMap((element) => [...element.childNodes, ...(element.shadowRoot?.childNodes ?? [])])
-    .find((node) => node.nodeType === Node.TEXT_NODE && node.data.trim() === value);
-  if (!words) return 0;
-  const range = document.createRange();
-  range.selectNodeContents(words);
-  return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
-};
-const rowOf = (surface, id) =>
-  deepElements(surface).find((element) => element.localName === "ash-a2ui-row" && element.context.componentModel.id === id);
-
 export const RowOfButtons = {
   args: {...BASE, columns: COLUMNS.map((each) => (each.name === "queue" ? {...each, weight: 12} : each))},
   parameters: {

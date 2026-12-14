@@ -190,3 +190,17 @@ export async function find(root, selector) {
   });
   return match;
 }
+
+/** The lines that the words `value` are drawn in. */
+export const linesOf = (surface, value) => {
+  const words = deepElements(surface)
+    .flatMap((element) => [...element.childNodes, ...(element.shadowRoot?.childNodes ?? [])])
+    .find((node) => node.nodeType === Node.TEXT_NODE && node.data.trim() === value);
+  if (!words) return 0;
+  const range = document.createRange();
+  range.selectNodeContents(words);
+  return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
+};
+/** The basic Row of the component `id`. */
+export const rowOf = (surface, id) =>
+  deepElements(surface).find((element) => element.localName === "ash-a2ui-row" && element.context.componentModel.id === id);
