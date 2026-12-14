@@ -315,8 +315,9 @@ defmodule AshA2ui do
         public field of the record: `{:calc, :name}`, which returns `:observed`,
         `:inferred`, `:submitted`, `:accepted`, `:established`, `:unverified`,
         `:conflicting` or `:stale`. The state decides the value's `mark`, so
-        declare one of the two. Anything else it returns is the mark
-        `:unknown`. See `AshA2ui.Evidence`. Admin catalog 3.63.
+        declare one of the two. A record for which it returns `:none` has no mark.
+        Anything else it returns is the mark `:unknown`. See `AshA2ui.Evidence`.
+        Admin catalog 3.63.
         """
       ],
       mark_words: [
@@ -362,6 +363,16 @@ defmodule AshA2ui do
         without them. Translated in the metadata domain. See `AshA2ui.Gauge`.
         """
       ],
+      assurance_empty_text: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        What the record says of an `assurance` that it does not have:
+        `{:calc, :name}`, another public field of the record, a text such as "No
+        candidates yet". Where the number is `nil` the words follow "not known",
+        which stays. Where there are none, or the reader may not see them, it says
+        that alone. Not translated. See `AshA2ui.Gauge`.
+        """
+      ],
       disagreement: [
         type: {:tuple, [{:literal, :calc}, :atom]},
         doc: """
@@ -369,6 +380,16 @@ defmodule AshA2ui do
         beside it: `{:calc, :name}`, another public field of the record that
         returns a number from 0.0 to 1.0. Anything else is "not known". See
         `AshA2ui.Gauge`. Admin catalog 3.64.
+        """
+      ],
+      disagreement_empty_text: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        What the record says of a `disagreement` that it does not have:
+        `{:calc, :name}`, another public field of the record, a text such as "No
+        candidates yet". Where the number is `nil` the words follow "not known",
+        which stays. Where there are none, or the reader may not see them, it says
+        that alone. Not translated. See `AshA2ui.Gauge`.
         """
       ],
       meter: [
@@ -2807,8 +2828,8 @@ defmodule AshA2ui do
         type: {:tuple, [{:literal, :calc}, :atom]},
         doc: """
         What the evidence for the record's `title` comes to, as a field's
-        `evidence` (see `AshA2ui.Evidence`). It decides the title's mark.
-        Admin catalog 3.63.
+        `evidence` (see `AshA2ui.Evidence`). It decides the title's mark, and
+        `:none` leaves it without one. Admin catalog 3.63.
         """
       ],
       assurance: [

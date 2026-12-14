@@ -26,6 +26,10 @@ defmodule AshA2ui.Evidence do
   for a value and not both, and no evidence makes a value `:authorized`: that
   is a grant, and not something that was found out.
 
+  `:none` is no state. A record for which the calculation returns it has no mark, as with a
+  `mark` (ADR 0048): the rows of a list that rest on nothing that has to be shown. It is not
+  for "there is no evidence", which is `nil`, or `:unverified` where somebody looked.
+
   Everything in `AshA2ui.Mark` about what is never drawn as a fact is true of
   evidence. A state that is `nil`, is not one of these, or that the reader may
   not see is the mark `:unknown`, in that mark's own words.

@@ -171,7 +171,7 @@ msgstr ""
 msgid "%{label}: +%{count}"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:410
+#: lib/ash_a2ui/mark.ex:434
 msgid "%{mark}: %{word}"
 msgstr ""
 
@@ -191,7 +191,7 @@ msgstr ""
 msgid "%{page} of %{count}"
 msgstr ""
 
-#: lib/ash_a2ui/gauge.ex:71
+#: lib/ash_a2ui/gauge.ex:86
 msgid "%{passed} of %{steps}: %{name}"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "A world was made, and it cannot be opened."
 msgstr ""
 
-#: lib/ash_a2ui/evidence.ex:83
+#: lib/ash_a2ui/evidence.ex:87
 msgid "Accepted as evidence"
 msgstr ""
 
@@ -282,7 +282,7 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:183
+#: lib/ash_a2ui/mark.ex:191
 #: lib/ash_a2ui/receipt.ex:444
 msgid "Admitted"
 msgstr ""
@@ -333,16 +333,20 @@ msgstr ""
 msgid "Assurance: %{level} of 5"
 msgstr ""
 
-#: lib/ash_a2ui/gauge.ex:79
+#: lib/ash_a2ui/gauge.ex:94
 msgid "Assurance: %{passed} of %{steps}"
 msgstr ""
 
-#: lib/ash_a2ui/gauge.ex:68
+#: lib/ash_a2ui/gauge.ex:83
 #: lib/ash_a2ui/tree.ex:449
 msgid "Assurance: not known"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:184
+#: lib/ash_a2ui/gauge.ex:113
+msgid "Assurance: not known. %{reason}"
+msgstr ""
+
+#: lib/ash_a2ui/mark.ex:192
 msgid "Authorized"
 msgstr ""
 
@@ -427,8 +431,8 @@ msgstr ""
 msgid "Confirm"
 msgstr ""
 
-#: lib/ash_a2ui/evidence.ex:86
-#: lib/ash_a2ui/mark.ex:186
+#: lib/ash_a2ui/evidence.ex:90
+#: lib/ash_a2ui/mark.ex:194
 #: lib/ash_a2ui/receipt.ex:447
 msgid "Conflicting"
 msgstr ""
@@ -489,12 +493,16 @@ msgstr ""
 msgid "Declared, not observed"
 msgstr ""
 
-#: lib/ash_a2ui/gauge.ex:84
+#: lib/ash_a2ui/gauge.ex:99
 msgid "Disagreement: %{percent}%"
 msgstr ""
 
-#: lib/ash_a2ui/gauge.ex:81
+#: lib/ash_a2ui/gauge.ex:96
 msgid "Disagreement: not known"
+msgstr ""
+
+#: lib/ash_a2ui/gauge.ex:116
+msgid "Disagreement: not known. %{reason}"
 msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:4590
@@ -544,7 +552,7 @@ msgstr ""
 msgid "Error"
 msgstr ""
 
-#: lib/ash_a2ui/evidence.ex:84
+#: lib/ash_a2ui/evidence.ex:88
 msgid "Established fact"
 msgstr ""
 
@@ -595,7 +603,7 @@ msgstr ""
 msgid "In order"
 msgstr ""
 
-#: lib/ash_a2ui/evidence.ex:81
+#: lib/ash_a2ui/evidence.ex:85
 msgid "Inferred"
 msgstr ""
 
@@ -833,7 +841,7 @@ msgstr ""
 msgid "Not started"
 msgstr ""
 
-#: lib/ash_a2ui/evidence.ex:85
+#: lib/ash_a2ui/evidence.ex:89
 msgid "Not verified"
 msgstr ""
 
@@ -868,9 +876,9 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
-#: lib/ash_a2ui/evidence.ex:80
+#: lib/ash_a2ui/evidence.ex:84
 #: lib/ash_a2ui/graph.ex:519
-#: lib/ash_a2ui/mark.ex:182
+#: lib/ash_a2ui/mark.ex:190
 msgid "Observed"
 msgstr ""
 
@@ -975,7 +983,7 @@ msgstr ""
 msgid "Problem"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:181
+#: lib/ash_a2ui/mark.ex:189
 #: lib/ash_a2ui/receipt.ex:445
 msgid "Proposed"
 msgstr ""
@@ -1141,8 +1149,8 @@ msgstr ""
 msgid "Source not given"
 msgstr ""
 
-#: lib/ash_a2ui/evidence.ex:87
-#: lib/ash_a2ui/mark.ex:187
+#: lib/ash_a2ui/evidence.ex:91
+#: lib/ash_a2ui/mark.ex:195
 msgid "Stale"
 msgstr ""
 
@@ -1170,7 +1178,7 @@ msgstr ""
 msgid "Submit"
 msgstr ""
 
-#: lib/ash_a2ui/evidence.ex:82
+#: lib/ash_a2ui/evidence.ex:86
 msgid "Submitted"
 msgstr ""
 
@@ -1451,7 +1459,7 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: lib/ash_a2ui/mark.ex:185
+#: lib/ash_a2ui/mark.ex:193
 #: lib/ash_a2ui/receipt.ex:446
 #: lib/ash_a2ui/receipt.ex:599
 msgid "Unknown"
