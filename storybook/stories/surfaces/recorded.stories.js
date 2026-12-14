@@ -145,3 +145,42 @@ export const PredicateNames = {
   },
 };
 export const PredicateNamesBasic = {loaders: [() => load("predicate_names_basic")], play: PredicateNames.play};
+
+// A list with bulk actions is drawn with basic components: the dates and the line under the rows are as in a grid, and
+// the buttons over it take as many lines as they need.
+export const BulkList = {
+  loaders: [() => load("bulk_list_admin")],
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await waitFor(() => expect(textOf(surface)).toMatch(/Mar 2, 2026/));
+    await expect(textOf(surface)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    await expect(textOf(surface)).toContain("Field team: 3 people are away in July");
+    const link = deepElements(surface).find((element) => element.localName === "a");
+    await expect(textOf(link)).toBe("Every *request* [all teams]");
+    await expect(link.getAttribute("href")).toBe("/requests?all=1");
+    const buttons = deepElements(surface).filter((element) => element.localName === "button" && textOf(element) !== "");
+    const edge = canvasElement.firstElementChild.getBoundingClientRect().right;
+    await expect(buttons.filter((button) => button.getBoundingClientRect().right > edge)).toEqual([]);
+  },
+};
+export const BulkListNarrow = {
+  ...BulkList,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};
+// What is there in place of a date is drawn as it is sent.
+export const BulkListMasked = {
+  loaders: [
+    async () => {
+      const recorded = structuredClone(await load("bulk_list_admin"));
+      const {cards, requests} = recorded.messages[0].createSurface.dataModel.records;
+      [requests[0].filed_at, cards[0].filed_at] = ["Not shown to you", "Not shown to you"];
+      requests[1].filed_at = null;
+      return recorded;
+    },
+  ],
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await waitFor(() => expect(textOf(surface).match(/Not shown to you/g)).toHaveLength(2));
+    await expect(textOf(surface)).not.toContain("—");
+  },
+};

@@ -19,6 +19,16 @@ Requires Elixir 1.20 or later.
   resource has, and never becomes an atom of its own. A spec cannot give its own parts such a name.
   `AshA2ui.Dynamic.spec_schema/2` and `to_dsl_source/2` know it too.
 
+### Fixed: what a list with bulk actions leaves out on an admin surface
+
+Such a list is drawn with basic components, and not as a `dataGrid`.
+
+- Its `footer_note` and `footer_link` are drawn under its rows, as are those of a matrix, a timeline and an editable
+  table. They were left out. A board and a list in groups still have none.
+- A moment or a day reads "Mar 2, 2026, 9:30 AM", as in a `dataGrid`, and not `2026-03-02T09:30:00Z`. The payload has the
+  value as before. `@metadata` on its `Text` says how to write it, so an older script draws it as it did.
+- The buttons over it wrap, in both catalogs, where they ran off a narrow screen.
+
 ### Fixed: an Elixir term where its value should be
 
 - A case-insensitive string of a record opened by its address (`AshA2ui.Info.detail_value/5`) was drawn as

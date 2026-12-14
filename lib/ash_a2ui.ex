@@ -4777,8 +4777,10 @@ defmodule AshA2ui do
         under its rows ("2 versions on file. Details shown come from the
         latest."): read and refreshed with that record, like `section_note`,
         from the one context the table's `context_filter` names. The admin
-        dataGrid binds it as `footerNote` (catalog 1.15); the basic catalog
-        leaves it out. Tables only.
+        dataGrid binds it as `footerNote` (catalog 1.15); a table of an admin
+        surface that is no dataGrid, such as a list with `bulk_actions`, draws
+        it as a Text under its rows. A board, a list in groups (`sections`) and
+        the basic catalog leave it out. Tables only.
         """
       ],
       footer_link: [
@@ -4789,8 +4791,8 @@ defmodule AshA2ui do
         A link drawn beside the `footer_note` (or alone) under the table's
         rows: `footer_link href: "#history", label: "All versions"`. The label
         translates in the metadata domain. The admin dataGrid carries it as
-        `footerLink` (`{href, label}`, catalog 1.15); the basic catalog leaves
-        it out. Tables only.
+        `footerLink` (`{href, label}`, catalog 1.15), and it is drawn where the
+        `footer_note` is. Tables only.
         """
       ],
       section_note: [
