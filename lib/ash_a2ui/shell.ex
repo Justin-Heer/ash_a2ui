@@ -26,6 +26,21 @@ defmodule AshA2ui.Shell do
   same `SurfaceEntry` maps). The palette lists them first, as one group
   with that heading. With no `here`, or none in it, there is no such group.
 
+  ## An entry that runs an action
+
+  A `SurfaceEntry` opens a surface. One with an `"action"` runs something of
+  the host's instead, such as a tour of the page the person is on:
+
+      %{"id" => "show_planning", "title" => "Show me: plan a week",
+        "action" => %{"name" => "tour", "params" => %{"guide" => "plan_week"}}}
+
+  It is listed, filtered and named in a line as any other entry, and choosing
+  it is `{:action, "tour", %{"guide" => "plan_week"}}`. `"params"` may be left
+  out (`%{}`). They are the host's own: the browser sends which row was chosen,
+  never what it runs. A client that does not know the key would open the entry
+  as a surface, so leave such entries out of the `_ash/surfaces/list` that it
+  is sent.
+
   Both lists are what the person may use. The shell filters and routes; it
   never widens. A host that lists a surface the person cannot open has a
   bug the shell cannot fix, so build the lists from the same doors and
@@ -48,6 +63,7 @@ defmodule AshA2ui.Shell do
   | `/open`, `/home` | `:launcher` |
   | `/calendar week` (a command's name) | `{:command, command, ["week"]}` |
   | `/agent` (a surface's id or title, unique prefix allowed) | `{:open_surface, entry, nil}` |
+  | `/show_planning` or `/open show_planning` (an entry with an `"action"`) | `{:action, name, params}` |
   | anything else after a slash | `{:error, message}` |
 
   A target is `nil`, `{:nth, n}` (a positive integer: the `n`th row) or
@@ -57,7 +73,10 @@ defmodule AshA2ui.Shell do
   @typedoc "An ACP `AvailableCommand` map."
   @type command :: %{required(String.t()) => term()}
 
-  @typedoc "A `SurfaceEntry` map (`_ash/surfaces/list`)."
+  @typedoc """
+  A `SurfaceEntry` map (`_ash/surfaces/list`), or one with an `"action"`
+  (`%{"name" => name, "params" => params}`), which runs that and opens nothing.
+  """
   @type surface :: %{required(String.t()) => term()}
 
   @typedoc """
@@ -81,6 +100,7 @@ defmodule AshA2ui.Shell do
   @type invocation ::
           {:prompt, String.t()}
           | {:open_surface, surface(), target()}
+          | {:action, name :: String.t(), params :: map()}
           | {:command, command(), [String.t()]}
           | :launcher
 
@@ -129,6 +149,23 @@ defmodule AshA2ui.Shell do
   """
   @spec route(String.t(), entries()) :: invocation() | {:error, String.t()} | nil
   def route(line, entries) when is_binary(line) do
+    case read(line, entries) do
+      {:open_surface, entry, target} -> choose(entry, target)
+      other -> other
+    end
+  end
+
+  # What choosing an entry does.
+  defp choose(%{"action" => %{"name" => name} = action}, nil),
+    do: {:action, name, action["params"] || %{}}
+
+  defp choose(%{"action" => %{"name" => _name}} = entry, _target),
+    do: {:error, "#{entry["title"]} takes no record or row."}
+
+  defp choose(entry, target), do: {:open_surface, entry, target}
+
+  # A line as it was typed: an entry with an action is still an entry here.
+  defp read(line, entries) do
     case String.trim(line) do
       "" -> nil
       "/" <> rest -> route_slash(String.trim(rest), entries)
@@ -331,6 +368,8 @@ defmodule AshA2ui.Shell do
   end
 
   defp slash_items(line, entries) do
+    read = read(line, entries)
+
     routed =
       case route(line, entries) do
         nil ->
@@ -342,7 +381,7 @@ defmodule AshA2ui.Shell do
         invocation ->
           [
             %{
-              label: describe(invocation),
+              label: describe(read),
               detail: line,
               group: "Run",
               action: {:invoke, invocation}
@@ -438,7 +477,7 @@ defmodule AshA2ui.Shell do
       label: surface["title"],
       detail: surface["description"],
       group: group,
-      action: {:invoke, {:open_surface, surface, nil}}
+      action: {:invoke, choose(surface, nil)}
     }
   end
 
@@ -450,6 +489,11 @@ defmodule AshA2ui.Shell do
   @spec describe(invocation()) :: String.t()
   def describe({:prompt, text}), do: "Ask the agent: #{text}"
   def describe(:launcher), do: "Open a surface…"
+  def describe({:action, name, _params}), do: "Run #{name}"
+
+  def describe({:open_surface, %{"action" => %{"name" => _name}} = entry, nil}),
+    do: entry["title"]
+
   def describe({:open_surface, entry, nil}), do: "Open #{entry["title"]}"
   def describe({:open_surface, entry, {:nth, n}}), do: "Open #{entry["title"]}, row #{n}"
   def describe({:open_surface, entry, {:record, id}}), do: "Open #{entry["title"]}, record #{id}"

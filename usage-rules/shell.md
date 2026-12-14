@@ -49,6 +49,14 @@ Implement `AshA2ui.Shell.Host`:
   component's `context` (`%{actor: actor, surface: key}`), so a page with
   another place reads its entries again. The group's heading is
   `#<id>-here` in tests.
+- An entry that runs something of yours, and opens no surface, has an
+  `"action"`: `%{"id" => "show_planning", "title" => "Show me: plan a week",
+  "action" => %{"name" => "tour", "params" => %{"guide" => "plan_week"}}}`.
+  Choosing it calls `invoke({:action, "tour", %{"guide" => "plan_week"}},
+  context, socket)`. Do not put the action in the `"id"`. Check in `invoke/3`
+  what it may do, as for a surface. Leave such entries out of the
+  `_ash/surfaces/list` that your ACP server sends: another client would open
+  them as surfaces.
 - `invoke(invocation, context, socket)` returns `{:ok, socket}` (the shell
   closes) or `{:error, message}` (it stays open and shows the message).
 
@@ -61,6 +69,7 @@ Implement `AshA2ui.Shell.Host`:
 | `/open`, `/home` | `:launcher` (handled by the component) |
 | `/calendar week` | `{:command, command, ["week"]}` |
 | `/agent` | `{:open_surface, entry, nil}`: a surface named directly |
+| `/show_planning` | `{:action, name, params}`: an entry with an `"action"` |
 
 - A target is `nil`, `{:nth, n}` or `{:record, id}`. The record id comes
   from the person: re-authorize it, as any deep link.
