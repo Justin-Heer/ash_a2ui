@@ -117,4 +117,25 @@ defmodule AshA2ui.PageHeader do
   end
 
   def runnable(_header, _name), do: nil
+
+  @doc """
+  The `action` entity whose `prompt_fields` the button `action` of `header` (a
+  page header or the `AshA2ui.PinnedActs` of a page) asks for before it runs
+  (admin catalog 3.86), or `nil`. A prompt's inputs are those of the surface's
+  resource, so only an act on a context of that resource asks: any other runs
+  with no input, as before.
+  """
+  @spec prompt(AshA2ui.ResolvedView.t(), t() | AshA2ui.PinnedActs.t(), Action.t()) ::
+          AshA2ui.Action.t() | nil
+  def prompt(view, %{context: context}, %Action{run: run}) when not is_nil(run) do
+    with %{resource: resource} <- view.contexts[context],
+         true <- resource == view.resource,
+         %AshA2ui.Action{prompt_fields: [_ | _]} = setting <- Map.get(view.actions, run) do
+      setting
+    else
+      _none -> nil
+    end
+  end
+
+  def prompt(_view, _header, _action), do: nil
 end

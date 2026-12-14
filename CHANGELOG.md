@@ -12,6 +12,37 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: an act asks for what it needs first
+
+[ADR 0055](docs/adr/0055-an-act-asks-for-what-it-needs.md). Admin catalog 3.86.0.
+
+- A `header_action` or an `act` of `pinned_acts` whose action declares `prompt_fields` on its `action` entity asks for
+  them before it runs, as a row action does: a reason to dismiss a visit, from the bar beside the list. Its button opens
+  the prompt dialog of the grid, filled from the record of its context, and Confirm runs the action on that record with
+  the values, as the person. A value the action refuses stays in the dialog, under its field.
+- The server reads the record through the act's context as the person and refuses it unless it is readable there and
+  the act is offered on it (`visible`, `Ash.can?/3`), when the dialog opens and when it is confirmed, as when the act is
+  pressed today. What is confirmed is run on the record the dialog was filled from.
+- The act's own envelope is unchanged: Confirm sends the prompt's `confirm`, which carries the values. A renderer that
+  does not know the act's `prompt` runs the act without values, as before, which the server refuses where one is
+  required.
+- The prompt is the act's confirmation: an action with `prompt_fields` has no `confirm` and no `effects`. Only an act on
+  a context of the surface's resource asks.
+- A button of a composed surface's `page_header` (`AshA2ui.Dynamic`, `actions_from:`) asks the same way for the host's
+  `prompt_fields`, which it refused before. On a context of another resource than the spec's it is still refused.
+- The basic catalog draws neither the header nor the bar.
+
+### Changed: an act asks for the fields its action's row asks for
+
+- An act on a context of the surface's resource that runs an action whose `action` entity already declared
+  `prompt_fields` for a row or bulk action now opens the prompt before it runs, where it ran the action with no input.
+  An act on a context of another resource runs as before.
+
+### Fixed: a pressed act of the pinned bar is free again after its outcome
+
+- A button of `pinned_acts` stayed busy after its action's outcome, so it could be pressed once per page. It is free
+  again as soon as the outcome comes, as a button of the page header is.
+
 ### Added: the browser probes and the recorded payloads are checked in CI
 
 - `scripts/probes.sh` runs the browser probes in `priv/js/probe` in a headless Chromium, with the Playwright and
