@@ -6,12 +6,13 @@ if System.get_env("ASH_A2UI_LIVE_SOCKET_DIR") do
   defmodule AshA2ui.Live.ShellTest do
     use ExUnit.Case, async: false
 
+    alias AshA2ui.Test.Live
     alias AshA2ui.Test.Live.{Browser, Hold, Order, Repo}
 
     @moduletag timeout: 120_000
 
     setup_all do
-      %{url: AshA2ui.Test.Live.start!() <> "/shell"}
+      %{url: Live.start!() <> "/shell"}
     end
 
     setup %{url: url} do

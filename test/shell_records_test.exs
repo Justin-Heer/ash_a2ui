@@ -88,6 +88,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     import Phoenix.LiveViewTest
 
     alias AshA2ui.Test.Search.Contract
+    alias AshA2ui.Test.ShellStates
 
     @endpoint AshA2ui.Test.Endpoint
 
@@ -323,7 +324,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     test "the launchers of the stories are what the component draws" do
       recorded = "priv/js/probe/fixtures/shell.json" |> File.read!() |> Jason.decode!()
-      drawn = Map.new(AshA2ui.Test.ShellStates.html(), fn {state, html} -> {"#{state}", html} end)
+      drawn = Map.new(ShellStates.html(), fn {state, html} -> {"#{state}", html} end)
       assert recorded == drawn, "run MIX_ENV=test mix run priv/js/probe/record_shell.exs"
     end
 
