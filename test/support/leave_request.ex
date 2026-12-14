@@ -45,5 +45,9 @@ defmodule AshA2ui.Test.LeaveRequest do
     update :send_back do
       accept []
     end
+
+    update :ask do
+      accept [:reason]
+    end
   end
 end
