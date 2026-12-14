@@ -137,6 +137,10 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
           .panes section[hidden] {
             display: none;
           }
+          /* A part that has left the page, with the gap that it had. */
+          .panes > section > a2ui-list:not(:has(> .a2ui-list > *)) {
+            display: none;
+          }
           /* 3.72: what a column is for. The defaults draw a column that does not say. */
           .panes section[data-purpose="act"] {
             --am-pane-ground: var(--ash-admin-pane-act-ground, transparent);

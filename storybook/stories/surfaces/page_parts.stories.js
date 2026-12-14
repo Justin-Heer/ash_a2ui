@@ -1,0 +1,72 @@
+// What stands between the parts of a page.
+
+import {expect, waitFor} from "storybook/test";
+
+import {at, basic, createSurface, deepElements, drawn, renderMessages} from "../../support/surface.js";
+
+export default {title: "Surfaces/PageParts", parameters: {controls: {disable: true}}};
+
+const columns = [{label: "Name", path: "name"}];
+const grid = (id, more = {}) => ({id, component: "dataGrid", rows: at(`/records_${id}`), columns, rowActions: [], rowId: "id", label: "Invoices", children: [], ...more});
+const rows = (...names) => names.map((name) => ({id: name, name}));
+const all = (surface, selector) => deepElements(surface).filter((element) => element.matches(selector));
+
+const page = (components, dataModel) => ({
+  args: {},
+  render: () => renderMessages(createSurface(components, dataModel)),
+});
+
+const gated = (shown) =>
+  page(
+    [
+      {id: "root", component: "entityPage", title: "Invoices", children: ["gate", "rest"]},
+      basic("gate", "List", {children: {componentId: "gate_body", path: "/_shown"}}),
+      basic("gate_body", "Column", {children: ["waiting"]}),
+      grid("waiting", {heading: "Waits for you"}),
+      grid("rest", {heading: "All"}),
+    ],
+    {_shown: shown ? [{id: "on"}] : [], records_waiting: rows("INV-1"), records_rest: rows("INV-2")},
+  );
+
+export const WithAPart = {...gated(true), play: async ({canvasElement}) => drawn(canvasElement)};
+
+/** A part that has left the page takes its room with it. */
+export const WithoutAPart = {
+  ...gated(false),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await waitFor(() => expect(all(surface, ".grid-card")).toHaveLength(1));
+    const body = all(surface, ".page-body")[0].getBoundingClientRect();
+    expect(all(surface, ".grid-card")[0].getBoundingClientRect().top - body.top, "no gap is left").toBeLessThan(2);
+  },
+};
+
+/** The same in a column: what is under it starts as high as the column beside it. */
+export const WithoutAPartInAColumn = {
+  ...page(
+    [
+      {id: "root", component: "entityPage", title: "Invoices", children: ["split"]},
+      {
+        id: "split",
+        component: "splitView",
+        columns: [
+          {name: "open", label: "Open", size: "half", childIds: ["gate", "open"]},
+          {name: "paid", label: "Paid", size: "half", childIds: ["paid"]},
+        ],
+        children: ["gate", "open", "paid"],
+      },
+      basic("gate", "List", {children: {componentId: "gate_body", path: "/_shown"}}),
+      basic("gate_body", "Column", {children: []}),
+      grid("open"),
+      grid("paid"),
+    ],
+    {_shown: [], records_open: rows("INV-2", "INV-3"), records_paid: rows("INV-4")},
+  ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const row = (id) => all(surface, `[data-a2ui-row-id="${id}"]`)[0];
+    await waitFor(() => expect(row("INV-2") && row("INV-4")).toBeTruthy());
+    const top = (id) => row(id).getBoundingClientRect().top;
+    expect(top("INV-2"), "no gap is left").toBe(top("INV-4"));
+  },
+};

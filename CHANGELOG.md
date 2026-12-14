@@ -12,6 +12,10 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: a part that has left the page leaves no gap
+
+- A part that is not there (`hide_when_empty`) left the gap behind that it had, in a page and in a column of a `layout`.
+
 ### Fixed: a row of buttons does not run off a phone
 
 - A `Row` of the basic catalog that does not fit on its line goes on in another: the buttons of a card, of a row in a list
