@@ -30,6 +30,17 @@ Requires Elixir 1.20 or later.
   the rows and the chosen record as they are now. The button went on to look available.
 - `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
 
+### Added: why a measure is not known, and evidence that needs no mark
+
+- `disagreement_empty_text {:calc, :why_no_split}` and `assurance_empty_text` on a `field` read from the record why it has
+  no such number: "Disagreement: not known. No candidates yet". "Not known" stays in front and the drawing is hatched, so
+  that no reason is taken for a number. Where the record says nothing, or the reader may not see the number or why there is
+  none, it is as before.
+- The calculation of an `evidence` can return `:none`, as that of a `mark` can, for a field, a title and the cells of a
+  matrix. Before, it was drawn as unknown, as any word that is no state. `nil` stays unknown, and is what to return where
+  there is no evidence.
+- The admin catalog is as it was. ADR 0048.
+
 ### Added: a matrix without the heading in its corner (admin catalog 3.83.0)
 
 - `hide_label true` on the `field` that is the `row_field` of a matrix leaves the heading over the headings of its rows

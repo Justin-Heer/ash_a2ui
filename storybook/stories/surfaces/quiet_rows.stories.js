@@ -232,6 +232,36 @@ export const GaugesAtTheFoot = list({
     expect(textOf(part(surface, ".am-gauge")[2])).toBe("Disagreement: not known");
   },
 });
+/**
+ * A record says why its measure is not known. That it is not stays in front of the reason, and the bar is hatched, so that
+ * no reason is taken for a number, whatever its words are. One that says nothing is as before.
+ */
+const noSplit = (why) => ({value: null, label: `Disagreement: not known. ${why}`});
+const REASONS = ["No candidates yet", "0%", null, null, LONG];
+const reasoned = rows.map((row, index) => ({...row, _disagreement_name: REASONS[index] ? noSplit(REASONS[index]) : row._disagreement_name}));
+const tellsWhy = ({surface}) => {
+  const gauges = part(surface, ".am-gauge");
+  expect(gauges.map(textOf)).toEqual(reasoned.map((row) => row._disagreement_name.label));
+  for (const gauge of gauges) {
+    expect(gauge.hasAttribute("data-unknown")).toBe(true);
+    expect(gauge.querySelectorAll(".am-arm").length, "no arm, not even an empty one").toBe(0);
+    expect(getComputedStyle(gauge.querySelector(".am-gauge-drawing")).backgroundImage).toContain("repeating-linear-gradient");
+  }
+};
+export const WhyNotKnown = list({data: reasoned, play: tellsWhy});
+export const WhyNotKnownNarrow = list({data: reasoned, width: 320, play: tellsWhy});
+export const WhyNotKnownCards = list({data: reasoned, layout: "cards", columns: [TITLE, COLUMNS[1]], play: tellsWhy});
+export const WhyNotKnownInATable = list({data: reasoned, layout: null, play: tellsWhy});
+/** In a dense row the words are the name of the bar, and its tooltip. */
+export const WhyNotKnownCompact = list({
+  data: reasoned,
+  layout: "compact",
+  columns: [TITLE, COLUMNS[1]],
+  play: ({surface}) => {
+    tellsWhy({surface});
+    expect(part(surface, ".am-gauge").map((gauge) => gauge.title)).toEqual(reasoned.map((row) => row._disagreement_name.label));
+  },
+});
 /** A table has no foot of a row. */
 export const GaugesInATable = list({layout: null, play: ({surface}) => expect(part(surface, ".am-gauge").map((each) => each.closest(".row-gauges"))).toEqual(rows.map(() => null))});
 const steps = (value) => ({value, label: value === null ? "Assurance: not known" : `Assurance: ${value} of 5`});
@@ -245,6 +275,23 @@ export const MarkedRows = list({
   play: ({surface}) =>
     expect(part(surface, ".list-row").map((row) => row.querySelector(".am-mark")?.dataset.mark ?? null)).toEqual(["stale", null, null, "unknown", "unknown"]),
 });
+
+const evidence = (state, kind, label) => ({mark: kind, evidence: state, label});
+const resting = rows.map((row, index) => ({
+  ...row,
+  _mark_name: [evidence("stale", "stale", "Stale"), mark("none", ""), evidence("accepted", "admitted", "Accepted as evidence"), mark("unknown", "Unknown"), mark("none", "")][index],
+}));
+const onlySome = ({surface}) =>
+  expect(part(surface, ".list-row").map((row) => row.querySelector(".am-mark")?.dataset.evidence ?? row.querySelector(".am-mark")?.dataset.mark ?? null)).toEqual([
+    "stale",
+    null,
+    "accepted",
+    "unknown",
+    null,
+  ]);
+/** The same where the evidence decides the mark: a record for which it says that there is none to draw has none. */
+export const EvidencedRows = list({data: resting, play: onlySome});
+export const EvidencedRowsNarrow = list({data: resting, columns: BESIDE, width: 320, play: onlySome});
 
 const isOpen = (surface) => part(surface, "[data-a2ui-row-id]").map((row) => row.getAttribute("aria-current"));
 /** The row whose record is open has a ground, and is said to be the current one, also where its button is its own. */

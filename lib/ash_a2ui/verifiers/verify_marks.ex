@@ -32,7 +32,9 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     * a `sign` is of a boolean, its own or the one that it names, and not of a value
       that is edited in its place, whose answer is the record's until it is saved,
     * `assurance_steps` are the names of the five steps of an `assurance`, and
-      `mark_place :beside` is for a title that has a mark.
+      `mark_place :beside` is for a title that has a mark,
+    * `assurance_empty_text` and `disagreement_empty_text` are for a field that declares
+      the number that they speak of.
     * `mark_words` are for marks, or states of evidence, that the field can have, are
       not the word of another mark, and have one for a yes and one for a no only
       where there is a `sign`.
@@ -53,6 +55,9 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   @both_of_cells String.replace(@both, ["`mark`", "`evidence`"], fn "`" <> name ->
                    "`cell_" <> name
                  end)
+
+  # They are said where there is nothing to have a mark.
+  @empty_texts Mark.empty_texts()
 
   @impl true
   def verify(dsl_state) do
@@ -166,7 +171,12 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
 
   defp words_problem(name, declares) do
     Enum.find_value(
-      [mark_words: &words_message/1, assurance_steps: &steps_message/1],
+      [
+        mark_words: &words_message/1,
+        assurance_steps: &steps_message/1,
+        assurance_empty_text: &reason_message(&1, :assurance, :assurance_empty_text),
+        disagreement_empty_text: &reason_message(&1, :disagreement, :disagreement_empty_text)
+      ],
       fn {option, message_of} ->
         with message when is_binary(message) <- message_of.(declares),
              do: {[:field, name, option], message}
@@ -181,6 +191,13 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       "`assurance_steps` are the names of the steps of an `assurance`, which it does not declare"
 
   defp steps_message(%{assurance_steps: names}), do: Gauge.names_problem(names)
+
+  defp reason_message(declares, gauge, option) do
+    if Map.get(declares, option) && is_nil(Map.get(declares, gauge)),
+      do:
+        "`#{option}` is what a record says where it has no `#{gauge}`, which the field does " <>
+          "not declare"
+  end
 
   defp words_message(%{mark_words: []}), do: nil
 
@@ -324,13 +341,13 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       |> Map.put({:sign, component.cell_field}, component.cell_sign)
 
     for {{channel, _field} = of, source} <- Mark.sources(fields, component.fields || []),
-        channel != :empty_text and cells[of] != source,
+        channel not in @empty_texts and cells[of] != source,
         do: of
   end
 
   defp marked(component, fields) do
     for {{channel, _field} = of, _source} <- sources(component, fields),
-        channel != :empty_text,
+        channel not in @empty_texts,
         do: of
   end
 

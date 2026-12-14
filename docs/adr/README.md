@@ -54,3 +54,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0045](0045-a-key-presses-the-button-of-its-act.md) | A key presses the button of its act | proposed |
 | [0046](0046-a-table-that-could-not-be-read-says-so.md) | A table that could not be read says so | proposed |
 | [0047](0047-a-mark-may-stand-beside-a-title.md) | A mark may stand beside a title, and keeps its word | proposed |
+| [0048](0048-a-record-says-why-a-measure-is-not-known.md) | A record says why a measure is not known, and that its evidence needs no mark | proposed |

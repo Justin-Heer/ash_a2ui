@@ -222,6 +222,11 @@ msgstr ""
 msgid "As on their order"
 msgstr ""
 
+#: test/support/measure_reason.ex:101
+#: test/support/measure_reason.ex:55
+msgid "Asked"
+msgstr ""
+
 #: test/support/adoption.ex:243
 #: test/support/adoption.ex:356
 #: test/support/adoption_ui.ex:6
@@ -1185,6 +1190,7 @@ msgstr ""
 #: test/support/listing_edit_ui.ex:1
 #: test/support/marked_value.ex:235
 #: test/support/marked_value.ex:93
+#: test/support/measure_reason.ex:55
 #: test/support/metered_budget.ex:66
 #: test/support/parcel.ex:229
 #: test/support/predicate_names.ex:48
@@ -1727,6 +1733,8 @@ msgstr ""
 #: test/support/marked_value.ex:206
 #: test/support/marked_value.ex:235
 #: test/support/marked_value.ex:93
+#: test/support/measure_reason.ex:101
+#: test/support/measure_reason.ex:55
 #: test/support/metered_budget.ex:66
 #: test/support/minimal.ex:1
 #: test/support/minimal_ui.ex:1
@@ -2483,6 +2491,10 @@ msgstr ""
 
 #: test/support/signed_value.ex:59
 msgid "Request"
+msgstr ""
+
+#: test/support/measure_reason.ex:101
+msgid "Rests on"
 msgstr ""
 
 #: test/support/table_displays.ex:101
@@ -3274,6 +3286,11 @@ msgstr ""
 #: test/support/board_counts.ex:224
 msgctxt "one_of:stage"
 msgid "Todo"
+msgstr ""
+
+#: test/support/measure_reason.ex:101
+#: test/support/measure_reason.ex:55
+msgid "Topic"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:134

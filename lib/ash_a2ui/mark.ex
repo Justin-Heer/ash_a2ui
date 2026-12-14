@@ -55,8 +55,9 @@ defmodule AshA2ui.Mark do
   ## A value that has none
 
   A list often has a mark on the few rows that need one, such as the stale ones.
-  Where the calculation of a `mark` returns `:none` (admin catalog 3.77, ADR
-  0044), the value of that record is drawn as one whose field declares no mark:
+  Where the calculation of a `mark`, or of an `evidence` (ADR 0048), returns `:none`
+  (admin catalog 3.77, ADR 0044), the value of that record is drawn as one whose
+  field declares no mark:
 
       row_layout do
         title :name
@@ -140,16 +141,23 @@ defmodule AshA2ui.Mark do
   @typedoc "The host's words for a mark or a state of evidence: one, or one for a yes and one for a no."
   @type words :: [{mark | Evidence.state(), String.t() | [yes: String.t(), no: String.t()]}]
 
+  @typedoc "What a field declares that a record says of a value, or of a number beside it, that it does not have."
+  @type empty_text :: :empty_text | :assurance_empty_text | :disagreement_empty_text
+
   @typedoc "What is declared for the fields of a component, by channel and field."
   @type sources :: %{
-          {channel | :mark_words | :assurance_steps | :empty_text, atom} =>
+          {channel | :mark_words | :assurance_steps | empty_text, atom} =>
             source | Sign.declared() | words | [String.t()]
         }
 
   @channels [:mark, :assurance, :disagreement, :meter, :claims, :sign]
 
   # What a field declares to be said of two of them, and in place of a value that is not there.
-  @words [:mark_words, :assurance_steps, :empty_text]
+  @empty_texts [:empty_text, :assurance_empty_text, :disagreement_empty_text]
+  @words [:mark_words, :assurance_steps | @empty_texts]
+
+  # What a record says of a value that has no mark.
+  @no_mark [:none, "none"]
 
   # The marks that vouch for a value as much as a mark can.
   @settled [:admitted, :authorized]
@@ -188,6 +196,11 @@ defmodule AshA2ui.Mark do
 
   # --- what a surface declares --------------------------------------------------------
 
+  @doc false
+  # What a field declares that a record says of what it does not have.
+  @spec empty_texts() :: [empty_text]
+  def empty_texts, do: @empty_texts
+
   @doc "What a value can have beside it, in the order it is drawn."
   @spec channels() :: [channel]
   def channels, do: @channels
@@ -200,7 +213,8 @@ defmodule AshA2ui.Mark do
   Evidence decides a mark, and is `{:evidence, name}`. The host's words for a mark are
   under `{:mark_words, name}`, and the names of the steps of an assurance under
   `{:assurance_steps, name}`. What a record says of a value that it does not have
-  (`empty_text {:calc, name}`) is under `{:empty_text, name}`. They are no channels.
+  (`empty_text {:calc, name}`) is under `{:empty_text, name}`, and of the two numbers beside it
+  under `{:assurance_empty_text, name}` and `{:disagreement_empty_text, name}`. They are no channels.
   """
   @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | Matrix.beside() | nil) ::
           sources
@@ -306,10 +320,20 @@ defmodule AshA2ui.Mark do
   defp empty_words(words, record, row, unread?) do
     for {{:empty_text, field}, {:calc, name}} <- words,
         row[to_string(field)] in [nil, "", []] and not unread?.(field),
-        {:ok, text} when is_binary(text) <- [read(record, name)],
-        String.trim(text) != "",
+        text = reason(record, name),
         into: %{},
         do: {"_empty_#{field}", text}
+  end
+
+  # What the record says of what it does not have: `nil` for no words, and for those that
+  # its reader may not see.
+  defp reason(record, name) do
+    with {:ok, text} when is_binary(text) <- read(record, name),
+         true <- String.trim(text) != "" do
+      text
+    else
+      _nothing -> nil
+    end
   end
 
   defp beside(sources, words, record, row, l10n, unread?) do
@@ -323,8 +347,8 @@ defmodule AshA2ui.Mark do
       value = if channel == :meter, do: Map.get(record, field), else: row[key]
 
       source =
-        if channel == :assurance,
-          do: {source, words[{:assurance_steps, field}] || []},
+        if channel in [:assurance, :disagreement],
+          do: {source, words[{:assurance_steps, field}] || [], words[empty_text(channel, field)]},
           else: source
 
       {"_#{channel}_#{field}", of_value(channel, source, record, value, unseen?, l10n)}
@@ -350,16 +374,16 @@ defmodule AshA2ui.Mark do
     Sign.wire(declared, answer, value in [nil, "", []], l10n)
   end
 
-  defp of_value(:assurance, {{:calc, name}, names}, record, _value, unseen?, l10n),
-    do: gauge(:assurance, name, record, unseen?, l10n, names)
-
-  defp of_value(kind, {:calc, name}, record, _value, unseen?, l10n),
-    do: gauge(kind, name, record, unseen?, l10n, [])
-
-  defp gauge(kind, name, record, unseen?, l10n, names) do
-    number = if not unseen? and not from_hidden?(record, name), do: Map.get(record, name)
-    Gauge.wire(kind, Gauge.normalize(kind, number), l10n, names)
+  defp of_value(kind, {{:calc, name}, names, why}, record, _value, unseen?, l10n) do
+    case if(unseen?, do: :unseen, else: read(record, name)) do
+      {:ok, nil} -> Gauge.wire(kind, nil, l10n, names, why && reason(record, elem(why, 1)))
+      {:ok, number} -> Gauge.wire(kind, Gauge.normalize(kind, number), l10n, names)
+      :unseen -> Gauge.wire(kind, nil, l10n)
+    end
   end
+
+  defp empty_text(:assurance, field), do: {:assurance_empty_text, field}
+  defp empty_text(:disagreement, field), do: {:disagreement_empty_text, field}
 
   @doc false
   # A mark, `{:evidence, state}` or `:none`, as a record carries it.
@@ -423,13 +447,19 @@ defmodule AshA2ui.Mark do
   end
 
   defp of_record({:evidence, name}, record, _value) do
-    state = Evidence.normalize(Map.get(record, name))
-    if state && not from_hidden?(record, name), do: {:evidence, state}, else: :unknown
+    said = Map.get(record, name)
+    state = if said in @no_mark, do: :none, else: Evidence.normalize(said)
+
+    cond do
+      is_nil(state) or from_hidden?(record, name) -> :unknown
+      state == :none -> :none
+      true -> {:evidence, state}
+    end
   end
 
   defp of_record({:calc, name}, %resource{} = record, _value) do
     said = Map.get(record, name)
-    mark = if said in [:none, "none"], do: :none, else: normalize(said)
+    mark = if said in @no_mark, do: :none, else: normalize(said)
 
     cond do
       from_hidden?(record, name) -> :unknown

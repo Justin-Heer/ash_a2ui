@@ -665,6 +665,9 @@ end
 - It fails towards `:unknown` exactly as a mark does. `:unverified` is a
   finding ("we looked, and it does not establish the claim"), so return `nil`,
   not `:unverified`, when nothing is known.
+- `:none` draws the record's value without a mark, as the calculation of a `mark` does,
+  for the rows of a list that need none. It has to be said: `nil` is unknown.
+- ❌ Return `:none` because there is no evidence. That is `nil`.
 - ❌ Return `:accepted` because an item exists. An item nobody reviewed is
   `:submitted`.
 
@@ -739,6 +742,11 @@ end
 - `assurance_steps ["Read", "Parsed", "Property", "Proved", "Signed"]` on the field
   names the five steps, in order: "3 of 5: Property". Exactly five, or none. The
   `assurance` is then the field's, also where it is the title of a `row_layout`.
+- `disagreement_empty_text {:calc, :why_no_split}` and `assurance_empty_text` say why a
+  record has no number, through a public text of its own: "Disagreement: not known. No
+  candidates yet". "Not known" stays, so write only the reason, in the reader's language.
+  `nil` for no reason. On the `field` that declares the number, also where it is the title
+  of a `row_layout`. It is not given for a number that is there, or may not be seen.
 - ❌ Scale a percentage or a count of your own into `assurance`. It is five
   steps that the value passes in order.
 
