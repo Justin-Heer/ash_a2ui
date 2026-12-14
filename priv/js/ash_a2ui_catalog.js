@@ -1452,7 +1452,8 @@ function defineRowElement(basicCatalog) {
 // CSS alone cannot say that. With `flex-wrap: wrap` a line breaks where its children do not
 // fit at their full width, so it would also break the many Rows that fit because a text in
 // them takes two lines. So a Row is measured on one line, when its size or the words in it
-// change. A Row in a Row is wrapped only if it is still too wide on a line of its own.
+// change. A Row in a Row is wrapped only if it is still too wide on a line of its own, and
+// a word is broken only if it is longer than its line.
 //
 // A Row in a frame that scrolls sideways (a board's lanes) is meant to be wider.
 
@@ -1473,6 +1474,7 @@ const rowWords =
 const isRow = (element) => element?.localName === ROW_TAG;
 const alwaysWraps = (row) => WRAPPED_ROW.test(componentIdOf(row));
 const rowsIn = (row) => [...row.children].filter(isRow);
+const withItsRows = (row) => [row, ...rowsIn(row).flatMap(withItsRows)];
 
 // Has the outermost Row around `element` measured before the next frame is drawn, with all
 // that changed by then.
@@ -1487,22 +1489,29 @@ function fitRowOf(element) {
 // Rows are changed together and then measured together, so that a long list is laid out a
 // few times and not once for each Row.
 function fitRows() {
-  let rows = [...unfittedRows].filter((row) => row.isConnected);
+  const outermost = [...unfittedRows].filter((row) => row.isConnected);
   unfittedRows.clear();
-  rows.forEach(putOnOneLine);
-  while (rows.length > 0) {
-    const wrapped = rows.filter((row) => alwaysWraps(row) || tooWide(row));
+  outermost.flatMap(withItsRows).forEach(putOnOneLine);
+  let onOneLine = outermost;
+  for (;;) {
+    const wrapped = onOneLine.filter((row) => alwaysWraps(row) || tooWide(row));
+    if (wrapped.length === 0) break;
     for (const row of wrapped) row.style.flexWrap = "wrap";
-    rows = wrapped.flatMap(rowsIn);
+    const within = wrapped.flatMap(rowsIn);
     // It is as wide as its one line otherwise, and so never too wide for itself.
-    for (const row of rows) row.style.minWidth = "0";
+    for (const row of within) row.style.minWidth = "0";
+    // A Row that fitted may not any more: what it is in was as wide as one that is now wrapped.
+    onOneLine = onOneLine.filter((row) => !wrapped.includes(row)).concat(within);
   }
+  // What is too wide on lines of its own has a word that is longer than the line.
+  const broken = outermost.filter((row) => withItsRows(row).some(tooWide));
+  for (const row of broken) row.style.overflowWrap = "anywhere";
 }
 
 function putOnOneLine(row) {
   if (!alwaysWraps(row)) row.style.removeProperty("flex-wrap");
   row.style.removeProperty("min-width");
-  rowsIn(row).forEach(putOnOneLine);
+  row.style.removeProperty("overflow-wrap");
 }
 
 // A pixel is what rounding can make of nothing.

@@ -12,6 +12,14 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: a row of buttons does not run off a phone
+
+- A `Row` of the basic catalog that does not fit on its line goes on in another: the buttons of a card, of a row in a list
+  with bulk actions and of a board's card, and the filters over a table. They made the page wider than the screen. In both
+  catalogs; the payload is the same.
+- A `Row` that fits is drawn as before, as are the lanes of a board, which scroll in a frame of their own.
+- A host that wrapped `ash-a2ui-row` with its own CSS can delete that.
+
 ### Added: the shell's launcher finds records
 
 - With `AshA2ui.Shell.Host.search_opts/1` beside `searchable/1`, `ctrl+k` lists the records that a typed reference names

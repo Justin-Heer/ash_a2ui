@@ -228,6 +228,22 @@ export const BulkDeskNarrow = {
     await waitFor(() => expect(past(canvasElement.firstElementChild)).toEqual([]));
   },
 };
+// The stages of a board stay beside each other, in a frame that scrolls. The cards in them fit, also with a word that is
+// longer than they are.
+export const SwimlanesNarrow = {
+  loaders: Swimlanes.loaders,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const rows = deepElements(surface).filter((element) => element.localName === "ash-a2ui-row" && element.checkVisibility());
+    const stages = rows.find((row) => /^board_.+_stages$/.test(row.context.componentModel.id));
+    await expect(getComputedStyle(stages).flexWrap).toBe("nowrap");
+    const cards = rows.filter((row) => row.context.componentModel.id.startsWith("record_row_"));
+    await expect(cards.length).toBeGreaterThan(3);
+    const over = () => cards.filter((row) => row.scrollWidth > row.clientWidth + 1).map((row) => row.context.componentModel.id);
+    await waitFor(() => expect(over()).toEqual([]));
+  },
+};
 
 // The same requests with `bulk_selection :grid`. A button over the grid sends the rows as they are ticked.
 export const BulkGrid = {

@@ -152,7 +152,9 @@ serializer).
 
 - **No wrap, no real grid** — the basic catalog's `Row` cannot wrap, so
   "N columns" means server-side chunking. Pick `columns` for the narrowest
-  client you target. Boards (`display :board`) therefore lay their lanes
+  client you target. The catalogs shipped here draw a `Row` that does not fit
+  on its line in as many as it needs, also when the place gets narrower
+  later; another renderer may not. Boards (`display :board`) therefore lay their lanes
   out in a horizontal `List`, not a `Row` (see
   [Multi-Section Surfaces](multi-section-surfaces.md)).
 - **`weight` placement** — only legal on direct children of a `Row`/`Column`;
