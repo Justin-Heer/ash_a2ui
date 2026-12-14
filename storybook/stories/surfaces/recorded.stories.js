@@ -185,6 +185,50 @@ export const BulkListMasked = {
   },
 };
 
+// More buttons on a row than a phone is wide. What does not fit on one line goes on in another, and what fits stays as
+// it is, also after the place was narrower.
+const rowOf = (surface, id) =>
+  deepElements(surface).find(
+    (element) => element.localName === "ash-a2ui-row" && element.context.componentModel.id === id && element.checkVisibility(),
+  );
+const past = (frame) => {
+  const edge = frame.getBoundingClientRect().right + 1;
+  return deepElements(frame).filter((element) => element.localName === "button" && element.getBoundingClientRect().right > edge);
+};
+export const BulkDesk = {
+  loaders: [() => load("bulk_desk_admin")],
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 1100}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const frame = canvasElement.firstElementChild;
+    const places = () =>
+      ["record_row_desk_header", "record_row_desk_header_right", "record_row_rows_content"].flatMap((id) =>
+        [...rowOf(surface, id).children].map((child) => Math.round(child.getBoundingClientRect().top)),
+      );
+    const wraps = (id) => getComputedStyle(rowOf(surface, id)).flexWrap;
+    await waitFor(() => expect(textOf(surface)).toContain("Ask for more information"));
+    await waitFor(() => expect(wraps("record_row_desk_header")).toBe("nowrap"));
+    const before = places();
+
+    frame.style.width = "320px";
+    await waitFor(() => expect(wraps("record_row_desk_header_right")).toBe("wrap"));
+    await expect(past(frame)).toEqual([]);
+
+    frame.style.width = "1100px";
+    await waitFor(() => expect(wraps("record_row_desk_header")).toBe("nowrap"));
+    await waitFor(() => expect(places()).toEqual(before));
+  },
+};
+export const BulkDeskNarrow = {
+  loaders: BulkDesk.loaders,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await waitFor(() => expect(textOf(surface)).toContain("Ask for more information"));
+    await waitFor(() => expect(past(canvasElement.firstElementChild)).toEqual([]));
+  },
+};
+
 // The same requests with `bulk_selection :grid`. A button over the grid sends the rows as they are ticked.
 export const BulkGrid = {
   loaders: [() => load("bulk_grid_admin")],

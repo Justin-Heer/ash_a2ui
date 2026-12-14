@@ -1055,7 +1055,6 @@ function defineAnatomyElements({lit, basicCatalog}) {
     // their ::before chips) ride along without touching structure or aria.
     updated(changedProperties) {
       super.updated(changedProperties);
-      fitRowOf(this);
       const id = componentIdOf(this);
       // Texts on a swimlane's band take its ink (--a2ui-swimlane-ink, set
       // by the swimlane Column from its tone) through the two properties
@@ -1425,12 +1424,12 @@ function defineRowElement(basicCatalog) {
     connectedCallback() {
       super.connectedCallback();
       rowSizes?.observe(this);
+      rowWords?.observe(this, {childList: true, characterData: true, subtree: true});
     }
 
     updated(changedProperties) {
       super.updated(changedProperties);
       if (alwaysWraps(this)) this.style.flexWrap = "wrap";
-      fitRowOf(this);
       markRecordRow(this);
     }
 
@@ -1464,6 +1463,13 @@ const rowSizes =
     ? new ResizeObserver((entries) => entries.forEach(({target}) => fitRowOf(target)))
     : undefined;
 
+// A Text has its words only some time after it is updated (the markdown renderer is
+// asynchronous), so the words themselves are watched.
+const rowWords =
+  rowSizes && typeof MutationObserver === "function"
+    ? new MutationObserver((records) => records.forEach(({target}) => fitRowOf(target.closest ? target : target.parentElement)))
+    : undefined;
+
 const isRow = (element) => element?.localName === ROW_TAG;
 const alwaysWraps = (row) => WRAPPED_ROW.test(componentIdOf(row));
 const rowsIn = (row) => [...row.children].filter(isRow);
@@ -1471,8 +1477,8 @@ const rowsIn = (row) => [...row.children].filter(isRow);
 // Has the outermost Row around `element` measured before the next frame is drawn, with all
 // that changed by then.
 function fitRowOf(element) {
-  let row = element.closest(ROW_TAG);
-  if (!row || !rowSizes) return;
+  let row = element?.closest(ROW_TAG);
+  if (!row) return;
   while (isRow(row.parentElement)) row = row.parentElement;
   if (unfittedRows.size === 0) requestAnimationFrame(fitRows);
   unfittedRows.add(row);
