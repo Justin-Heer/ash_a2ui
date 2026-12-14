@@ -330,7 +330,7 @@ export function valueMarks({html, css, nothing}) {
       margin-block: calc(-1 * min(var(--mark-edge), var(--am-space-2xs)));
     }
     /* The two lines of one that contradicts would meet those of the next row, and be one pattern with them. */
-    .am-mark[data-inline][data-mark="conflicting"] {
+    .am-mark[data-inline]:not([data-beside])[data-mark="conflicting"] {
       margin-block: calc(-1 * min(2 * var(--mark-width), var(--am-space-2xs)));
     }
     .am-mark[data-inline][data-mark="authorized"] {
