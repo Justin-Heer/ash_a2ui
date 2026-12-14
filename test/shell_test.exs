@@ -102,6 +102,47 @@ defmodule AshA2ui.ShellTest do
     end
   end
 
+  describe "an entry with an action" do
+    @tour %{
+      "id" => "show_planning",
+      "title" => "Show me: plan a week",
+      "action" => %{"name" => "tour", "params" => %{"guide" => "plan_week"}}
+    }
+    @print %{"id" => "print", "title" => "Print this page", "action" => %{"name" => "print"}}
+    @runs {:action, "tour", %{"guide" => "plan_week"}}
+
+    test "is the host's action, whichever list it is in, and not a surface" do
+      here = %{title: "How do I…", surfaces: [@calendar, @tour]}
+      items = Shell.items(:palette, "plan a week", Map.put(@entries, :here, here))
+
+      assert %{label: "Show me: plan a week", section: "here", action: {:invoke, @runs}} =
+               hd(items)
+
+      entries = %{@entries | surfaces: [@print, @tour]}
+      assert [print, tour] = Shell.items(:launcher, "", entries)
+      assert print.action == {:invoke, {:action, "print", %{}}}
+      assert tour.action == {:invoke, @runs}
+    end
+
+    test "is run by a line that names it, and described by its title" do
+      entries = %{@entries | surfaces: [@calendar, @tour]}
+      assert Shell.route("/show_planning", entries) == @runs
+      assert Shell.route("/open show_planning", entries) == @runs
+
+      assert [%{label: "Show me: plan a week", action: {:invoke, @runs}} | _] =
+               Shell.items(:palette, "/show_planning", entries)
+
+      assert Shell.describe(@runs) == "Run tour"
+    end
+
+    test "takes no record" do
+      entries = %{@entries | surfaces: [@tour]}
+
+      assert Shell.route("/open show_planning 3", entries) ==
+               {:error, "Show me: plan a week takes no record or row."}
+    end
+  end
+
   describe "items/3" do
     test "the launcher lists the surfaces, filtered and grouped" do
       assert [
