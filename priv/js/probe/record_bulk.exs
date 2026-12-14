@@ -4,7 +4,7 @@
 #     MIX_ENV=test mix run priv/js/probe/record_bulk.exs
 
 alias AshA2ui.Info
-alias AshA2ui.Test.{BulkProject, LeaveRequest, LeaveRequestsGridUI, LeaveRequestsUI}
+alias AshA2ui.Test.{BulkProject, LeaveDeskUI, LeaveRequest, LeaveRequestsGridUI, LeaveRequestsUI}
 
 Application.delete_env(:ash_a2ui, :catalog)
 
@@ -31,7 +31,7 @@ ids =
 
 opts = [authorize?: false, catalog: :admin_v1]
 
-for {name, ui} <- [{"list", LeaveRequestsUI}, {"grid", LeaveRequestsGridUI}] do
+for {name, ui} <- [{"list", LeaveRequestsUI}, {"grid", LeaveRequestsGridUI}, {"desk", LeaveDeskUI}] do
   state = Info.context_state_for(ui, %{"team" => team.id}, opts)
   messages = Info.build_surface(ui, opts ++ [context_state: state])
   json = String.replace(Jason.encode!(%{messages: messages}), Map.keys(ids), &ids[&1])
