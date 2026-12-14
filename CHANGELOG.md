@@ -22,6 +22,24 @@ Admin catalog 3.85 (`chosenRecord`, [ADR 0051](docs/adr/0051-a-card-without-a-re
 - The card opens when a record is chosen. A screen reader hears which one, and the focus stays where it was.
 - Without the option, for a record whose fields are empty and in the basic catalog, nothing changes.
 
+### Added: the shell's launcher finds records
+
+- With `AshA2ui.Shell.Host.search_opts/1` beside `searchable/1`, `ctrl+k` lists the records that a typed reference names
+  under the surfaces, each with its label, its surface and the field that matched. Choosing one gives the host
+  `{:open_surface, entry, {:record, id}}`. A host without `search_opts/1` has the launcher it had.
+- The read is outside the page's process and after a pause in typing. Enter before the answer opens the record, if the
+  answer is one. At most 5 records of a surface and 8 in all are listed, and the launcher says when there are more.
+- "No record found." and "Could not search Contracts." are different lines, read out as they come. The second has a
+  button that looks again. ADR 0050.
+- An entry of `AshA2ui.Shell.Search` may have a `label`, the attribute or calculation that names a record, and a `title`.
+  A hit has a `label`.
+- `AshA2ui.Shell.Component` takes `locale`, `gettext_backend` and `gettext_fn` for what it says of records.
+
+### Fixed: the shell's list for a screen reader
+
+- A shell that lists nothing is no longer an empty list of options to a screen reader, and the words beside the label of
+  the highlighted row have the contrast of the label.
+
 ### Fixed: a composed spec can name a field that ends in `?`
 
 - `AshA2ui.Dynamic` refused `"blind?"` in `fields`, `filters`, `sortable` and wherever else a spec names a field or an
