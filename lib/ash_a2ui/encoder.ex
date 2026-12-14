@@ -3130,7 +3130,7 @@ defmodule AshA2ui.Encoder do
          "component" => "chosenRecord",
          "record" => %{"@path" => detail.detail_path},
          "chosen" => %{"@path" => "/context/#{detail.context}/value"},
-         "name" => %{"@path" => "/context/#{detail.context}/label"},
+         "name" => %{"@path" => "#{detail.detail_path}/_record_name"},
          "child" => "#{base}_fields",
          "strings" => %{
            "none" => none,

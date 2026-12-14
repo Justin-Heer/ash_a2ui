@@ -12,6 +12,7 @@ defmodule AshA2ui.Info do
 
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.Board.Counts
+  alias AshA2ui.Masked
   alias AshA2ui.ReaderQuery
   alias AshA2ui.ReadErrors
   alias AshA2ui.ResolvedView
@@ -846,13 +847,15 @@ defmodule AshA2ui.Info do
   @doc false
   # One `%{"label" => _, "value" => _}` option entry for a destination record
   # of the given option source. Shared with `AshA2ui.ActionHandler` (the
-  # `option_search` refresh emits the same shape).
+  # `option_search` refresh emits the same shape). A label that the reader may
+  # not see is none.
   @spec option_entry(Ash.Resource.record(), map) :: map
   def option_entry(record, source) do
     value = option_string(Map.get(record, source.option_value))
     label = Map.get(record, source.option_label)
+    none? = label in [nil, false] or Masked.masked?(label)
 
-    %{"label" => (label && option_string(label)) || value, "value" => value}
+    %{"label" => if(none?, do: value, else: option_string(label)), "value" => value}
   end
 
   defp option_read_opts(destination, opts) do
