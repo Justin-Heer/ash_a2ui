@@ -61,6 +61,10 @@ defmodule AshA2ui.Test.Live.Hold do
     belongs_to :order, AshA2ui.Test.Live.Order, public?: true, allow_nil?: false
   end
 
+  calculations do
+    calculate :order_number, :string, expr("Order " <> order.number), public?: true
+  end
+
   actions do
     defaults [:read, :destroy, create: [:why, :order_id]]
   end
@@ -211,6 +215,57 @@ defmodule AshA2ui.Test.Live.OrdersLive do
   use AshA2ui.LiveRenderer, ui: AshA2ui.Test.Live.OrdersUI
 end
 
+defmodule AshA2ui.Test.Live.Shell do
+  @moduledoc "Fixture: a shell that finds an order by its number, and a hold by why it is there."
+
+  @behaviour AshA2ui.Shell.Host
+
+  alias AshA2ui.Test.Live.{Hold, Order}
+
+  @impl true
+  def entries(_context) do
+    surfaces =
+      for {id, title} <- [{"orders", "Orders"}, {"holds", "Holds"}, {"reports", "Reports"}],
+          do: %{"id" => id, "title" => title, "group" => "Work"}
+
+    %{commands: [], surfaces: surfaces}
+  end
+
+  @impl true
+  def searchable(_context) do
+    [
+      %{key: :orders, resource: Order, fields: [:number], path: &"/orders/#{&1}"},
+      %{key: :holds, resource: Hold, fields: [:why], label: :order_number, path: &"/holds/#{&1}"}
+    ]
+  end
+
+  @impl true
+  def search_opts(_context), do: []
+
+  @impl true
+  def invoke({:open_surface, %{"id" => id}, target}, _context, socket) do
+    record = with {:record, id} <- target, do: id
+    {:ok, Phoenix.LiveView.push_event(socket, "opened", %{surface: id, record: record})}
+  end
+end
+
+defmodule AshA2ui.Test.Live.ShellLive do
+  @moduledoc false
+
+  use Phoenix.LiveView
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <main>
+      <h1>Shell</h1>
+      <button id="all" phx-click={AshA2ui.Shell.Component.open("launcher")}>All surfaces</button>
+      <.live_component module={AshA2ui.Shell.Component} id="shell" host={AshA2ui.Test.Live.Shell} />
+    </main>
+    """
+  end
+end
+
 defmodule AshA2ui.Test.Live.Layout do
   @moduledoc false
 
@@ -251,6 +306,7 @@ defmodule AshA2ui.Test.Live.Router do
   scope "/" do
     pipe_through :browser
     live("/orders", AshA2ui.Test.Live.OrdersLive)
+    live("/shell", AshA2ui.Test.Live.ShellLive)
   end
 end
 
@@ -299,5 +355,47 @@ defmodule AshA2ui.Test.Live.Browser do
     receive do
       {^port, {:data, {:eol, line}}} -> {:reply, Jason.decode!(line), port}
     end
+  end
+end
+
+defmodule AshA2ui.Test.Live do
+  @moduledoc "What each of these test modules starts: the database, the page and the browser."
+
+  import ExUnit.Callbacks
+
+  alias AshA2ui.Test.Live.{Browser, Endpoint, Repo}
+
+  @doc "Starts them for a test module, in its `setup_all`. Returns the address of the pages."
+  def start! do
+    catalog = Application.get_env(:ash_a2ui, :catalog)
+    Application.put_env(:ash_a2ui, :catalog, :admin_v1)
+    on_exit(fn -> Application.put_env(:ash_a2ui, :catalog, catalog || :basic) end)
+
+    Application.put_env(:ash_a2ui, Repo,
+      socket_dir: System.fetch_env!("ASH_A2UI_LIVE_SOCKET_DIR"),
+      username: "live",
+      database: "postgres",
+      pool_size: 4,
+      log: false
+    )
+
+    Application.put_env(:ash_a2ui, Endpoint,
+      secret_key_base: String.duplicate("a", 64),
+      live_view: [signing_salt: "aaaaaaaaaaaaaaaa"],
+      pubsub_server: AshA2ui.Test.PubSub,
+      render_errors: [formats: [html: AshA2ui.Test.ErrorHTML], layout: false],
+      server: false
+    )
+
+    start_supervised!(Repo)
+    start_supervised!(Endpoint)
+
+    server =
+      start_supervised!({Bandit, plug: Endpoint, port: 0, ip: :loopback, startup_log: false})
+
+    start_supervised!(Browser)
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
+
+    "http://localhost:#{port}"
   end
 end
