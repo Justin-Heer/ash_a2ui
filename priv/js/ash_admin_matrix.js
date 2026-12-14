@@ -23,6 +23,9 @@
  * columns are even. The word is the cell's name and tooltip, and is under the table beside its
  * sign, apart from the marks: the one is what the value is, the other how it is known.
  *
+ * The heading over the headings of the rows may be left undrawn (3.83, `hideCorner`), where what they are is plain. A
+ * screen reader reads it as before.
+ *
  * Tokens (3.69): `--ash-admin-matrix-header-font`, `-font-size`, `-font-weight`, `-transform` and
  * `-tracking`, for the headings of the columns. `--ash-admin-matrix-height`, how high the matrix gets before it scrolls.
  * 3.76: `--ash-admin-matrix-header-align` and `--ash-admin-matrix-cell-align`, `start`, `center` or `end`, for the
@@ -405,7 +408,9 @@ export function defineMatrixElement({
           >
             <thead>
               <tr>
-                ${[state.corner, ...state.columns].map((name) => html`<th scope="col"><span class="words">${name}</span></th>`)}
+                ${[state.corner, ...state.columns].map(
+                  (name, index) => html`<th scope="col"><span class=${index === 0 && props.hideCorner === true ? "sr-only" : "words"}>${name}</span></th>`,
+                )}
               </tr>
             </thead>
             <tbody>

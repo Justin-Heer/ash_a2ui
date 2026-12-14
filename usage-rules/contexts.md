@@ -185,7 +185,8 @@ with `?ctx[<context>]=<id>`), its `:detail` cards and its related tables:
 - `hide_label true` on a `field` draws its value on cards and in the record
   panel without its label (admin catalog 3.68): for a lone value under a heading
   that names it. The label stays its name for a screen reader, so still give it
-  a good one. Headings of tables, inputs and the basic catalog keep it.
+  a good one. Headings of tables, inputs and the basic catalog keep it. A matrix
+  with something beside its cells leaves out that of its `row_field` (3.83).
 - A value the record does not state shows the field's `empty_text`
   ("Not stated") instead of a blank; a row that only makes sense when set
   ("Cancelled by") is listed in the card's `hide_empty` and left out while

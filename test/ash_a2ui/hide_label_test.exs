@@ -47,8 +47,49 @@ defmodule AshA2ui.HideLabelTest do
     end
   end
 
-  defp components(catalog) do
-    [message] = AshA2ui.Info.build_surface(OwnerCardUI, authorize?: false, catalog: catalog)
+  defmodule MatricesUI do
+    @moduledoc false
+    use AshA2ui.Standalone
+
+    a2ui do
+      for_resource AshA2ui.Test.MarkedResult
+      surface_id "matrices"
+
+      component :table, :hidden do
+        fields [:case_name, :candidate, :outcome]
+        display :matrix
+        row_field :case_name
+        column_field :candidate
+        cell_field :outcome
+        cell_mark {:calc, :outcome_mark}
+      end
+
+      component :table, :drawn do
+        fields [:case_name, :candidate, :outcome]
+        display :matrix
+        row_field :candidate
+        column_field :case_name
+        cell_field :outcome
+        cell_mark {:calc, :outcome_mark}
+      end
+
+      component :table, :plain do
+        fields [:case_name, :candidate, :outcome]
+        display :matrix
+        row_field :case_name
+        column_field :candidate
+        cell_field :outcome
+      end
+
+      field :case_name do
+        label "Case"
+        hide_label(true)
+      end
+    end
+  end
+
+  defp components(catalog, ui \\ OwnerCardUI) do
+    [message] = AshA2ui.Info.build_surface(ui, authorize?: false, catalog: catalog)
     catalogs = if catalog == :admin_v1, do: SchemaHelper.admin_catalogs()
     SchemaHelper.assert_valid_agent_message(message, catalogs: catalogs)
     Surface.components_by_id(message)
@@ -62,6 +103,25 @@ defmodule AshA2ui.HideLabelTest do
     end
 
     assert components["detail_card_field_email"]["note"] == "From sign-up"
+  end
+
+  test "the heading in the corner of a matrix is not drawn, and is sent as its name" do
+    [message] = AshA2ui.Info.build_surface(MatricesUI, authorize?: false, catalog: :admin_v1)
+
+    matrices =
+      for {_id, %{"component" => "matrixGrid"} = grid} <- components(:admin_v1, MatricesUI),
+          do: grid
+
+    assert Map.new(matrices, &{&1["matrix"]["@path"], &1["hideCorner"]}) ==
+             %{"/_matrix_hidden" => true, "/_matrix_drawn" => nil}
+
+    data = Surface.data_model(message)
+
+    for matrix <- ["_matrix_hidden", "_matrix_plain"],
+        do: assert(hd(data[matrix]["columns"])["text"] == "Case")
+
+    for {_id, component} <- components(:basic, MatricesUI),
+        do: refute(is_map_key(component, "hideCorner"))
   end
 
   test "a label that is drawn, and those of the table and the form, are sent as they were" do
