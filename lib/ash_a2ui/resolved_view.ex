@@ -278,7 +278,9 @@ defmodule AshA2ui.ResolvedView do
   against the **context's** resource). The record map is written to
   `/detail/<context>`. An editable card (catalog 3.11) also carries
   `editable`: its fields, each with the attribute its input edits (`edits`),
-  the update action a save runs and the per-record gate (`visible`).
+  the update action a save runs and the per-record gate (`visible`). `stored`
+  names those of `fields` that the component reads and does not show
+  (`stored_fields/1`).
   """
   @type detail :: %{
           required(:name) => atom,
@@ -287,6 +289,7 @@ defmodule AshA2ui.ResolvedView do
           required(:fields) => [atom],
           required(:loads) => list,
           required(:detail_path) => String.t(),
+          optional(:stored) => [atom],
           optional(:editable) =>
             %{
               fields: [atom],
@@ -744,32 +747,80 @@ defmodule AshA2ui.ResolvedView do
   `AshA2ui.Links`); `opts` carries the render's `:actor`/`:tenant` for the
   `AshA2ui.LinkResolver`.
 
+  A choice reads as its label, with the value itself at the reserved
+  `"_values"` key (`display_values/4`). `opts[:stored]` names the fields that
+  keep their value (`stored_fields/1`).
+
   Used for `/detail/<context>` record values; matches the row serialization
   of `/records`.
   """
   @spec record_values(t(), Ash.Resource.record(), [atom], keyword) :: %{String.t() => term}
   def record_values(%__MODULE__{} = view, record, fields, opts \\ []) do
-    {row, masked_fields} =
-      fields
-      |> Enum.reduce({%{}, []}, fn name, {row, masked_fields} ->
-        case serialized_field(view, record, name) do
-          {:masked, text} ->
-            {Map.put(row, to_string(name), text), [name | masked_fields]}
-
-          {:value, value} ->
-            {Map.put(row, to_string(name), value), masked_fields}
-        end
-      end)
+    {stored, opts} = Keyword.pop(opts, :stored, [])
 
     row =
-      row
+      view
+      |> display_values(record, fields, stored)
       |> Map.put("id", WireValue.value(Map.get(record, :id), view.l10n))
-      |> Map.merge(Masked.row_data(Enum.reverse(masked_fields), view.l10n))
 
     view.fields
     |> then(&AshA2ui.Links.context(record.__struct__, &1, fields, opts))
     |> AshA2ui.Links.row_data(record, row)
     |> Map.merge(row)
+  end
+
+  @doc """
+  What a reader sees of `fields` of a `record`, for a table's row and a
+  `:detail` card alike: JSON-safe values, a choice as its label and a field
+  that the actor's field policies forbid as the masked text. The value of each
+  labelled choice is at the reserved `"_values"` key, the reason of each masked
+  field at `"_masked"`; both are absent when there is nothing to say.
+
+  A field in `stored` keeps its value: what a component reads rather than shows.
+  """
+  @spec display_values(t(), Ash.Resource.record(), [atom], [atom]) :: %{String.t() => term}
+  def display_values(%__MODULE__{} = view, record, fields, stored \\ []) do
+    {row, values, masked} =
+      fields
+      |> Enum.uniq()
+      |> Enum.reduce({%{}, %{}, []}, fn name, {row, values, masked} ->
+        key = to_string(name)
+
+        case serialized_field(view, record, name) do
+          {:masked, text} ->
+            {Map.put(row, key, text), values, [name | masked]}
+
+          {:value, value} ->
+            {Map.put(row, key, value), values, masked}
+
+          {:choice, value, label} ->
+            if name in stored,
+              do: {Map.put(row, key, value), values, masked},
+              else: {Map.put(row, key, label), Map.put(values, key, value), masked}
+        end
+      end)
+
+    row = if values == %{}, do: row, else: Map.put(row, "_values", values)
+    Map.merge(row, Masked.row_data(Enum.reverse(masked), view.l10n))
+  end
+
+  @doc """
+  The fields of `details` (entries of `detail_sources/1`) that a component
+  reads rather than shows: a tone, an icon's name, an address, whether
+  something is offered. A choice among them keeps its value.
+  """
+  @spec stored_fields([detail]) :: [atom]
+  def stored_fields(details), do: Enum.flat_map(details, &Map.get(&1, :stored, []))
+
+  @doc """
+  The labels of the choices the field `name` of `resource` declares, by value
+  as it is on the wire. `%{}` for a field without choices.
+  """
+  @spec choice_labels(t(), module, atom) :: %{String.t() => String.t()}
+  def choice_labels(%__MODULE__{} = view, resource, name) do
+    resource
+    |> AshA2ui.TypeMapper.choices(name, view.l10n)
+    |> Map.new(fn {value, label} -> {to_string(value), label} end)
   end
 
   @doc """
@@ -1139,6 +1190,11 @@ defmodule AshA2ui.ResolvedView do
   def field_action_offered?(%AshA2ui.Field{field_action_visible: visible}, record),
     do: Map.get(record, visible) == true
 
+  # `source` fields read through the loaded relationship path (nil-safe: a nil
+  # or unloaded relationship is ""), plain fields the record's own key. A
+  # forbidden field, a forbidden leaf, or any forbidden step of a source walk
+  # is `{:masked, text}` (see `AshA2ui.Masked`); a declared choice is its value
+  # and its label, `{:choice, value, label}`; anything else `{:value, value}`.
   defp serialized_field(view, record, name) do
     case view.fields[name] do
       %{source: [_ | _] = source} ->
@@ -1168,8 +1224,21 @@ defmodule AshA2ui.ResolvedView do
 
     if Masked.masked?(value),
       do: {:masked, Masked.text(view.l10n)},
-      else: {:value, WireValue.value(value, view.l10n)}
+      else: value |> WireValue.value(view.l10n) |> labelled_choice(view, record.__struct__, name)
   end
+
+  # One vocabulary per field: the words of a choice are those of the picker for
+  # the same field (`AshA2ui.TypeMapper.choices/3`). Only a value the field
+  # declares is labelled; anything else is shown as it is. The resource is the
+  # record's own: a related table's rows are not the surface's.
+  defp labelled_choice(value, view, resource, name) when is_binary(value) do
+    case choice_labels(view, resource, name) do
+      %{^value => label} -> {:choice, value, label}
+      _ -> {:value, value}
+    end
+  end
+
+  defp labelled_choice(value, _view, _resource, _name), do: {:value, value}
 
   defp walk_source(record, [attribute]), do: Map.get(record, attribute)
 
@@ -1855,6 +1924,7 @@ defmodule AshA2ui.ResolvedView do
             component: nil,
             context: context,
             fields: reads,
+            stored: reads,
             loads: field_loads(resource, reads, fields),
             detail_path: "/detail/#{context}"
           }
@@ -1870,7 +1940,10 @@ defmodule AshA2ui.ResolvedView do
     header =
       case page_header do
         %AshA2ui.PageHeader{context: name} = header when is_map_key(by_name, name) ->
-          [{:page_header, nil, name, AshA2ui.PageHeader.fields(header)}]
+          [
+            {:page_header, nil, name, AshA2ui.PageHeader.fields(header),
+             AshA2ui.PageHeader.stored_fields(header)}
+          ]
 
         _none ->
           []
@@ -1879,7 +1952,10 @@ defmodule AshA2ui.ResolvedView do
     pinned =
       case pinned_acts do
         %AshA2ui.PinnedActs{context: name} = bar when is_map_key(by_name, name) ->
-          [{:pinned_acts, nil, name, AshA2ui.PinnedActs.fields(bar)}]
+          [
+            {:pinned_acts, nil, name, AshA2ui.PinnedActs.fields(bar),
+             AshA2ui.PinnedActs.fields(bar) -- [bar.label]}
+          ]
 
         _none ->
           []
@@ -1887,15 +1963,16 @@ defmodule AshA2ui.ResolvedView do
 
     extras =
       for %{name: :detail} = component <- components,
-          extra =
-            AshA2ui.Alert.fields(component.alert) ++ List.wrap(component.visible),
+          visible = List.wrap(component.visible),
+          extra = AshA2ui.Alert.fields(component.alert) ++ visible,
           extra != [],
           is_map_key(by_name, component.context) do
-        {AshA2ui.Component.key(component), component, component.context, extra}
+        {AshA2ui.Component.key(component), component, component.context, extra,
+         AshA2ui.Alert.stored_fields(component.alert) ++ visible}
       end
 
     reads =
-      for {name, component, context, read} <- header ++ pinned ++ extras do
+      for {name, component, context, read, stored} <- header ++ pinned ++ extras do
         resource = by_name[context].resource
 
         %{
@@ -1903,6 +1980,7 @@ defmodule AshA2ui.ResolvedView do
           component: component,
           context: context,
           fields: read,
+          stored: stored,
           loads: field_loads(resource, read, fields),
           detail_path: detail_path(component, context)
         }

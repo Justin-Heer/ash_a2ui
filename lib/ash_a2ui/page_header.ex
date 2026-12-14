@@ -50,6 +50,16 @@ defmodule AshA2ui.PageHeader do
     Enum.uniq(Enum.reject([header.title | items ++ actions], &is_nil/1))
   end
 
+  @doc "Those of `fields/1` that the header reads and does not show: tones, icons, addresses, gates."
+  @spec stored_fields(t() | nil) :: [atom]
+  def stored_fields(nil), do: []
+
+  def stored_fields(%__MODULE__{} = header) do
+    items = Enum.flat_map(header.tags ++ header.meta, &[&1.tone, &1.icon_field])
+    actions = Enum.flat_map(header.actions, &[&1.href, &1.visible])
+    Enum.uniq(Enum.reject(items ++ actions, &is_nil/1))
+  end
+
   @doc """
   The header's computed data for `record`: `_header_action_<name>`, for
   each `header_action` that runs an action, whether it is offered to the

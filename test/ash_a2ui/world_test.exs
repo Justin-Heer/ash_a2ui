@@ -570,7 +570,7 @@ defmodule AshA2ui.WorldTest do
       assert {:ok, messages} = handle(WorldBaselineUI, "context_select", context, [])
       written = written(messages)
       assert written["/detail/order"]["title"] == "Now"
-      assert %{"title" => "Now", "status" => "open"} = written["/detail_live/order"]
+      assert %{"title" => "Now", "status" => "Open"} = written["/detail_live/order"]
 
       assert {:ok, messages} = handle(WorldBaselineUI, "context_clear", context, [])
       assert written(messages)["/detail_live/order"] == %{}

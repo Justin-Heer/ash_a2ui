@@ -47,7 +47,11 @@ defmodule AshA2ui.World.Baseline do
 
       {:ok,
        view
-       |> ResolvedView.record_values(record, fields, read_opts)
+       |> ResolvedView.record_values(
+         record,
+         fields,
+         [stored: ResolvedView.stored_fields(details)] ++ read_opts
+       )
        |> Map.merge(ResolvedView.detail_badge_data(view, record, fields))
        |> Map.merge(ResolvedView.detail_steps_data(view, record, fields))
        |> Map.merge(ResolvedView.detail_review_data(view, record, fields, context))

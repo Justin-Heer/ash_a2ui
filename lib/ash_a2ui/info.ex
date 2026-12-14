@@ -819,7 +819,11 @@ defmodule AshA2ui.Info do
         fields = details |> Enum.flat_map(& &1.fields) |> Enum.uniq()
 
         resolved_view
-        |> ResolvedView.record_values(record, fields, opts)
+        |> ResolvedView.record_values(
+          record,
+          fields,
+          [stored: ResolvedView.stored_fields(details)] ++ opts
+        )
         |> Map.merge(ResolvedView.detail_badge_data(resolved_view, record, fields))
         |> Map.merge(ResolvedView.detail_steps_data(resolved_view, record, fields))
         |> Map.merge(ResolvedView.detail_review_data(resolved_view, record, fields, context_name))

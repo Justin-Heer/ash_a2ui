@@ -55,6 +55,13 @@ defmodule AshA2ui.Alert do
     |> Enum.uniq()
   end
 
+  @doc "Those of `fields/1` that the alert reads and does not show: its links' addresses."
+  @spec stored_fields(t() | nil) :: [atom]
+  def stored_fields(nil), do: []
+
+  def stored_fields(%__MODULE__{link_href: href, message_link: link}),
+    do: Enum.reject([href, link && link.href], &is_nil/1)
+
   @doc """
   An alert's declared message text, translated with `l10n` in the metadata
   domain, its `%{link}` placeholder kept (`AshA2ui.L10n.kept/3`) so the

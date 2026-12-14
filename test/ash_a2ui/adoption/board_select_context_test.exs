@@ -107,6 +107,7 @@ defmodule AshA2ui.Adoption.BoardSelectContextTest do
       end)
 
     assert detail["title"] == "Open job"
-    assert detail["status"] == "open"
+    assert detail["status"] == "Open"
+    assert detail["_values"]["status"] == "open"
   end
 end

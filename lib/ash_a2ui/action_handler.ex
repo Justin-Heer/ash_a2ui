@@ -2244,7 +2244,11 @@ defmodule AshA2ui.ActionHandler do
           {:ok, record} ->
             {:ok,
              view
-             |> linked_record_values(record, fields, ash_opts)
+             |> ResolvedView.record_values(
+               record,
+               fields,
+               [stored: ResolvedView.stored_fields(details)] ++ ash_opts
+             )
              |> Map.merge(ResolvedView.detail_badge_data(view, record, fields))
              |> Map.merge(ResolvedView.detail_steps_data(view, record, fields))
              |> Map.merge(ResolvedView.detail_review_data(view, record, fields, context_name))
@@ -3320,7 +3324,7 @@ defmodule AshA2ui.ActionHandler do
   end
 
   defp preview_entries(view, record, fields) do
-    values = display_record_values(view, record, fields)
+    values = ResolvedView.display_values(view, record, fields)
     steps = ResolvedView.detail_steps_data(view, record, fields)
 
     Map.new(fields, fn field ->
@@ -4413,7 +4417,7 @@ defmodule AshA2ui.ActionHandler do
         view,
         "/ui/panel/record",
         view
-        |> linked_record_values(record, form_fields(view), ash_opts)
+        |> ResolvedView.record_values(record, form_fields(view), ash_opts)
         |> ResolvedView.put_marks(view, record, form_fields(view))
       )
     ]
@@ -6367,7 +6371,7 @@ defmodule AshA2ui.ActionHandler do
   # (`form_population/2`) and the CSV export cells. A forbidden field stays
   # `null` — submitting the form unchanged must never write the masked word
   # into the column, and an export keeps the empty cell it always had. The
-  # display paths mask instead (`display_record_values/3`).
+  # display paths mask instead (`ResolvedView.display_values/4`).
   defp record_values(view, record, fields, sent) do
     fields
     |> Map.new(fn field -> {Atom.to_string(field), field_value(view, record, field, sent)} end)
@@ -6392,74 +6396,6 @@ defmodule AshA2ui.ActionHandler do
           :not_virtual -> sent.(Map.get(record, field), view.l10n)
         end
     end
-  end
-
-  # The DISPLAY variant of `record_values/4`: a field the actor's field
-  # policies forbid draws the masked text (`AshA2ui.Masked`) — never `null`,
-  # which would read as known-and-empty — and the record carries the
-  # reserved `"_masked"` key with the field's reason. Shared by the detail
-  # refresh and the view panel's record, through `linked_record_values/4`.
-  defp display_record_values(view, record, fields) do
-    {row, masked_fields} =
-      fields
-      |> Enum.reduce({%{}, []}, fn field, {row, masked_fields} ->
-        case display_field_value(view, record, field) do
-          {:masked, text} ->
-            {Map.put(row, Atom.to_string(field), text), [field | masked_fields]}
-
-          {:value, value} ->
-            {Map.put(row, Atom.to_string(field), value), masked_fields}
-        end
-      end)
-
-    row
-    |> Map.put("id", WireValue.value(Map.get(record, :id), view.l10n))
-    |> Map.merge(Masked.row_data(Enum.reverse(masked_fields), view.l10n))
-  end
-
-  # `display_record_values/3`'s field reader: the same treatment the
-  # encoder's `field_value/3` gives a table row.
-  defp display_field_value(view, record, field) do
-    case view.fields[field] do
-      %{source: [_ | _] = source} ->
-        source_value(view, record, source)
-
-      declared ->
-        case AshA2ui.Links.virtual_value(declared, record) do
-          {:ok, value} -> {:value, value}
-          :not_virtual -> stored_value(view, record, field)
-        end
-    end
-  end
-
-  defp source_value(view, record, source) do
-    if Masked.forbidden_source?(record, source) do
-      {:masked, Masked.text(view.l10n)}
-    else
-      case walk_source(record, source) do
-        nil -> {:value, ""}
-        value -> {:value, WireValue.value(value, view.l10n)}
-      end
-    end
-  end
-
-  defp stored_value(view, record, field) do
-    value = Map.get(record, field)
-
-    if Masked.masked?(value),
-      do: {:masked, Masked.text(view.l10n)},
-      else: {:value, WireValue.value(value, view.l10n)}
-  end
-
-  # record_values plus the reserved "_links" of the linked fields (detail
-  # and view-panel records; table rows merge theirs in rows/4).
-  defp linked_record_values(view, record, fields, ash_opts) do
-    row = display_record_values(view, record, fields)
-
-    record.__struct__
-    |> AshA2ui.Links.context(view.fields, fields, ash_opts)
-    |> AshA2ui.Links.row_data(record, row)
-    |> Map.merge(row)
   end
 
   defp walk_source(record, [attribute]), do: Map.get(record, attribute)
