@@ -178,6 +178,7 @@ msgid "Approved"
 msgstr ""
 
 #: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 #: test/support/submission.ex:1
@@ -550,6 +551,10 @@ msgstr ""
 msgid "Choose a day"
 msgstr ""
 
+#: test/support/leave_request_page_ui.ex:1
+msgid "Choose a request to see it here."
+msgstr ""
+
 #: test/support/dossier_flow_top_bar_ui.ex:1
 #: test/support/dossier_flow_ui.ex:1
 msgid "Choose a source"
@@ -871,6 +876,11 @@ msgstr ""
 msgid "Dated"
 msgstr ""
 
+#: test/support/leave_request_page_ui.ex:1
+msgid "Dates"
+msgstr ""
+
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 msgid "Days"
@@ -895,6 +905,7 @@ msgid "Decline the request"
 msgstr ""
 
 #: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 msgctxt "one_of:state"
@@ -1268,6 +1279,7 @@ msgid "Fee"
 msgstr ""
 
 #: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 msgid "Filed at"
@@ -1529,6 +1541,10 @@ msgstr ""
 
 #: test/support/masked_canvas.ex:59
 msgid "Leases"
+msgstr ""
+
+#: test/support/leave_request_page_ui.ex:1
+msgid "Leave request"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:459
@@ -2228,6 +2244,7 @@ msgstr ""
 msgid "Places"
 msgstr ""
 
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/marked_value.ex:93
 msgid "Plain"
 msgstr ""
@@ -2409,6 +2426,7 @@ msgstr ""
 msgid "Read-only"
 msgstr ""
 
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 msgid "Reason"
@@ -2546,6 +2564,7 @@ msgid "Reprioritize"
 msgstr ""
 
 #: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/signed_value.ex:59
 msgid "Request"
 msgstr ""
@@ -2794,6 +2813,7 @@ msgid "Select person"
 msgstr ""
 
 #: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 msgctxt "select_context"
 msgid "Select request"
 msgstr ""
@@ -3014,6 +3034,7 @@ msgstr ""
 #: test/support/calendar_event.ex:216
 #: test/support/calendar_event.ex:80
 #: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 msgid "Starts on"
@@ -3022,6 +3043,7 @@ msgstr ""
 #: test/support/dossier_review_ui.ex:1
 #: test/support/labelled_report_ui.ex:1
 #: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 #: test/support/review_item.ex:1
@@ -3322,6 +3344,7 @@ msgstr ""
 #: test/support/headed_visits_ui.ex:1
 #: test/support/lease_edit_ui.ex:1
 #: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 #: test/support/linked_filters_ui.ex:1
@@ -3553,6 +3576,7 @@ msgid "Visits in flight"
 msgstr ""
 
 #: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 msgctxt "one_of:state"

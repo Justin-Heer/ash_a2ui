@@ -57,3 +57,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0048](0048-a-record-says-why-a-measure-is-not-known.md) | A record says why a measure is not known, and that its evidence needs no mark | proposed |
 | [0049](0049-a-grids-rows-are-ticked-at-the-row.md) | A grid's rows are ticked at the row, and its buttons stay over it | proposed |
 | [0050](0050-a-search-that-failed-found-nothing-out.md) | A search that could not be done has not found nothing | proposed |
+| [0051](0051-a-card-without-a-record-says-so.md) | A card without a record says so, and one that opens says what it shows | proposed |

@@ -228,6 +228,35 @@ if System.get_env("ASH_A2UI_LIVE_SOCKET_DIR") do
       assert dialog() == nil
     end
 
+    test "a card without a record says so, and opens on the one that is chosen", %{open: open} do
+      open.()
+      assert chosen() == ["none", "Choose an order to see it here.", 0]
+
+      Browser.run("""
+      const button = page.locator("tr[data-a2ui-row-id]", {hasText: "B2"}).getByRole("button", {name: "Select order"});
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await page.locator("[data-a2ui-chosen-record=shown]").waitFor();
+      """)
+
+      assert chosen() == ["shown", "B2 is shown.", 3]
+
+      # The person goes on from the row that they chose.
+      assert "Select order" <> _rest =
+               Browser.run(
+                 "return page.evaluate(() => document.activeElement.textContent.trim())"
+               )
+    end
+
+    # What the card says of its record, and how many fields it has.
+    defp chosen do
+      Browser.run("""
+      const said = page.locator("[data-a2ui-chosen-record][role=status]");
+      const fields = await page.locator("ash-admin-chosen-record ash-admin-field-display").count();
+      return [await said.getAttribute("data-a2ui-chosen-record"), (await said.textContent()).trim(), fields];
+      """)
+    end
+
     # --- the page ---------------------------------------------------------------
 
     defp in_page(javascript), do: "await page.evaluate(() => { #{javascript} })"

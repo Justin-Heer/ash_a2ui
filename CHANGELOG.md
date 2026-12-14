@@ -20,6 +20,22 @@ Requires Elixir 1.20 or later.
 - A `Row` that fits is drawn as before, as are the lanes of a board, which scroll in a frame of their own.
 - A host that wrapped `ash-a2ui-row` with its own CSS can delete that.
 
+### Fixed: the button of a row keeps the focus
+
+- A row's button is disabled while its action runs, and a browser takes the focus from a disabled button. When the row was
+  still there afterwards, the focus was on the page, and the next press of Tab began at its top. The button has it again,
+  unless the reader has gone elsewhere.
+
+### Added: a detail card says that no record is chosen
+
+Admin catalog 3.85 (`chosenRecord`, [ADR 0051](docs/adr/0051-a-card-without-a-record-says-so.md)).
+
+- `no_record_text "Choose a visit to see it here."` on a `:detail` component keeps the card's heading with that one line
+  while its context has no record, where every label was drawn with a dash. `:default` is "Nothing is chosen.". When what
+  is chosen could not be read, the line says that.
+- The card opens when a record is chosen. A screen reader hears which one, and the focus stays where it was.
+- Without the option, for a record whose fields are empty and in the basic catalog, nothing changes.
+
 ### Added: the shell's launcher finds records
 
 - With `AshA2ui.Shell.Host.search_opts/1` beside `searchable/1`, `ctrl+k` lists the records that a typed reference names

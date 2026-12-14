@@ -273,11 +273,13 @@ defmodule AshA2ui.Experience do
   that is an icon alone, for each mark and for the lines and the sizes of a matrix;
   3.81 the mark of a title beside it (`mark_place`); 3.82 what a record says
   of a value that it does not have (`empty_text {:calc, name}`); 3.83 a
-  matrix whose first heading is not drawn (`hide_label` on its `row_field`); and
-  3.84 a grid whose rows are ticked for its bulk actions (`bulk_selection :grid`).
+  matrix whose first heading is not drawn (`hide_label` on its `row_field`);
+  3.84 a grid whose rows are ticked for its bulk actions (`bulk_selection :grid`);
+  and 3.85 the `chosenRecord` component, for a detail card that says in one line
+  that there is no record (`no_record_text`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.84.0"
+  def admin_catalog_version, do: "3.85.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

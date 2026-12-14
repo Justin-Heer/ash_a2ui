@@ -269,3 +269,21 @@ export const BulkGridNarrow = {
   ...BulkGrid,
   render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
 };
+
+// Detail cards under a list (`no_record_text`): before a row is chosen two of them say so in one line, and the third,
+// which does not ask for it, draws its label with a dash.
+const cards = (none, fields) => async ({canvasElement}) => {
+  const surface = await drawn(canvasElement);
+  const all = (selector) => deepElements(surface).filter((element) => element.matches(selector));
+  await waitFor(() => expect(all("[data-a2ui-chosen-record=none]").map((line) => textOf(line))).toEqual(none));
+  expect(all("ash-admin-field-display")).toHaveLength(fields);
+};
+export const DetailWithoutARecord = {
+  loaders: [() => load("detail_none_admin")],
+  play: cards(["Choose a request to see it here.", "Nothing is chosen."], 1),
+};
+export const DetailWithoutARecordNarrow = {
+  ...DetailWithoutARecord,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};
+export const DetailWithARecord = {loaders: [() => load("detail_chosen_admin")], play: cards([], 9)};
