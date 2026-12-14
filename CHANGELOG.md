@@ -28,6 +28,18 @@ Requires Elixir 1.20 or later.
   still there afterwards, the focus was on the page, and the next press of Tab began at its top. The button has it again,
   unless the reader has gone elsewhere.
 
+### Added: a calculation can name the chosen record
+
+[ADR 0052](docs/adr/0052-a-chosen-record-is-said-by-a-name.md).
+
+- `record_name :display_name` on a `context` is what a card with `no_record_text` says when a record is chosen. It is a
+  public attribute, calculation or aggregate, read as the viewer with the chosen record only.
+- Fixed: without an `option_label`, or with an empty one, the card said the record's id. It says "What is chosen is
+  shown.".
+- Fixed: where several cards are of one record, each of them said it. The first that is in view does.
+- Fixed: a context or a select whose option label a field policy hides could not be read at all. Its options are drawn as
+  those without a label are.
+
 ### Added: a detail card says that no record is chosen
 
 Admin catalog 3.85 (`chosenRecord`, [ADR 0051](docs/adr/0051-a-card-without-a-record-says-so.md)).

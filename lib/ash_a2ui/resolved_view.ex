@@ -261,6 +261,7 @@ defmodule AshA2ui.ResolvedView do
           label: String.t(),
           option_label: atom,
           option_value: atom,
+          record_name: atom | nil,
           option_sort: atom,
           option_limit: pos_integer,
           search_fields: [atom],
@@ -995,6 +996,33 @@ defmodule AshA2ui.ResolvedView do
     |> Map.merge(pinned)
     |> Map.merge(AshA2ui.Refusal.data(refusals, record, view.l10n))
     |> Map.merge(AshA2ui.ReviewSummary.data(view, context, record, opts))
+    |> Map.merge(record_name_data(view, context, record))
+  end
+
+  @doc """
+  What the record of `context` is called, `_record_name`, for the cards that say which one
+  is chosen (`no_record_text`): its `record_name`. `""` where it has none to say: an empty
+  one, one that the reader may not see, or the record's id, which a name that falls back to
+  it can be. `%{}` without such a card.
+  """
+  @spec record_name_data(t(), atom, struct()) :: %{String.t() => String.t()}
+  def record_name_data(%__MODULE__{} = view, context, record) do
+    if Enum.any?(view.details, &(&1.context == context and &1.component.no_record_text != nil)),
+      do: %{"_record_name" => said_record_name(view.contexts[context], record)},
+      else: %{}
+  end
+
+  defp said_record_name(%{record_name: nil}, _record), do: ""
+
+  defp said_record_name(%{record_name: name} = context, record) do
+    text = record |> Map.get(name) |> WireValue.label() |> String.trim()
+
+    ids =
+      for key <- [context.option_value | ResourceInfo.primary_key(context.resource)],
+          key != name,
+          do: WireValue.label(Map.get(record, key))
+
+    if text in ids, do: "", else: text
   end
 
   @doc """
@@ -1621,6 +1649,7 @@ defmodule AshA2ui.ResolvedView do
       label: Label.resolve(l10n, context.label, context.name),
       option_label: option_label,
       option_value: option_value,
+      record_name: context.record_name || if(option_label != option_value, do: option_label),
       option_sort: context.option_sort || option_label,
       option_limit: context.option_limit,
       search_fields: context.option_search,
@@ -1672,6 +1701,7 @@ defmodule AshA2ui.ResolvedView do
         loads:
           Enum.uniq(
             field_loads(context.resource, detail_fields, fields) ++
+              field_loads(context.resource, said_name(component, context), %{}) ++
               editable_loads(context.resource, editable)
           ),
         detail_path: detail_path(component, context.name),
@@ -1679,6 +1709,10 @@ defmodule AshA2ui.ResolvedView do
       }
     end)
   end
+
+  # What a card with `no_record_text` calls its record, which it says.
+  defp said_name(%{no_record_text: nil}, _context), do: []
+  defp said_name(_component, context), do: List.wrap(context.record_name)
 
   # Catalog 3.15: the `recalculate` fields of each context with an editable
   # card, in the order its cards draw them: the values a person's unsaved

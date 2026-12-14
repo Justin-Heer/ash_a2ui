@@ -1740,6 +1740,20 @@ defmodule AshA2ui do
         resource's primary key (required explicitly when composite).
         """
       ],
+      record_name: [
+        type: :atom,
+        doc: """
+        The public attribute, calculation or aggregate of the resource that
+        says which record is chosen, where a card with `no_record_text` says
+        it. It is read as the viewer, with the chosen record only: never for
+        the options, nor for a search or a sort, which is why it may be a
+        calculation where `option_label` may not. Without it the name is the
+        `option_label`, unless that is the `option_value`. An id is never
+        said: a name that is empty, that is the record's id, or that the
+        viewer may not see is said not to be known ("What is chosen is
+        shown.").
+        """
+      ],
       option_sort: [
         type: :atom,
         doc: "The attribute options are sorted by (ascending). Defaults to `option_label`."
