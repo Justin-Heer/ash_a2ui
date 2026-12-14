@@ -1457,6 +1457,8 @@ function defineRowElement(basicCatalog) {
 //
 // Where any word may break, as in a column of a split view, everything fits on one line, by
 // breaking words. So a Row is measured with whole words, and keeps them while it is on one line.
+// The label of a button or a checkbox ("Claim task") counts as one word: it is broken between
+// its words only where it is longer than a line of its own.
 //
 // A Row in a frame that scrolls sideways (a board's lanes) is meant to be wider.
 
@@ -1478,6 +1480,13 @@ const isRow = (element) => element?.localName === ROW_TAG;
 const alwaysWraps = (row) => WRAPPED_ROW.test(componentIdOf(row));
 const rowsIn = (row) => [...row.children].filter(isRow);
 const withItsRows = (row) => [row, ...rowsIn(row).flatMap(withItsRows)];
+// By the type, since a host may draw a Button with an element of its own. What is in the dialog
+// that a button of the Row opens has the width of the dialog.
+const isLabelled = (element) => /^(?:Button|CheckBox)$/.test(element.context?.componentModel?.type ?? "");
+const labelledIn = (row) =>
+  [...row.querySelectorAll("*")].filter(
+    (element) => isLabelled(element) && element.closest(`${ROW_TAG}, dialog, [role=dialog]`) === row,
+  );
 
 // Has the outermost Row around `element` measured before the next frame is drawn, with all
 // that changed by then.
@@ -1508,7 +1517,10 @@ function fitRows() {
     // A Row that fitted may not any more: what it is in was as wide as one that is now wrapped.
     onOneLine = onOneLine.filter((row) => !wrapped.includes(row)).concat(within);
   }
-  // What is too wide on lines of its own has a word that is longer than the line.
+  // What is too wide on lines of its own has a label that is longer than the line, or a word.
+  for (const row of outermost.flatMap(withItsRows).filter(tooWide)) {
+    for (const element of labelledIn(row)) element.style.removeProperty("white-space");
+  }
   const broken = outermost.filter((row) => withItsRows(row).some(tooWide));
   for (const row of onSeveral) row.style.removeProperty("overflow-wrap");
   for (const row of broken) row.style.overflowWrap = "anywhere";
@@ -1518,6 +1530,7 @@ function putOnOneLine(row) {
   if (!alwaysWraps(row)) row.style.removeProperty("flex-wrap");
   row.style.removeProperty("min-width");
   row.style.overflowWrap = "normal";
+  for (const element of labelledIn(row)) element.style.whiteSpace = "nowrap";
 }
 
 // A pixel is what rounding can make of nothing.

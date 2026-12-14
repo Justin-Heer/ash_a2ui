@@ -29,6 +29,8 @@ Requires Elixir 1.20 or later.
   catalogs; the payload is the same.
 - So does one in a column of a split view, where any word may break. It fitted there by breaking the words of its buttons
   ("Export CSV" in four lines). A word is broken only where it is longer than its line.
+- A `Row` goes on in another line before the label of a `Button` or a `CheckBox` in it ("Claim task") takes two. A label is
+  broken between its words only where it is longer than a line of its own.
 - A `Row` that fits is drawn as before, as are the lanes of a board, which scroll in a frame of their own.
 - A host that wrapped `ash-a2ui-row` with its own CSS can delete that.
 
