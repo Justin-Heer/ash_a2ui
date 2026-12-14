@@ -5,6 +5,9 @@
 # AshA2ui.Test.PartDiffUI in both catalogs: a line of each kind, one that could not be
 # compared, and one that has changed since it was opened.
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 import AshA2ui.Test.PartDiff, only: [diff: 2, hunk: 2, lines: 0]
 
 hunks = [
@@ -27,10 +30,7 @@ for {name, catalog} <- [{"diff_admin", :admin_v1}, {"diff_basic", :basic}] do
   state = AshA2ui.Info.context_state_for(ui, %{"part" => "pump"}, opts)
   messages = AshA2ui.Info.build_surface(ui, opts ++ [context_state: state])
 
-  File.write!(
-    "priv/js/probe/fixtures/#{name}_payload.json",
-    Jason.encode!(%{messages: messages})
-  )
+  Recording.write!("#{name}_payload", %{messages: messages})
 end
 
 IO.puts("recorded")

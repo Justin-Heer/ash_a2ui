@@ -7,6 +7,9 @@
 # which draws a world's orders beside the live ones: in a simulation, in one
 # with a long name, and for a reference no world is opened for.
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 alias AshA2ui.Test.{WorldBaselineUI, Worlds}
 alias AshA2ui.Test.Worlds.{Customer, Order}
 
@@ -32,9 +35,10 @@ end
 
 Application.put_env(:ash_a2ui, :world_provider, RecordedWorlds)
 
-long = "rerun of *October*, with the second clinic closed and every referral of the last week moved"
+long =
+  "rerun of *October*, with the second clinic closed and every referral of the last week moved"
 
-create = fn resource, values -> Ash.create!(resource, values, authorize?: false) end
+create = fn resource, values -> Recording.create!(resource, values) end
 
 [order | _] =
   for {world, customer, titles} <- [
@@ -54,10 +58,7 @@ record = fn name, ref, selected, catalog ->
   state = AshA2ui.Info.context_state_for(WorldBaselineUI, selected, opts)
   messages = AshA2ui.Info.build_surface(WorldBaselineUI, opts ++ [context_state: state])
 
-  File.write!(
-    "priv/js/probe/fixtures/#{name}_payload.json",
-    Jason.encode!(%{messages: messages})
-  )
+  Recording.write!("#{name}_payload", %{messages: messages})
 end
 
 record.("worlds_admin", "sim:october", %{"order" => order.id}, :admin_v1)

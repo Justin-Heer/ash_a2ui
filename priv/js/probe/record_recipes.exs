@@ -5,6 +5,9 @@
 # AshA2ui.Dynamic.Recipes.Review, .Directory and .Compare over AshA2ui.Test.CaptionedTask,
 # with their records chosen.
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 alias AshA2ui.Dynamic
 alias AshA2ui.Dynamic.Recipes.{Compare, Directory, Review}
 alias AshA2ui.Test.{CaptionedTask, PartDiff}
@@ -26,7 +29,7 @@ Application.put_env(:ash_a2ui, :recipes, [Review, Directory, Compare])
       created_on: ~D[2026-02-01]
     }
 
-    Ash.create!(CaptionedTask, values, authorize?: false)
+    Recording.create!(CaptionedTask, values)
   end
 
 record = ["title", "assignee_name", "status", "due_on", "created_on"]
@@ -45,8 +48,7 @@ surfaces = [
   {"recipe_directory", "directory",
    %{"resource" => "CaptionedTask", "list" => ["title", "assignee_name"], "record" => record},
    %{"record" => first.id}},
-  {"recipe_compare", "compare",
-   %{"resource" => "CaptionedTask", "fields" => record},
+  {"recipe_compare", "compare", %{"resource" => "CaptionedTask", "fields" => record},
    %{"baseline" => first.id, "candidate" => second.id}}
 ]
 
@@ -62,10 +64,7 @@ for {file, recipe, bindings, chosen} <- surfaces do
   state = AshA2ui.Info.context_state_for(surface.dsl_state, chosen, opts)
   messages = Dynamic.build_surface(surface, opts ++ [context_state: state])
 
-  File.write!(
-    "priv/js/probe/fixtures/#{file}_payload.json",
-    Jason.encode!(%{messages: messages})
-  )
+  Recording.write!("#{file}_payload", %{messages: messages})
 end
 
 IO.puts("recorded")

@@ -31,8 +31,9 @@
  *     its `next_selector` and `back_selector` holding buttons named
  *     `next_label` and `back_label`, Next sending `wizard_next`, and the
  *     last step's submit;
- *   - a table's `search` input and its label, and its `primary_action` on
- *     every row, named by `labels` for the row's `label_from` value;
+ *   - a table's `search` input, its label and the control that applies it,
+ *     and its `primary_action` on every row, named by `labels` for the
+ *     row's `label_from` value;
  *   - the `page_header`, each header action by its `selector` and label,
  *     and each `sections` entry with its nav entry and its fields' labels;
  *   - every `locators` entry is found in at least one case of its catalog,
@@ -423,6 +424,12 @@ async function checkTableExtras(page, caseName) {
       await check(`${caseName}: ${table.id}: search found by its selector and label`, async () => {
         await expectFound(page, manifest, table.search.selector);
         expect(await page.getByLabel(table.search.label, {exact: true}).filter({visible: true}).count(), 1, "search label");
+      });
+    }
+
+    if (table.search?.apply_selector) {
+      await check(`${caseName}: ${table.id}: the control that applies the search found by its selector`, async () => {
+        await expectFound(page, manifest, table.search.apply_selector);
       });
     }
 

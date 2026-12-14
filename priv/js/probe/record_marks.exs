@@ -6,6 +6,9 @@
 # every record is made in this one process). AshA2ui.Test.MarkedValuesUI: a
 # table, a table drawn as cards and a :detail card, in both catalogs.
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 alias AshA2ui.Test.{MarkedValue, MarkedValuesUI}
 
 [value | _] =
@@ -16,7 +19,7 @@ alias AshA2ui.Test.{MarkedValue, MarkedValuesUI}
         {"North depot", 12, "stale", "Signed", 20},
         {"East depot", nil, nil, nil, nil}
       ] do
-    Ash.create!(
+    Recording.create!(
       MarkedValue,
       %{
         name: name,
@@ -25,8 +28,7 @@ alias AshA2ui.Test.{MarkedValue, MarkedValuesUI}
         status: status,
         income: income,
         income_mark: income && :admitted
-      },
-      authorize?: false
+      }
     )
   end
 
@@ -36,10 +38,7 @@ for catalog <- [:admin_v1, :basic] do
   messages = AshA2ui.Info.build_surface(MarkedValuesUI, opts ++ [context_state: state])
   name = if catalog == :basic, do: "marks_basic", else: "marks_admin"
 
-  File.write!(
-    "priv/js/probe/fixtures/#{name}_payload.json",
-    Jason.encode!(%{messages: messages})
-  )
+  Recording.write!("#{name}_payload", %{messages: messages})
 end
 
 IO.puts("recorded")

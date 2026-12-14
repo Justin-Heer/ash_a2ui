@@ -4,5 +4,9 @@
 
 File.write!(
   "priv/js/probe/fixtures/shell.json",
-  AshA2ui.Test.ShellStates.html() |> Map.to_list() |> Enum.sort() |> Jason.OrderedObject.new() |> Jason.encode!(pretty: true)
+  AshA2ui.Test.ShellStates.html()
+  |> Map.to_list()
+  |> Enum.sort()
+  |> Jason.OrderedObject.new()
+  |> Jason.encode!(pretty: true)
 )

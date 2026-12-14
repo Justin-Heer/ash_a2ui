@@ -7,6 +7,9 @@
 # table and a :detail card, in both catalogs, for a reader who may not see the
 # numbers of the last one.
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 alias AshA2ui.Test.{MeteredBudget, MeteredBudgetUI}
 
 [budget | _] =
@@ -25,7 +28,7 @@ alias AshA2ui.Test.{MeteredBudget, MeteredBudgetUI}
         %{name: "East depot", spent: 4200},
         %{name: "Quay house", spent: 900, budget: 1000, sealed: true}
       ],
-      do: Ash.create!(MeteredBudget, values, authorize?: false)
+      do: Recording.create!(MeteredBudget, values)
 
 for catalog <- [:admin_v1, :basic] do
   opts = [actor: %{role: :reader}, catalog: catalog]
@@ -33,10 +36,7 @@ for catalog <- [:admin_v1, :basic] do
   messages = AshA2ui.Info.build_surface(MeteredBudgetUI, opts ++ [context_state: state])
   name = if catalog == :basic, do: "meters_basic", else: "meters_admin"
 
-  File.write!(
-    "priv/js/probe/fixtures/#{name}_payload.json",
-    Jason.encode!(%{messages: messages})
-  )
+  Recording.write!("#{name}_payload", %{messages: messages})
 end
 
 IO.puts("recorded")
