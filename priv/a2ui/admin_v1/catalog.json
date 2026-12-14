@@ -8,10 +8,11 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.84.0",
+        "version": "3.85.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.75.0": "Additive: effects on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: the button asks first, in the confirmation dialog, which shows what the act will do to the record. The dialog asks for it when it opens, with an act_effects call that carries the context of the press and its name under of, and is answered with {known: true, effects: [text]} or {known: false, why: text}. Only an empty effects list says that there is nothing more. Any other answer, a failure and no answer are drawn as not known, with unknown. A renderer that ignores it runs the act on press, as before. The catalogId is unchanged.",
+          "3.85.0": "Additive: the chosenRecord component, in a detail card whose context may have no record. It draws its child, the fields of the card, while there is a record, and one line in their place while there is none. The line says whether nothing is chosen or what is chosen could not be read, and is announced, as is the name of a record that is chosen. Sent only for a card that asks for it, so every other payload is unchanged. A renderer that does not know the component draws nothing in its place. The catalogId is unchanged.",
           "3.84.0": "Additive: bulkSelect on dataGrid: a checkbox on each row, in every layout, bound to a key of the row, for the bulk actions whose buttons stand over the grid. A renderer that ignores it draws the rows without one, and those buttons answer that no record is selected. Absent, as before. The catalogId is unchanged.",
           "3.83.0": "Additive: hideCorner on matrixGrid: the heading over the headings of the rows is not drawn, and is still their name for assistive technology. Absent, it is drawn as before. The catalogId is unchanged.",
           "3.82.0": "Additive: emptyReason on fieldDisplay and on a column of a dataGrid: a binding to what the record says of a value that it does not have, such as that it does not apply. It is drawn where the value is empty and there are words, in place of emptyText, also in the cells of a table. Absent or empty, as before. The catalogId is unchanged.",
@@ -2525,6 +2526,47 @@
         "strings"
       ]
     },
+    "chosenRecord": {
+      "type": "object",
+      "description": "Additive (3.85): the place of a detail card for the record of its context. child, the card's fields, is drawn while record is an object that is not empty. Otherwise one line is drawn: none while chosen is empty, else unread. The line is a live region that stays in the page. With a record it is for assistive technology only, and says shown with the name in place of %{record}, or unnamed where there is no name. The component never takes the focus.",
+      "properties": {
+        "component": {
+          "const": "chosenRecord"
+        },
+        "record": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "The record, /detail/<context>; an empty object while there is none."
+        },
+        "chosen": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "The id of the chosen record, /context/<context>/value; empty when none is."
+        },
+        "name": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "What the chosen record is called, /context/<context>/label."
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/ComponentId",
+          "description": "The fields of the card."
+        },
+        "strings": {
+          "type": "object",
+          "description": "Every word that it can say, translated.",
+          "properties": {
+            "none": {"type": "string"},
+            "unread": {"type": "string"},
+            "shown": {"type": "string"},
+            "unnamed": {"type": "string"}
+          },
+          "required": ["none", "unread", "shown", "unnamed"],
+          "additionalProperties": false
+        },
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": ["component", "record", "chosen", "name", "child", "strings"]
+    },
     "pinnedActs": {
       "type": "object",
       "description": "Additive (3.73): the acts of a page that stay in view, and the last thing in the entityPage that names it in pinned. A bar that sticks to the bottom of the window and names the record that its buttons act on. While nothing is chosen, or what is chosen was not read (record.id is not chosen), it says so and has no buttons. It never covers the control that has the focus, and is not pinned where it would take more than a third of the window. Every word is the server's.",
@@ -4000,7 +4042,7 @@
       "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
     },
     "anyComponent": {
-      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/pinnedActs"}, {"$ref": "#/components/shortcutSheet"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}, {"$ref": "#/components/matrixGrid"}]
+      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/pinnedActs"}, {"$ref": "#/components/shortcutSheet"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}, {"$ref": "#/components/matrixGrid"}, {"$ref": "#/components/chosenRecord"}]
     },
     "anyFunction": {
       "oneOf": [

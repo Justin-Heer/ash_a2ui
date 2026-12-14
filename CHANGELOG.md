@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a detail card says that no record is chosen
+
+Admin catalog 3.85 (`chosenRecord`, [ADR 0051](docs/adr/0051-a-card-without-a-record-says-so.md)).
+
+- `no_record_text "Choose a visit to see it here."` on a `:detail` component keeps the card's heading with that one line
+  while its context has no record, where every label was drawn with a dash. `:default` is "Nothing is chosen.". When what
+  is chosen could not be read, the line says that.
+- The card opens when a record is chosen. A screen reader hears which one, and the focus stays where it was.
+- Without the option, for a record whose fields are empty and in the basic catalog, nothing changes.
+
 ### Fixed: a composed spec can name a field that ends in `?`
 
 - `AshA2ui.Dynamic` refused `"blind?"` in `fields`, `filters`, `sortable` and wherever else a spec names a field or an

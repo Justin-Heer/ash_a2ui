@@ -225,6 +225,7 @@ spark_locals_without_parens = [
   new_tab: 1,
   next_step: 1,
   next_step: 2,
+  no_record_text: 1,
   no_results_state: 1,
   none: 1,
   note: 1,

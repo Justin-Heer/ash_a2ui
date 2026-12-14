@@ -194,6 +194,12 @@ defmodule AshA2ui.Test.Live.OrdersUI do
       row_actions [:release, :recall]
     end
 
+    component :detail, :chosen do
+      context :order
+      fields [:number, :paid, :released]
+      no_record_text "Choose an order to see it here."
+    end
+
     action :release do
       visible_when held: true
       effects :release_effects

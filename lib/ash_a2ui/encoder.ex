@@ -282,7 +282,7 @@ defmodule AshA2ui.Encoder do
 
   # The admin catalog's own components (priv/a2ui/admin_v1/catalog.json).
   # Every other component the encoder emits is a basic-catalog component.
-  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination pinnedActs receiptDrawer recordPanel saveBar shortcutSheet splitView statusBanner stepBar timeScrubber treeView worldPicker)
+  @admin_components ~w(actionBar alertBanner calendarView chart chosenRecord confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination pinnedActs receiptDrawer recordPanel saveBar shortcutSheet splitView statusBanner stepBar timeScrubber treeView worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -3098,16 +3098,50 @@ defmodule AshA2ui.Encoder do
       end)
 
     {heading_ids, heading} = detail_heading(view, detail, base)
+    {record_ids, record} = chosen_record(view, detail, base, Enum.map(fields, & &1["id"]))
 
     [
       %{"id" => base, "component" => "Card", "child" => "#{base}_body"},
       %{
         "id" => "#{base}_body",
         "component" => "Column",
-        "children" => heading_ids ++ Enum.map(detail.fields, &"#{base}_field_#{&1}")
+        "children" => heading_ids ++ record_ids
       }
-      | heading ++ fields
+      | heading ++ record ++ fields
     ]
+  end
+
+  # 3.85: the fields of a card that says in one line that there is no record
+  # (`no_record_text`) are one child, drawn while there is one.
+  defp chosen_record(_view, %{component: %{no_record_text: nil}}, _base, field_ids),
+    do: {field_ids, []}
+
+  defp chosen_record(view, %{component: component} = detail, base, field_ids) do
+    none =
+      case component.no_record_text do
+        :default -> t(view, msg("Nothing is chosen."))
+        text -> Label.translate(view.l10n, text)
+      end
+
+    {["#{base}_record"],
+     [
+       %{
+         "id" => "#{base}_record",
+         "component" => "chosenRecord",
+         "record" => %{"@path" => detail.detail_path},
+         "chosen" => %{"@path" => "/context/#{detail.context}/value"},
+         "name" => %{"@path" => "/context/#{detail.context}/label"},
+         "child" => "#{base}_fields",
+         "strings" => %{
+           "none" => none,
+           "unread" => t(view, msg("What is chosen could not be read.")),
+           # The card puts the name in: it reads the record that is chosen when it draws.
+           "shown" => t(view, msg("%{record} is shown."), record: "%{record}"),
+           "unnamed" => t(view, msg("What is chosen is shown."))
+         }
+       },
+       %{"id" => "#{base}_fields", "component" => "Column", "children" => field_ids}
+     ]}
   end
 
   # A marked field with no value still has something to say: its mark.
