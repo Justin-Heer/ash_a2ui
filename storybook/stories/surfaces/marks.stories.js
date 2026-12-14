@@ -65,6 +65,29 @@ const sound = (surface) => {
   }
 };
 
+/**
+ * A dense row is as high as one without its marks, whatever a theme's sizes: their lines are in the padding of the cells.
+ * Only a line that is thicker than the padding makes it higher, by the rest.
+ */
+const asHighAsPlain = (surface) => {
+  const rows = deepElements(surface).filter((element) => element.matches("tbody tr"));
+  const high = () => rows.map((row) => row.getBoundingClientRect().height);
+  const marked = high();
+  const over = rows.map((row) =>
+    Math.max(
+      ...[...row.querySelectorAll(".am-mark")].map((mark) => {
+        const [line, room] = [getComputedStyle(mark).borderTopWidth, getComputedStyle(mark.closest("td, th")).paddingTop].map(parseFloat);
+        return Math.max(0, 2 * (line - room));
+      }),
+    ),
+  );
+  const marks = marksOf(surface);
+  for (const mark of marks) mark.style.display = "contents";
+  const plain = high();
+  for (const mark of marks) mark.style.display = "";
+  for (const [index, height] of marked.entries()) expect(height, textOf(rows[index])).toBeLessThanOrEqual(plain[index] + over[index] + 1);
+};
+
 const field = (id, label, more = {}) => ({
   id,
   component: "fieldDisplay",
@@ -144,8 +167,7 @@ export const GridCell = gridStory({}, {
 /** A dense row stays one line: the sign and the value, and the word as the mark's name and tooltip. */
 export const GridCompact = gridStory({layout: "compact"}, {
   play: (surface) => {
-    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
-      expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+    asHighAsPlain(surface);
     for (const element of marksOf(surface)) expect(element.title).toBe(WORDS[element.dataset.mark]);
   },
 });
@@ -580,8 +602,7 @@ export const LongFirstColumn = {
       expect(element.title).toBe(index < 6 ? `${word}: ${LONG_LEASE}` : word);
       expect(textOf(element)).toContain(index < 6 ? LONG_LEASE : "Canal row");
     }
-    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
-      expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+    asHighAsPlain(surface);
   },
 };
 
@@ -794,8 +815,7 @@ export const GaugesGridCompact = gridStory({columns: gaugedColumns, layout: "com
   rows: gaugedRows,
   play: (surface) => {
     gauged(surface);
-    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
-      expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+    asHighAsPlain(surface);
     for (const gauge of gaugesOf(surface, "assurance")) expect(gauge.title).toBe(textOf(gauge));
   },
 });
