@@ -1,5 +1,5 @@
-# The shell's launcher finding a record by its reference, as a person types: in a Chromium, over a LiveView connection, on
-# records in Postgres. Run by scripts/live-tests.sh.
+# The shell's launcher finding a record by its reference, as a person types: in a Chromium, over a LiveView
+# connection, on records in Postgres. Run by scripts/live-tests.sh.
 if System.get_env("ASH_A2UI_LIVE_SOCKET_DIR") do
   Code.require_file("page.exs", __DIR__)
 

@@ -20,7 +20,7 @@ Requires Elixir 1.20 or later.
 - The read is outside the page's process and after a pause in typing. Enter before the answer opens the record, if the
   answer is one. At most 5 records of a surface and 8 in all are listed, and the launcher says when there are more.
 - "No record found." and "Could not search Contracts." are different lines, read out as they come. The second has a
-  button that looks again.
+  button that looks again. ADR 0050.
 - An entry of `AshA2ui.Shell.Search` may have a `label`, the attribute or calculation that names a record, and a `title`.
   A hit has a `label`.
 - `AshA2ui.Shell.Component` takes `locale`, `gettext_backend` and `gettext_fn` for what it says of records.
