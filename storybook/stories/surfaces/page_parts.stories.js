@@ -16,6 +16,35 @@ const page = (components, dataModel) => ({
   render: () => renderMessages(createSurface(components, dataModel)),
 });
 
+/** A grid that has a heading is one card, in a column of the page as anywhere else. */
+export const HeadingInAColumn = {
+  ...page(
+    [
+      {id: "root", component: "entityPage", title: "Invoices", children: ["over", "split"]},
+      grid("over", {heading: "Over the columns", description: "The same grid, beside no other."}),
+      {
+        id: "split",
+        component: "splitView",
+        columns: [
+          {name: "open", label: "Open", size: "half", childIds: ["open"]},
+          {name: "paid", label: "Paid", size: "half", purpose: "evidence", childIds: ["paid"]},
+        ],
+        children: ["open", "paid"],
+      },
+      grid("open", {heading: "Open", description: "What waits for a decision."}),
+      grid("paid", {heading: "Paid"}),
+    ],
+    {records_over: rows("INV-1"), records_open: rows("INV-2", "INV-3"), records_paid: rows("INV-4")},
+  ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await waitFor(() => expect(all(surface, ".grid-card")).toHaveLength(3));
+    const edges = all(surface, ".grid-card").map((card) => getComputedStyle(card).borderTopWidth);
+    expect(new Set(edges).size, `one frame for all: ${edges}`).toBe(1);
+    expect(edges[0]).not.toBe("0px");
+  },
+};
+
 const gated = (shown) =>
   page(
     [
