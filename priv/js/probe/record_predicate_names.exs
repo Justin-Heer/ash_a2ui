@@ -3,13 +3,16 @@
 #
 #     MIX_ENV=test mix run priv/js/probe/record_predicate_names.exs
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 alias AshA2ui.Info
 alias AshA2ui.Test.{CheckRun, CheckRunUI}
 
 Application.delete_env(:ash_a2ui, :catalog)
 
 run =
-  Ash.create!(
+  Recording.create!(
     CheckRun,
     %{
       name: "Nightly",
@@ -18,8 +21,7 @@ run =
       complete_x3F_: "Third",
       stage?: :done,
       risk?: :high
-    },
-    authorize?: false
+    }
   )
 
 for {name, catalog} <- [{"admin", :admin_v1}, {"basic", :basic}] do
@@ -27,8 +29,5 @@ for {name, catalog} <- [{"admin", :admin_v1}, {"basic", :basic}] do
   state = Info.context_state_for(CheckRunUI, %{"run?" => run.id}, opts)
   messages = Info.build_surface(CheckRunUI, opts ++ [context_state: state])
 
-  File.write!(
-    "priv/js/probe/fixtures/predicate_names_#{name}_payload.json",
-    Jason.encode!(%{messages: messages})
-  )
+  Recording.write!("predicate_names_#{name}_payload", %{messages: messages})
 end

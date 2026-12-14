@@ -7,6 +7,9 @@
 # table and a :detail card, in both catalogs, for a reader who may not read one of
 # the claims.
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 alias AshA2ui.Test.{ContestedLease, ContestedLeasesUI, LeaseClaim}
 
 [lease | _] =
@@ -37,11 +40,11 @@ alias AshA2ui.Test.{ContestedLease, ContestedLeasesUI, LeaseClaim}
            ]
          }, []}
       ] do
-    lease = Ash.create!(ContestedLease, values, authorize?: false)
+    lease = Recording.create!(ContestedLease, values)
 
     for {claim, position} <- Enum.with_index(claims) do
       claim = Map.merge(claim, %{lease_id: lease.id, position: position})
-      Ash.create!(LeaseClaim, claim, authorize?: false)
+      Recording.create!(LeaseClaim, claim)
     end
 
     lease
@@ -53,10 +56,7 @@ for catalog <- [:admin_v1, :basic] do
   messages = AshA2ui.Info.build_surface(ContestedLeasesUI, opts ++ [context_state: state])
   name = if catalog == :basic, do: "claims_basic", else: "claims_admin"
 
-  File.write!(
-    "priv/js/probe/fixtures/#{name}_payload.json",
-    Jason.encode!(%{messages: messages})
-  )
+  Recording.write!("#{name}_payload", %{messages: messages})
 end
 
 IO.puts("recorded")

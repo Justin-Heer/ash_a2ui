@@ -17,6 +17,9 @@
 # the create and edit forms, and each wizard Next.
 # priv/js/probe/manifest_probe.mjs checks them against the rendered page.
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 alias AshA2ui.ActionHandler
 
 alias AshA2ui.Test.{
@@ -30,20 +33,24 @@ alias AshA2ui.Test.{
 }
 
 for {title, status} <- [{"Write", :open}, {"Ship", :open}, {"Plan", :done}] do
-  Ash.create!(ManifestTask, %{title: title, status: status}, authorize?: false)
+  Recording.create!(ManifestTask, %{title: title, status: status})
 end
 
 for {code, status} <- [{"R-PEND", :pending}, {"R-APPR", :approved}, {"R-DECL", :declined}] do
-  Ash.create!(Referral, %{code: code, status: status}, authorize?: false)
+  Recording.create!(Referral, %{code: code, status: status})
 end
 
-note = Ash.create!(ManifestNote, %{title: "Call the vet", kind: :task}, authorize?: false)
-Ash.Seed.seed!(ManifestNote, %{title: "Paint the fence", kind: :idea, stage: :done})
+note = Recording.create!(ManifestNote, %{title: "Call the vet", kind: :task})
+
+Ash.Seed.seed!(ManifestNote, %{
+  id: Recording.next_id(),
+  title: "Paint the fence",
+  kind: :idea,
+  stage: :done
+})
 
 dossier =
-  Ash.create!(Dossier, %{name: "Harbour lease", owner: "Ana", file_url: "/files/7"},
-    authorize?: false
-  )
+  Recording.create!(Dossier, %{name: "Harbour lease", owner: "Ana", file_url: "/files/7"})
 
 pseudo = [gettext_fn: {PseudoLocale, :translate}, locale: "pseudo"]
 
@@ -126,7 +133,7 @@ for {name, ui, opts, replies} <- cases do
       recorded -> Map.put(fixture, :replies, recorded)
     end
 
-  File.write!("priv/js/probe/fixtures/#{name}_payload.json", Jason.encode!(fixture))
+  Recording.write!("#{name}_payload", fixture)
 end
 
 IO.puts("recorded")

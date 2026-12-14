@@ -5,6 +5,9 @@
 # AshA2ui.Test.PartsTreeUI in both catalogs, with entries open, one that could not
 # be read (its error is logged) and one that is also above itself.
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 import AshA2ui.Test.PartsTree, only: [entry: 2]
 
 pump = %{
@@ -39,10 +42,7 @@ for {name, catalog} <- [{"tree_admin", :admin_v1}, {"tree_basic", :basic}] do
   state = AshA2ui.Info.context_state_for(ui, %{"part" => "pump"}, opts)
   messages = AshA2ui.Info.build_surface(ui, opts ++ [context_state: state])
 
-  File.write!(
-    "priv/js/probe/fixtures/#{name}_payload.json",
-    Jason.encode!(%{messages: messages})
-  )
+  Recording.write!("#{name}_payload", %{messages: messages})
 end
 
 IO.puts("recorded")

@@ -10,6 +10,9 @@
 # admin_v1 surface. swimlanes_not_counted_admin is a board with a
 # counts_source that did not count every cell.
 
+Code.require_file("recording.exs", __DIR__)
+alias AshA2ui.Probe.Recording
+
 alias AshA2ui.Test.{BoardTask, SwimlaneBoardUI}
 
 Application.delete_env(:ash_a2ui, :catalog)
@@ -24,26 +27,20 @@ for {name, status, severity} <- [
       # its pager text sits on the band.
       {"Twisted wrist", :open, :low}
     ] do
-  Ash.create!(BoardTask, %{name: name, status: status, severity: severity, priority: :high},
-    authorize?: false
-  )
+  Recording.create!(BoardTask, %{name: name, status: status, severity: severity, priority: :high})
 end
 
-out = "priv/js/probe/fixtures"
-
-File.write!(
-  Path.join(out, "swimlanes_payload.json"),
-  Jason.encode!(%{messages: AshA2ui.Info.build_surface(SwimlaneBoardUI, authorize?: false)})
-)
+Recording.write!("swimlanes_payload", %{
+  messages: AshA2ui.Info.build_surface(SwimlaneBoardUI, authorize?: false)
+})
 
 # The same board on an admin_v1 surface: the board falls back to the basic
 # composition inside the admin entityPage.
 Application.put_env(:ash_a2ui, :catalog, :admin_v1)
 
-File.write!(
-  Path.join(out, "swimlanes_admin_payload.json"),
-  Jason.encode!(%{messages: AshA2ui.Info.build_surface(SwimlaneBoardUI, authorize?: false)})
-)
+Recording.write!("swimlanes_admin_payload", %{
+  messages: AshA2ui.Info.build_surface(SwimlaneBoardUI, authorize?: false)
+})
 
 # A board counted by a `counts_source` (AshA2ui.Board.Counts) that left one
 # cell out: that cell's total, its swimlane's and its stage's say so.
@@ -55,15 +52,14 @@ for {name, stage, role} <- [
       {"Collect the missing consent form", :todo, :builder},
       {"Code the visit", :doing, :builder}
     ] do
-  Ash.create!(CountedTask, %{name: name, stage: stage, role: role}, authorize?: false)
+  Recording.create!(CountedTask, %{name: name, stage: stage, role: role})
 end
 
 TaskCounts.answer(&Map.delete(&1, "board_doing__planner"))
 
-File.write!(
-  Path.join(out, "swimlanes_not_counted_admin_payload.json"),
-  Jason.encode!(%{messages: AshA2ui.Info.build_surface(CountedBoardUI, authorize?: false)})
-)
+Recording.write!("swimlanes_not_counted_admin_payload", %{
+  messages: AshA2ui.Info.build_surface(CountedBoardUI, authorize?: false)
+})
 
 Application.delete_env(:ash_a2ui, :catalog)
 
