@@ -64,9 +64,9 @@ export const WithoutAPartInAColumn = {
   ),
   play: async ({canvasElement}) => {
     const surface = await drawn(canvasElement);
-    const row = (id) => all(surface, `[data-a2ui-row-id="${id}"]`)[0];
-    await waitFor(() => expect(row("INV-2") && row("INV-4")).toBeTruthy());
-    const top = (id) => row(id).getBoundingClientRect().top;
-    expect(top("INV-2"), "no gap is left").toBe(top("INV-4"));
+    await waitFor(() => expect(all(surface, "ash-admin-data-grid")).toHaveLength(2));
+    const [open, paid] = all(surface, "ash-admin-data-grid").map((each) => each.getBoundingClientRect());
+    expect(open.height).toBeGreaterThan(0);
+    expect(open.top, "no gap is left").toBe(paid.top);
   },
 };
