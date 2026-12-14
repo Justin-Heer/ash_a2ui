@@ -37,7 +37,7 @@ defmodule AshA2ui.NoRecordTextTest do
              "component" => "chosenRecord",
              "record" => %{"@path" => "/detail/request"},
              "chosen" => %{"@path" => "/context/request/value"},
-             "name" => %{"@path" => "/context/request/label"},
+             "name" => %{"@path" => "/detail/request/_record_name"},
              "child" => "detail_request_fields",
              "strings" => %{
                "none" => "Choose a request to see it here.",
@@ -60,7 +60,10 @@ defmodule AshA2ui.NoRecordTextTest do
 
   test "what the card reads is there with a record", %{request: request} do
     {_components, data} = surface(:admin_v1, %{"request" => request.id})
-    assert %{"id" => id, "title" => "Moving house"} = data["detail"]["request"]
+
+    assert %{"id" => id, "title" => "Moving house", "_record_name" => "Moving house"} =
+             data["detail"]["request"]
+
     assert %{"value" => ^id, "label" => "Moving house"} = data["context"]["request"]
   end
 
