@@ -83,6 +83,9 @@
  *              Chosen (3.66), a button that stays pressed and is not filled:
  *              button-chosen-background (primary-subtle) ·
  *              button-chosen-border (the colour of its words)
+ *              An icon alone (3.80), unless it is filled: button-icon-background ·
+ *              button-icon-border · button-icon-shadow (also while it is pressed) ·
+ *              button-icon-press-transform (each that of the other buttons)
  * Marks (3.62) mark-ink (text-muted) · mark-ground (surface) ·
  *              mark-width 1.5px · mark-transform none · mark-tracking normal ·
  *              mark-glyph-size .875rem · mark-span auto (100%: as wide as its
@@ -99,7 +102,9 @@
  *              gauge-height .625rem · gauge-weight (the weight around), of the
  *              words of a measure and of a meter.
  *              3.76: mark-no-ink · mark-no-ground (the mark's), where the value
- *              is a no.
+ *              is a no. 3.80: mark-<mark>-ink (mark-ink) · mark-<mark>-ground
+ *              (mark-ground), for proposed, observed (ink), admitted, authorized,
+ *              unknown, conflicting and stale. Evidence that has its own keeps it.
  * Fields (3.66) field-label-width minmax(8rem, 33%), the column of a field's
  *              label. Under 30rem the label is over its value.
  *              field-label-align (3.69), where a label is beside a value that is
@@ -111,7 +116,10 @@
  *              matrix-header-transform · matrix-header-tracking (those around).
  *              (3.76) matrix-header-align start · matrix-cell-align start, or
  *              center or end · matrix-row-font-weight (font-weight-medium), the
- *              headings of its rows.
+ *              headings of its rows. (3.80) matrix-line-width (border-width) ·
+ *              matrix-line-color (border) · matrix-cell-height 0px ·
+ *              matrix-row-width auto, of the headings of its rows ·
+ *              matrix-column-width auto, of every other column.
  * Page (3.72)  pane-<purpose>-ground transparent · pane-<purpose>-padding 0px ·
  *              pane-<purpose>-edge 0px (the width of its line) ·
  *              pane-<purpose>-edge-color (border), for a column whose purpose is
@@ -329,11 +337,11 @@ export function createAdminStyles(css) {
       font-size: var(--am-font-size-m);
       font-weight: var(--am-font-weight-medium);
       color: var(--am-text);
-      background: var(--ash-admin-button-background, var(--am-surface));
+      background: var(--am-btn-icon-ground, var(--ash-admin-button-background, var(--am-surface)));
       border: var(--ash-admin-button-border-width, 1px) solid
-        var(--ash-admin-button-border, var(--am-border-strong));
+        var(--am-btn-icon-edge, var(--ash-admin-button-border, var(--am-border-strong)));
       border-radius: var(--ash-admin-button-radius, var(--am-radius-m));
-      box-shadow: var(--am-btn-raise);
+      box-shadow: var(--am-btn-icon-raise, var(--am-btn-raise));
       padding: var(--am-space-xs) var(--am-space-l);
       min-height: 2.25rem;
       cursor: pointer;
@@ -349,8 +357,8 @@ export function createAdminStyles(css) {
       border-color: var(--am-text-faint);
     }
     .am-btn:active:where(:not([disabled], [aria-disabled="true"])) {
-      box-shadow: var(--am-btn-press-raise);
-      transform: var(--am-btn-press-move);
+      box-shadow: var(--am-btn-icon-raise, var(--am-btn-press-raise));
+      transform: var(--am-btn-icon-move, var(--am-btn-press-move));
     }
     @media (prefers-reduced-motion: reduce) {
       .am-btn:active {
@@ -358,7 +366,7 @@ export function createAdminStyles(css) {
       }
     }
     .am-btn:is([disabled], [aria-disabled="true"]) {
-      box-shadow: var(--ash-admin-button-disabled-shadow, var(--am-btn-raise));
+      box-shadow: var(--am-btn-icon-raise, var(--ash-admin-button-disabled-shadow, var(--am-btn-raise)));
     }
     .am-btn[disabled] {
       opacity: 0.55;
@@ -396,8 +404,8 @@ export function createAdminStyles(css) {
       --am-btn-press-raise: var(--ash-admin-button-quiet-press-shadow, var(--am-btn-raise));
       --am-btn-press-move: var(--ash-admin-button-quiet-press-transform, none);
       color: var(--am-primary);
-      background: var(--ash-admin-button-quiet-background, transparent);
-      border-color: var(--ash-admin-button-quiet-border, transparent);
+      background: var(--am-btn-icon-ground, var(--ash-admin-button-quiet-background, transparent));
+      border-color: var(--am-btn-icon-edge, var(--ash-admin-button-quiet-border, transparent));
       /* 3.61: the line that says these words can be pressed (ADR 0030). */
       text-decoration-line: var(--ash-admin-button-quiet-decoration, underline);
       text-decoration-thickness: var(--ash-admin-button-quiet-decoration-thickness, 1px);
@@ -473,6 +481,14 @@ export function createAdminStyles(css) {
     }
     .am-btn-icon-only svg {
       flex: none;
+    }
+    /* 3.80: what a theme sets for it alone. Without one of these it is drawn as the others are. A filled one keeps
+     * its fill, and its size and its ring of focus have no token. */
+    .am-btn-icon-only:not(.am-btn-primary, .am-btn-destructive) {
+      --am-btn-icon-ground: var(--ash-admin-button-icon-background);
+      --am-btn-icon-edge: var(--ash-admin-button-icon-border);
+      --am-btn-icon-raise: var(--ash-admin-button-icon-shadow);
+      --am-btn-icon-move: var(--ash-admin-button-icon-press-transform);
     }
     /* An arrow points on, which is to the left where the words go that way. */
     .am-btn-icon-only [data-mirrors]:dir(rtl) {

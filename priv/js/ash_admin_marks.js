@@ -30,7 +30,8 @@
  * `--ash-admin-gauge-transform` and `-tracking`, which are the mark's until a theme sets them. 3.69:
  * `--ash-admin-mark-padding-block`, `-padding-inline` and `-gap`, `--ash-admin-gauge-height` and `-weight`,
  * `--ash-admin-assurance-width` and `--ash-admin-disagreement-width`. 3.76: `--ash-admin-mark-no-ink` and
- * `--ash-admin-mark-no-ground`, the mark's until a theme sets them, for a mark round a value that is a no.
+ * `--ash-admin-mark-no-ground`, the mark's until a theme sets them, for a mark round a value that is a no. 3.80:
+ * `--ash-admin-mark-<mark>-ink` and `-ground`, for one mark, where its evidence has no colour of its own.
  */
 
 /** Every mark and its English word, for a payload that brings none. */
@@ -138,8 +139,8 @@ export function valueMarks({html, css, nothing}) {
 
   const styles = css`
     .am-mark {
-      --mark-ink: var(--answer-ink, var(--state-ink, var(--ash-admin-mark-ink, var(--am-text-muted))));
-      --mark-ground: var(--answer-ground, var(--state-ground, var(--ash-admin-mark-ground, var(--am-surface))));
+      --mark-ink: var(--answer-ink, var(--state-ink, var(--kind-ink, var(--ash-admin-mark-ink, var(--am-text-muted)))));
+      --mark-ground: var(--answer-ground, var(--state-ground, var(--kind-ground, var(--ash-admin-mark-ground, var(--am-surface)))));
       --mark-width: var(--ash-admin-mark-width, 1.5px);
       --mark-edge: var(--mark-width);
       --mark-across: linear-gradient(var(--mark-ink), var(--mark-ink));
@@ -251,6 +252,34 @@ export function valueMarks({html, css, nothing}) {
     }
     .am-mark[data-evidence="established"] .am-mark-glyph {
       fill: currentColor;
+    }
+    /* 3.80: a theme may tint a mark. A state of evidence that has a colour of its own keeps that. */
+    .am-mark[data-mark="proposed"] {
+      --kind-ink: var(--ash-admin-mark-proposed-ink);
+      --kind-ground: var(--ash-admin-mark-proposed-ground);
+    }
+    .am-mark[data-mark="observed"] {
+      --kind-ink: var(--ash-admin-mark-observed-ink);
+    }
+    .am-mark[data-mark="admitted"] {
+      --kind-ink: var(--ash-admin-mark-admitted-ink);
+      --kind-ground: var(--ash-admin-mark-admitted-ground);
+    }
+    .am-mark[data-mark="authorized"] {
+      --kind-ink: var(--ash-admin-mark-authorized-ink);
+      --kind-ground: var(--ash-admin-mark-authorized-ground);
+    }
+    .am-mark[data-mark="unknown"] {
+      --kind-ink: var(--ash-admin-mark-unknown-ink);
+      --kind-ground: var(--ash-admin-mark-unknown-ground);
+    }
+    .am-mark[data-mark="conflicting"] {
+      --kind-ink: var(--ash-admin-mark-conflicting-ink);
+      --kind-ground: var(--ash-admin-mark-conflicting-ground);
+    }
+    .am-mark[data-mark="stale"] {
+      --kind-ink: var(--ash-admin-mark-stale-ink);
+      --kind-ground: var(--ash-admin-mark-stale-ground);
     }
     .am-mark[data-evidence="observed"] {
       --state-ink: var(--ash-admin-evidence-observed-ink);

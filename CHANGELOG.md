@@ -30,6 +30,15 @@ Requires Elixir 1.20 or later.
   the rows and the chosen record as they are now. The button went on to look available.
 - `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
 
+### Added: tokens for an icon alone, for each mark and for a matrix (admin catalog 3.80.0)
+
+- `--ash-admin-button-icon-background`, `-icon-border`, `-icon-shadow` and `-icon-press-transform`: a button that is an
+  icon alone can be flat while the other buttons are raised. Its size and its ring of focus stay.
+- `--ash-admin-mark-<mark>-ink` and `-ground`: one mark, such as `stale`, also where no evidence decides it.
+- `--ash-admin-matrix-line-width`, `-line-color`, `-cell-height`, `-row-width` and `-column-width`.
+- Where a theme sets a no apart from a yes, the marks under a matrix have that of a no as well.
+- Without a token nothing is drawn differently.
+
 ### Added: a table that could not be read (admin catalog 3.79.0)
 
 - `read_errors: :show` on `AshA2ui.LiveRenderer`, and as an option of `AshA2ui.Info.build_surface/2`,
