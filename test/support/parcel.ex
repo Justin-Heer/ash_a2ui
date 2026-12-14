@@ -293,3 +293,54 @@ defmodule AshA2ui.Test.ParcelsUI do
     end
   end
 end
+
+defmodule AshA2ui.Test.KeyedParcelsUI do
+  @moduledoc "Fixture surface: acts that have keys, on the rows and in the bar."
+
+  use AshA2ui.Standalone
+
+  a2ui do
+    for_resource AshA2ui.Test.Parcel
+    surface_id "keyed_parcels"
+
+    context :parcel do
+      resource AshA2ui.Test.Parcel
+      option_label :name
+      picker false
+    end
+
+    pinned_acts do
+      context :parcel
+      label :name
+
+      act :release do
+        run :release
+        key "v"
+      end
+
+      act :page do
+        label "Its page"
+        href :name
+        key "p"
+      end
+    end
+
+    component :table do
+      fields [:name, :released]
+      select_context :parcel
+      row_actions [:release, :recall, :rename]
+    end
+
+    action :release do
+      effects :release_effects
+    end
+
+    action :recall do
+      key "r"
+    end
+
+    action :rename do
+      key "n"
+    end
+  end
+end

@@ -478,6 +478,20 @@ export function createAdminStyles(css) {
     .am-btn-icon-only [data-mirrors]:dir(rtl) {
       transform: scaleX(-1);
     }
+    /* 3.78: the key of an act, in its button and in the list of them. */
+    kbd {
+      display: inline-block;
+      box-sizing: border-box;
+      min-width: 1.5em;
+      padding: 0 0.35em;
+      border: 1px solid currentColor;
+      border-radius: var(--am-radius-s);
+      font-family: var(--am-font-mono, ui-monospace, monospace);
+      font-size: 0.85em;
+      font-weight: var(--am-font-weight-regular);
+      line-height: 1.5;
+      text-align: center;
+    }
     .am-spinner {
       width: 1em;
       height: 1em;

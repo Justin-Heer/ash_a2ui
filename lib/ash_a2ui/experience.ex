@@ -264,12 +264,13 @@ defmodule AshA2ui.Experience do
   `AshA2ui.Layout`); 3.73 the acts of a page that stay in view
   (`AshA2ui.PinnedActs`); 3.74 why an act cannot be done now (`AshA2ui.Refusal`);
   3.75 what an act will do, before it is confirmed (`AshA2ui.Effects`); 3.76
-  the sign of a value, and the words of a host for a mark (`AshA2ui.Sign`), and
+  the sign of a value, and the words of a host for a mark (`AshA2ui.Sign`);
   3.77 a quieter button of a row (`AshA2ui.PrimaryAction`), the gauges of a title
-  at the foot of its row and a value that has no mark (`AshA2ui.Mark`).
+  at the foot of its row and a value that has no mark (`AshA2ui.Mark`); and 3.78
+  the keys of acts (`AshA2ui.Keys`) and the arrows in every matrix.
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.77.0"
+  def admin_catalog_version, do: "3.78.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

@@ -12,6 +12,17 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: the keys of acts, and the arrows in every matrix (admin catalog 3.78.0)
+
+- `key "v"` on an `action` that a table offers on its rows, and on an `act` of `pinned_acts`, is a letter that presses
+  the button of that act, where it is shown and can be pressed. A row's works while the focus is in that row. No key
+  does anything while the person types or while a dialog is open. A key that the library, the browser, the shell or
+  assistive technology needs does not compile, nor do two acts of a surface with the same one. See `AshA2ui.Keys` and
+  ADR 0045.
+- A surface with keys has a button after its last row that lists them, as `?` does, and where a person turns them off.
+- Every `matrixGrid` is a WAI-ARIA grid with one tab stop. Before, only one with receipts was, and any other was a
+  region that scrolled.
+
 ### Added: quieter rows, and a value that has no mark (admin catalog 3.77.0)
 
 - `icon_position :only` in a `primary_action` draws the button of each row as its icon. The label stays its name and is

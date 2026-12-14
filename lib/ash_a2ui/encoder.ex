@@ -278,7 +278,7 @@ defmodule AshA2ui.Encoder do
 
   # The admin catalog's own components (priv/a2ui/admin_v1/catalog.json).
   # Every other component the encoder emits is a basic-catalog component.
-  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination pinnedActs receiptDrawer recordPanel saveBar splitView statusBanner stepBar timeScrubber treeView worldPicker)
+  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination pinnedActs receiptDrawer recordPanel saveBar shortcutSheet splitView statusBanner stepBar timeScrubber treeView worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -1095,7 +1095,7 @@ defmodule AshA2ui.Encoder do
     view = put_prompt_options(view, options)
 
     if Experience.admin?(view) do
-      admin_components(view, options)
+      view |> admin_components(options) |> with_shortcuts(view)
     else
       basic_components(view, options)
     end
@@ -1309,6 +1309,14 @@ defmodule AshA2ui.Encoder do
     ] ++
       [admin_status_banner() | action_result_components()] ++
       save_bar_components(view) ++ step_bar_components(view) ++ pinned_acts_components(view)
+  end
+
+  # Catalog 3.78: the list of the keys of the acts that are sent, named by the page.
+  defp with_shortcuts([%{"component" => "entityPage"} = root | rest] = components, view) do
+    case AshA2ui.Keys.sheet(components, view.l10n) do
+      nil -> components
+      {id, sheet} -> [Map.put(root, "shortcuts", id) | rest] ++ [sheet]
+    end
   end
 
   # --- worlds (AshA2ui.World) ---
@@ -1699,6 +1707,7 @@ defmodule AshA2ui.Encoder do
     |> maybe_put("href", action.href && to_string(action.href))
     |> maybe_put("visible", action.visible && to_string(action.visible))
     |> maybe_put("title", action.title)
+    |> maybe_put("key", action.key)
   end
 
   defp header_action(action, path, view) do
@@ -1717,6 +1726,7 @@ defmodule AshA2ui.Encoder do
     |> put_effects(action.effects, view)
     |> put_tone(action.tone)
     |> maybe_put("title", action.title)
+    |> maybe_put("key", action.key)
   end
 
   # Catalog 3.5: the `lead true` components, drawn full width under the
@@ -2572,6 +2582,7 @@ defmodule AshA2ui.Encoder do
         |> put_visible_path(setting, action)
         |> put_refusal(action, refusals(table, action), view)
         |> put_effects(setting && setting.effects, view)
+        |> maybe_put("key", setting && setting.key)
         |> put_admin_prompt(view, table, action, setting, sfx)
       end)
 

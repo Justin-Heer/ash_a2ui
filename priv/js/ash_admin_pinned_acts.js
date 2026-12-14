@@ -5,7 +5,7 @@
  *   record   the record, `/detail/<context>`
  *   chosen   the id of the chosen one, `/context/<context>/value`
  *   label    the key of the record that names it
- *   actions  as those of a page header: {name, label, variant, tone?, title?, visible?, href? | action?}
+ *   actions  as those of a page header: {name, label, variant, tone?, title?, visible?, href? | action?, key?}
  *   strings  every word that the bar can say
  *
  * `barModel()` is what it draws, and `onAct(act)` runs a button. A host that draws the bar itself keeps both, and
@@ -15,6 +15,7 @@
  * it at the end. What it must not do is cover the control that has the focus: see `createPlace`.
  */
 
+import {keyHolders, keyOf, press, shownKey} from "./ash_admin_keys.js";
 import {scrollFrame} from "./ash_admin_page.js";
 
 /** The part of its window that the bar may take and still be pinned. */
@@ -109,7 +110,7 @@ const around = (text, name) => {
 export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, tag, bars, lit, styles, str, acts}) {
   if (customElements.get(tag)) return;
   const {html, css, nothing} = lit;
-  const {isDanger, renderActionButton, renderRefusable, buttonLinkClass, send, settled} = acts;
+  const {isDanger, renderActionButton, renderRefusable, buttonLinkClass, renderKey, send, settled} = acts;
 
   class AshAdminPinnedActs extends A2uiLitElement {
     static styles = [
@@ -173,6 +174,11 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
       this._amBusyAction = null;
     }
 
+    connectedCallback() {
+      super.connectedCallback();
+      keyHolders.add(this);
+    }
+
     updated(changed) {
       super.updated?.(changed);
       this.place.start();
@@ -180,6 +186,7 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
 
     disconnectedCallback() {
       super.disconnectedCallback();
+      keyHolders.remove(this);
       this.place.stop();
       settled(this);
     }
@@ -216,6 +223,7 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
           refusal: act.refusal,
           effects: act.effects,
           record,
+          key: keyOf(act),
           offered: act.visible ? record[act.visible] === true : true,
           busy: this._amBusyAction === act.name,
         }))
@@ -230,12 +238,19 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
       send(this, act);
     }
 
+    /** 3.78: what presses the act whose key is `letter`, or null. */
+    pressFor(letter) {
+      const act = (this.barModel()?.actions ?? []).find((each) => each.key === letter);
+      return act ? () => press(this.renderRoot.querySelector(`[data-a2ui-key="${letter}"] :is(button, a)`)) : null;
+    }
+
     onActionSettled() {
       this._amBusyAction = null;
     }
 
     renderAct(act) {
       const primary = act.variant === "primary";
+      const shortcut = shownKey(act) ?? undefined;
       const body = act.entry
         ? renderRefusable({refusal: act.refusal, record: act.record, id: act.name, onClick: () => this.onAct(act)}, (opts) =>
             renderActionButton({
@@ -243,11 +258,13 @@ export function definePinnedActsElement({A2uiLitElement, A2uiController, apis, t
               tone: primary ? "primary" : act.variant === "quiet" ? "quiet" : "default",
               destructive: act.danger,
               busy: act.busy,
+              shortcut,
+              showShortcut: true,
               ...opts,
             }),
           )
-        : html`<a class=${buttonLinkClass(primary, act.danger)} href=${act.href}>${act.label}</a>`;
-      return html`<span data-a2ui-action=${act.name} title=${act.title || nothing}>${body}</span>`;
+        : html`<a class=${buttonLinkClass(primary, act.danger)} href=${act.href} aria-keyshortcuts=${shortcut?.toUpperCase() ?? nothing}>${act.label}${shortcut ? renderKey(shortcut) : nothing}</a>`;
+      return html`<span data-a2ui-action=${act.name} data-a2ui-key=${act.key ?? nothing} title=${act.title || nothing}>${body}</span>`;
     }
 
     render() {

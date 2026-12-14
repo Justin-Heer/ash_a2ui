@@ -67,8 +67,8 @@ export const Marks = story(RESULTS, {
     expect(part(surface, "thead th[scope=col]").map(textOf)).toEqual(CANDIDATES);
     expect(part(surface, "tbody th[scope=row]").map(textOf)).toEqual(["Dosage check", "Allergy flag", "Triage note"]);
     expect(part(surface, "button")).toEqual([]);
-    expect(part(surface, "table")[0].getAttribute("role")).toBe(null);
-    expect([region(surface).tabIndex, region(surface).getAttribute("aria-label")]).toEqual([0, "Results"]);
+    const [table] = part(surface, "table");
+    expect([table.getAttribute("role"), table.getAttribute("aria-label")]).toEqual(["grid", "Results"]);
     // Their words are under the table, one time each, for who cannot point at a cell.
     expect(part(surface, ".legend li").map((element) => textOf(element).replace(/ ?: ?$/, ""))).toEqual([
       "Admitted",
@@ -309,6 +309,46 @@ export const Receipts = story(wide(12, 8, receipts), {
     expect(cellsOf(surface)[1].querySelector("button").getAttribute("aria-label") ?? textOf(cellsOf(surface)[1].querySelector("button"))).toContain(
       "Case 1000, Candidate 2",
     );
+  },
+});
+
+/** One tab stop also with nothing to open: the arrows, Home and End bring every cell into view, and Enter and Space do nothing. */
+export const Arrows = story(wide(12, 8), {
+  parameters: {width: 720},
+  play: async ({canvasElement, args}) => {
+    const surface = await drawn(canvasElement);
+    const root = (await find(surface, "table")).getRootNode();
+    const place = () => [root.activeElement.parentElement.sectionRowIndex, root.activeElement.cellIndex - 1];
+    expect(part(surface, '[tabindex="0"]').map((element) => element.localName)).toEqual(["td"]);
+    expect(region(surface).hasAttribute("tabindex")).toBe(false);
+    await userEvent.tab();
+    expect(place()).toEqual([0, 0]);
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowRight}{ArrowUp}{ArrowLeft}{ArrowLeft}");
+    expect(place()).toEqual([1, 0]);
+    await userEvent.keyboard("{End}");
+    expect(place()).toEqual([1, 7]);
+    await userEvent.keyboard("{Control>}{End}{/Control}");
+    expect(place()).toEqual([11, 7]);
+    const [cell, frame] = [root.activeElement, region(surface)].map((element) => element.getBoundingClientRect());
+    expect(cell.right <= frame.right + 1 && cell.bottom <= frame.bottom + 1, "it is in view").toBe(true);
+    await userEvent.keyboard("{Control>}{Home}{/Control}");
+    expect(place()).toEqual([0, 0]);
+    await userEvent.keyboard("{ArrowRight}{Enter} ");
+    expect(args.onAction).not.toHaveBeenCalled();
+    // One more Tab leaves it, and Shift and Tab comes back to the cell that was left.
+    await userEvent.tab();
+    expect(root.activeElement?.localName).not.toBe("td");
+    await userEvent.tab({shift: true});
+    expect(place()).toEqual([0, 1]);
+  },
+});
+
+/** A matrix of no columns has no cell to be in, and what scrolls is the tab stop. */
+export const NoColumns = story(grid(["Case"], [["Dosage check"], ["Allergy flag"]]), {
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect(part(surface, "table")[0].getAttribute("role")).toBe(null);
+    expect([region(surface).tabIndex, region(surface).getAttribute("aria-label")]).toEqual([0, "Results"]);
   },
 });
 

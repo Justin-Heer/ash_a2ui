@@ -176,7 +176,7 @@ test("a cell with an address opens it, and one without has no button", async () 
 test("without a receipt there is nothing to press, whatever a cell carries", async () => {
   const {root} = await mount();
   assert.equal(root.querySelectorAll("button").length, 0);
-  assert.equal(root.querySelector("table").getAttribute("role"), null);
+  assert.equal(root.querySelector("table").getAttribute("role"), "grid");
 });
 
 test("a sign is in the place of its word, which is the name and the tooltip of the cell", async () => {
