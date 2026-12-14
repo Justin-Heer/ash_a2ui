@@ -12,6 +12,13 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: what stands between the parts of a page
+
+- A grid, a chart or any other part that frames itself lost its frame, its ground and its padding in a column of a
+  `layout`, whose own rules were meant for the column alone.
+- A part that has left the page (`hide_when_empty`) left the gap behind that it had, in a page and in a column.
+- In dense rows the double outlines of two contradicting values, one over the other, met and looked like one.
+
 ### Fixed: what is pressed after the page was read
 
 - A preview (`AshA2ui.Effects`) that took long held up the LiveView, so that the act could be confirmed without it but

@@ -123,7 +123,7 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
           .panes[hidden] {
             display: none;
           }
-          .panes section {
+          .panes > section {
             min-width: 0;
             overflow-wrap: anywhere;
             display: flex;
@@ -134,29 +134,33 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
             padding: 0;
             background: none;
           }
-          .panes section[hidden] {
+          .panes > section[hidden] {
+            display: none;
+          }
+          /* A part that has left the page, with the gap that it had. */
+          .panes > section > a2ui-list:not(:has(> .a2ui-list > *)) {
             display: none;
           }
           /* 3.72: what a column is for. The defaults draw a column that does not say. */
-          .panes section[data-purpose="act"] {
+          .panes > section[data-purpose="act"] {
             --am-pane-ground: var(--ash-admin-pane-act-ground, transparent);
             --am-pane-padding: var(--ash-admin-pane-act-padding, 0px);
             --am-pane-edge: var(--ash-admin-pane-act-edge, 0px);
             --am-pane-edge-color: var(--ash-admin-pane-act-edge-color, var(--am-border));
           }
-          .panes section[data-purpose="evidence"] {
+          .panes > section[data-purpose="evidence"] {
             --am-pane-ground: var(--ash-admin-pane-evidence-ground, transparent);
             --am-pane-padding: var(--ash-admin-pane-evidence-padding, 0px);
             --am-pane-edge: var(--ash-admin-pane-evidence-edge, 0px);
             --am-pane-edge-color: var(--ash-admin-pane-evidence-edge-color, var(--am-border));
           }
-          .panes section[data-purpose="watch"] {
+          .panes > section[data-purpose="watch"] {
             --am-pane-ground: var(--ash-admin-pane-watch-ground, transparent);
             --am-pane-padding: var(--ash-admin-pane-watch-padding, 0px);
             --am-pane-edge: var(--ash-admin-pane-watch-edge, 0px);
             --am-pane-edge-color: var(--ash-admin-pane-watch-edge-color, var(--am-border));
           }
-          .panes section[data-purpose] {
+          .panes > section[data-purpose] {
             background: var(--am-pane-ground);
             padding: var(--am-pane-padding);
             border-style: solid;
@@ -179,13 +183,13 @@ export function defineSplitElement({A2uiLitElement, A2uiController, apis, lit, s
             grid-template-rows: var(--am-fit-track, none);
             align-items: var(--am-fit-align, start);
           }
-          :host([data-flow="fit"]) .panes section {
+          :host([data-flow="fit"]) .panes > section {
             position: relative;
             min-height: 0;
             overflow-y: var(--am-fit-scroll, visible);
             padding: max(var(--am-pane-padding, 0px), var(--am-fit-room, 0px));
           }
-          :host([data-flow="fit"]) .panes section > * {
+          :host([data-flow="fit"]) .panes > section > * {
             flex: none;
           }
           /* Narrow and medium: the tab strip names the columns. */

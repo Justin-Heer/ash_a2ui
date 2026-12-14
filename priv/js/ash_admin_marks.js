@@ -298,6 +298,10 @@ export function valueMarks({html, css, nothing}) {
       /* The line sits in the cell's padding, so that the row is not higher for it. */
       margin-block: calc(-1 * min(var(--mark-edge), var(--am-space-2xs)));
     }
+    /* The two lines of one that contradicts would meet those of the next row, and be one pattern with them. */
+    .am-mark[data-inline][data-mark="conflicting"] {
+      margin-block: calc(-1 * min(2 * var(--mark-width), var(--am-space-2xs)));
+    }
     .am-mark[data-inline][data-mark="authorized"] {
       /* The line covers it on two sides. What is left is as big under any line. */
       --mark-notch: calc(0.5rem + 2 * var(--mark-width));

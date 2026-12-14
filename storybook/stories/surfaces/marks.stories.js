@@ -150,6 +150,18 @@ export const GridCompact = gridStory({layout: "compact"}, {
   },
 });
 
+/** Two values in a row of rows that contradict: the two lines of one are not taken for a part of the other's. */
+export const CompactNeighbours = gridStory({layout: "compact"}, {
+  marks: ["conflicting"],
+  rows: ROWS.slice(0, 3).map((row) => ({...row, _mark_amount: entry("conflicting"), _mark_state: entry("conflicting")})),
+  play: (surface) => {
+    const marks = deepElements(surface).filter((element) => element.matches("td[data-col='2'] .am-mark"));
+    const boxes = marks.map((mark) => mark.getBoundingClientRect());
+    expect(boxes).toHaveLength(3);
+    for (const [index, box] of boxes.slice(1).entries()) expect(box.top - boxes[index].bottom).toBeGreaterThanOrEqual(2);
+  },
+});
+
 export const RowCard = gridStory({
   layout: "cards",
   columns: [
