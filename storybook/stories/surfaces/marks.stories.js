@@ -172,16 +172,18 @@ export const GridCompact = gridStory({layout: "compact"}, {
   },
 });
 
-/** Two values in a row of rows that contradict: the two lines of one are not taken for a part of the other's. */
+/** Badges in rows that contradict: the two lines of one are not taken for a part of the other's. */
+const apart = (surface) => {
+  const boxes = deepElements(surface)
+    .filter((element) => element.matches("td .am-mark") && element.querySelector(".am-badge"))
+    .map((mark) => mark.getBoundingClientRect());
+  expect(boxes).toHaveLength(3);
+  for (const [index, box] of boxes.slice(1).entries()) expect(box.top - boxes[index].bottom).toBeGreaterThanOrEqual(2);
+};
 export const CompactNeighbours = gridStory({layout: "compact"}, {
   marks: ["conflicting"],
   rows: ROWS.slice(0, 3).map((row) => ({...row, _mark_amount: entry("conflicting"), _mark_state: entry("conflicting")})),
-  play: (surface) => {
-    const marks = deepElements(surface).filter((element) => element.matches("td[data-col='2'] .am-mark"));
-    const boxes = marks.map((mark) => mark.getBoundingClientRect());
-    expect(boxes).toHaveLength(3);
-    for (const [index, box] of boxes.slice(1).entries()) expect(box.top - boxes[index].bottom).toBeGreaterThanOrEqual(2);
-  },
+  play: apart,
 });
 
 export const RowCard = gridStory({
@@ -822,6 +824,8 @@ export const ThemedGridCompact = themed(gridStory({layout: "compact", columns: g
     expect(gauge.querySelector(".am-gauge-drawing").offsetWidth).toBe(48);
   }
 });
+/** The same under a line that is thicker than the padding of a dense cell. */
+export const ThemedCompactNeighbours = themed(CompactNeighbours, {"--ash-admin-mark-width": "3px"}, (surface) => apart(surface));
 export const GaugesGridCell = gridStory({columns: gaugedColumns}, {rows: gaugedRows, play: gauged});
 export const GaugesGridCompact = gridStory({columns: gaugedColumns, layout: "compact"}, {
   rows: gaugedRows,

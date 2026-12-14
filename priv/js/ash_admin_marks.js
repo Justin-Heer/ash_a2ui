@@ -329,9 +329,9 @@ export function valueMarks({html, css, nothing}) {
       /* The line sits in the cell's padding, so that the row is not higher for it. */
       margin-block: calc(-1 * min(var(--mark-edge), var(--am-space-2xs)));
     }
-    /* The two lines of one that contradicts would meet those of the next row, and be one pattern with them. */
-    .am-mark[data-inline]:not([data-beside])[data-mark="conflicting"] {
-      margin-block: calc(-1 * min(2 * var(--mark-width), var(--am-space-2xs)));
+    /* Round a badge, the two lines of one that contradicts would meet those of the next row. */
+    .am-mark[data-inline]:not([data-beside])[data-mark="conflicting"]:has(.am-badge) {
+      margin-block: calc(-1 * min(var(--mark-edge), var(--am-space-2xs) - 1px));
     }
     .am-mark[data-inline][data-mark="authorized"] {
       /* The line covers it on two sides. What is left is as big under any line. */
