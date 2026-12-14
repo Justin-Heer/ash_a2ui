@@ -82,6 +82,13 @@ otherwise. The row also carries the value itself at the reserved
 translated label, a detail line per state). Only fields whose value was
 rewritten appear there; a row without any has no `_values` key.
 
+The record of a `:detail` card at `/detail/<context>` (and the live one at
+`/detail_live/<context>`) and the record panel's at `/ui/panel/record` read
+the same: the label, and the value at `_values/<field>`. A field that the page
+reads and does not show, such as the `tone` or the `icon_field` of a header's
+tag, a link's address or a `visible` flag, keeps its value there. The
+card's own inputs start from `_edit_<field>`, which is the value.
+
 ### `_masked` — fields the reader may not see
 
 When a field policy forbids a field, Ash returns `%Ash.ForbiddenField{}`

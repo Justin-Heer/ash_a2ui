@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: a detail card says a choice as a table does
+
+- A field with declared choices (an atom with `one_of`, an `Ash.Type.Enum`) was drawn as its label in a table and as its
+  stored value in a `:detail` card: "Owner" beside `owner`. The card has the label, translated, as have a page header's
+  tags, the View panel and a recalculated field.
+- The value is at `_values/<field>` of the record, as it is of a row. **A client or a test that read a choice from
+  `/detail/<context>` as its stored value reads it there.**
+- A field with `badge_text` keeps its own text. What a page reads and does not show keeps its value: a tone, an icon, the
+  address of a link, `visible`.
+
 ### Fixed: frames in a column, and double outlines round badges
 
 - A grid, a chart or any other part that frames itself lost its frame, its ground and its padding in a column of a

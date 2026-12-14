@@ -271,9 +271,7 @@ defmodule AshA2ui.Encoder do
   alias AshA2ui.Experience
   alias AshA2ui.L10n
   alias AshA2ui.Label
-  alias AshA2ui.Masked
   alias AshA2ui.ResolvedView
-  alias AshA2ui.WireValue
   alias AshA2ui.World
 
   @version "1.0"
@@ -5155,7 +5153,7 @@ defmodule AshA2ui.Encoder do
     declared = query.group_labels |> Keyword.get(field, []) |> Keyword.get(group)
 
     (declared && Label.translate(view.l10n, declared)) ||
-      Map.get(choice_labels(view, view.resource, field), to_string(group)) ||
+      Map.get(ResolvedView.choice_labels(view, view.resource, field), to_string(group)) ||
       Label.resolve(view.l10n, nil, group)
   end
 
@@ -8571,7 +8569,12 @@ defmodule AshA2ui.Encoder do
           view.fields |> Map.values() |> Enum.reject(& &1.hidden) |> Enum.map(& &1.name)
       end
 
-    row = field_values(view, record, [:id | field_names] ++ AshA2ui.Matrix.fields(table))
+    row =
+      ResolvedView.display_values(
+        view,
+        record,
+        [:id | field_names] ++ AshA2ui.Matrix.fields(table)
+      )
 
     row
     |> Map.merge((table && AshA2ui.Conditions.row_visibility(view, table, record)) || %{})
@@ -8617,125 +8620,6 @@ defmodule AshA2ui.Encoder do
 
     AshA2ui.Review.data(record, fields, view.l10n)
   end
-
-  # The row's fields, plus the values of rewritten choices at `_values`
-  # (absent when there are none) and the masked fields' reasons at
-  # `_masked` (absent when none are forbidden).
-  defp field_values(view, record, names) do
-    {row, choice_values, masked_fields} =
-      names
-      |> Enum.uniq()
-      |> Enum.reduce({%{}, %{}, []}, fn name, {row, choice_values, masked_fields} ->
-        key = to_string(name)
-
-        case field_value(view, record, name) do
-          {:choice, value, label} ->
-            {Map.put(row, key, label), Map.put(choice_values, key, value), masked_fields}
-
-          {:value, value} ->
-            {Map.put(row, key, value), choice_values, masked_fields}
-
-          {:masked, text} ->
-            {Map.put(row, key, text), choice_values, [name | masked_fields]}
-        end
-      end)
-
-    row =
-      if choice_values == %{},
-        do: row,
-        else: Map.put(row, "_values", choice_values)
-
-    Map.merge(row, Masked.row_data(Enum.reverse(masked_fields), view.l10n))
-  end
-
-  # `source` columns read through the loaded relationship path (nil-safe: a
-  # nil or unloaded relationship serializes to ""); plain fields read the
-  # record key directly. A forbidden field — a forbidden leaf, or any
-  # forbidden step of a source walk — comes back as `{:masked, text}`: the
-  # masked word, and the record's `_masked/<field>` reason (see
-  # `AshA2ui.Masked`). A declared choice comes back as both its value and
-  # its label (`{:choice, value, label}`), anything else as
-  # `{:value, value}`.
-  defp field_value(view, record, name) do
-    case view.fields[name] do
-      %{source: [_ | _] = source} ->
-        source_value(view, record, source)
-
-      field ->
-        case AshA2ui.Links.virtual_value(field, record) do
-          {:ok, value} ->
-            {:value, value}
-
-          :not_virtual ->
-            # The record's own resource: a related table's rows are not the surface's.
-            record
-            |> Map.get(name)
-            |> stored_value(view, record, name)
-        end
-    end
-  end
-
-  defp source_value(view, record, source) do
-    if Masked.forbidden_source?(record, source) do
-      {:masked, Masked.text(view.l10n)}
-    else
-      {:value, record |> walk_source(source) |> source_safe(view.l10n)}
-    end
-  end
-
-  # A forbidden field masks; anything else serializes and may rewrite to a
-  # labelled choice.
-  defp stored_value(value, view, record, name) do
-    if Masked.masked?(value) do
-      {:masked, Masked.text(view.l10n)}
-    else
-      value
-      |> WireValue.value(view.l10n)
-      |> humanize_choice(view, record.__struct__, name)
-    end
-  end
-
-  # An enum reaches the wire as its bare atom name, so a grid cell read
-  # `direct_user_and_team` while the form picker for the SAME field, on the same
-  # surface, read "Direct user and team" -- `choice_options/2` has always
-  # labelled these. This is that treatment on the display side: one vocabulary
-  # per field rather than two.
-  #
-  # `Ash.Type.Enum.label/1` first, so an enum that declares its own words keeps
-  # them; humanized underscores otherwise. Only values the field actually
-  # declares are rewritten, so anything unrecognised passes through untouched
-  # rather than being mangled by a guess.
-  #
-  # The cell shows the label, so a client that keys its own words by value (a
-  # translated label, a status detail line) gets the value too: rows carry it
-  # at the reserved `_values/<field>` key, for rewritten fields only.
-  defp humanize_choice(value, view, resource, name) when is_binary(value) do
-    case choice_labels(view, resource, name) do
-      %{^value => label} -> {:choice, value, label}
-      _ -> {:value, value}
-    end
-  end
-
-  defp humanize_choice(value, _view, _resource, _name), do: {:value, value}
-
-  defp choice_labels(view, resource, name) do
-    resource
-    |> AshA2ui.TypeMapper.choices(name, view.l10n)
-    |> Map.new(fn {value, label} -> {to_string(value), label} end)
-  end
-
-  defp walk_source(record, [attribute]), do: Map.get(record, attribute)
-
-  defp walk_source(record, [relationship | rest]) do
-    case Map.get(record, relationship) do
-      %Ash.NotLoaded{} -> nil
-      nil -> nil
-      related -> walk_source(related, rest)
-    end
-  end
-
-  defp source_safe(nil, _l10n), do: ""
-  defp source_safe(value, l10n), do: WireValue.value(value, l10n)
 
   # A library-owned string for the reader, translated with the surface's
   # translator (see AshA2ui.L10n). Every chrome literal passes through here
