@@ -786,7 +786,7 @@ defmodule AshA2ui.ResolvedView do
       |> Enum.reduce({%{}, %{}, []}, fn name, {row, values, masked} ->
         key = to_string(name)
 
-        case serialized_field(view, record, name) do
+        case shown_field(view, record, name, stored) do
           {:masked, text} ->
             {Map.put(row, key, text), values, [name | masked]}
 
@@ -794,14 +794,22 @@ defmodule AshA2ui.ResolvedView do
             {Map.put(row, key, value), values, masked}
 
           {:choice, value, label} ->
-            if name in stored,
-              do: {Map.put(row, key, value), values, masked},
-              else: {Map.put(row, key, label), Map.put(values, key, value), masked}
+            {Map.put(row, key, label), Map.put(values, key, value), masked}
         end
       end)
 
     row = if values == %{}, do: row, else: Map.put(row, "_values", values)
     Map.merge(row, Masked.row_data(Enum.reverse(masked), view.l10n))
+  end
+
+  defp shown_field(view, record, name, stored) do
+    case serialized_field(view, record, name) do
+      {:choice, value, label} ->
+        if name in stored, do: {:value, value}, else: {:choice, value, label}
+
+      other ->
+        other
+    end
   end
 
   @doc """

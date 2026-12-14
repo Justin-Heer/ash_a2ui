@@ -97,6 +97,7 @@ defmodule AshA2ui.DetailChoiceTest do
 
       component :detail, :hint do
         context :task
+
         alert do
           message :name
           link_label :kind

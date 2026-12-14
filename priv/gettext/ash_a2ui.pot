@@ -410,12 +410,12 @@ msgstr ""
 #: lib/ash_a2ui/encoder.ex:2771
 #: lib/ash_a2ui/encoder.ex:4634
 #: lib/ash_a2ui/encoder.ex:6432
-#: lib/ash_a2ui/resolved_view.ex:2161
+#: lib/ash_a2ui/resolved_view.ex:2169
 #: lib/ash_a2ui/tape.ex:483
 msgid "Cancel"
 msgstr ""
 
-#: lib/ash_a2ui/resolved_view.ex:2146
+#: lib/ash_a2ui/resolved_view.ex:2154
 msgid "Changes saved."
 msgstr ""
 
@@ -560,7 +560,7 @@ msgstr ""
 msgid "Discard and leave"
 msgstr ""
 
-#: lib/ash_a2ui/resolved_view.ex:2144
+#: lib/ash_a2ui/resolved_view.ex:2152
 msgid "Discard changes"
 msgstr ""
 
@@ -921,7 +921,7 @@ msgid "Nothing besides the act itself."
 msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:3120
-#: lib/ash_a2ui/resolved_view.ex:2073
+#: lib/ash_a2ui/resolved_view.ex:2081
 msgid "Nothing is chosen."
 msgstr ""
 
@@ -1167,7 +1167,7 @@ msgid "Run %{name}"
 msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:5787
-#: lib/ash_a2ui/resolved_view.ex:2162
+#: lib/ash_a2ui/resolved_view.ex:2170
 msgid "Save"
 msgstr ""
 
