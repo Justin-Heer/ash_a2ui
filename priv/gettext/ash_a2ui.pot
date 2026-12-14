@@ -113,6 +113,12 @@ msgid_plural "%{count} of %{total} steps are unknown."
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/ash_a2ui/shell/records.ex:100
+msgid "%{count} record found."
+msgid_plural "%{count} records found."
+msgstr[0] ""
+msgstr[1] ""
+
 #: lib/ash_a2ui/bulk.ex:375
 msgid "%{count} refused"
 msgid_plural "%{count} refused"
@@ -124,6 +130,10 @@ msgid "%{count} skipped"
 msgid_plural "%{count} skipped"
 msgstr[0] ""
 msgstr[1] ""
+
+#: lib/ash_a2ui/shell/records.ex:105
+msgid "%{count} surfaces could not be searched."
+msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:4559
 msgid "%{count} to review"
@@ -461,6 +471,10 @@ msgstr ""
 msgid "Correlation"
 msgstr ""
 
+#: lib/ash_a2ui/shell/records.ex:108
+msgid "Could not search %{surfaces}."
+msgstr ""
+
 #: lib/ash_a2ui/experience.ex:353
 msgid "Create %{resource}"
 msgstr ""
@@ -665,6 +679,10 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
+#: lib/ash_a2ui/shell/records.ex:46
+msgid "Looking for records…"
+msgstr ""
+
 #: lib/ash_a2ui/encoder.ex:4563
 msgid "Mark as reviewed"
 msgstr ""
@@ -765,6 +783,10 @@ msgstr ""
 
 #: lib/ash_a2ui/tape.ex:423
 msgid "No moments are marked."
+msgstr ""
+
+#: lib/ash_a2ui/shell/records.ex:93
+msgid "No record found."
 msgstr ""
 
 #: lib/ash_a2ui/world/notice.ex:51
@@ -1002,6 +1024,14 @@ msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:7620
 msgid "Receipt for %{field}"
+msgstr ""
+
+#: lib/ash_a2ui/shell/records.ex:80
+msgid "Records"
+msgstr ""
+
+#: lib/ash_a2ui/shell/records.ex:51
+msgid "Records could not be searched."
 msgstr ""
 
 #: lib/ash_a2ui/receipt.ex:476
@@ -1254,6 +1284,10 @@ msgstr ""
 msgid "The table has the first %{count} rows and columns. The outline has everything."
 msgstr ""
 
+#: lib/ash_a2ui/shell/records.ex:97
+msgid "There are more records. The first %{count} are listed."
+msgstr ""
+
 #: lib/ash_a2ui/diff.ex:226
 msgid "There are no differences."
 msgstr ""
@@ -1460,6 +1494,10 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
+#: lib/ash_a2ui/shell/component.ex:567
+msgid "Type to filter your surfaces, or the reference of a record"
+msgstr ""
+
 #: lib/ash_a2ui/mark.ex:193
 #: lib/ash_a2ui/receipt.ex:446
 #: lib/ash_a2ui/receipt.ex:599
@@ -1636,6 +1674,10 @@ msgstr ""
 
 #: lib/ash_a2ui/editable_document.ex:1152
 msgid "is not one you can choose"
+msgstr ""
+
+#: lib/ash_a2ui/shell/records.ex:79
+msgid "matched on %{field}"
 msgstr ""
 
 #: lib/ash_a2ui/editable_document/value.ex:199

@@ -6,41 +6,12 @@ if System.get_env("ASH_A2UI_LIVE_SOCKET_DIR") do
   defmodule AshA2ui.Live.RefusalsAndEffectsTest do
     use ExUnit.Case, async: false
 
-    alias AshA2ui.Test.Live.{Browser, Endpoint, Hold, Order, Repo}
+    alias AshA2ui.Test.Live.{Browser, Hold, Order, Repo}
 
     @moduletag timeout: 120_000
 
     setup_all do
-      catalog = Application.get_env(:ash_a2ui, :catalog)
-      Application.put_env(:ash_a2ui, :catalog, :admin_v1)
-      on_exit(fn -> Application.put_env(:ash_a2ui, :catalog, catalog || :basic) end)
-
-      Application.put_env(:ash_a2ui, Repo,
-        socket_dir: System.fetch_env!("ASH_A2UI_LIVE_SOCKET_DIR"),
-        username: "live",
-        database: "postgres",
-        pool_size: 4,
-        log: false
-      )
-
-      Application.put_env(:ash_a2ui, Endpoint,
-        secret_key_base: String.duplicate("a", 64),
-        live_view: [signing_salt: "aaaaaaaaaaaaaaaa"],
-        pubsub_server: AshA2ui.Test.PubSub,
-        render_errors: [formats: [html: AshA2ui.Test.ErrorHTML], layout: false],
-        server: false
-      )
-
-      start_supervised!(Repo)
-      start_supervised!(Endpoint)
-
-      server =
-        start_supervised!({Bandit, plug: Endpoint, port: 0, ip: :loopback, startup_log: false})
-
-      start_supervised!(Browser)
-      {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
-
-      %{url: "http://localhost:#{port}/orders"}
+      %{url: AshA2ui.Test.Live.start!() <> "/orders"}
     end
 
     setup %{url: url} do
