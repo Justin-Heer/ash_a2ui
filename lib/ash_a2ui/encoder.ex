@@ -270,6 +270,7 @@ defmodule AshA2ui.Encoder do
   alias AshA2ui.Label
   alias AshA2ui.Masked
   alias AshA2ui.ResolvedView
+  alias AshA2ui.WireValue
   alias AshA2ui.World
 
   @version "1.0"
@@ -8537,7 +8538,7 @@ defmodule AshA2ui.Encoder do
     if Masked.forbidden_source?(record, source) do
       {:masked, Masked.text(view.l10n)}
     else
-      {:value, record |> walk_source(source) |> source_safe()}
+      {:value, record |> walk_source(source) |> source_safe(view.l10n)}
     end
   end
 
@@ -8548,7 +8549,7 @@ defmodule AshA2ui.Encoder do
       {:masked, Masked.text(view.l10n)}
     else
       value
-      |> json_safe()
+      |> WireValue.value(view.l10n)
       |> humanize_choice(view, record.__struct__, name)
     end
   end
@@ -8592,49 +8593,8 @@ defmodule AshA2ui.Encoder do
     end
   end
 
-  defp source_safe(nil), do: ""
-  defp source_safe(value), do: json_safe(value)
-
-  # A calculation/aggregate that slipped past `loads` must not leak an
-  # inspect()-ed struct onto the wire.
-  defp json_safe(%Ash.NotLoaded{}), do: nil
-  defp json_safe(%Ash.ForbiddenField{}), do: nil
-  defp json_safe(%Ash.CiString{} = ci), do: to_string(ci)
-  defp json_safe(%Decimal{} = decimal), do: Decimal.to_string(decimal)
-  defp json_safe(%Date{} = date), do: Date.to_iso8601(date)
-  defp json_safe(%DateTime{} = datetime), do: DateTime.to_iso8601(datetime)
-  defp json_safe(%NaiveDateTime{} = naive), do: NaiveDateTime.to_iso8601(naive)
-  defp json_safe(%Time{} = time), do: Time.to_iso8601(time)
-
-  defp json_safe(value) when is_atom(value) and not is_boolean(value) and not is_nil(value),
-    do: to_string(value)
-
-  # A struct whose type has no Jason implementation (a MapSet from a custom
-  # Ash type, a value type a host lib introduced...) and any tuple (an
-  # Ash.Type.Tuple value) cannot reach the JSON wire. Rather than crashing
-  # the transport with a Jason.EncodeError — or silently vanishing — render
-  # a readable placeholder naming the type, so the surface author can pick a
-  # renderable field or add a Jason implementation. (Jason's fallback Any
-  # implementation is exactly the one that raises for unimplemented structs,
-  # so an explicit implementation — derived or hand-written — is honored.)
-  # Nested positions inside maps/lists are not walked: those shapes are the
-  # reserved-path contract.
-  defp json_safe(value) when is_struct(value) do
-    if Jason.Encoder.impl_for(value) == Jason.Encoder.Any do
-      unsupported_type(value)
-    else
-      value
-    end
-  end
-
-  defp json_safe(value) when is_tuple(value), do: unsupported_type(value)
-
-  defp json_safe(value), do: value
-
-  defp unsupported_type(value) when is_struct(value),
-    do: "unsupported type: #{value.__struct__ |> Module.split() |> List.last()}"
-
-  defp unsupported_type(_value), do: "unsupported type: tuple"
+  defp source_safe(nil, _l10n), do: ""
+  defp source_safe(value, l10n), do: WireValue.value(value, l10n)
 
   # A library-owned string for the reader, translated with the surface's
   # translator (see AshA2ui.L10n). Every chrome literal passes through here

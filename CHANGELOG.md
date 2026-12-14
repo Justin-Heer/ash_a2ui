@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: an Elixir term where its value should be
+
+- A case-insensitive string of a record opened by its address (`AshA2ui.Info.detail_value/5`) was drawn as
+  `#Ash.CiString<"…">`, and any other struct as its inspected term there, in forms, in exports and in the results of
+  actions. `AshA2ui.WireValue` now says in one place what is sent for a value, for these and for rows: the text its type
+  has for a reader (`String.Chars`), else its `Jason.Encoder`, else "Not shown".
+- In rows a struct that has both was the JSON of its encoder and is now its text, and one that has neither, and a tuple,
+  read "unsupported type: …" and now read "Not shown".
+- A link whose label has no text, or may not be read, reads as one without a label.
+
 ### Fixed: what is pressed after the page was read
 
 - A preview (`AshA2ui.Effects`) that took long held up the LiveView, so that the act could be confirmed without it but
