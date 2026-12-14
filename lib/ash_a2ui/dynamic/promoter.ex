@@ -19,7 +19,7 @@ defmodule AshA2ui.Dynamic.Promoter do
   alias AshA2ui.Dynamic.Serializer
   alias AshA2ui.Dynamic.Sources
 
-  @plain_name ~r/\A[a-zA-Z_][a-zA-Z0-9_]*\z/
+  @plain_name ~r/\A[a-zA-Z_][a-zA-Z0-9_]*\??\z/
 
   # Spec keys per entity, in emitted order, shaped like the parser's
   # conversions (see AshA2ui.Dynamic.Parser.option_shape/1): the promoter is

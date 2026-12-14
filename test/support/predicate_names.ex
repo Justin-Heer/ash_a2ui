@@ -122,3 +122,34 @@ defmodule AshA2ui.Test.CheckRunUI do
     end
   end
 end
+
+defmodule AshA2ui.Test.CheckRunListUI do
+  @moduledoc "A list whose fields, filters and sorting are predicates: what a spec can say too."
+
+  use AshA2ui.Standalone
+
+  a2ui do
+    for_resource AshA2ui.Test.CheckRun
+    surface_id "check_run_list"
+
+    query :runs_q do
+      search_fields [:name]
+      filters [:complete?, :stage?]
+      sortable [:name, :complete?]
+      default_sort complete?: :desc
+
+      preset :finished do
+        filter complete?: true
+      end
+    end
+
+    component :table, :runs do
+      fields [:name, :complete?, :stage?]
+      query :runs_q
+    end
+
+    field :complete? do
+      label "Finished"
+    end
+  end
+end

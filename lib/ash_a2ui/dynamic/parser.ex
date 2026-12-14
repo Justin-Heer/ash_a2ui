@@ -23,6 +23,10 @@ defmodule AshA2ui.Dynamic.Parser do
   bounds how many, and a name this node has never seen is refused once half of its
   atom table is in use. The modules, resources and sources of the host are never
   made from a spec's text: they are looked up in what the host allowed, as text.
+
+  A field or an action may have a name that ends in `?`. Such a name is one the
+  resource already has or is refused: it never becomes a new atom, and no part of a
+  spec is given one.
   """
 
   alias AshA2ui.Dynamic.{Error, Sources}
@@ -30,6 +34,7 @@ defmodule AshA2ui.Dynamic.Parser do
   alias Spark.Options.ValidationError
 
   @name_regex ~r/\A[a-zA-Z][a-zA-Z0-9_]*\z/
+  @predicate_regex ~r/\A[a-zA-Z][a-zA-Z0-9_]*\?\z/
   @max_name_bytes 64
   @max_list_entries 64
 
@@ -70,6 +75,9 @@ defmodule AshA2ui.Dynamic.Parser do
       sources: Sources.new!(opts[:sources] || %{}),
       via: opts[:via_allowlist] || []
     }
+
+    # The names of a resource are there to be looked up once its module is loaded.
+    Enum.each([host.resource | Map.values(allowlist)], &(&1 && Code.ensure_loaded(&1)))
 
     with :ok <- check_unknown_keys(spec) do
       collect_entities(spec, host)
@@ -156,10 +164,10 @@ defmodule AshA2ui.Dynamic.Parser do
 
   # --- the layout and the document pane -----------------------------------------
 
-  @layout_keys %{"name" => :name}
+  @layout_keys %{"name" => {:name, :own_name}}
 
   @layout_column_keys %{
-    "name" => :name,
+    "name" => {:name, :own_name},
     "label" => :label,
     "row" => {:row, {:integer, 1..2}},
     "weight" => {:weight, {:integer, 1..12}},
@@ -187,7 +195,7 @@ defmodule AshA2ui.Dynamic.Parser do
 
   # The address parameter that opens the pane is the host's, so it is no key.
   @document_pane_keys %{
-    "name" => :name,
+    "name" => {:name, :own_name},
     "context" => :context,
     "source" => {:source, :existing_name},
     "regions" => {:regions, :existing_name},
@@ -237,7 +245,7 @@ defmodule AshA2ui.Dynamic.Parser do
   # --- components -------------------------------------------------------------
 
   @component_keys %{
-    "name" => :as,
+    "name" => {:as, :own_name},
     "label" => :label,
     "section" => :section,
     "section_note" => :section_note,
@@ -742,7 +750,7 @@ defmodule AshA2ui.Dynamic.Parser do
        ]}
 
   @group_keys %{
-    "name" => :name,
+    "name" => {:name, :own_name},
     "label" => :label,
     "columns" => {:columns, {:integer, 1..6}},
     "fields" => :fields
@@ -904,7 +912,7 @@ defmodule AshA2ui.Dynamic.Parser do
   # --- queries ----------------------------------------------------------------
 
   @query_keys %{
-    "name" => :name,
+    "name" => {:name, :own_name},
     "search_fields" => :search_fields,
     "sortable" => :sortable,
     "filters" => :filters,
@@ -932,7 +940,7 @@ defmodule AshA2ui.Dynamic.Parser do
     do: {:error, [Error.new(path, "each query must be a JSON object")]}
 
   @preset_keys %{
-    "name" => :name,
+    "name" => {:name, :own_name},
     "filter" => :filter,
     "read_action" => :read_action,
     "calendar_anchor" => {:calendar_anchor, {:integer, -366..366}}
@@ -1227,7 +1235,7 @@ defmodule AshA2ui.Dynamic.Parser do
   # --- contexts -------------------------------------------------------------------
 
   @context_keys %{
-    "name" => :name,
+    "name" => {:name, :own_name},
     "label" => :label,
     "option_label" => :option_label,
     "option_value" => :option_value,
@@ -1385,6 +1393,21 @@ defmodule AshA2ui.Dynamic.Parser do
   defp convert_shaped(:site_link, option, _value, path),
     do: {:error, [Error.new("#{path}.#{option}", "must have an href and a label, both strings")]}
 
+  # What a spec calls a part of its own.
+  defp convert_shaped(:own_name, option, value, path) do
+    if predicate?(value),
+      do:
+        {:error,
+         [
+           Error.new(
+             "#{path}.#{option}",
+             "#{inspect(value)} is not a valid name here: only a field or an action of the " <>
+               "resource has a name that ends in \"?\""
+           )
+         ]},
+      else: convert_name(option, value, path)
+  end
+
   defp convert_shaped(:name, option, value, path), do: convert_name(option, value, path)
   defp convert_shaped(:name_list, option, value, path), do: convert_name_list(option, value, path)
   defp convert_shaped(:link, _option, value, path), do: convert_link(value, path)
@@ -1451,7 +1474,6 @@ defmodule AshA2ui.Dynamic.Parser do
   defp option_shape(option)
        when option in [
               :name,
-              :as,
               :read_action,
               :create_action,
               :update_action,
@@ -1586,8 +1608,7 @@ defmodule AshA2ui.Dynamic.Parser do
   # unknown name cannot be an attribute). The shared calendar rules then
   # check the attribute's type.
   defp convert_existing_name(option, value, path) do
-    with true <-
-           is_binary(value) and byte_size(value) <= @max_name_bytes and value =~ @name_regex,
+    with true <- plain_name?(value) or predicate?(value),
          {:ok, atom} <- existing_atom(value) do
       {:ok, atom}
     else
@@ -1628,16 +1649,42 @@ defmodule AshA2ui.Dynamic.Parser do
 
   # A key of a JSON object, which may be one of those words ("true": "Yes").
   defp convert_key(option, value, path) do
-    if is_binary(value) and byte_size(value) <= @max_name_bytes and value =~ @name_regex do
-      name_atom(option, value, path)
-    else
+    cond do
+      plain_name?(value) ->
+        name_atom(option, value, path)
+
+      predicate?(value) ->
+        predicate_atom(option, value, path)
+
+      true ->
+        {:error,
+         [
+           Error.new(
+             "#{path}.#{option}",
+             "#{inspect(value)} is not a valid name: names are strings of letters, " <>
+               "digits and underscores, starting with a letter (at most " <>
+               "#{@max_name_bytes} bytes), with a \"?\" at the end where the name of a " <>
+               "field or an action has one"
+           )
+         ]}
+    end
+  end
+
+  defp plain_name?(value),
+    do: is_binary(value) and byte_size(value) <= @max_name_bytes and value =~ @name_regex
+
+  defp predicate?(value),
+    do: is_binary(value) and byte_size(value) <= @max_name_bytes and value =~ @predicate_regex
+
+  # A field's name is an atom since its resource was compiled, so one that is no atom is no
+  # field. One that is an atom of something else is refused by the shared verifiers.
+  defp predicate_atom(option, value, path) do
+    with :error <- existing_atom(value) do
       {:error,
        [
          Error.new(
            "#{path}.#{option}",
-           "#{inspect(value)} is not a valid name: names are strings of letters, " <>
-             "digits and underscores, starting with a letter (at most " <>
-             "#{@max_name_bytes} bytes)"
+           "#{inspect(value)} is not the name of a field or an action of the resource"
          )
        ]}
     end
