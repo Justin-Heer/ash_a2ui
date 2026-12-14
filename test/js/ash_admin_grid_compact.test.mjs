@@ -136,6 +136,23 @@ test("a narrow container draws compact: data-compact, one inline action beside M
   }
 });
 
+test("a opens the menu of a compact row with two actions, and nothing where every action is a button", async () => {
+  const {grid} = await mountGrid({gridProps: {layout: "compact", rowActions: rowActions.slice(0, 2)}});
+  const press = async () => {
+    const [row] = compactRows(grid);
+    const event = new window.KeyboardEvent("keydown", {key: "a", bubbles: true, cancelable: true});
+    row.dispatchEvent(event);
+    await settle();
+    return [event.defaultPrevented, grid.renderRoot.querySelectorAll('tbody [role="menuitem"]').length];
+  };
+  for (const [width, pressed] of [[900, [false, 0]], [480, [true, 1]]]) {
+    pinWidth(grid, width);
+    grid.refit();
+    await settle();
+    assert.deepEqual(await press(), pressed, `${width} wide`);
+  }
+});
+
 test("a narrow window shows cards, not the compact band", async () => {
   const previous = window.innerWidth;
   window.innerWidth = 390;

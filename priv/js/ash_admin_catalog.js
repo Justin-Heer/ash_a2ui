@@ -5852,7 +5852,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return;
         }
         // Table contract: `a` on a focused row opens its "More actions"
-        // menu (when the row has actions beyond the first two).
+        // menu (when the row has one).
         if (event.key === "a" && event.target === event.currentTarget) {
           const overflow = this.overflowActions(rows[index], index);
           if (overflow.length > 0) {
@@ -5903,12 +5903,17 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         });
       }
 
-      /** The row's actions beyond the first two (the menu's contents). */
+      /** The row's actions that are in its menu. */
       overflowActions(row, index) {
         const rowActions = this.controller?.props?.rowActions || [];
         return rowActions
           .filter((action) => rowActionVisible(action, row))
-          .slice(2);
+          .slice(this.buttonsInRow());
+      }
+
+      /** How many of its actions a row has as buttons, before its "More actions". A compact list (3.22) is narrow: one. */
+      buttonsInRow() {
+        return this._amCompact === true ? 1 : 2;
       }
 
       // --- the row's "More actions" menu (table contract) ----------------
@@ -6053,7 +6058,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // menu (opened by the button, or by `a` on the focused row). In a
         // compact list (3.22) the column is narrow: the first action
         // alone beside More actions.
-        const keep = this._amCompact === true ? 1 : 2;
+        const keep = this.buttonsInRow();
         const inline = offered.slice(0, keep);
         const overflow = offered.slice(keep);
         const menuOpen = this._amMenuRow === rowIdentity;
