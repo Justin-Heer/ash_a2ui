@@ -2,7 +2,7 @@
 
 - Status: proposed
 - Date: 2026-12-14
-- Amends: 0051 (point 6)
+- Amends: 0051 (point 6, and that each card announces its record)
 
 ## Context
 
@@ -27,6 +27,9 @@ of them.
    This takes the place of point 6 of ADR 0051 for the name: the client cannot tell a label from the id that stands in
    for one. Which state the card is in is still the client's to see.
 5. **Without `record_name` the name is the `option_label`**, where the context has one that is not its `option_value`.
+6. **A choice is said once.** Where several cards of a page are of one record, only the line of the first that is in view
+   is a live region. The others show their words while there is no record, and say nothing with one. The client decides
+   this, since it knows which card is in a column that is not shown.
 
 ## Consequences
 

@@ -208,6 +208,9 @@ is empty, is the record's id, or is hidden from the viewer by a field policy,
 the card says "What is chosen is shown.". A calculation has a field policy of
 its own: one that hides a field does not hide a name that is made of it.
 
+Several cards may show the same record. Each has its words while nothing is
+chosen, and the choice is said once, by the first card that is in view.
+
 ### Editing a record in place
 
 A `:detail` card may let a person correct the values they read (admin

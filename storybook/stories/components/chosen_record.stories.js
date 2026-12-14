@@ -1,6 +1,6 @@
 import {expect, waitFor} from "storybook/test";
 
-import {at, basic, componentMeta, deepElements, drawn, find, textOf} from "../../support/surface.js";
+import {at, basic, componentMeta, createSurface, deepElements, drawn, find, renderMessages, textOf} from "../../support/surface.js";
 
 const RECORD = {id: "r1", title: "Moving house", reason: null};
 const field = (id, label) => ({id, component: "fieldDisplay", label, value: at(`/detail/request/${id}`)});
@@ -85,5 +85,52 @@ export const ChosenAndCleared = {
     holds({}, "");
     await says(surface, "none", "Choose a request to see it here.", 0);
     expect(await find(surface, "[data-a2ui-chosen-record]")).toBe(line);
+  },
+};
+
+// Three cards of one record: each has its words to see while there is none, and the choice is said by one of them, the
+// first that is in view.
+const CARDS = ["first", "second", "third"];
+const none = (name) => `Nothing in the ${name} card.`;
+export const SeveralOfOneRecord = {
+  render: ({onAction}) =>
+    renderMessages(
+      createSurface(
+        [
+          {id: "root", component: "entityPage", title: "Case", children: CARDS.map((name) => `${name}_card`)},
+          ...CARDS.flatMap((name) => [
+            {...args, id: `${name}_card`, component: "chosenRecord", child: `${name}_field`, strings: {...args.strings, none: none(name)}},
+            {...field("title", "Title"), id: `${name}_field`},
+          ]),
+        ],
+        holding({}).data,
+      ),
+      {onAction},
+    ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const cards = () => deepElements(surface).filter((element) => element.localName === "ash-admin-chosen-record");
+    const lines = (selector) => deepElements(surface).filter((element) => element.matches(selector)).map(textOf);
+    const holds = (detail) =>
+      canvasElement.firstElementChild.story.feed([
+        {version: "1.0", updateDataModel: {surfaceId: "story", path: "/detail/request", value: detail}},
+      ]);
+    const says = (seen, said) =>
+      waitFor(() => {
+        expect(lines("[data-a2ui-chosen-record]")).toEqual(seen);
+        expect(lines("[role=status][data-a2ui-chosen-record]")).toEqual(said);
+      });
+
+    await says(CARDS.map(none), [none("first")]);
+    holds(called("Moving house"));
+    await says(["Moving house is shown.", "", ""], ["Moving house is shown."]);
+    expect(fields(surface)).toHaveLength(3);
+    holds({});
+    await says(CARDS.map(none), [none("first")]);
+
+    // In a column that is not in view nothing is heard.
+    cards()[0].style.display = "none";
+    holds(called("Study leave"));
+    await says(["", "Study leave is shown.", ""], ["Study leave is shown."]);
   },
 };

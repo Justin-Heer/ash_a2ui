@@ -34,6 +34,7 @@ Requires Elixir 1.20 or later.
   public attribute, calculation or aggregate, read as the viewer with the chosen record only.
 - Fixed: without an `option_label`, or with an empty one, the card said the record's id. It says "What is chosen is
   shown.".
+- Fixed: where several cards are of one record, each of them said it. The first that is in view does.
 - Fixed: a context or a select whose option label a field policy hides could not be read at all. Its options are drawn as
   those without a label are.
 
