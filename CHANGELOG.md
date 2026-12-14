@@ -59,7 +59,8 @@ Admin catalog 3.85 (`chosenRecord`, [ADR 0051](docs/adr/0051-a-card-without-a-re
   button that looks again. ADR 0050.
 - An entry of `AshA2ui.Shell.Search` may have a `label`, the attribute or calculation that names a record, and a `title`.
   A hit has a `label`.
-- `AshA2ui.Shell.Component` takes `locale`, `gettext_backend` and `gettext_fn` for what it says of records.
+- `AshA2ui.Shell.Component` takes `locale`, `gettext_backend` and `gettext_fn` for its own words: headings, hints, the
+  words for no match and what it says of records. `AshA2ui.Shell.route/3`, `items/4` and `describe/2` take the translator.
 
 ### Fixed: the shell's list for a screen reader
 
