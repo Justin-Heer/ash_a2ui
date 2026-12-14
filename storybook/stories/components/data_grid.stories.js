@@ -1,5 +1,6 @@
 import {expect, userEvent, waitFor} from "storybook/test";
 
+import {contrastOf} from "../../support/states.js";
 import {at, componentMeta, drawn, deepElements, find, textOf} from "../../support/surface.js";
 
 const ASH = "https://github.com/lukegalea/ash_a2ui/catalogs/ash_a2ui/v1";
@@ -101,6 +102,40 @@ export const RowAction = {
     });
   },
 };
+
+const VISITED = [
+  {id: "n1", title: "North depot", visited: "2 March 2026", places: ["Hall", "Yard"]},
+  {id: "n2", title: "East depot", visited: null, places: [], _empty_visited: "Does not apply", _empty_places: "Closed"},
+  {id: "n3", title: "South depot", visited: "", places: null},
+  {id: "n4", title: "West depot", visited: "4 March 2026", places: ["Hall"], _empty_visited: "Does not apply"},
+];
+const doesNotApply = (layout, extra = {}) => ({
+  args: {
+    ...(layout ? {layout} : {}),
+    columns: [
+      {label: "Depot", path: "title"},
+      {label: "Visited on", path: "visited", emptyReason: {path: "_empty_visited"}},
+      {label: "Places", path: "places", emptyReason: {path: "_empty_places"}},
+    ],
+  },
+  parameters: {data: data(VISITED), ...extra},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const seen = (selector) => deepElements(surface).filter((element) => element.matches(selector) && element.checkVisibility());
+    const words = seen(".am-empty-text");
+    expect(words.map(textOf)).toEqual(["Does not apply", "Closed"]);
+    for (const element of words) expect(contrastOf(element)).toBeGreaterThanOrEqual(4.5);
+    // What is missing keeps its dash, and a value that is there is what is drawn.
+    expect(textOf(surface).split("—").length - 1).toBeGreaterThanOrEqual(2);
+    expect(textOf(surface)).toContain("4 March 2026");
+  },
+});
+
+/** 3.82: a value that does not apply says so, in a cell too, and one that is missing has a dash. */
+export const DoesNotApply = doesNotApply();
+export const DoesNotApplyRows = doesNotApply("rows");
+export const DoesNotApplyCards = doesNotApply("cards");
+export const DoesNotApplyNarrow = doesNotApply(undefined, {width: 360});
 
 /** The empty state child shows while the rows list is empty. */
 export const Empty = {

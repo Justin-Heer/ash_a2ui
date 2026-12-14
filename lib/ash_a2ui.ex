@@ -467,7 +467,7 @@ defmodule AshA2ui do
         """
       ],
       empty_text: [
-        type: :string,
+        type: {:or, [:string, {:tuple, [{:literal, :calc}, :atom]}]},
         doc: """
         What a `:detail` card shows for this field when the record has no
         value (`nil` or `""`), instead of a blank: "Not stated", "None". Shown
@@ -475,6 +475,13 @@ defmodule AshA2ui do
         catalog shows the blank. A table's admin dataGrid column carries it too
         (catalog 1.14), for list rows ("No scope of work stated"). Translated in
         the metadata domain.
+
+        `{:calc, :name}` reads the words from the record, so that a value that does
+        not apply ("Does not apply") is told from one that is missing. `:name` is
+        another public field of the record, a text. Where it is `nil` or may not be
+        seen, the value is drawn as missing. Admin catalog 3.82: on cards, in every
+        row and in the cells of a table. The words are those of the record, and are
+        not translated.
         """
       ],
       badge_text: [

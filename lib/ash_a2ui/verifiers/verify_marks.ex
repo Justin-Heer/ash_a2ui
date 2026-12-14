@@ -323,10 +323,16 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       |> Mark.sources([], Matrix.beside(component))
       |> Map.put({:sign, component.cell_field}, component.cell_sign)
 
-    for {of, source} <- Mark.sources(fields, component.fields || []), cells[of] != source, do: of
+    for {{channel, _field} = of, source} <- Mark.sources(fields, component.fields || []),
+        channel != :empty_text and cells[of] != source,
+        do: of
   end
 
-  defp marked(component, fields), do: component |> sources(fields) |> Map.keys()
+  defp marked(component, fields) do
+    for {{channel, _field} = of, _source} <- sources(component, fields),
+        channel != :empty_text,
+        do: of
+  end
 
   defp drawn_there(marked, {channel, names}),
     do: Enum.find(marked, fn {kind, name} -> kind == channel and name in names end)

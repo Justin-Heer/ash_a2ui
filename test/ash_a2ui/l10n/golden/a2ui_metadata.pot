@@ -1180,6 +1180,7 @@ msgstr ""
 #: test/support/dossier_notes_review_ui.ex:1
 #: test/support/dossier_page_ui.ex:1
 #: test/support/dossier_review_ui.ex:1
+#: test/support/empty_reason.ex:54
 #: test/support/finding_fields_ui.ex:1
 #: test/support/listing_edit_ui.ex:1
 #: test/support/marked_value.ex:235
@@ -1321,6 +1322,10 @@ msgstr ""
 msgid "Heading"
 msgstr ""
 
+#: test/support/empty_reason.ex:54
+msgid "Hidden at"
+msgstr ""
+
 #: test/support/adoption.ex:243
 #: test/support/adoption.ex:394
 #: test/support/adoption_ui.ex:77
@@ -1388,6 +1393,10 @@ msgstr ""
 #: test/support/kitchen_sink.ex:1
 #: test/support/kitchen_sink_v1_ui.ex:1
 msgid "Inserted at"
+msgstr ""
+
+#: test/support/empty_reason.ex:54
+msgid "Inspection"
 msgstr ""
 
 #: test/support/promotion.ex:1
@@ -1693,6 +1702,7 @@ msgstr ""
 #: test/support/dossier_review_ui.ex:1
 #: test/support/dossier_step_bar_follow_ui.ex:1
 #: test/support/dossier_step_bar_ui.ex:1
+#: test/support/empty_reason.ex:54
 #: test/support/enrollment.ex:1
 #: test/support/enrollment.ex:79
 #: test/support/enum_types.ex:15
@@ -1782,6 +1792,10 @@ msgstr ""
 
 #: test/support/stock.ex:99
 msgid "No matches"
+msgstr ""
+
+#: test/support/empty_reason.ex:54
+msgid "No name"
 msgstr ""
 
 #: test/support/hub_ui.ex:1
@@ -2150,6 +2164,10 @@ msgstr ""
 
 #: test/support/manifest_note.ex:1
 msgid "Pinned"
+msgstr ""
+
+#: test/support/empty_reason.ex:54
+msgid "Places"
 msgstr ""
 
 #: test/support/marked_value.ex:93
@@ -3389,6 +3407,10 @@ msgstr ""
 
 #: test/support/headed_visits_ui.ex:1
 msgid "Visit history"
+msgstr ""
+
+#: test/support/empty_reason.ex:54
+msgid "Visited at"
 msgstr ""
 
 #: test/support/grouped_visits_ui.ex:1

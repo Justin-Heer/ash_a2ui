@@ -271,10 +271,11 @@ defmodule AshA2ui.Experience do
   the keys of acts (`AshA2ui.Keys`) and the arrows in every matrix; 3.79 a
   table that could not be read (`AshA2ui.ReadErrors`); 3.80 tokens for a button
   that is an icon alone, for each mark and for the lines and the sizes of a matrix;
-  and 3.81 the mark of a title beside it (`mark_place`).
+  3.81 the mark of a title beside it (`mark_place`); and 3.82 what a record says
+  of a value that it does not have (`empty_text {:calc, name}`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.81.0"
+  def admin_catalog_version, do: "3.82.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders

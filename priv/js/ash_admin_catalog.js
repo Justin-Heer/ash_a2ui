@@ -649,7 +649,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.81.0";
+export const ADMIN_CATALOG_VERSION = "3.82.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1120,6 +1120,8 @@ export function buildSchemas(basicCatalog = null) {
           pairAction: RecordAny.optional(),
           // 1.14: the field's empty_text, for a list-rows renderer.
           emptyText: Str.optional(),
+          // 3.82: what the row says of a value that it does not have, where it says something.
+          emptyReason: RecordAny.optional(),
         }),
       ),
       // 1.12: "rows" asks for list rows instead of a grid (display :rows).
@@ -1285,6 +1287,8 @@ export function buildSchemas(basicCatalog = null) {
       badgeHelp: DynamicStringSchema.nullable().optional(),
       note: Str.optional(),
       emptyText: Str.optional(),
+      // 3.82: what the record says of a value that it does not have, where it says something.
+      emptyReason: DynamicStringSchema.nullable().optional(),
       hideWhenEmpty: Bool.optional(),
       // 3.68: the label is the value's name, and is not drawn.
       hideLabel: Bool.optional(),
@@ -5681,6 +5685,10 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             >`;
           }
         }
+        // 3.82: a value that does not apply says so, where one that is missing has a dash.
+        const reason = typeof column.emptyReason?.path === "string" ? str(getByPath(row, column.emptyReason.path)) : "";
+        const held = getByPath(row, column.path);
+        if (reason && (held === null || held === undefined || held.length === 0)) return html`<span class="am-empty-text">${reason}</span>`;
         if (column.link && typeof column.link.path === "string") {
           const links = linkEntries(getByPath(row, column.link.path));
           if (links.length > 0) return renderLinks(this, links);
@@ -7451,7 +7459,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const shown = draft
           ? editText(props.editDraft)
           : empty
-            ? str(props.emptyText) || (review?.stateLabel ?? "")
+            ? str(props.emptyReason) || str(props.emptyText) || (review?.stateLabel ?? "")
             : renderValue(props.value, props.format);
         // The name holds the value: a label alone would replace it for a screen reader.
         const spoken = draft || empty ? shown : formatDisplayValue(listItems(props.value)?.join(", ") ?? props.value, props.format);
@@ -7599,11 +7607,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.hidden = Boolean(props.hideWhenEmpty) && empty;
         if (this.hidden) return nothing;
 
-        if (empty && props.emptyText) {
+        const absent = str(props.emptyReason) || str(props.emptyText);
+        if (empty && absent) {
           return html`
             <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               ${renderLabel(props)}
-              <dd class="field-value field-value-empty">${this.marked(props, str(props.emptyText), previewed)}${this.renderReceipt(props)}</dd>
+              <dd class="field-value field-value-empty">${this.marked(props, absent, previewed)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
           `;

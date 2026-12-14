@@ -30,6 +30,13 @@ Requires Elixir 1.20 or later.
   the rows and the chosen record as they are now. The button went on to look available.
 - `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
 
+### Added: what a record says of a value that it does not have (admin catalog 3.82.0)
+
+- `empty_text {:calc, :why_no_visit}` on a `field` reads the words from the record, so that a value that does not apply
+  ("Does not apply") is told from one that is missing. They are drawn on cards, in rows and in the cells of a table.
+  Where the record says nothing, or the reader may not see why, the value is drawn as missing. A literal `empty_text` is
+  as it was.
+
 ### Fixed: a list in an export, and `a` in a compact list
 
 - A list or a map in a cell of a CSV export is its JSON (`["gas","power"]`). It was an inspected Elixir term.

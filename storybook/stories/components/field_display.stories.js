@@ -1,5 +1,6 @@
 import {expect, userEvent} from "storybook/test";
 
+import {contrastOf} from "../../support/states.js";
 import {at, componentMeta, deepElements, drawn, find, textOf} from "../../support/surface.js";
 
 export default {title: "Catalog/fieldDisplay", ...componentMeta("fieldDisplay")};
@@ -8,6 +9,29 @@ export const Text = {args: {label: "Title", value: "Annual review"}};
 
 /** An empty value says so in words, not with a blank. */
 export const Empty = {args: {label: "Closed on", value: at("/detail/case/closed_on"), emptyText: "Not closed yet"}};
+
+/** 3.82: a record says why it has no value. Where it says nothing, the value is missing, and the row is a blank as before. */
+export const DoesNotApply = {
+  args: {label: "Visited on", value: at("/detail/case/visited_on"), emptyReason: at("/detail/case/_empty_visited_on")},
+  parameters: {data: {detail: {case: {visited_on: null, _empty_visited_on: "Does not apply"}}}},
+  play: async ({canvasElement}) => {
+    const value = await find(await drawn(canvasElement), ".field-value");
+    expect(textOf(value)).toBe("Does not apply");
+    expect(contrastOf(value)).toBeGreaterThanOrEqual(4.5);
+  },
+};
+/** Words for an absence are not drawn in place of a value. */
+export const DoesNotApplyWithValue = {
+  args: DoesNotApply.args,
+  parameters: {data: {detail: {case: {visited_on: "2 March 2026", _empty_visited_on: "Does not apply"}}}},
+  play: async ({canvasElement}) => expect(textOf(await find(await drawn(canvasElement), ".field-value"))).toBe("2 March 2026"),
+};
+/** The reason goes when the record changes to one that has none. */
+export const Missing = {
+  args: {...DoesNotApply.args, emptyText: "Not recorded"},
+  parameters: {data: {detail: {case: {visited_on: null}}}},
+  play: async ({canvasElement}) => expect(textOf(await find(await drawn(canvasElement), ".field-value"))).toBe("Not recorded"),
+};
 
 export const Badge = {
   args: {

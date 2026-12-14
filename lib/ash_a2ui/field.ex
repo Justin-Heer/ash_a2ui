@@ -73,7 +73,7 @@ defmodule AshA2ui.Field do
           download: boolean | nil,
           pairs: boolean | nil,
           steps: boolean | nil,
-          empty_text: String.t() | nil,
+          empty_text: String.t() | {:calc, atom} | nil,
           note: String.t() | nil,
           hide_label: boolean | nil,
           recalculate: boolean | nil,

@@ -2150,7 +2150,7 @@ defmodule AshA2ui.Encoder do
       |> put_column_badge(layout, field)
       |> put_column_placement(layout, field)
       |> put_column_pairs(view, field)
-      |> put_empty_text(view, field)
+      |> put_empty_text(view, field, "path", "")
       |> put_link_binding(view, field, "_links/#{field}")
       |> put_column_sortable(table, field, columns[field])
       |> put_column_cells(columns[field], view.l10n)
@@ -3033,7 +3033,7 @@ defmodule AshA2ui.Encoder do
         |> put_edit(view, detail, field)
         |> put_preview(view, detail, field)
         |> put_mark_unsaved(view)
-        |> put_empty_text(view, field)
+        |> put_empty_text(view, field, "@path", "#{detail.detail_path}/")
         |> put_field_note(view, field)
         |> put_hidden_label(view, field)
         |> maybe_put("hideWhenEmpty", hide_when_empty?(detail, field, marks) || nil)
@@ -3432,10 +3432,14 @@ defmodule AshA2ui.Encoder do
     end
   end
 
-  defp put_empty_text(display, view, field) do
+  defp put_empty_text(display, view, field, binding, base) do
     case view.fields[field] do
       %{empty_text: text} when is_binary(text) ->
         Map.put(display, "emptyText", Label.translate(view.l10n, text))
+
+      # Catalog 3.82: the record's own words for a value that it does not have.
+      %{empty_text: {:calc, _name}} ->
+        Map.put(display, "emptyReason", %{binding => "#{base}_empty_#{field}"})
 
       _none ->
         display

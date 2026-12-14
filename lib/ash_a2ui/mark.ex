@@ -142,14 +142,14 @@ defmodule AshA2ui.Mark do
 
   @typedoc "What is declared for the fields of a component, by channel and field."
   @type sources :: %{
-          {channel | :mark_words | :assurance_steps, atom} =>
+          {channel | :mark_words | :assurance_steps | :empty_text, atom} =>
             source | Sign.declared() | words | [String.t()]
         }
 
   @channels [:mark, :assurance, :disagreement, :meter, :claims, :sign]
 
-  # What a field declares to be said of two of them.
-  @words [:mark_words, :assurance_steps]
+  # What a field declares to be said of two of them, and in place of a value that is not there.
+  @words [:mark_words, :assurance_steps, :empty_text]
 
   # The marks that vouch for a value as much as a mark can.
   @settled [:admitted, :authorized]
@@ -199,7 +199,8 @@ defmodule AshA2ui.Mark do
   declares of its cells is of its `cell_field` (`AshA2ui.Matrix.beside/1`).
   Evidence decides a mark, and is `{:evidence, name}`. The host's words for a mark are
   under `{:mark_words, name}`, and the names of the steps of an assurance under
-  `{:assurance_steps, name}`. They are no channels.
+  `{:assurance_steps, name}`. What a record says of a value that it does not have
+  (`empty_text {:calc, name}`) is under `{:empty_text, name}`. They are no channels.
   """
   @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | Matrix.beside() | nil) ::
           sources
@@ -223,6 +224,9 @@ defmodule AshA2ui.Mark do
   # Of a field alone too: a title and a cell have room for one value.
   defp source(:claims, declares), do: Map.get(declares, :claims)
   defp source(:sign, declares), do: Map.get(declares, :sign)
+
+  defp source(:empty_text, declares),
+    do: with(text when not is_tuple(text) <- Map.get(declares, :empty_text), do: nil)
 
   defp source(words, declares) when words in @words do
     with [] <- Map.get(declares, words, []), do: nil
@@ -294,6 +298,18 @@ defmodule AshA2ui.Mark do
 
       Map.put(data, "_claims_#{field}", claims)
     end)
+    |> Map.merge(empty_words(words, record, row, unread?))
+  end
+
+  # What the record says of a value that it does not have. Of one that nothing read,
+  # or that its reader may not see, it says nothing.
+  defp empty_words(words, record, row, unread?) do
+    for {{:empty_text, field}, {:calc, name}} <- words,
+        row[to_string(field)] in [nil, "", []] and not unread?.(field),
+        {:ok, text} when is_binary(text) <- [read(record, name)],
+        String.trim(text) != "",
+        into: %{},
+        do: {"_empty_#{field}", text}
   end
 
   defp beside(sources, words, record, row, l10n, unread?) do
