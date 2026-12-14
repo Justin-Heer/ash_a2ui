@@ -4,7 +4,7 @@
  *
  *   record   the record, `/detail/<context>`
  *   chosen   the id of the chosen one, `/context/<context>/value`
- *   name     what the chosen one is called, `/context/<context>/label`
+ *   name     what the record is called, `/detail/<context>/_record_name`; empty where no name is known, never its id
  *   child    the card's fields
  *   strings  every word that it can say
  *

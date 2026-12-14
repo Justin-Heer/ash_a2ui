@@ -185,10 +185,28 @@ end
 The card keeps its heading. `:default` in place of the words is the library's
 "Nothing is chosen.". When what is chosen could not be read, the line says that
 and not yours. Choosing a record puts the fields in its place: a screen reader
-hears the record's `option_label`, and the focus stays on the button that chose.
+hears what the record is called, and the focus stays on the button that chose.
 A record whose fields are empty draws them as ever; see `hide_empty` and
 `empty_text` for those. The basic catalog draws the fields, as without the
 option.
+
+What it is called is the context's `record_name`:
+
+```elixir
+context :visit do
+  resource MyApp.Visits.Visit
+  record_name :display_name   # "Ada Lovelace, 5 March"
+  picker false
+end
+```
+
+It may be a public attribute, calculation or aggregate. It is read as the
+viewer, with the chosen record and for nothing else, so a calculation that is
+slow or that cannot be sorted by costs the options and the table nothing.
+Without it the name is the `option_label`. An id is never said. Where the name
+is empty, is the record's id, or is hidden from the viewer by a field policy,
+the card says "What is chosen is shown.". A calculation has a field policy of
+its own: one that hides a field does not hide a name that is made of it.
 
 ### Editing a record in place
 
