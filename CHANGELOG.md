@@ -30,6 +30,12 @@ Requires Elixir 1.20 or later.
   the rows and the chosen record as they are now. The button went on to look available.
 - `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
 
+### Fixed: a list in an export, and `a` in a compact list
+
+- A list or a map in a cell of a CSV export is its JSON (`["gas","power"]`). It was an inspected Elixir term.
+- `a` on a row of a compact list opens "More actions" where the row has two actions, one of which is in that menu. It
+  did nothing, as in a wide list, where both are buttons.
+
 ### Added: a mark beside a title, and the host's words for steps and signs (admin catalog 3.81.0)
 
 - `mark_place :beside` on a `row_layout` draws the title's mark beside it, as its sign in its outline. The word is its

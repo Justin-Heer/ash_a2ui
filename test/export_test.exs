@@ -55,6 +55,25 @@ defmodule AshA2ui.ExportTest do
       assert csv == "Word,Note\r\nteh,\"a \"\"quoted\"\", note\"\r\nadn,\r\n"
     end
 
+    test "a list or a map is its JSON, and no cell is an inspected term" do
+      rows = [
+        [["gas", "power"], %{"hall" => 2, open: true}],
+        [[], %{}],
+        [[~s(a "b"), nil, Decimal.new("1.50")], [%{on: ~D[2026-03-02]}]],
+        [~D[2026-03-02], {:error, :secret}]
+      ]
+
+      lines = [
+        "A,B",
+        ~S("[""gas"",""power""]","{""hall"":2,""open"":true}"),
+        "[],{}",
+        ~S("[""a \""b\"""",null,""1.50""]","[{""on"":""2026-03-02""}]"),
+        "2026-03-02,Not shown"
+      ]
+
+      assert Csv.encode(["A", "B"], rows) == Enum.join(lines, "\r\n") <> "\r\n"
+    end
+
     test "data_url/1 wraps the binary as a base64 text/csv data URL" do
       assert Csv.data_url("a,b\r\n") == "data:text/csv;base64," <> Base.encode64("a,b\r\n")
     end
