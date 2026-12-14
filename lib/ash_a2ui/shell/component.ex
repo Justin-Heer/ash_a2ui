@@ -28,9 +28,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         offers surfaces for where the person is (`here`) passes that place
         in it too, so another page reads them again.
       * `:keys` — the key table, default `AshA2ui.Shell.keys/0`.
-      * `:locale`, `:gettext_backend`, `:gettext_fn` — translate what the
-        launcher says of records (`AshA2ui.L10n`). The rest of the shell's
-        own words are English.
+      * `:locale`, `:gettext_backend`, `:gettext_fn` — translate the shell's
+        own words (`AshA2ui.L10n`), from the `ash_a2ui` domain. The words of
+        the host's entries are the host's.
 
     ## Records
 
@@ -286,7 +286,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     # The records follow the rows of the shell, so that their coming moves no row.
     defp list(%{assigns: assigns} = socket) do
-      items = Shell.items(assigns.mode, assigns.query, assigns.entries || %{})
+      items = Shell.items(assigns.mode, assigns.query, assigns.entries || %{}, assigns.l10n)
       assign(socket, :items, items ++ assigns.lookup.rows)
     end
 
@@ -393,7 +393,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             id={"#{@id}-dialog"}
             role="dialog"
             aria-modal="true"
-            aria-label={title(@mode)}
+            aria-label={title(@mode, @l10n)}
             style="position:relative;width:100%;max-width:40rem;max-height:75vh;display:flex;flex-direction:column;
                    background:var(--a2ui-color-surface, #fff);color:var(--a2ui-color-on-surface, #111827);
                    border:2px solid var(--a2ui-color-border, #111827);border-radius:var(--a2ui-border-radius, 5px);
@@ -408,7 +408,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
               style="margin:0;padding:0.75rem;border-bottom:2px solid var(--a2ui-color-border, #111827);"
             >
               <label for={"#{@id}-input"} style="display:block;font-weight:700;margin-bottom:0.375rem;">
-                {title(@mode)}
+                {title(@mode, @l10n)}
               </label>
               <input
                 id={"#{@id}-input"}
@@ -441,7 +441,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             <ul
               id={"#{@id}-list"}
               role={if @rows == [], do: "presentation", else: "listbox"}
-              aria-label={if @rows != [], do: title(@mode)}
+              aria-label={if @rows != [], do: title(@mode, @l10n)}
               style="list-style:none;margin:0;padding:0.375rem;overflow-y:auto;flex:1 1 auto;"
             >
               <%= for row <- @rows do %>
@@ -481,7 +481,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
                 </li>
               <% end %>
               <li :if={@rows == []} id={"#{@id}-empty"} role="presentation" style="padding:0.75rem 0.625rem;opacity:0.7;">
-                {empty(@mode)}
+                {empty(@mode, @l10n)}
               </li>
             </ul>
 
@@ -505,13 +505,13 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
                          background:var(--a2ui-color-surface, #fff);color:var(--a2ui-color-on-surface, #111827);
                          border:2px solid var(--a2ui-color-border, #111827);border-radius:var(--a2ui-border-radius, 5px);"
                 >
-                  {L10n.t(@l10n, msg("Look again"))}
+                  {look_again(@l10n)}
                 </button>
               </div>
             </div>
 
             <p style="margin:0;padding:0.5rem 0.75rem;border-top:2px solid var(--a2ui-color-border, #111827);font-size:var(--a2ui-font-size-xs, 0.75rem);opacity:0.75;">
-              enter runs · ↑ ↓ move · esc closes<span :if={@mode == :palette && @launcher_key}> · {@launcher_key} surfaces</span><span :if={@mode == :launcher && @palette_key}> · {@palette_key} commands</span>
+              {keys_help(@l10n)}<span :if={@mode == :palette && @launcher_key}> · {opens_surfaces(@launcher_key, @l10n)}</span><span :if={@mode == :launcher && @palette_key}> · {opens_commands(@palette_key, @l10n)}</span>
             </p>
           </div>
         </div>
@@ -565,18 +565,25 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       ])
     end
 
-    defp title(:launcher), do: "Open a surface"
-    defp title(:palette), do: "Commands"
+    # `mix ash_a2ui.gettext.extract` reads no template, so no `msg/1` is in one.
+    defp look_again(l10n), do: L10n.t(l10n, msg("Look again"))
+    defp keys_help(l10n), do: L10n.t(l10n, msg("enter runs · ↑ ↓ move · esc closes"))
+    defp opens_surfaces(key, l10n), do: L10n.t(l10n, msg("%{key} surfaces"), key: key)
+    defp opens_commands(key, l10n), do: L10n.t(l10n, msg("%{key} commands"), key: key)
+
+    defp title(:launcher, l10n), do: L10n.t(l10n, msg("Open a surface"))
+    defp title(:palette, l10n), do: L10n.t(l10n, msg("Commands"))
 
     defp placeholder(:launcher, true, l10n),
       do: L10n.t(l10n, msg("Type to filter your surfaces, or the reference of a record"))
 
-    defp placeholder(:launcher, false, _l10n), do: "Type to filter your surfaces"
+    defp placeholder(:launcher, false, l10n),
+      do: L10n.t(l10n, msg("Type to filter your surfaces"))
 
-    defp placeholder(:palette, _searches?, _l10n),
-      do: "Type a command, /open <surface>, or ask the agent"
+    defp placeholder(:palette, _searches?, l10n),
+      do: L10n.t(l10n, msg("Type a command, /open <surface>, or ask the agent"))
 
-    defp empty(:launcher), do: "No surface matches."
-    defp empty(:palette), do: "Nothing matches."
+    defp empty(:launcher, l10n), do: L10n.t(l10n, msg("No surface matches."))
+    defp empty(:palette, l10n), do: L10n.t(l10n, msg("Nothing matches."))
   end
 end

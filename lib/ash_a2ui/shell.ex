@@ -68,7 +68,19 @@ defmodule AshA2ui.Shell do
 
   A target is `nil`, `{:nth, n}` (a positive integer: the `n`th row) or
   `{:record, id}`.
+
+  ## Languages
+
+  `route/3`, `items/4` and `describe/2` take an `AshA2ui.L10n` translator as their
+  last argument, for the shell's own words; without one they are English. The
+  titles, descriptions and groups of commands and surfaces are the host's, in the
+  language it gives them in. What a person types is not translated: `/open` is
+  `/open` in every language.
   """
+
+  import AshA2ui.Gettext, only: [msg: 1]
+
+  alias AshA2ui.L10n
 
   @typedoc "An ACP `AvailableCommand` map."
   @type command :: %{required(String.t()) => term()}
@@ -145,52 +157,55 @@ defmodule AshA2ui.Shell do
 
   @doc """
   Route one typed line (see the table in the moduledoc). `nil` for a blank
-  line.
+  line. `l10n` translates the message of an error.
   """
-  @spec route(String.t(), entries()) :: invocation() | {:error, String.t()} | nil
-  def route(line, entries) when is_binary(line) do
-    case read(line, entries) do
-      {:open_surface, entry, target} -> choose(entry, target)
+  @spec route(String.t(), entries(), L10n.t()) :: invocation() | {:error, String.t()} | nil
+  def route(line, entries, l10n \\ nil) when is_binary(line) do
+    case read(line, entries, l10n) do
+      {:open_surface, entry, target} -> choose(entry, target, l10n)
       other -> other
     end
   end
 
   # What choosing an entry does.
-  defp choose(%{"action" => %{"name" => name} = action}, nil),
+  defp choose(%{"action" => %{"name" => name} = action}, nil, _l10n),
     do: {:action, name, action["params"] || %{}}
 
-  defp choose(%{"action" => %{"name" => _name}} = entry, _target),
-    do: {:error, "#{entry["title"]} takes no record or row."}
+  defp choose(%{"action" => %{"name" => _name}} = entry, _target, l10n),
+    do: {:error, L10n.t(l10n, msg("%{surface} takes no record or row."), surface: title(entry))}
 
-  defp choose(entry, target), do: {:open_surface, entry, target}
+  defp choose(entry, target, _l10n), do: {:open_surface, entry, target}
 
   # A line as it was typed: an entry with an action is still an entry here.
-  defp read(line, entries) do
+  defp read(line, entries, l10n) do
     case String.trim(line) do
       "" -> nil
-      "/" <> rest -> route_slash(String.trim(rest), entries)
+      "/" <> rest -> route_slash(String.trim(rest), entries, l10n)
       text -> {:prompt, text}
     end
   end
 
-  defp route_slash("", _entries), do: nil
+  defp route_slash("", _entries, _l10n), do: nil
 
-  defp route_slash(rest, entries) do
+  defp route_slash(rest, entries, l10n) do
     [name | args] = String.split(rest)
 
     case Map.get(@builtins, String.downcase(name)) do
-      :open -> open_args(args, entries)
+      :open -> open_args(args, entries, l10n)
       :launcher -> :launcher
-      nil -> route_named(name, rest, entries)
+      nil -> route_named(name, rest, entries, l10n)
     end
   end
 
   # A host command by name, else a surface named directly (`/agent` is
   # `/open agent`).
-  defp route_named(name, rest, entries) do
+  defp route_named(name, rest, entries, l10n) do
     with nil <- match_command(rest, commands(entries)),
-         {:error, _no_surface} <- open_args(String.split(rest), entries) do
-      {:error, "There is no /#{name} command. Press ctrl+p to see them."}
+         {:error, _no_surface} <- open_args(String.split(rest), entries, l10n) do
+      {:error,
+       L10n.t(l10n, msg("There is no /%{command} command. Press ctrl+p to see them."),
+         command: name
+       )}
     else
       {command, args} when is_map(command) -> {:command, command, args}
       {:open_surface, _entry, _target} = open -> open
@@ -199,9 +214,9 @@ defmodule AshA2ui.Shell do
 
   # `/open [surface words…] [id | n]`: the longest run of leading words that
   # names one surface, then an optional target.
-  defp open_args([], _entries), do: :launcher
+  defp open_args([], _entries, _l10n), do: :launcher
 
-  defp open_args(args, entries) do
+  defp open_args(args, entries, l10n) do
     surfaces = surfaces(entries)
 
     found =
@@ -217,10 +232,16 @@ defmodule AshA2ui.Shell do
     case found do
       {entry, []} -> {:open_surface, entry, nil}
       {entry, [target]} -> {:open_surface, entry, target(target)}
-      {_entry, _extra} -> {:error, "Use /open <surface> [id | n]."}
-      nil -> {:error, "There is no #{Enum.join(args, " ")} surface. Press ctrl+k to see yours."}
+      {_entry, _extra} -> {:error, L10n.t(l10n, msg("Use /open <surface> [id | n]."))}
+      nil -> {:error, no_surface(Enum.join(args, " "), l10n)}
     end
   end
+
+  defp no_surface(name, l10n),
+    do:
+      L10n.t(l10n, msg("There is no %{surface} surface. Press ctrl+k to see yours."),
+        surface: name
+      )
 
   @doc """
   The surface `name` names: by id or title (case, spaces, dashes and
@@ -336,65 +357,70 @@ defmodule AshA2ui.Shell do
       launcher's own row leads, then all of `here`.
     * **palette**, a slash line — what the line runs, when it routes, then
       the slash names it could be completing.
+
+  `l10n` translates the shell's own words.
   """
-  @spec items(mode(), String.t(), entries()) :: [item()]
-  def items(:launcher, query, entries) do
+  @spec items(mode(), String.t(), entries(), L10n.t()) :: [item()]
+  def items(mode, query, entries, l10n \\ nil)
+
+  def items(:launcher, query, entries, l10n) do
     case String.trim(query) do
       "/" <> _slash = line ->
-        slash_items(line, entries)
+        slash_items(line, entries, l10n)
 
       text ->
         entries
         |> surfaces()
         |> filter_surfaces(text)
-        |> Enum.map(&surface_item(&1, &1["group"] || "Surfaces"))
+        |> Enum.map(&surface_item(&1, &1["group"] || L10n.t(l10n, msg("Surfaces"))))
     end
   end
 
-  def items(:palette, query, entries) do
+  def items(:palette, query, entries, l10n) do
     case String.trim(query) do
       "/" <> _slash = line ->
-        slash_items(line, entries)
+        slash_items(line, entries, l10n)
 
       "" ->
-        [launcher_item() | here_items(entries, "")] ++
-          command_items(commands(entries)) ++ surface_items(surfaces(entries))
+        [launcher_item(l10n) | here_items(entries, "")] ++
+          command_items(commands(entries), l10n) ++ surface_items(surfaces(entries), l10n)
 
       text ->
         here_items(entries, text) ++
-          command_items(filter_commands(commands(entries), text)) ++
-          surface_items(filter_surfaces(surfaces(entries), text)) ++ [prompt_item(text)]
+          command_items(filter_commands(commands(entries), text), l10n) ++
+          surface_items(filter_surfaces(surfaces(entries), text), l10n) ++
+          [prompt_item(text, l10n)]
     end
   end
 
-  defp slash_items(line, entries) do
-    read = read(line, entries)
+  defp slash_items(line, entries, l10n) do
+    read = read(line, entries, l10n)
 
     routed =
-      case route(line, entries) do
+      case route(line, entries, l10n) do
         nil ->
           []
 
         {:error, message} ->
-          [%{label: message, group: "Run", action: :none}]
+          [%{label: message, group: L10n.t(l10n, msg("Run")), action: :none}]
 
         invocation ->
           [
             %{
-              label: describe(read),
+              label: describe(read, l10n),
               detail: line,
-              group: "Run",
+              group: L10n.t(l10n, msg("Run")),
               action: {:invoke, invocation}
             }
           ]
       end
 
-    routed ++ completions(line, entries)
+    routed ++ completions(line, entries, l10n)
   end
 
   # Slash names the first word could be completing, unless the line already
   # carries arguments.
-  defp completions(line, entries) do
+  defp completions(line, entries, l10n) do
     case String.split(String.trim_leading(line, "/"), " ", parts: 2) do
       [word] ->
         word = String.downcase(word)
@@ -403,22 +429,22 @@ defmodule AshA2ui.Shell do
           for name <- builtins(), String.starts_with?(name, word) do
             %{
               label: "/#{name}",
-              detail: builtin_detail(name),
-              hint: if(name == "open", do: "<surface> [id | n]"),
-              group: "Shell",
+              detail: builtin_detail(name, l10n),
+              hint: if(name == "open", do: L10n.t(l10n, msg("<surface> [id | n]"))),
+              group: L10n.t(l10n, msg("Shell")),
               action: {:complete, "/#{name} "}
             }
           end
 
         commands =
           for c <- commands(entries), String.starts_with?(String.downcase(c["name"]), word) do
-            command_item(c)
+            command_item(c, l10n)
           end
 
         surfaces =
           for s <- surfaces(entries),
               Enum.any?(names(s), &String.starts_with?(&1, normalize(word))) do
-            surface_item(s, "Surfaces")
+            surface_item(s, L10n.t(l10n, msg("Surfaces")))
           end
 
         builtins ++ commands ++ surfaces
@@ -428,29 +454,31 @@ defmodule AshA2ui.Shell do
     end
   end
 
-  defp builtin_detail("open"), do: "Open a surface by name, with a record id or a row number"
-  defp builtin_detail("home"), do: "Open the surface launcher"
+  defp builtin_detail("open", l10n),
+    do: L10n.t(l10n, msg("Open a surface by name, with a record id or a row number"))
 
-  defp launcher_item do
+  defp builtin_detail("home", l10n), do: L10n.t(l10n, msg("Open the surface launcher"))
+
+  defp launcher_item(l10n) do
     %{
-      label: "Open a surface…",
-      detail: "Every surface you can open",
+      label: L10n.t(l10n, msg("Open a surface…")),
+      detail: L10n.t(l10n, msg("Every surface you can open")),
       hint: key_for(:launcher),
-      group: "Shell",
+      group: L10n.t(l10n, msg("Shell")),
       action: {:mode, :launcher}
     }
   end
 
-  defp command_items(commands), do: Enum.map(commands, &command_item/1)
+  defp command_items(commands, l10n), do: Enum.map(commands, &command_item(&1, l10n))
 
-  defp command_item(command) do
+  defp command_item(command, l10n) do
     hint = get_in(command, ["input", "hint"])
 
     %{
       label: "/" <> command["name"],
       detail: command["description"],
       hint: hint,
-      group: "Commands",
+      group: L10n.t(l10n, msg("Commands")),
       # A command that takes an argument goes in the input to finish.
       action:
         if(hint,
@@ -460,7 +488,8 @@ defmodule AshA2ui.Shell do
     }
   end
 
-  defp surface_items(surfaces), do: Enum.map(surfaces, &surface_item(&1, "Surfaces"))
+  defp surface_items(surfaces, l10n),
+    do: Enum.map(surfaces, &surface_item(&1, L10n.t(l10n, msg("Surfaces"))))
 
   # The host's surfaces for where the person is, under its heading. `section`
   # names the group for the component's DOM ids, whatever the heading's language.
@@ -477,29 +506,45 @@ defmodule AshA2ui.Shell do
       label: surface["title"],
       detail: surface["description"],
       group: group,
-      action: {:invoke, choose(surface, nil)}
+      action: {:invoke, choose(surface, nil, nil)}
     }
   end
 
-  defp prompt_item(text) do
-    %{label: "Ask the agent", detail: text, group: "Agent", action: {:invoke, {:prompt, text}}}
+  defp prompt_item(text, l10n) do
+    %{
+      label: L10n.t(l10n, msg("Ask the agent")),
+      detail: text,
+      group: L10n.t(l10n, msg("Agent")),
+      action: {:invoke, {:prompt, text}}
+    }
   end
 
-  @doc "A one-line description of what an invocation does."
-  @spec describe(invocation()) :: String.t()
-  def describe({:prompt, text}), do: "Ask the agent: #{text}"
-  def describe(:launcher), do: "Open a surface…"
-  def describe({:action, name, _params}), do: "Run #{name}"
+  @doc "A one-line description of what an invocation does, its words translated with `l10n`."
+  @spec describe(invocation(), L10n.t()) :: String.t()
+  def describe(invocation, l10n \\ nil)
 
-  def describe({:open_surface, %{"action" => %{"name" => _name}} = entry, nil}),
+  def describe({:prompt, text}, l10n),
+    do: L10n.t(l10n, msg("Ask the agent: %{text}"), text: text)
+
+  def describe(:launcher, l10n), do: L10n.t(l10n, msg("Open a surface…"))
+  def describe({:action, name, _params}, l10n), do: L10n.t(l10n, msg("Run %{name}"), name: name)
+
+  def describe({:open_surface, %{"action" => %{"name" => _name}} = entry, nil}, _l10n),
     do: entry["title"]
 
-  def describe({:open_surface, entry, nil}), do: "Open #{entry["title"]}"
-  def describe({:open_surface, entry, {:nth, n}}), do: "Open #{entry["title"]}, row #{n}"
-  def describe({:open_surface, entry, {:record, id}}), do: "Open #{entry["title"]}, record #{id}"
+  def describe({:open_surface, entry, nil}, l10n),
+    do: L10n.t(l10n, msg("Open %{surface}"), surface: title(entry))
 
-  def describe({:command, command, args}),
+  def describe({:open_surface, entry, {:nth, n}}, l10n),
+    do: L10n.t(l10n, msg("Open %{surface}, row %{row}"), surface: title(entry), row: n)
+
+  def describe({:open_surface, entry, {:record, id}}, l10n),
+    do: L10n.t(l10n, msg("Open %{surface}, record %{record}"), surface: title(entry), record: id)
+
+  def describe({:command, command, args}, _l10n),
     do: Enum.join(["/" <> command["name"] | args], " ")
+
+  defp title(surface), do: to_string(surface["title"])
 
   defp commands(entries), do: Map.get(entries, :commands, [])
   defp surfaces(entries), do: Map.get(entries, :surfaces, [])
