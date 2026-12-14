@@ -34,7 +34,8 @@ defmodule AshA2ui.Dynamic.Diff do
       disappeared) or `:changed` (an option of a matched entity differs).
     * `entity` — the vocabulary level: `:surface`, `:component`, `:query`,
       `:preset`, `:field`, `:action`, `:context`, `:column`, `:group`,
-      `:nested_form`, `:layout` or `:document_pane`.
+      `:nested_form`, `:layout`, `:document_pane`, `:page_header` or
+      `:header_action`.
     * `name` — the entity's own name (`nil` for surface-level changes).
     * `path` — the fully qualified human-readable location, e.g.
       `surface`, `component "table"`, `query "default" preset "drafts"`.
@@ -61,7 +62,9 @@ defmodule AshA2ui.Dynamic.Diff do
               | :group
               | :nested_form
               | :layout
-              | :document_pane,
+              | :document_pane
+              | :page_header
+              | :header_action,
             name: String.t() | nil,
             path: String.t(),
             option: String.t() | nil,
@@ -84,7 +87,8 @@ defmodule AshA2ui.Dynamic.Diff do
     {"fields", :field, &__MODULE__.name_of/1},
     {"actions", :action, &__MODULE__.name_of/1},
     {"layout", :layout, &__MODULE__.name_of/1},
-    {"document_pane", :document_pane, &__MODULE__.name_of/1}
+    {"document_pane", :document_pane, &__MODULE__.name_of/1},
+    {"page_header", :page_header, &__MODULE__.name_of/1}
   ]
 
   @surface_options ~w(resource title)
@@ -155,6 +159,8 @@ defmodule AshA2ui.Dynamic.Diff do
 
   # --- entity matching -----------------------------------------------------------
 
+  # A page has one header, which has no name.
+  defp entity_path(:page_header, nil), do: "page_header"
   defp entity_path(entity, name), do: ~s(#{entity} "#{name}")
 
   defp diff_entities(entity, path_fun, old_entries, new_entries, namer, option_differ) do
@@ -250,6 +256,20 @@ defmodule AshA2ui.Dynamic.Diff do
   defp entity_option_changes(:layout, path, old_entry, new_entry) do
     flat_changes(:layout, path, old_entry, new_entry, ["columns"]) ++
       column_changes(path, old_entry, new_entry)
+  end
+
+  defp entity_option_changes(:page_header, path, old_entry, new_entry) do
+    flat_changes(:page_header, path, old_entry, new_entry, ["actions"]) ++
+      diff_entities(
+        :header_action,
+        &~s(#{path} action "#{&1}"),
+        Map.get(old_entry, "actions", []),
+        Map.get(new_entry, "actions", []),
+        &name_of/1,
+        fn act_path, old_act, new_act ->
+          flat_changes(:header_action, act_path, old_act, new_act, [])
+        end
+      )
   end
 
   defp entity_option_changes(entity, path, old_entry, new_entry) do

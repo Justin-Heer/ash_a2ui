@@ -456,25 +456,25 @@ defmodule AshA2ui.DynamicTest do
                error_texts(%{
                  "resource" => "Minimal",
                  "components" => [%{"kind" => "table"}],
-                 "page_header" => "wide"
+                 "section_nav" => "wide"
                })
 
-      assert text =~ ~s(unknown spec key "page_header")
+      assert text =~ ~s(unknown spec key "section_nav")
     end
 
     test "the spec linter reports EVERY unknown top-level key, not just the first" do
-      assert [%Error{path: "page_header", message: header_message}, %Error{path: "theme"}] =
+      assert [%Error{path: "section_nav", message: nav_message}, %Error{path: "theme"}] =
                errors(%{
                  "resource" => "Minimal",
                  "components" => [%{"kind" => "table"}],
                  "theme" => "dark",
-                 "page_header" => "wide"
+                 "section_nav" => "wide"
                })
 
-      assert header_message =~ ~s(unknown spec key "page_header")
+      assert nav_message =~ ~s(unknown spec key "section_nav")
 
-      assert header_message =~
-               "resource, title, components, queries, fields, actions, contexts, layout, document_pane"
+      assert nav_message =~
+               "resource, title, components, queries, fields, actions, contexts, layout, document_pane, page_header"
 
       # Unknown keys never reach the parsed entities: a spec that carries
       # ONLY unknown keys still fails with the linter's error (not a

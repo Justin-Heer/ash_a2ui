@@ -5,7 +5,8 @@ defmodule AshA2ui.Verifiers.VerifyPageLayout do
     * a `page_header` reads a declared context; its `title`, its items'
       fields (`field`, `tone`, `icon_field`, `help_field`) and its buttons'
       `href` and `visible` are public attributes, calculations or aggregates
-      of that context's resource; each `header_action` has exactly one of
+      of that context's resource; its `eyebrow` is not beside the one of a
+      `flow_progress`; each `header_action` has exactly one of
       `run` (an update action of that resource) and `href`, under a name
       unique in the header;
     * `pinned_acts` (3.73) is declared once, reads a declared context, has an
@@ -55,9 +56,23 @@ defmodule AshA2ui.Verifiers.VerifyPageLayout do
   defp verify_header(entities, contexts, module) do
     case Enum.find(entities, &is_struct(&1, AshA2ui.PageHeader)) do
       nil -> :ok
-      header -> header_error(header, contexts, module)
+      header -> header_error(header, contexts, module) |> eyebrow_error(header, entities, module)
     end
   end
+
+  defp eyebrow_error(:ok, %{eyebrow: eyebrow}, entities, module) when not is_nil(eyebrow) do
+    if Enum.any?(entities, &match?(%AshA2ui.FlowProgress{step_eyebrow: true}, &1)) do
+      error(
+        module,
+        [:a2ui, :page_header, :eyebrow],
+        "flow_progress has a step_eyebrow, which is in the place of the header's: keep one"
+      )
+    else
+      :ok
+    end
+  end
+
+  defp eyebrow_error(result, _header, _entities, _module), do: result
 
   defp header_error(header, contexts, module) do
     error = fn path, message -> error(module, [:a2ui, :page_header | path], message) end

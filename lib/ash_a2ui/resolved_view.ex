@@ -2061,6 +2061,7 @@ defmodule AshA2ui.ResolvedView do
         %{
           header
           | breadcrumb_label: Label.translate(l10n, header.breadcrumb_label),
+            eyebrow: header.eyebrow && Label.translate(l10n, header.eyebrow),
             crumbs: Enum.map(header.crumbs, &%{&1 | label: Label.translate(l10n, &1.label)}),
             tags: Enum.map(header.tags, &translate_header_item(&1, l10n)),
             meta: Enum.map(header.meta, &translate_header_item(&1, l10n)),

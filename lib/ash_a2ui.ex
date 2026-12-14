@@ -4310,6 +4310,7 @@ defmodule AshA2ui do
       page_header do
         context :order
         title :name
+        eyebrow "Order"
         crumb "Orders", href: "/orders", page: :back
 
         tag :status_text do
@@ -4342,6 +4343,14 @@ defmodule AshA2ui do
         type: :atom,
         required: true,
         doc: "A field of the record holding the page's title."
+      ],
+      eyebrow: [
+        type: :string,
+        doc: """
+        A small word over the title, such as the kind of record the page is
+        of ("Customer"). Translated in the metadata domain. Not on a surface
+        whose `flow_progress` has a `step_eyebrow`, which is in that place.
+        """
       ],
       breadcrumb_label: [
         type: :string,

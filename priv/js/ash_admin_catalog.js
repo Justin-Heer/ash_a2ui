@@ -2570,6 +2570,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             font-weight: var(--am-font-weight-semibold);
             line-height: var(--am-line-height-tight);
             letter-spacing: -0.01em;
+            /* Only a word that is longer than its line, as a reference number on a phone. */
+            overflow-wrap: anywhere;
           }
           .page-description {
             margin: var(--am-space-2xs) 0 0;
@@ -2922,21 +2924,27 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         return html`<a class="am-link" href=${crumb.href} data-a2ui-live=${crumb.live || nothing}>${crumb.label}</a>`;
       }
 
+      /** The way to this page; nothing without a step before it, where it would only say the title twice. */
+      renderBreadcrumb({breadcrumb, breadcrumbLabel}) {
+        if (breadcrumb.length < 2) return nothing;
+        return html`<nav class="page-crumbs" aria-label=${breadcrumbLabel || nothing}>
+          <ol>
+            ${breadcrumb.map((crumb) =>
+              crumb.current
+                ? html`<li aria-current="page">${crumb.label}</li>`
+                : html`<li>${crumb.href ? this.renderCrumbLink(crumb) : crumb.label}</li>`,
+            )}
+          </ol>
+        </nav>`;
+      }
+
       /** The stock header: breadcrumb, h1, the line under it, the buttons. */
       renderHeader(model) {
         const tone = (entry) => (entry.tone ? entry.tone : nothing);
         const tooltip = (entry) => entry.help || nothing;
         return html`<header class="page-head" data-a2ui-page-header>
           <div>
-            <nav class="page-crumbs" aria-label=${model.breadcrumbLabel || nothing}>
-              <ol>
-                ${model.breadcrumb.map((crumb) =>
-                  crumb.current
-                    ? html`<li aria-current="page">${crumb.label}</li>`
-                    : html`<li>${crumb.href ? this.renderCrumbLink(crumb) : crumb.label}</li>`,
-                )}
-              </ol>
-            </nav>
+            ${this.renderBreadcrumb(model)}
             ${this.renderEyebrow(model.eyebrow)}
             <h1 class="page-title">${model.title}</h1>
             ${this.renderDescription(model.description)}

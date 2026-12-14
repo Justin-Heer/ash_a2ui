@@ -82,6 +82,15 @@ defmodule AshA2ui.Dynamic do
 
   A source that is offered wrongly raises: it is the host's mistake.
 
+  ## The word on an action
+
+  That an action asks first, is drawn in red, shows what it will do, scopes the options
+  of its prompt or runs code of the host is the host's statement, so a spec has no key
+  for `confirm`, `tone`, `effects` or `prompt_options`. With `actions_from:` the host names
+  the declared surface that says it (`AshA2ui.Dynamic.HostActions`):
+
+      AshA2ui.Dynamic.resolve(spec, allowlist: allowlist, actions_from: MyApp.CustomerUI)
+
   ## Recipes
 
   A host can offer arrangements under a name (`AshA2ui.Dynamic.Recipe`):
@@ -132,6 +141,7 @@ defmodule AshA2ui.Dynamic do
   alias AshA2ui.Dynamic.Bounds
   alias AshA2ui.Dynamic.Diff
   alias AshA2ui.Dynamic.Error
+  alias AshA2ui.Dynamic.HostActions
   alias AshA2ui.Dynamic.Parser
   alias AshA2ui.Dynamic.Promoter
   alias AshA2ui.Dynamic.Recipes
@@ -141,7 +151,7 @@ defmodule AshA2ui.Dynamic do
   alias AshA2ui.Transformers.InferFields
   alias Spark.Dsl.Extension
 
-  @resolve_opts [:allowlist, :surface_id, :sources, :via_allowlist, :imported?]
+  @resolve_opts [:allowlist, :surface_id, :sources, :via_allowlist, :actions_from, :imported?]
 
   # The cell cap of a composed board; see max_composed_cells/0.
   @max_composed_cells 12
@@ -167,6 +177,13 @@ defmodule AshA2ui.Dynamic do
     * `:sources` — what the `"source"` of a chart, report, tree, graph,
       diff, log tail, tape or receipt may name (default: none, so a spec with
       one of them is refused). See "Sources" in the module documentation.
+    * `:actions_from` — the declared surface that has the word on the actions a
+      spec offers: a module with an `a2ui` section, or several. What its
+      `action` entities say (`confirm`, `tone`, `effects`, `prompt_options`,
+      `via`, the label and the rest) holds here as it does there, and an
+      action that it does not offer is refused. See
+      `AshA2ui.Dynamic.HostActions`. Without it (the default) an action has
+      what its spec says, which has no word for these.
     * `:imported?` — `true` for a spec produced by
       `AshA2ui.Dynamic.Importer.import/1`. Its labels are the declared
       surface's own, which the host's catalog translates, so none is shown
@@ -202,6 +219,7 @@ defmodule AshA2ui.Dynamic do
              via_allowlist: opts[:via_allowlist]
            ),
          :ok <- require_component(entities),
+         {:ok, entities} <- HostActions.apply(entities, resource, opts[:actions_from]),
          surface_id =
            Keyword.get_lazy(opts, :surface_id, fn -> generate_surface_id(resource) end),
          {:ok, dsl_state} <-
@@ -215,6 +233,7 @@ defmodule AshA2ui.Dynamic do
          title: title,
          spec: spec,
          dsl_state: dsl_state,
+         actions_from: opts[:actions_from],
          imported?: Keyword.get(opts, :imported?, false)
        }}
     end
@@ -278,6 +297,9 @@ defmodule AshA2ui.Dynamic do
     "prompt_title",
     "section",
     "heading",
+    "eyebrow",
+    "help",
+    "help_label",
     "description",
     "expand_label",
     "note",
@@ -395,10 +417,21 @@ defmodule AshA2ui.Dynamic do
     * `:via_allowlist`, `:sources` — as `resolve/2`; required for specs whose
       actions declare `via`, or whose components have a source, since promotion
       re-resolves the spec first.
+    * `:actions_from` — as `resolve/2`; the generated `action` blocks say what
+      that surface says. Of a `%Surface{}` that was resolved with one, it is
+      that one.
   """
   @spec to_dsl_source(map | Surface.t(), keyword) :: {:ok, String.t()} | {:error, [Error.t()]}
   def to_dsl_source(spec_or_surface, opts) do
-    Keyword.validate!(opts, [:module, :allowlist, :surface_id, :sources, :via_allowlist])
+    Keyword.validate!(opts, [
+      :module,
+      :allowlist,
+      :surface_id,
+      :sources,
+      :via_allowlist,
+      :actions_from
+    ])
+
     module = Keyword.fetch!(opts, :module)
     allowlist = Keyword.fetch!(opts, :allowlist)
     spec = to_spec!(spec_or_surface)
@@ -407,6 +440,7 @@ defmodule AshA2ui.Dynamic do
       opts
       |> Keyword.take([:allowlist, :sources, :via_allowlist])
       |> Keyword.put(:surface_id, "promotion_check")
+      |> Keyword.put(:actions_from, opts[:actions_from] || actions_from(spec_or_surface))
 
     with {:ok, surface} <- resolve(spec, resolve_opts) do
       {:ok,
@@ -415,7 +449,7 @@ defmodule AshA2ui.Dynamic do
          module,
          surface.resource,
          allowlist,
-         [recipe: recipe_of(spec_or_surface) || surface.recipe] ++
+         [recipe: recipe_of(spec_or_surface) || surface.recipe, said: HostActions.said(surface)] ++
            Keyword.take(opts, [:surface_id, :sources])
        )}
     end
@@ -424,6 +458,9 @@ defmodule AshA2ui.Dynamic do
   # A surface holds the spec that its recipe made, which names none.
   defp recipe_of(%Surface{recipe: recipe}), do: recipe
   defp recipe_of(_spec), do: nil
+
+  defp actions_from(%Surface{actions_from: from}), do: from
+  defp actions_from(_spec), do: nil
 
   defp to_spec!(%Surface{spec: spec}), do: spec
   defp to_spec!(spec) when is_map(spec), do: spec
@@ -713,7 +750,8 @@ defmodule AshA2ui.Dynamic do
               "(context_filter) and detail components. Advanced; omit unless needed."
         },
         "layout" => layout_schema(name_list),
-        "document_pane" => document_pane_schema(name)
+        "document_pane" => document_pane_schema(name),
+        "page_header" => page_header_schema(name)
       },
       "required" => ["resource", "components"],
       "additionalProperties" => false
@@ -775,6 +813,60 @@ defmodule AshA2ui.Dynamic do
         }
       },
       "required" => ["name", "columns"],
+      "additionalProperties" => false
+    }
+  end
+
+  defp page_header_schema(name) do
+    item = %{
+      "type" => "object",
+      "properties" => %{
+        "field" => Map.put(name, "description", "The field whose value is the text."),
+        "tone" =>
+          Map.put(name, "description", "A field that holds the tone (info, success, warning...)."),
+        "icon" => text("Icon name drawn before the text.", 64),
+        "icon_field" => Map.put(name, "description", "A field that holds the icon's name."),
+        "help" => text("A tooltip."),
+        "help_field" => Map.put(name, "description", "A field that holds the tooltip."),
+        "help_label" => text("The accessible name of the tooltip's own mark.")
+      },
+      "required" => ["field"],
+      "additionalProperties" => false
+    }
+
+    list = &%{"type" => "array", "maxItems" => 64, "items" => &1, "description" => &2}
+
+    %{
+      "type" => "object",
+      "description" =>
+        "The heading of a page about one record, read from the record chosen in a context. " <>
+          "It replaces the plain heading with the surface's title.",
+      "properties" => %{
+        "context" => Map.put(name, "description", "The context whose record the page is of."),
+        "title" => Map.put(name, "description", "The field that holds the record's name."),
+        "eyebrow" => text("A small word over the title: what kind of record it is."),
+        "tags" => list.(item, "What state the record is in, under the title."),
+        "meta" => list.(item, "Lines of text after the tags."),
+        "actions" =>
+          list.(
+            %{
+              "type" => "object",
+              "properties" => %{
+                "name" => @own_name,
+                "run" => Map.put(name, "description", "An update action, run with no input."),
+                "label" => text("The button's words (default: the action's)."),
+                "visible" =>
+                  Map.put(name, "description", "A boolean field: the button is there while true."),
+                "variant" => %{"type" => "string", "enum" => ~w(primary secondary quiet)},
+                "title" => text("A tooltip on the button.")
+              },
+              "required" => ["name", "run"],
+              "additionalProperties" => false
+            },
+            "Buttons that act on the record."
+          )
+      },
+      "required" => ["context", "title"],
       "additionalProperties" => false
     }
   end

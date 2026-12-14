@@ -59,3 +59,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0050](0050-a-search-that-failed-found-nothing-out.md) | A search that could not be done has not found nothing | proposed |
 | [0051](0051-a-card-without-a-record-says-so.md) | A card without a record says so, and one that opens says what it shows | proposed |
 | [0052](0052-a-chosen-record-is-said-by-a-name.md) | A chosen record is said by a name, never by its id | proposed |
+| [0053](0053-the-host-has-the-word-on-an-action-of-a-composed-surface.md) | The host has the word on an action of a composed surface | proposed |
