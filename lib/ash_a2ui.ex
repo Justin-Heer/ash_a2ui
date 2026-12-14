@@ -5057,6 +5057,21 @@ defmodule AshA2ui do
         Actions topic.
         """
       ],
+      bulk_selection: [
+        type: {:one_of, [:list, :grid]},
+        default: :list,
+        doc: """
+        What the rows of a table with `bulk_actions` are ticked in on an admin
+        surface. `:list` (default) draws them from basic components, each in a
+        card with a CheckBox. `:grid` draws the dataGrid that the table would
+        have without `bulk_actions`, with its columns, its cards on a narrow
+        screen, its sorting, its `display` and its footer, and a checkbox at
+        the start of each row (admin catalog 3.84). The buttons over the rows,
+        what they send and what the server does are the same. Not with
+        `sections`, `editable`, `select_row` or a `display` that is no
+        dataGrid. The basic catalog draws the list.
+        """
+      ],
       display: [
         type: {:one_of, [:list, :rows, :cards, :compact, :board, :calendar, :timeline, :matrix]},
         default: :list,

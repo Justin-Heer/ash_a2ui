@@ -654,7 +654,8 @@ theirs runs: a list of words, empty when nothing speaks against the action. The 
 ## Per-row selection: `"_selected"`
 
 Rows of a table that declares `bulk_actions` carry `"_selected"`, bound by
-the row's CheckBox (see [Bulk Actions](bulk-actions.md)). The server writes
+the row's CheckBox, or by the checkbox of its grid under `bulk_selection
+:grid` (see [Bulk Actions](bulk-actions.md)). The server writes
 `false` on every row it sends (initial render, refreshes, a successful
 `bulk_invoke`), and `true` or `false` on a `bulk_select` rewrite (on a
 table without a query, "Select page" marks at most the bulk cap). The client

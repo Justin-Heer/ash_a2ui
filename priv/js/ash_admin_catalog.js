@@ -208,6 +208,7 @@ import {defineWorldPickerElement} from "./ash_admin_world_picker.js";
 
 // 3.58: the things of a `:graph` (Cytoscape loaded through deps.loadGraph).
 import {defineGraphElement} from "./ash_admin_graph.js";
+import {bulkSelection} from "./ash_admin_bulk_select.js";
 import {gridLayouts} from "./ash_admin_grid_layouts.js";
 // 3.57: the two sides of a `:diff`.
 import {defineDiffElement} from "./ash_admin_diff.js";
@@ -649,7 +650,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.83.0";
+export const ADMIN_CATALOG_VERSION = "3.84.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1224,6 +1225,9 @@ export function buildSchemas(basicCatalog = null) {
       // kept whole at `path` (/ui/selected/<table>). Static: the grid
       // subscribes to the path itself.
       selectRow: RecordAny.optional(),
+      // 3.84: {path, label}: a checkbox on each row, bound to the row-relative `path`, for the bulk actions over the
+      // grid. Static: the grid writes `<rows>/<index>/<path>`.
+      bulkSelect: RecordAny.optional(),
       children: ChildListSchema.optional(),
       weight: Num.optional(),
     }),
@@ -4041,6 +4045,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
     const ariaSortOf = (dir) => (dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none");
     const layouts = gridLayouts({html, css, nothing, str, getByPath, cellIcon});
+    const bulk = bulkSelection({html, css, nothing, str, getByPath});
 
     class AshAdminDataGrid extends A2uiLitElement {
       constructor() {
@@ -4559,7 +4564,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             }
           }
           @container (max-width: 47.99rem) {
-            :host([data-grid-layout="compact"]) .grid-table thead tr > th:first-child,
+            :host([data-grid-layout="compact"]) .grid-table thead tr > th[data-col="0"],
             :host([data-grid-layout="compact"]) .grid-table tbody tr > th[scope="row"] {
               overflow: hidden;
               text-overflow: ellipsis;
@@ -4580,7 +4585,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             :host([data-grid-layout="compact"]) .cell-actions .row-actions {
               flex-wrap: nowrap;
             }
-            ash-admin-data-grid[data-grid-layout="compact"] .grid-table thead tr > th:first-child,
+            ash-admin-data-grid[data-grid-layout="compact"] .grid-table thead tr > th[data-col="0"],
             ash-admin-data-grid[data-grid-layout="compact"] .grid-table tbody tr > th[scope="row"] {
               overflow: hidden;
               text-overflow: ellipsis;
@@ -4604,6 +4609,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           }
         `,
         layouts.styles,
+        bulk.styles,
         markStyles,
         meterStyles,
       ];
@@ -4618,6 +4624,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.watchSort(this.controller?.props);
         this.watchCurrent();
         this.watchSelected();
+        bulk.watch(this);
       }
 
       updated(changedProperties) {
@@ -4670,6 +4677,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.unwatchSort();
         this.unwatchCurrent();
         this.unwatchSelected();
+        bulk.unwatch(this);
         this._amResize?.disconnect();
         this._ask?.close();
         if (this._confirmEl && this._confirmEl.parentNode) {
@@ -5093,7 +5101,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             <table class="grid-table" aria-label=${label || "Records"}>
               <thead>
                 <tr>
-                  ${columns.map((column, index) => this.renderHeader(column, index))}
+                  ${bulk.headCell(this)}${columns.map((column, index) => this.renderHeader(column, index))}
                   ${this.rowLink()
                     ? html`<th scope="col"><span class="sr-only">${str(this.rowLink().label)}</span></th>`
                     : nothing}
@@ -5214,7 +5222,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const clickable = this.rowClickable();
         const current = this.isCurrentRow(row);
         const selected = this.isSelectedRow(row);
-        const rowClass = [clickable ? "is-clickable" : "", current ? "is-current" : "", selected ? "is-selected" : ""]
+        const marked = selected || bulk.isTicked(this, row, index);
+        const rowClass = [clickable ? "is-clickable" : "", current ? "is-current" : "", marked ? "is-selected" : ""]
           .filter(Boolean)
           .join(" ");
         return html`
@@ -5229,7 +5238,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             @click=${clickable ? (event) => this.onRowClick(event, index) : nothing}
             @keydown=${clickable ? (event) => this.onRowKey(event, index) : nothing}
           >
-            ${columns.map((column, columnIndex) => {
+            ${bulk.cell(this, row, index, columns)}${columns.map((column, columnIndex) => {
               const cell = this.renderCell(row, column);
               return columnIndex === 0
                 ? html`<th scope="row" data-col=${columnIndex} ?hidden=${this.isHiddenColumn(columnIndex)} class=${alignClass(column)} data-a2ui-column=${column.path || nothing}>${cell}</th>`
@@ -5258,12 +5267,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       renderCard(row, index, columns, rowActions) {
         return html`
           <li
-            class=${this.rowClass("card", row)}
+            class=${this.rowClass("card", row, index)}
             aria-current=${this.isCurrentRow(row) ? "true" : nothing}
             data-a2ui-row-id=${this.rowIdentity(row, index)}
             data-a2ui-region=${this.rowRegion(row, columns)}
             @click=${this.rowClickable() ? (event) => this.onRowClick(event, index) : nothing}
           >
+            ${this.renderBulkBox(row, index, columns, {worded: true})}
             <dl class="card-fields">
               ${columns.map(
                 (column) => html`
@@ -5277,6 +5287,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             ${this.renderCardActions(row, index, rowActions)}
           </li>
         `;
+      }
+
+      /** The checkbox of a row that is no table row (3.84). */
+      renderBulkBox(row, index, columns, options) {
+        return bulk.box(this, row, index, columns, options);
       }
 
       /** What can be done with a row that is no table row. */
@@ -5295,12 +5310,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       /** The classes of a row drawn as `name`, with the states it is in. */
-      rowClass(name, row) {
+      rowClass(name, row, index) {
         return [
           name,
           this.rowClickable() ? "is-clickable" : "",
           this.isCurrentRow(row) ? "is-current" : "",
-          this.isSelectedRow(row) ? "is-selected" : "",
+          this.isSelectedRow(row) || bulk.isTicked(this, row, index) ? "is-selected" : "",
           this.primaryOnFocus() ? "has-unseen" : "",
         ]
           .filter(Boolean)

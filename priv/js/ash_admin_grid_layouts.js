@@ -240,13 +240,14 @@ export function gridLayouts({html, css, nothing, str, getByPath, cellIcon}) {
 
   const listRow = (grid, {row, index}, columns, rowActions, places) =>
     html`<li
-      class=${grid.rowClass("list-row", row)}
+      class=${grid.rowClass("list-row", row, index)}
       aria-current=${grid.isCurrentRow(row) ? "true" : nothing}
       data-a2ui-row-id=${grid.rowIdentity(row, index)}
       data-a2ui-region=${grid.rowRegion(row, columns)}
       @click=${grid.rowClickable() ? (event) => grid.onRowClick(event, index) : nothing}
     >
       <div class="list-row-line">
+        ${grid.renderBulkBox(row, index, columns)}
         ${places.leading.map((column) => bare(grid, row, column, "list-row-leading"))}
         <div class="row-title">
           ${places.title
@@ -304,13 +305,14 @@ export function gridLayouts({html, css, nothing, str, getByPath, cellIcon}) {
     return html`<ul class="grid-cards" aria-label=${label || "Records"}>
       ${rows.map(
         (row, index) => html`<li
-          class=${grid.rowClass("card", row)}
+          class=${grid.rowClass("card", row, index)}
           aria-current=${grid.isCurrentRow(row) ? "true" : nothing}
           data-a2ui-row-id=${grid.rowIdentity(row, index)}
           data-a2ui-region=${grid.rowRegion(row, columns)}
           @click=${grid.rowClickable() ? (event) => grid.onRowClick(event, index) : nothing}
         >
           <div class="card-head">
+            ${grid.renderBulkBox(row, index, columns)}
             ${places.title
               ? html`<div class="card-title" data-a2ui-column=${places.title.path || nothing}>${cell(grid, row, places.title)}</div>`
               : nothing}

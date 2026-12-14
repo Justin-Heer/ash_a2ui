@@ -66,6 +66,22 @@ defmodule AshA2ui.Bulk do
   def enabled?(_table), do: false
 
   @doc """
+  Whether the rows of `table` are ticked in an admin dataGrid
+  (`bulk_selection :grid`) rather than in a list of basic components.
+  """
+  @spec grid?(map) :: boolean
+  def grid?(%{component: %{bulk_selection: :grid}} = table), do: enabled?(table)
+  def grid?(_table), do: false
+
+  @doc """
+  What an admin dataGrid ticks its rows with (catalog 3.84, `bulkSelect`): the
+  row's own key, as the row CheckBox does.
+  """
+  @spec grid_selection(L10n.t()) :: map
+  def grid_selection(l10n),
+    do: %{"path" => @selected_key, "label" => L10n.t(l10n, msg("Select"))}
+
+  @doc """
   The reserved selection key merged into every serialized row of a table
   with bulk actions: `%{"_selected" => selected}`. `%{}` for other tables,
   so their rows are unchanged.

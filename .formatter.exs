@@ -31,6 +31,7 @@ spark_locals_without_parens = [
   body_one: 1,
   breadcrumb_label: 1,
   bulk_actions: 1,
+  bulk_selection: 1,
   calendar_anchor: 1,
   cancel_label: 1,
   caption: 1,

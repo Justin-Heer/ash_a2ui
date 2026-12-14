@@ -1,7 +1,7 @@
 // Whole surfaces as the encoder sent them: the wire payloads the browser probes replay, recorded from the test
 // resources by `priv/js/probe/record_*.exs`.
 
-import {expect, fn, waitFor} from "storybook/test";
+import {expect, fn, userEvent, waitFor} from "storybook/test";
 
 import {deepElements, drawn, renderMessages, textOf} from "../../support/surface.js";
 
@@ -183,4 +183,29 @@ export const BulkListMasked = {
     await waitFor(() => expect(textOf(surface).match(/Not shown to you/g)).toHaveLength(2));
     await expect(textOf(surface)).not.toContain("—");
   },
+};
+
+// The same requests with `bulk_selection :grid`. A button over the grid sends the rows as they are ticked.
+export const BulkGrid = {
+  loaders: [() => load("bulk_grid_admin")],
+  play: async ({canvasElement, args}) => {
+    const surface = await drawn(canvasElement);
+    const boxes = () =>
+      deepElements(surface).filter((element) => element.matches("[data-a2ui-bulk-select]") && element.checkVisibility());
+    await waitFor(() => expect(boxes().length).toBeGreaterThanOrEqual(7));
+    await userEvent.click(boxes()[1]);
+    await waitFor(() => expect(boxes()[1]).toBeChecked());
+    const [approve] = deepElements(surface).filter(
+      (element) => element.localName === "button" && textOf(element) === "Approve the request" && element.closest("ash-a2ui-button"),
+    );
+    await userEvent.click(approve);
+    await waitFor(() => expect(args.onAction).toHaveBeenCalledTimes(1));
+    const [{name, context}] = args.onAction.mock.calls[0];
+    await expect(name).toBe("bulk_invoke");
+    await expect(context.records.map((row) => row._selected)).toEqual([false, true, false]);
+  },
+};
+export const BulkGridNarrow = {
+  ...BulkGrid,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
 };
