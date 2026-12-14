@@ -2305,7 +2305,9 @@ defmodule AshA2ui.Encoder do
 
   # Catalog 1.15: the line under a table's rows, in its card: the context
   # record's footer_note and a footer_link.
-  defp put_grid_footer(grid, view, component) do
+  defp put_grid_footer(grid, view, component), do: Map.merge(grid, grid_footer(view, component))
+
+  defp grid_footer(view, component) do
     note =
       with field when not is_nil(field) <- Map.get(component, :footer_note),
            context when not is_nil(context) <- AshA2ui.Component.note_context(component) do
@@ -2321,7 +2323,53 @@ defmodule AshA2ui.Encoder do
           nil
       end
 
-    grid |> maybe_put("footerNote", note) |> maybe_put("footerLink", link)
+    %{} |> maybe_put("footerNote", note) |> maybe_put("footerLink", link)
+  end
+
+  # What an admin surface draws of that line under a table that is no dataGrid, such as
+  # a list with bulk actions. The groups of a list have none: it is the list's own.
+  defp table_footer(view, %{component: component} = table) do
+    footer =
+      if Experience.admin?(view) and is_nil(Map.get(table, :section)),
+        do: grid_footer(view, component),
+        else: %{}
+
+    if footer != %{}, do: footer
+  end
+
+  defp table_footer_components(view, table, sfx) do
+    id = "table#{sfx}_card_footer"
+    footer = table_footer(view, table) || %{}
+
+    note =
+      with %{"footerNote" => note} <- footer do
+        %{"id" => "#{id}_note", "component" => "Text", "text" => note, "variant" => "caption"}
+      end
+
+    link =
+      with %{"footerLink" => %{"href" => href, "label" => label}} <- footer do
+        %{
+          "id" => "#{id}_link",
+          "component" => "Text",
+          "text" => AshA2ui.Written.markdown_link(label, href)
+        }
+      end
+
+    case Enum.filter([note, link], &is_map_key(&1, "id")) do
+      [] ->
+        []
+
+      parts ->
+        [
+          %{
+            "id" => id,
+            "component" => "Row",
+            "align" => "center",
+            "children" => Enum.map(parts, & &1["id"])
+          }
+          | parts
+        ]
+    end
   end
 
   # Catalog 1.12: a row layout's trailing and expand fields say where a
@@ -3540,6 +3588,7 @@ defmodule AshA2ui.Encoder do
       card_header_ids(component, sfx) ++
       [collection_id(table, sfx)] ++
       empty_state_ids(view, table, sfx) ++
+      child_if(table_footer(view, table), "table#{sfx}_card_footer") ++
       child_if(table.query, "query#{sfx}_pagination") ++
       child_if(table.export, "export#{sfx}_controls")
   end
@@ -3686,7 +3735,7 @@ defmodule AshA2ui.Encoder do
         }
         | card_header_components(view, table.component, sfx) ++
             collection_components(view, table, sfx)
-      ] ++ bulk_toolbar_components(view, table, sfx)
+      ] ++ table_footer_components(view, table, sfx) ++ bulk_toolbar_components(view, table, sfx)
   end
 
   # A group of a list grouped by its own rows (`from_rows? true`) is headed
@@ -5344,11 +5393,16 @@ defmodule AshA2ui.Encoder do
           linked_value(
             table,
             field,
-            %{
-              "id" => "#{base}_meta_value_#{field}",
-              "component" => "Text",
-              "text" => cell_text(view.fields[field])
-            },
+            put_cell_format(
+              %{
+                "id" => "#{base}_meta_value_#{field}",
+                "component" => "Text",
+                "text" => cell_text(view.fields[field])
+              },
+              view,
+              table,
+              field
+            ),
             ""
           )
 
@@ -5373,12 +5427,17 @@ defmodule AshA2ui.Encoder do
       linked_value(
         table,
         layout.title,
-        %{
-          "id" => "#{base}_title",
-          "component" => "Text",
-          "text" => heading(4, cell_text(view.fields[layout.title])),
-          "weight" => 1
-        },
+        put_cell_format(
+          %{
+            "id" => "#{base}_title",
+            "component" => "Text",
+            "text" => heading(4, cell_text(view.fields[layout.title])),
+            "weight" => 1
+          },
+          view,
+          table,
+          layout.title
+        ),
         ""
       )
 
@@ -5558,7 +5617,12 @@ defmodule AshA2ui.Encoder do
         linked_value(
           table,
           field_name,
-          %{"id" => "#{base}_value", "component" => "Text", "text" => cell_text(field)},
+          put_cell_format(
+            %{"id" => "#{base}_value", "component" => "Text", "text" => cell_text(field)},
+            view,
+            table,
+            field_name
+          ),
           ""
         )
 
@@ -5702,6 +5766,20 @@ defmodule AshA2ui.Encoder do
   end
 
   defp cell_text(field), do: %{"@path" => to_string(field.name)}
+
+  # A moment or a day in a list with bulk actions on an admin surface is written as the
+  # dataGrid writes it. The basic Text has no word for that, so it is said where the
+  # specification lets a vendor add to a component, as a button's tone is: a renderer
+  # that does not read it draws the value as it is sent.
+  defp put_cell_format(text, view, table, field) do
+    if Experience.admin?(view) and AshA2ui.Bulk.enabled?(table) and
+         view.fields[field].format != :date and
+         display_format(view, table.resource, field) == "datetime" do
+      Map.put(text, "@metadata", %{"extensions" => %{"ash_a2ui" => %{"format" => "datetime"}}})
+    else
+      text
+    end
+  end
 
   # One row action's components plus the id placed in the row's children:
   # a plain invoke Button by default; a Modal (trigger button + prompt

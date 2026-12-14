@@ -587,6 +587,30 @@ function buttonTone(element) {
   return element.extensions?.ash_a2ui?.tone;
 }
 
+// A moment or a day that the encoder wants written as the admin dataGrid writes it
+// (`format: "datetime"` in the component's metadata, where a button has its tone): its
+// words, and whether it heads a card. Null for every other Text, and for what a cell
+// may say in place of a date.
+const MOMENT = /^(#{1,6} )?(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}\S*)?)$/;
+
+function momentIn(element, props) {
+  if (element.extensions?.ash_a2ui?.format !== "datetime") return null;
+  const found = MOMENT.exec(String(props.text ?? "").trim());
+  return found && {heading: Boolean(found[1]), words: momentWords(found[2])};
+}
+
+/**
+ * An ISO 8601 moment, or a day, in the reader's language and time zone. The words are those of `formatDisplayValue` in
+ * ash_admin_tokens.js, which this file cannot import: it has no imports, so that a host can bundle it alone.
+ */
+export function momentWords(text) {
+  const day = !text.includes("T");
+  // A day is no moment: it is read at local midnight, the zone that it is written in.
+  const date = new Date(day ? `${text}T00:00` : text);
+  if (Number.isNaN(date.getTime())) return text;
+  return new Intl.DateTimeFormat(undefined, day ? {dateStyle: "medium"} : {dateStyle: "medium", timeStyle: "short"}).format(date);
+}
+
 // Selection attributes, for tools that find a table's rows and row actions
 // by identity rather than by text (see AshA2ui.Manifest). The basic
 // composition's rows are Cards with no row semantics, so a role cannot find
@@ -1016,6 +1040,14 @@ function defineAnatomyElements({lit, basicCatalog}) {
         >${message}</span>`;
       }
 
+      const moment = momentIn(this, props);
+      if (moment) {
+        const flexStyle = typeof props.weight === "number" ? `flex: ${props.weight};` : nothing;
+        return html`<span class="a2ui-text a2ui-text-body" style=${flexStyle}
+          >${moment.heading ? html`<h4>${moment.words}</h4>` : html`<p>${moment.words}</p>`}</span
+        >`;
+      }
+
       return super.render();
     }
 
@@ -1375,12 +1407,13 @@ function defineAnatomyElements({lit, basicCatalog}) {
   defineMarkedInputElement(basicCatalog, "DateTimeInput", DATETIMEINPUT_TAG);
 }
 
-// A table's query controls Row (`query_controls_body`, or
-// `query_<table>_controls_body` on a multi-table surface) wraps: the basic
-// catalog's Row has no wrap property, and a filter bar with several pickers
-// (or longer translated labels) must not run off a narrow screen. Every
-// other Row renders as upstream.
-const QUERY_CONTROLS_ROW = /^query_(?:.+_)?controls_body$/;
+// Three Rows wrap, since the basic catalog's Row has no wrap property: a table's
+// query controls (`query_controls_body`, or `query_<table>_controls_body` on a
+// multi-table surface), the buttons over a list with bulk actions (`bulk_toolbar`) and
+// the line under a list (`table_card_footer`). Several pickers, several actions or
+// longer translated labels must not run off a narrow screen. Every other Row renders
+// as upstream.
+const WRAPPED_ROW = /^(?:query_(?:.+_)?controls_body|bulk(?:_.+)?_toolbar|table(?:_.+)?_card_footer)$/;
 
 function defineRowElement(basicCatalog) {
   if (customElements.get(ROW_TAG)) return;
@@ -1390,7 +1423,7 @@ function defineRowElement(basicCatalog) {
   class AshA2uiRowElement extends A2uiBasicRowElement {
     updated(changedProperties) {
       super.updated(changedProperties);
-      if (QUERY_CONTROLS_ROW.test(componentIdOf(this))) {
+      if (WRAPPED_ROW.test(componentIdOf(this))) {
         this.style.flexWrap = "wrap";
       } else {
         this.style.removeProperty("flex-wrap");

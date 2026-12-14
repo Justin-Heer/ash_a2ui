@@ -393,7 +393,8 @@ topics for the full contracts.
   `footer_note :field` on the table (a field of its context record, read
   like a `section_note`), with an optional `footer_link href: "#history",
   label: "All versions"`. Admin catalog only: the dataGrid's `footerNote`
-  and `footerLink`.
+  and `footerLink`, or a Row of Texts under a table that is no dataGrid (one
+  with `bulk_actions`).
 - `group_subtitle` and `group_icon` need a `group_by`; both fields must be
   the table's and drop out of the default `meta`. Admin catalog 1.14: their
   columns carry `"placement": "group" | "groupSubtitle"` and the dataGrid
