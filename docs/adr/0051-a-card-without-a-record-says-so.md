@@ -23,7 +23,8 @@ by a field of a record that was read. `hide_when_empty` is for tables.
 4. **The line is a live region that stays in the page.** With a record it says "Moving house is shown." to a screen
    reader only. A region that came with the fields would not be announced by every screen reader, and the fields
    themselves in one would be read out as a whole.
-5. **The focus does not move.** The reader chose from a list, and may go on to its next row.
+5. **The focus stays on the button that chose.** The reader may go on to the next row of the list. The grid gives it back
+   to the button, which a browser takes it from while the button is disabled.
 6. **The client decides.** It holds the record and the id already, so nothing is added to what the server sends when a
    record is chosen.
 

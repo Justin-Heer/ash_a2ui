@@ -5,6 +5,7 @@ defmodule AshA2ui.NoRecordTextTest do
 
   import ExUnit.CaptureIO
 
+  alias Ash.DataLayer.Ets
   alias AshA2ui.Gettext.Metadata
   alias AshA2ui.Info
   alias AshA2ui.Test.{LeaveRequest, LeaveRequestPageUI, SchemaHelper, Surface}
@@ -13,7 +14,7 @@ defmodule AshA2ui.NoRecordTextTest do
     request =
       Ash.create!(LeaveRequest, %{title: "Moving house", days: 1}, authorize?: false)
 
-    on_exit(fn -> Ash.DataLayer.Ets.stop(LeaveRequest) end)
+    on_exit(fn -> Ets.stop(LeaveRequest) end)
     %{request: request}
   end
 

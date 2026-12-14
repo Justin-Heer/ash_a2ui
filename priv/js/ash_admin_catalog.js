@@ -6039,14 +6039,18 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
        * Table contract: when a dispatched row action's row leaves the grid
        * (the outcome's refresh dropped it), focus moves to the next row's
        * primary control, else the previous row's, else the grid's first
-       * control. Evaluated once, from the action's settle.
+       * control. Evaluated once, from the action's settle. While the row is
+       * still there, the button that was pressed has the focus again.
        */
       handoffFocus(handoff) {
         const rows = this.controller?.props?.rows || [];
         const index = rows.findIndex(
           (row, rowIndex) => this.rowIdentity(row, rowIndex) === handoff.identity,
         );
-        if (index !== -1) return;
+        if (index !== -1) {
+          this.focusAgain(handoff.pressed);
+          return;
+        }
         const fallback = Math.min(handoff.index, rows.length - 1);
         if (fallback >= 0) {
           this._amRoving = null;
@@ -6064,6 +6068,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         });
       }
 
+      /** Focuses `pressed` again, which lost the focus when it was disabled for its action, unless the focus is elsewhere by now. */
+      focusAgain(pressed) {
+        if (!pressed) return;
+        this.requestUpdate();
+        this.updateComplete?.then?.(() => {
+          const active = document.activeElement;
+          if (pressed.isConnected && (!active || active === document.body)) pressed.focus();
+        });
+      }
 
       /** `place` tells the buttons of a row's card from those of its table row: the grid draws both, and shows one. */
       /** 3.78: what presses the act whose key is `letter`, on the row that the focus is in, or null. */
@@ -6404,7 +6417,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const index = rows.findIndex(
           (row, rowIndex) => this.rowIdentity(row, rowIndex) === rowIdentity,
         );
-        this._amHandoffFrom = {identity: rowIdentity, index};
+        this._amHandoffFrom = {identity: rowIdentity, index, pressed: focusedIn(this)};
         this._amBusyRowAction = {row: rowIdentity, label: str(action?.label)};
         markActionBusy(this);
         this.requestUpdate();

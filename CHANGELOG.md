@@ -12,6 +12,12 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: the button of a row keeps the focus
+
+- A row's button is disabled while its action runs, and a browser takes the focus from a disabled button. When the row was
+  still there afterwards, the focus was on the page, and the next press of Tab began at its top. The button has it again,
+  unless the reader has gone elsewhere.
+
 ### Added: a detail card says that no record is chosen
 
 Admin catalog 3.85 (`chosenRecord`, [ADR 0051](docs/adr/0051-a-card-without-a-record-says-so.md)).
