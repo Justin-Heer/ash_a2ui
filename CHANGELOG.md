@@ -65,6 +65,12 @@ Such a list is drawn with basic components, and not as a `dataGrid`.
   the rows and the chosen record as they are now. The button went on to look available.
 - `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
 
+### Added: an entry of the shell that runs an action of the host
+
+- A `SurfaceEntry` with an `"action"` (`%{"name" => "tour", "params" => %{...}}`) is listed and named in a line as any other
+  entry, and choosing it calls the host's `invoke/3` with `{:action, name, params}`. It opens no surface. A host that put
+  the action in the `"id"` and took it apart again need not do that any more. An entry without the key is as it was.
+
 ### Added: why a measure is not known, and evidence that needs no mark
 
 - `disagreement_empty_text {:calc, :why_no_split}` and `assurance_empty_text` on a `field` read from the record why it has

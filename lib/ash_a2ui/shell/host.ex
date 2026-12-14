@@ -16,6 +16,9 @@ defmodule AshA2ui.Shell.Host do
           do: {:ok, Phoenix.LiveView.push_navigate(socket, to: "/app/" <> id)}
 
         def invoke({:prompt, text}, _actor, socket), do: ...
+
+        # An entry with an "action" (`AshA2ui.Shell`).
+        def invoke({:action, "tour", %{"guide" => guide}}, _actor, socket), do: ...
       end
 
   `context` is whatever the host passed the component as `context` —
