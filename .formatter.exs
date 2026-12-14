@@ -256,6 +256,8 @@ spark_locals_without_parens = [
   placement: 1,
   preset: 1,
   preset: 2,
+  preset_counts: 1,
+  preset_display: 1,
   preset_picker: 1,
   previous: 1,
   previous: 2,

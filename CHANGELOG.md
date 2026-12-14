@@ -12,6 +12,25 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a query's presets as tabs, each with its count
+
+Admin catalog 3.86 (`presetTabs`, [ADR 0055](docs/adr/0055-presets-are-tabs-with-their-counts.md)).
+
+- `preset_counts true` on a query counts the records behind each preset, at `/query/presetCounts/<preset>`. Each
+  preset is counted under its own filter or read action, not the chosen one, with the search, ranges, the context scope,
+  a calendar's window and every filter, as the reader. A preset that moves a calendar's window (`calendar_anchor`) is
+  counted in the window it would show. The counts are read again whenever the records are. A preset that cannot be
+  counted has no count, and "All" has none. One count for each preset; the chosen one's is the read's total.
+- `preset_display :tabs` draws the presets as tabs over the table, in place of the "View" picker, each with its count.
+  A chosen tab reads its records at page 1, as Apply does, once also on a query that applies on change. The tabs work
+  with the keyboard as tabs do: the arrow keys, Home and End move between them, and Enter or Space chooses one. The
+  manifest lists each tab as an anchor, found by `data-a2ui-preset`.
+- The basic catalog keeps the picker, and with `preset_counts` each label ends in its count ("Open (12)"), from
+  `/query/presetLabels/<preset>`. A preset without a count keeps its plain label ("Open"). Under the admin catalog a
+  picker with counts shows them after each preset.
+- Both need presets, and tabs with `preset_picker false` do not compile.
+- A query without them sends what it did.
+
 ### Added: the browser probes and the recorded payloads are checked in CI
 
 - `scripts/probes.sh` runs the browser probes in `priv/js/probe` in a headless Chromium, with the Playwright and

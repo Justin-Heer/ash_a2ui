@@ -117,6 +117,10 @@ msgstr ""
 msgid "All"
 msgstr ""
 
+#: test/support/ticket_tabs_ui.ex:77
+msgid "All tickets"
+msgstr ""
+
 #: test/support/document_visits_ui.ex:1
 #: test/support/headed_visits_ui.ex:1
 #: test/support/optional_visits_ui.ex:1
@@ -382,11 +386,13 @@ msgstr ""
 
 #: test/support/appointment_page_ui.ex:1
 #: test/support/calendar_event.ex:180
+#: test/support/ticket_tabs_ui.ex:190
 msgid "Booked"
 msgstr ""
 
 #: test/support/calendar_event.ex:180
 #: test/support/calendar_event.ex:80
+#: test/support/ticket_tabs_ui.ex:190
 msgctxt "one_of:status"
 msgid "Booked"
 msgstr ""
@@ -458,6 +464,7 @@ msgstr ""
 
 #: test/support/calendar_event.ex:180
 #: test/support/calendar_event.ex:80
+#: test/support/ticket_tabs_ui.ex:190
 msgctxt "one_of:status"
 msgid "Cancelled"
 msgstr ""
@@ -717,6 +724,10 @@ msgstr ""
 
 #: test/support/links.ex:135
 #: test/support/referral.ex:1
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:118
+#: test/support/ticket_tabs_ui.ex:43
+#: test/support/ticket_tabs_ui.ex:77
 msgid "Closed"
 msgstr ""
 
@@ -724,6 +735,10 @@ msgstr ""
 #: test/support/links.ex:267
 #: test/support/links.ex:333
 #: test/support/paginated.ex:1
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:118
+#: test/support/ticket_tabs_ui.ex:43
+#: test/support/ticket_tabs_ui.ex:77
 #: test/support/worlds.ex:368
 #: test/support/worlds.ex:496
 #: test/support/worlds.ex:559
@@ -795,11 +810,13 @@ msgstr ""
 
 #: test/support/calendar_event.ex:180
 #: test/support/signed_value.ex:59
+#: test/support/ticket_tabs_ui.ex:190
 msgid "Confirmed"
 msgstr ""
 
 #: test/support/calendar_event.ex:180
 #: test/support/calendar_event.ex:80
+#: test/support/ticket_tabs_ui.ex:190
 msgctxt "one_of:status"
 msgid "Confirmed"
 msgstr ""
@@ -1211,12 +1228,17 @@ msgstr ""
 #: test/support/calendar_event.ex:180
 #: test/support/calendar_event.ex:216
 #: test/support/calendar_event.ex:80
+#: test/support/ticket_tabs_ui.ex:190
 msgid "Event"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
 msgid "Every *request* [all teams]"
+msgstr ""
+
+#: test/support/ticket_tabs_ui.ex:153
+msgid "Every visit"
 msgstr ""
 
 #: test/support/bulk_cards_ui.ex:1
@@ -1456,6 +1478,8 @@ msgstr ""
 #: test/support/l10n_review_fixtures.ex:2
 #: test/support/manifest_task.ex:1
 #: test/support/tagged_tasks_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:43
 msgctxt "one_of:priority"
 msgid "High"
 msgstr ""
@@ -1727,6 +1751,8 @@ msgstr ""
 #: test/support/l10n_review_fixtures.ex:2
 #: test/support/manifest_task.ex:1
 #: test/support/tagged_tasks_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:43
 msgctxt "one_of:priority"
 msgid "Low"
 msgstr ""
@@ -1790,6 +1816,10 @@ msgstr ""
 #: test/support/word_report_ui.ex:100
 #: test/support/word_report_ui.ex:23
 msgid "Min length"
+msgstr ""
+
+#: test/support/ticket_tabs_ui.ex:1
+msgid "Mine"
 msgstr ""
 
 #: test/support/composed_columns_ui.ex:2
@@ -2056,6 +2086,10 @@ msgstr ""
 
 #: test/support/hub_ui.ex:1
 #: test/support/links.ex:135
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:118
+#: test/support/ticket_tabs_ui.ex:43
+#: test/support/ticket_tabs_ui.ex:77
 msgid "Open"
 msgstr ""
 
@@ -2095,6 +2129,10 @@ msgstr ""
 #: test/support/paginated.ex:1
 #: test/support/sort_only_ui.ex:1
 #: test/support/tabbed_presets_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:118
+#: test/support/ticket_tabs_ui.ex:43
+#: test/support/ticket_tabs_ui.ex:77
 #: test/support/worlds.ex:368
 #: test/support/worlds.ex:496
 #: test/support/worlds.ex:559
@@ -2400,6 +2438,8 @@ msgstr ""
 #: test/support/l10n_review_fixtures.ex:2
 #: test/support/manifest_task.ex:1
 #: test/support/tagged_tasks_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:43
 msgid "Priority"
 msgstr ""
 
@@ -2825,6 +2865,7 @@ msgid "Seen and signed off"
 msgstr ""
 
 #: test/support/table_displays.ex:78
+#: test/support/ticket_tabs_ui.ex:153
 msgid "Seen at"
 msgstr ""
 
@@ -3116,6 +3157,7 @@ msgstr ""
 #: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
+#: test/support/ticket_tabs_ui.ex:190
 msgid "Starts on"
 msgstr ""
 
@@ -3199,6 +3241,11 @@ msgstr ""
 #: test/support/referral.ex:1
 #: test/support/sort_only_ui.ex:1
 #: test/support/tabbed_presets_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:118
+#: test/support/ticket_tabs_ui.ex:190
+#: test/support/ticket_tabs_ui.ex:43
+#: test/support/ticket_tabs_ui.ex:77
 #: test/support/value_receipt.ex:75
 #: test/support/visit_document_ui.ex:1
 #: test/support/visit_review_table_ui.ex:1
@@ -3273,6 +3320,7 @@ msgstr ""
 #: test/support/dossier_page_ui.ex:1
 #: test/support/listing_edit_ui.ex:1
 #: test/support/table_displays.ex:78
+#: test/support/ticket_tabs_ui.ex:153
 msgid "Summary"
 msgstr ""
 
@@ -3290,6 +3338,12 @@ msgstr ""
 
 #: test/support/log_tail.ex:60
 msgid "System"
+msgstr ""
+
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:118
+#: test/support/ticket_tabs_ui.ex:43
+msgid "Tab ticket"
 msgstr ""
 
 #: test/support/links.ex:267
@@ -3396,6 +3450,10 @@ msgstr ""
 msgid "Ticket"
 msgstr ""
 
+#: test/support/ticket_tabs_ui.ex:77
+msgid "Tickets"
+msgstr ""
+
 #: test/support/tape.ex:32
 #: test/support/time_travel.ex:47
 msgid "Tier"
@@ -3479,6 +3537,11 @@ msgstr ""
 #: test/support/submission_select_ui.ex:61
 #: test/support/tabbed_presets_ui.ex:1
 #: test/support/tagged_tasks_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:1
+#: test/support/ticket_tabs_ui.ex:118
+#: test/support/ticket_tabs_ui.ex:190
+#: test/support/ticket_tabs_ui.ex:43
+#: test/support/ticket_tabs_ui.ex:77
 #: test/support/visit_document_ui.ex:1
 #: test/support/visit_progress_ui.ex:1
 #: test/support/visit_review_table_ui.ex:1
@@ -3645,6 +3708,7 @@ msgstr ""
 #: test/support/diagram_flow.ex:114
 #: test/support/linked_visits_ui.ex:1
 #: test/support/table_displays.ex:78
+#: test/support/ticket_tabs_ui.ex:153
 #: test/support/visit_document_ui.ex:1
 msgid "Visit"
 msgstr ""
@@ -3768,6 +3832,10 @@ msgstr ""
 
 #: test/support/host_word.ex:222
 msgid "Wipe"
+msgstr ""
+
+#: test/support/ticket_tabs_ui.ex:153
+msgid "Without note"
 msgstr ""
 
 #: test/support/bucket_words_ui.ex:1

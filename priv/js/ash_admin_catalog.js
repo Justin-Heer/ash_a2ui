@@ -29,7 +29,7 @@
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
  *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber,
  *   receiptDrawer, logTail, worldPicker, treeView, diffView, graphView,
- *   matrixGrid, chosenRecord
+ *   matrixGrid, chosenRecord, presetTabs
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -194,6 +194,8 @@ import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
 import {definePinnedActsElement} from "./ash_admin_pinned_acts.js";
 // 3.85: a detail card while its context has no record.
 import {defineChosenRecordElement} from "./ash_admin_chosen_record.js";
+// 3.86: the presets of a query as tabs.
+import {definePresetTabsElement} from "./ash_admin_preset_tabs.js";
 // 3.78: the keys of acts, and the sheet that lists them.
 import {defineShortcutSheetElement, keyHolders, keyOf, press, shownKey} from "./ash_admin_keys.js";
 // 3.74: why an act cannot be done now.
@@ -653,7 +655,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.85.0";
+export const ADMIN_CATALOG_VERSION = "3.86.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -766,6 +768,7 @@ const TAGS = {
   stepBar: "ash-admin-step-bar",
   pinnedActs: "ash-admin-pinned-acts",
   chosenRecord: "ash-admin-chosen-record",
+  presetTabs: "ash-admin-preset-tabs",
   shortcutSheet: "ash-admin-shortcut-sheet",
 };
 
@@ -1404,6 +1407,18 @@ export function buildSchemas(basicCatalog = null) {
       previous: RecordAny.optional(),
       separator: Str.optional(),
       actions: ArrayOf(RecordAny),
+      weight: Num.optional(),
+    }),
+
+    // 3.86: the presets of a query as tabs. `value` and `counts` are bound;
+    // `action`, the query event the element sends with the chosen preset, is
+    // absent on a query that applies on change (its Apply button sends it).
+    presetTabs: EmptyObject.extend({
+      label: Str,
+      options: ArrayOf(EmptyObject.extend({label: Str, value: Str})),
+      value: DynamicValueSchema,
+      counts: DynamicValueSchema.nullable().optional(),
+      action: bareEvent().optional(),
       weight: Num.optional(),
     }),
 
@@ -2324,6 +2339,19 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     lit,
     shared,
     str,
+  });
+  definePresetTabsElement({
+    A2uiLitElement,
+    A2uiController,
+    api: adminApis.presetTabs,
+    tag: TAGS.presetTabs,
+    lit,
+    shared,
+    str,
+    applyWeight,
+    bindingPath,
+    actionSpec: adminActionSpec,
+    dispatchActionSpec,
   });
   definePinnedActsElement({
     A2uiLitElement,

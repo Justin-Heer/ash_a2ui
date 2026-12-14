@@ -2033,6 +2033,20 @@ defmodule AshA2ui do
         emitted.
         """
       ],
+      preset_display: [
+        type: {:one_of, [:picker, :tabs]},
+        default: :picker,
+        doc: """
+        How the preset picker is drawn. `:picker` is the "View" picker in
+        the query controls. `:tabs` draws the presets as a row of tabs over
+        the table under the admin catalog (`presetTabs`, admin catalog
+        3.86), each with its count when `preset_counts` is on; choosing a
+        tab sends the same `"query"` action with the chosen `preset`, at
+        page 1. The basic catalog, and a table the admin catalog draws with
+        basic components, keep the picker. Needs presets and the picker
+        (not `preset_picker false`).
+        """
+      ],
       apply_on_change: [
         type: :boolean,
         default: false,
@@ -2119,6 +2133,26 @@ defmodule AshA2ui do
         the context scope and every *other* filter applied, but not the
         filter's own selection. Each faceted filter costs one aggregate
         query (a path through a relationship, one read of the related values).
+        """
+      ],
+      preset_counts: [
+        type: :boolean,
+        default: false,
+        doc: """
+        Count the records behind each preset. On every run the `/query`
+        state carries `"presetCounts" => %{"<preset>" => count}`, each
+        counted under that preset (its `filter` or its `read_action`)
+        instead of the selected one, with search, ranges, the context scope,
+        a calendar's window and every filter applied, as the actor (a preset
+        with a `calendar_anchor` in the window choosing it would show). A
+        preset whose count fails, or a data layer that cannot count, leaves
+        its key out. The "All" option of a query without `default_preset`
+        has no count. Each preset but the selected one, whose count is the
+        read's total, costs one count query. The state also carries
+        `"presetLabels" => %{"<preset>" => label}`, each label with its count
+        after it, or plain where there is no count ("Open (12)", "Mine"),
+        which the basic catalog's picker binds. The picker (or the tabs)
+        draws the count after each preset's label. Needs presets.
         """
       ],
       filter_order: [
