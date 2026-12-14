@@ -1455,6 +1455,9 @@ function defineRowElement(basicCatalog) {
 // change. A Row in a Row is wrapped only if it is still too wide on a line of its own, and
 // a word is broken only if it is longer than its line.
 //
+// Where any word may break, as in a column of a split view, everything fits on one line, by
+// breaking words. So a Row is measured with whole words, and keeps them while it is on one line.
+//
 // A Row in a frame that scrolls sideways (a board's lanes) is meant to be wider.
 
 const unfittedRows = new Set();
@@ -1493,10 +1496,12 @@ function fitRows() {
   unfittedRows.clear();
   outermost.flatMap(withItsRows).forEach(putOnOneLine);
   let onOneLine = outermost;
+  const onSeveral = [];
   for (;;) {
     const wrapped = onOneLine.filter((row) => alwaysWraps(row) || tooWide(row));
     if (wrapped.length === 0) break;
     for (const row of wrapped) row.style.flexWrap = "wrap";
+    onSeveral.push(...wrapped);
     const within = wrapped.flatMap(rowsIn);
     // It is as wide as its one line otherwise, and so never too wide for itself.
     for (const row of within) row.style.minWidth = "0";
@@ -1505,13 +1510,14 @@ function fitRows() {
   }
   // What is too wide on lines of its own has a word that is longer than the line.
   const broken = outermost.filter((row) => withItsRows(row).some(tooWide));
+  for (const row of onSeveral) row.style.removeProperty("overflow-wrap");
   for (const row of broken) row.style.overflowWrap = "anywhere";
 }
 
 function putOnOneLine(row) {
   if (!alwaysWraps(row)) row.style.removeProperty("flex-wrap");
   row.style.removeProperty("min-width");
-  row.style.removeProperty("overflow-wrap");
+  row.style.overflowWrap = "normal";
 }
 
 // A pixel is what rounding can make of nothing.

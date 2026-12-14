@@ -17,6 +17,8 @@ Requires Elixir 1.20 or later.
 - A `Row` of the basic catalog that does not fit on its line goes on in another: the buttons of a card, of a row in a list
   with bulk actions and of a board's card, and the filters over a table. They made the page wider than the screen. In both
   catalogs; the payload is the same.
+- So does one in a column of a split view, where any word may break. It fitted there by breaking the words of its buttons
+  ("Export CSV" in four lines). A word is broken only where it is longer than its line.
 - A `Row` that fits is drawn as before, as are the lanes of a board, which scroll in a frame of their own.
 - A host that wrapped `ash-a2ui-row` with its own CSS can delete that.
 
