@@ -204,8 +204,11 @@ defmodule AshA2ui.Encoder do
   `bulk<sfx>_clear_button` (event `bulk_select` with `"selected"` true /
   false). Its rows carry `"_selected": false` and the data model a
   `"bulk"` entry per such table (see `AshA2ui.Bulk`). Under the admin
-  catalog such a table stays basic-composed. Tables without bulk actions
-  are unchanged.
+  catalog such a table stays basic-composed, unless it declares
+  `bulk_selection :grid`: then it is the dataGrid it would be without them,
+  with `"bulkSelect": {"path", "label"}` (catalog 3.84) in place of the
+  CheckBoxes, under the same toolbar. Tables without bulk actions are
+  unchanged.
 
   ## Data model
 
@@ -1894,8 +1897,9 @@ defmodule AshA2ui.Encoder do
   defp card_children(_table_or_form), do: []
 
   # A table whose whole subtree upgrades to the semantic components: no
-  # dynamic sections, no inline cell editing, no bulk selection — the
-  # contract's advanced-feature list. Everything else (and the form's
+  # dynamic sections, no inline cell editing, no bulk selection that does
+  # not ask for the grid (`bulk_selection :grid`) — the contract's
+  # advanced-feature list. Everything else (and the form's
   # nested_form case below) falls back to its byte-equal basic subtree.
   # Expanded section tables carry `section` (their template's `sections`
   # key is gone), so both mark a dynamic table set. An `export` block keeps
@@ -1903,7 +1907,7 @@ defmodule AshA2ui.Encoder do
   # the grid, as they sit after the list on a basic surface.
   defp admin_core_table?(table) do
     is_nil(Map.get(table, :sections)) and is_nil(Map.get(table, :section)) and
-      is_nil(table.editable) and not AshA2ui.Bulk.enabled?(table) and
+      is_nil(table.editable) and (not AshA2ui.Bulk.enabled?(table) or AshA2ui.Bulk.grid?(table)) and
       not AshA2ui.Timeline.timeline?(table) and not AshA2ui.Matrix.matrix?(table)
   end
 
@@ -1926,11 +1930,13 @@ defmodule AshA2ui.Encoder do
     if admin_core_table?(table) do
       {query_control_components(view, table, sfx) ++
          create_button_components(view, table, sfx) ++
+         bulk_toolbar_components(view, table, sfx) ++
          admin_calendar_components(view, table, sfx) ++
          admin_data_grid_components(view, table, sfx) ++
          table_export_components(view, table, sfx),
        ((query_controls?(table) && ["query#{sfx}_controls"]) || []) ++
          create_button_ids(view, table, sfx) ++
+         child_if(AshA2ui.Bulk.enabled?(table), AshA2ui.Bulk.toolbar_id(sfx)) ++
          [admin_collection_id(table, sfx)] ++ child_if(table.export, "export#{sfx}_controls")}
     else
       {table_components(view, table, sfx) ++
@@ -1990,6 +1996,10 @@ defmodule AshA2ui.Encoder do
       )
       |> put_row_click(view, table)
       |> put_select_row(view, table)
+      |> maybe_put(
+        "bulkSelect",
+        if(AshA2ui.Bulk.enabled?(table), do: AshA2ui.Bulk.grid_selection(view.l10n))
+      )
       |> put_row_link(view, table)
       |> maybe_put("layout", grid_layout(table.component.display))
       |> maybe_put("expandLabel", expand_label(view, table.component))

@@ -412,6 +412,11 @@ end
   record. No `prompt_options` on a bulk action (no single row to scope to).
 - A record the action's policies forbid counts as `refused` and is listed
   in `errors`; other errors are `failed`.
+- `bulk_selection :grid` keeps the admin `dataGrid` for such a table, with a
+  checkbox on each row (admin catalog 3.84). Prefer it for a list with more than
+  two or three fields: the default `:list` draws each row as a card of labels and
+  values, without columns. Not with `sections`, `editable`, `select_row` or a
+  board, timeline or matrix. The basic catalog draws the list.
 - No bulk actions on related tables or `display :board` tables,
   and bulk actions are not exposed as LLM tools. Full contract in the
   bulk-actions topic.

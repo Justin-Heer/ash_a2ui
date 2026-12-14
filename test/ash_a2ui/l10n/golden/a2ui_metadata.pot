@@ -164,6 +164,7 @@ msgid "Approve"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Approve the request"
 msgstr ""
 
@@ -176,6 +177,7 @@ msgid "Approved"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 #: test/support/submission.ex:1
 #: test/support/submission_select_ui.ex:1
 #: test/support/submission_select_ui.ex:32
@@ -864,6 +866,7 @@ msgid "Dated"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Days"
 msgstr ""
 
@@ -880,10 +883,12 @@ msgid "Decline referral"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Decline the request"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgctxt "one_of:state"
 msgid "Declined"
 msgstr ""
@@ -1152,6 +1157,7 @@ msgid "Event"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Every *request* [all teams]"
 msgstr ""
 
@@ -1254,6 +1260,7 @@ msgid "Fee"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Filed at"
 msgstr ""
 
@@ -2394,6 +2401,7 @@ msgid "Read-only"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Reason"
 msgstr ""
 
@@ -2533,10 +2541,12 @@ msgid "Request"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Requests"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Requests as cards"
 msgstr ""
 
@@ -2800,6 +2810,7 @@ msgid "Send"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Send back for another date"
 msgstr ""
 
@@ -2976,12 +2987,14 @@ msgstr ""
 #: test/support/calendar_event.ex:216
 #: test/support/calendar_event.ex:80
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Starts on"
 msgstr ""
 
 #: test/support/dossier_review_ui.ex:1
 #: test/support/labelled_report_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 #: test/support/review_item.ex:1
 #: test/support/stock.ex:129
 #: test/support/stock.ex:173
@@ -3180,6 +3193,7 @@ msgstr ""
 #: test/support/enrollment.ex:1
 #: test/support/enrollment.ex:79
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Team"
 msgstr ""
 
@@ -3278,6 +3292,7 @@ msgstr ""
 #: test/support/headed_visits_ui.ex:1
 #: test/support/lease_edit_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 #: test/support/linked_filters_ui.ex:1
 #: test/support/linked_visits_ui.ex:1
 #: test/support/links.ex:135
@@ -3507,6 +3522,7 @@ msgid "Visits in flight"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgctxt "one_of:state"
 msgid "Waiting"
 msgstr ""
@@ -3574,6 +3590,7 @@ msgid "Why"
 msgstr ""
 
 #: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Why are these declined?"
 msgstr ""
 

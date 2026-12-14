@@ -58,6 +58,15 @@ Such a list is drawn with basic components, and not as a `dataGrid`.
   there is no evidence.
 - The admin catalog is as it was. ADR 0048.
 
+### Added: the rows of a grid are ticked for its bulk actions (admin catalog 3.84.0)
+
+- `bulk_selection :grid` on a table with `bulk_actions` draws it as the `dataGrid` that it would be without them, with a
+  checkbox at the start of each row: its columns on a wide screen, its cards on a narrow one, its sorting, its `display`
+  and its footer. Each checkbox is named after its row.
+- The buttons over the rows are the same components, and send the same calls. A tick is kept at the row, as in the list, so
+  it goes with the rows when others are read, and the server reads the ticked records again as it did.
+- It is an option. Without it such a table is the list that it was, as it is on the basic catalog. ADR 0049.
+
 ### Added: a matrix without the heading in its corner (admin catalog 3.83.0)
 
 - `hide_label true` on the `field` that is the `row_field` of a matrix leaves the heading over the headings of its rows

@@ -16,7 +16,10 @@ defmodule AshA2ui.Verifiers.VerifyBulkActions do
     * the table's resource has a single primary key (the selection is a
       list of row ids),
     * the table is not a `display :board` (board lanes render without the
-      selection toolbar, so the declaration would silently do nothing).
+      selection toolbar, so the declaration would silently do nothing),
+    * `bulk_selection :grid` is on a table with `bulk_actions` that a dataGrid
+      can draw: no `sections`, no `editable`, a `display` of `:list`, `:rows`,
+      `:cards` or `:compact`, and no `select_row`, which is another selection.
 
   Raises `Spark.Error.DslError` (surfaced by Spark as a compile-time
   diagnostic) on failure. The resource-dependent checks are skipped when no
@@ -31,12 +34,19 @@ defmodule AshA2ui.Verifiers.VerifyBulkActions do
   alias Spark.Error.DslError
 
   @bulk_types [:update, :destroy, :action]
+  @grid_displays [:list, :rows, :cards, :compact]
 
   @impl true
   def verify(dsl_state) do
     module = Verifier.get_persisted(dsl_state, :module)
     entities = Verifier.get_entities(dsl_state, [:a2ui])
-    components = Enum.filter(entities, &(is_struct(&1, Component) and &1.bulk_actions != []))
+
+    components =
+      Enum.filter(
+        entities,
+        &(is_struct(&1, Component) and (&1.bulk_actions != [] or &1.bulk_selection == :grid))
+      )
+
     settings = entities |> Enum.filter(&is_struct(&1, AshA2ui.Action)) |> Map.new(&{&1.name, &1})
     target = target_resource(dsl_state)
 
@@ -46,6 +56,15 @@ defmodule AshA2ui.Verifiers.VerifyBulkActions do
         {:error, error} -> {:halt, {:error, error}}
       end
     end)
+  end
+
+  defp verify_component(%Component{bulk_actions: []} = component, _settings, _target, module) do
+    error(
+      module,
+      component,
+      "#{inspect(Component.key(component))} declares bulk_selection :grid without bulk_actions: " <>
+        "there is nothing to tick its rows for"
+    )
   end
 
   defp verify_component(%Component{name: name} = component, _settings, _target, module)
@@ -77,14 +96,39 @@ defmodule AshA2ui.Verifiers.VerifyBulkActions do
     )
   end
 
-  defp verify_component(_component, _settings, nil, _module), do: :ok
+  defp verify_component(component, _settings, nil, module), do: verify_grid(component, module)
 
   defp verify_component(component, settings, target, module) do
-    with :ok <- verify_actions(component, target, module),
+    with :ok <- verify_grid(component, module),
+         :ok <- verify_actions(component, target, module),
          :ok <- verify_no_prompts(component, settings, module) do
       verify_primary_key(component, target, module)
     end
   end
+
+  defp verify_grid(%Component{bulk_selection: :grid} = component, module) do
+    conflict =
+      cond do
+        component.sections not in [nil, []] -> "sections"
+        component.editable not in [nil, []] -> "editable"
+        component.select_row -> "select_row"
+        component.display not in @grid_displays -> "display #{inspect(component.display)}"
+        true -> nil
+      end
+
+    if conflict do
+      error(
+        module,
+        component,
+        "table #{inspect(Component.key(component))} declares bulk_selection :grid and #{conflict}: " <>
+          "its rows cannot be ticked in a dataGrid. Leave bulk_selection out to draw them as a list"
+      )
+    else
+      :ok
+    end
+  end
+
+  defp verify_grid(_component, _module), do: :ok
 
   defp verify_actions(component, target, module) do
     Enum.reduce_while(component.bulk_actions, :ok, fn name, :ok ->

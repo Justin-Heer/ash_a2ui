@@ -4,7 +4,7 @@
 #     MIX_ENV=test mix run priv/js/probe/record_bulk.exs
 
 alias AshA2ui.Info
-alias AshA2ui.Test.{BulkProject, LeaveRequest, LeaveRequestsUI}
+alias AshA2ui.Test.{BulkProject, LeaveRequest, LeaveRequestsGridUI, LeaveRequestsUI}
 
 Application.delete_env(:ash_a2ui, :catalog)
 
@@ -30,8 +30,10 @@ ids =
   |> Map.new(fn {%{id: id}, index} -> {id, "00000000-0000-4000-8000-00000000000#{index}"} end)
 
 opts = [authorize?: false, catalog: :admin_v1]
-state = Info.context_state_for(LeaveRequestsUI, %{"team" => team.id}, opts)
-messages = Info.build_surface(LeaveRequestsUI, opts ++ [context_state: state])
-json = String.replace(Jason.encode!(%{messages: messages}), Map.keys(ids), &ids[&1])
 
-File.write!("priv/js/probe/fixtures/bulk_list_admin_payload.json", json)
+for {name, ui} <- [{"list", LeaveRequestsUI}, {"grid", LeaveRequestsGridUI}] do
+  state = Info.context_state_for(ui, %{"team" => team.id}, opts)
+  messages = Info.build_surface(ui, opts ++ [context_state: state])
+  json = String.replace(Jason.encode!(%{messages: messages}), Map.keys(ids), &ids[&1])
+  File.write!("priv/js/probe/fixtures/bulk_#{name}_admin_payload.json", json)
+end
