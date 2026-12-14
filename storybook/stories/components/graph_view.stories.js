@@ -130,10 +130,15 @@ async function readable(cy, {lines = true} = {}) {
   const boxes = cy
     .nodes()
     .filter((each) => !each.isParent())
-    .map((each) => each.boundingBox({includeLabels: false, includeOverlays: false}));
-  for (const [index, a] of boxes.entries())
-    for (const b of boxes.slice(index + 1))
-      await expect(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1).toBe(true);
+    .map((each) => ({id: each.id(), ...each.boundingBox({includeLabels: false, includeOverlays: false})}));
+  // One check for all pairs: each `expect` in a story is a recorded step, and 61 nodes are 1830 pairs.
+  const meeting = boxes.flatMap((a, index) =>
+    boxes
+      .slice(index + 1)
+      .filter((b) => !(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1))
+      .map((b) => `${a.id} on ${b.id}`),
+  );
+  await expect(meeting).toEqual([]);
   // No line passes behind a node that is not one of its ends.
   for (const edge of cy.edges("[!contains]")) {
     const [a, b] = [edge.sourceEndpoint(), edge.targetEndpoint()];

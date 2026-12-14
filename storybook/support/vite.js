@@ -5,7 +5,7 @@
 // Storybook that runs them. The same rule keeps one copy of Lit in the page: with two, components register against
 // the other copy and draw nothing, with no error.
 
-import {existsSync, realpathSync} from "node:fs";
+import {createReadStream, existsSync, realpathSync} from "node:fs";
 import {dirname, join, sep} from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -30,9 +30,27 @@ export function resolveFromStorybook(root) {
   };
 }
 
+/**
+ * Serves the worker of pdf.js as the file it is. Vite would rewrite its 2 MB as a module of the app, with a source map
+ * of 5 MB. That takes seconds on a busy machine, once for each theme, and the server answers nothing else meanwhile.
+ */
+function pdfWorkerAsItIs(root) {
+  const file = join(realpathSync(root), "node_modules/pdfjs-dist/build/pdf.worker.mjs");
+  return {
+    name: "ash-a2ui:pdf-worker-as-it-is",
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (!request.url.endsWith("/pdfjs-dist/build/pdf.worker.mjs") || !existsSync(file)) return next();
+        response.setHeader("content-type", "text/javascript");
+        createReadStream(file).pipe(response);
+      });
+    },
+  };
+}
+
 /** Adds what stories over `priv/js` need to a Vite config. `root` is the running Storybook's directory. */
 export function shippedSources(config, root = join(PACKAGE_ROOT, "storybook")) {
-  config.plugins = [resolveFromStorybook(root), ...(config.plugins ?? [])];
+  config.plugins = [resolveFromStorybook(root), pdfWorkerAsItIs(root), ...(config.plugins ?? [])];
   config.resolve = {...config.resolve, dedupe: ["lit", "@a2ui/lit", "@a2ui/web_core", "@lit/context", "zod"]};
   config.server = {...config.server, fs: {...config.server?.fs, allow: [PACKAGE_ROOT, root]}};
   // Vite's minifier rewrites `light-dark()` for older browsers. Inside a custom property, which is where a theme uses
