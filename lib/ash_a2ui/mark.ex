@@ -68,6 +68,11 @@ defmodule AshA2ui.Mark do
   the reader may not see, and a `:none` that is computed from a field that they may
   not see. It is no mark, so a surface cannot declare it for every value.
 
+  A list in which such a mark is the exception may have it beside the title and not
+  round it: `mark_place :beside` on a `row_layout` (admin catalog 3.81). The outline
+  is then that of the sign alone, and the word is its name and its tooltip. A mark
+  that has no sign, `:admitted` and `:authorized`, has its word there.
+
   Where there is evidence for a value, declare `evidence` in place of `mark`
   (`AshA2ui.Evidence`). What it comes to decides the mark.
 
@@ -136,9 +141,15 @@ defmodule AshA2ui.Mark do
   @type words :: [{mark | Evidence.state(), String.t() | [yes: String.t(), no: String.t()]}]
 
   @typedoc "What is declared for the fields of a component, by channel and field."
-  @type sources :: %{{channel | :mark_words, atom} => source | Sign.declared() | words}
+  @type sources :: %{
+          {channel | :mark_words | :assurance_steps, atom} =>
+            source | Sign.declared() | words | [String.t()]
+        }
 
   @channels [:mark, :assurance, :disagreement, :meter, :claims, :sign]
+
+  # What a field declares to be said of two of them.
+  @words [:mark_words, :assurance_steps]
 
   # The marks that vouch for a value as much as a mark can.
   @settled [:admitted, :authorized]
@@ -187,7 +198,8 @@ defmodule AshA2ui.Mark do
   `row_layout` declares is of the field that is its title, and what a matrix
   declares of its cells is of its `cell_field` (`AshA2ui.Matrix.beside/1`).
   Evidence decides a mark, and is `{:evidence, name}`. The host's words for a mark are
-  under `{:mark_words, name}`, and are no channel.
+  under `{:mark_words, name}`, and the names of the steps of an assurance under
+  `{:assurance_steps, name}`. They are no channels.
   """
   @spec sources(%{atom => Field.t()}, [atom], AshA2ui.RowLayout.t() | Matrix.beside() | nil) ::
           sources
@@ -195,7 +207,7 @@ defmodule AshA2ui.Mark do
     titled = if layout, do: [{layout.title, layout}], else: []
 
     for {name, %{} = declares} <- Enum.map(names, &{&1, fields[&1]}) ++ titled,
-        channel <- [:mark_words | @channels],
+        channel <- @words ++ @channels,
         source = source(channel, declares),
         into: %{},
         do: {{channel, name}, source}
@@ -212,8 +224,8 @@ defmodule AshA2ui.Mark do
   defp source(:claims, declares), do: Map.get(declares, :claims)
   defp source(:sign, declares), do: Map.get(declares, :sign)
 
-  defp source(:mark_words, declares) do
-    with [] <- Map.get(declares, :mark_words, []), do: nil
+  defp source(words, declares) when words in @words do
+    with [] <- Map.get(declares, words, []), do: nil
   end
 
   defp source(channel, declares), do: Map.fetch!(declares, channel)
@@ -260,12 +272,12 @@ defmodule AshA2ui.Mark do
   @spec data(sources, struct, map, L10n.t(), (atom -> boolean), (term -> term)) ::
           %{String.t() => map}
   def data(sources, record, row, l10n, unread? \\ fn _field -> false end, write \\ & &1) do
-    {words, sources} = Map.split_with(sources, &match?({{:mark_words, _field}, _words}, &1))
+    {words, sources} = Map.split_with(sources, fn {{of, _field}, _source} -> of in @words end)
     {claims, sources} = Map.split_with(sources, &match?({{:claims, _field}, _source}, &1))
 
     beside =
       for {{:mark_words, field}, words} <- words,
-          reduce: beside(sources, record, row, l10n, unread?) do
+          reduce: beside(sources, words, record, row, l10n, unread?) do
         data ->
           said? = said?(sources[{:mark, field}], record)
           answer = data["_sign_#{field}"]["sign"]
@@ -284,7 +296,7 @@ defmodule AshA2ui.Mark do
     end)
   end
 
-  defp beside(sources, record, row, l10n, unread?) do
+  defp beside(sources, words, record, row, l10n, unread?) do
     Map.new(sources, fn {{channel, field}, source} ->
       key = to_string(field)
 
@@ -293,6 +305,12 @@ defmodule AshA2ui.Mark do
           match?(%{^field => %Ash.NotLoaded{}}, record) or unread?.(field)
 
       value = if channel == :meter, do: Map.get(record, field), else: row[key]
+
+      source =
+        if channel == :assurance,
+          do: {source, words[{:assurance_steps, field}] || []},
+          else: source
+
       {"_#{channel}_#{field}", of_value(channel, source, record, value, unseen?, l10n)}
     end)
   end
@@ -316,9 +334,15 @@ defmodule AshA2ui.Mark do
     Sign.wire(declared, answer, value in [nil, "", []], l10n)
   end
 
-  defp of_value(kind, {:calc, name}, record, _value, unseen?, l10n) do
+  defp of_value(:assurance, {{:calc, name}, names}, record, _value, unseen?, l10n),
+    do: gauge(:assurance, name, record, unseen?, l10n, names)
+
+  defp of_value(kind, {:calc, name}, record, _value, unseen?, l10n),
+    do: gauge(kind, name, record, unseen?, l10n, [])
+
+  defp gauge(kind, name, record, unseen?, l10n, names) do
     number = if not unseen? and not from_hidden?(record, name), do: Map.get(record, name)
-    Gauge.wire(kind, Gauge.normalize(kind, number), l10n)
+    Gauge.wire(kind, Gauge.normalize(kind, number), l10n, names)
   end
 
   @doc false

@@ -17,6 +17,8 @@
  * matrix (3.76, `AshA2ui.Sign`) the word is beside it, or the value that tells of the yes or the no,
  * or the host's own word for the mark, where that says which of the two it is.
  *
+ * The mark of a row's title may be beside it (3.81): the sign in its outline, with its word as its name and tooltip.
+ *
  * Hatching means unknown and nothing else. Two lines (3.70) mean that the sources disagree: something is known, and
  * it is not settled. A mark is flat and square, and has no hover and
  * no pointer, so that it is never taken for a button.
@@ -344,6 +346,33 @@ export function valueMarks({html, css, nothing}) {
       overflow-x: clip;
       text-overflow: ellipsis;
     }
+    /* 3.81: beside its value. It is read before it, and drawn after it. */
+    .am-marked {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--am-space-2xs) var(--am-space-xs);
+      max-width: 100%;
+      vertical-align: middle;
+    }
+    .am-marked-value {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .am-mark[data-beside] {
+      flex: none;
+      order: 1;
+      width: auto;
+      margin-block: 0;
+      padding-block: 1px;
+    }
+    /* The hatching is on both sides of a sign that has no value after it. */
+    .am-mark[data-beside][data-mark="unknown"] {
+      padding-inline: var(--mark-inline);
+    }
+    .am-mark[data-beside][data-mark="authorized"] {
+      padding-right: calc(var(--mark-notch) + 1px);
+    }
     /* 3.68: the sign of a value, in the ink of its mark, and so never red: a no refuses nothing. */
     .am-sign {
       display: inline-flex;
@@ -591,6 +620,26 @@ export function valueMarks({html, css, nothing}) {
     >`;
   };
 
+  /**
+   * 3.81: `content` with its mark beside it: the sign alone, in the mark's outline. Its word is its name and its tooltip,
+   * and is read before the value, as ever. A mark that is told by its outline alone has its word there, since a small
+   * empty box says nothing.
+   */
+  const renderMarkBeside = (entry, content, {signed = false, answer} = {}) => {
+    const glyph = glyphOf(entry, signed || Boolean(entry.sign));
+    const drawn = [
+      glyph ? svg(glyph) : nothing,
+      entry.sign ? html`<span class="am-sign" data-sign=${entry.sign}>${svg(SIGNS[entry.sign])}</span>` : nothing,
+    ];
+    return html`<span class="am-marked"
+      ><span class="am-mark" data-mark=${entry.mark} data-evidence=${entry.evidence ?? nothing} data-answer=${ANSWERS.includes(answer) ? answer : nothing} data-inline data-beside title=${entry.label}
+        ><span class="am-mark-chip"
+          ><span class="am-mark-name">${drawn}<span class=${glyph ? "sr-only" : "am-mark-word"}>${entry.label}</span></span></span
+        ></span
+      ><span class="sr-only">: </span><span class="am-marked-value">${content}</span></span
+    >`;
+  };
+
   const DRAWINGS = {
     assurance: (value) => [1, 2, 3, 4, 5].map((step) => html`<span class="am-tick" ?data-on=${step <= value}></span>`),
     disagreement: (value) =>
@@ -611,5 +660,5 @@ export function valueMarks({html, css, nothing}) {
           )}</span
         >`;
 
-  return {styles, renderMark, renderSign, renderSigned, renderSignedMark, renderGauged};
+  return {styles, renderMark, renderMarkBeside, renderSign, renderSigned, renderSignedMark, renderGauged};
 }

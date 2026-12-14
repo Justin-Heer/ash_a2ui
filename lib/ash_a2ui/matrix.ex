@@ -115,6 +115,10 @@ defmodule AshA2ui.Matrix do
   read there is no sign, and the cell is unknown as above: hatched, and never
   a "no".
 
+  `cell_sign_words yes: "Holds", no: "Does not hold"` gives the two words of the host's
+  own. They are the same in every cell, and neither can be the library's word for the
+  other, or for a cell that is not known.
+
   ## Rules
 
   Rules (`validate/2`, run at compile time by
@@ -131,7 +135,7 @@ defmodule AshA2ui.Matrix do
   import AshA2ui.Gettext
 
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.{Gauge, L10n, Mark, Masked, TypeMapper}
+  alias AshA2ui.{Gauge, L10n, Label, Mark, Masked, TypeMapper}
 
   @options [:row_field, :column_field, :cell_field]
 
@@ -152,7 +156,8 @@ defmodule AshA2ui.Matrix do
           row_field: atom,
           column_field: atom,
           cell_field: atom,
-          beside: [Mark.channel() | :receipt | :sign]
+          beside: [Mark.channel() | :receipt | :sign],
+          sign_words: [yes: String.t(), no: String.t()] | []
         }
 
   @typedoc "What a matrix declares of its cells, shaped as a row layout declares it of its title."
@@ -175,7 +180,8 @@ defmodule AshA2ui.Matrix do
       row_field: component.row_field,
       column_field: component.column_field,
       cell_field: component.cell_field,
-      beside: declared(component)
+      beside: declared(component),
+      sign_words: component.cell_sign_words
     }
   end
 
@@ -238,13 +244,16 @@ defmodule AshA2ui.Matrix do
          :ok <- validate_required(component),
          :ok <- validate_distinct(component),
          :ok <- validate_compatible(component),
-         :ok <- validate_fields(component, resource) do
+         :ok <- validate_fields(component, resource),
+         :ok <- validate_sign_words(component) do
       validate_sign(component, resource)
     end
   end
 
   def validate(component, _resource) do
-    case Enum.find(@options ++ Keyword.values(@beside) ++ [:cell_sign], &Map.get(component, &1)) do
+    options = @options ++ Keyword.values(@beside) ++ [:cell_sign, :cell_sign_words]
+
+    case Enum.find(options, &(Map.get(component, &1) not in [nil, []])) do
       nil -> :ok
       option -> {:error, option, "#{option} is only supported with display :matrix"}
     end
@@ -311,6 +320,29 @@ defmodule AshA2ui.Matrix do
           {:cont, :ok}
       end
     end)
+  end
+
+  defp validate_sign_words(%{cell_sign_words: []}), do: :ok
+
+  defp validate_sign_words(%{cell_sign: nil}),
+    do: {:error, :cell_sign_words, "cell_sign_words are the words of a cell_sign. Declare it"}
+
+  defp validate_sign_words(%{cell_sign_words: words}) do
+    said =
+      for {sign, word} when is_binary(word) <- words,
+          do: {sign, word |> String.trim() |> String.downcase()}
+
+    case Enum.sort(said) do
+      [no: no, yes: yes]
+      when no not in ["", "yes", "not known", yes] and yes not in ["", "no", "not known"] ->
+        :ok
+
+      _other ->
+        {:error, :cell_sign_words,
+         "cell_sign_words has a word for a yes and another for a no, as in " <>
+           ~s([yes: "Holds", no: "Does not hold"], and neither is the word for the other one ) <>
+           "or for what is not known, got: #{inspect(words)}"}
+    end
   end
 
   defp validate_sign(%{cell_sign: sign}, resource) when is_nil(sign) or is_nil(resource), do: :ok
@@ -445,7 +477,7 @@ defmodule AshA2ui.Matrix do
       |> Enum.uniq_by(&elem(&1, 0))
 
     records = Enum.group_by(rows, &List.to_tuple(&1["_place"]))
-    unknown = l10n |> unknown_cell(config.beside) |> Map.put(:partial?, partial?(query_state))
+    unknown = l10n |> unknown_cell(config) |> Map.put(:partial?, partial?(query_state))
 
     %{
       "columns" => [
@@ -542,11 +574,11 @@ defmodule AshA2ui.Matrix do
   defp sign(_value), do: nil
 
   # The cells that no one record fills, and the words of the others.
-  defp unknown_cell(l10n, beside) do
+  defp unknown_cell(l10n, config) do
     mark = Mark.wire(:unknown, l10n)
 
     nothing =
-      for kind <- beside,
+      for kind <- config.beside,
           kind not in [:mark, :sign],
           into: %{"mark" => mark, "recorded" => false} do
         {to_string(kind), if(kind == :receipt, do: [], else: Gauge.wire(kind, nil, l10n))}
@@ -554,12 +586,21 @@ defmodule AshA2ui.Matrix do
 
     %{
       mark: mark,
-      signs: %{"yes" => L10n.t(l10n, msg("Yes")), "no" => L10n.t(l10n, msg("No"))},
+      signs: sign_words(config, l10n),
       empty: L10n.t(l10n, msg("No value")),
       none: Map.put(nothing, "text", L10n.t(l10n, msg("Not known"))),
       several: Map.put(nothing, "text", L10n.t(l10n, msg("More than one record")))
     }
   end
+
+  @doc false
+  # The words of a yes and of a no in the reader's language, the host's where it has them.
+  @spec sign_words(config, L10n.t()) :: %{String.t() => String.t()}
+  def sign_words(%{sign_words: [_ | _] = words}, l10n),
+    do: Map.new(words, fn {sign, word} -> {to_string(sign), Label.translate(l10n, word)} end)
+
+  def sign_words(_config, l10n),
+    do: %{"yes" => L10n.t(l10n, msg("Yes")), "no" => L10n.t(l10n, msg("No"))}
 
   # The distinct values of `field` over `rows`, in read order, as
   # {key, display label}: the raw value of a rewritten choice (`_values`) is

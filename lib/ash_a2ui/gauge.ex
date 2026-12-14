@@ -18,6 +18,16 @@ defmodule AshA2ui.Gauge do
       (they are as far apart as they can be), an entropy or a share. It is drawn
       as a bar split in the middle, whose two arms grow with it.
 
+  `assurance_steps` names the five steps, and the last one passed is then said in place
+  of the word "Assurance", since that is what the number means:
+
+      field :rule do
+        assurance {:calc, :rule_assurance}
+        assurance_steps ["Read", "Parsed", "Property", "Proved", "Signed"]
+      end
+
+  "3 of 5: Property". A value that passed none of them is "Assurance: 0 of 5" as before.
+
   Neither is a mark (`AshA2ui.Mark`) and neither decides one. A value that
   passed every step is not a fact until somebody admits it.
 
@@ -33,6 +43,7 @@ defmodule AshA2ui.Gauge do
   import AshA2ui.Gettext, only: [msg: 1]
 
   alias AshA2ui.L10n
+  alias AshA2ui.Label
 
   @steps 5
 
@@ -52,16 +63,24 @@ defmodule AshA2ui.Gauge do
   def normalize(_kind, _value), do: nil
 
   @doc "A number, or that it is not known, in the reader's words."
-  @spec label(kind, number | nil, L10n.t()) :: String.t()
-  def label(kind, value, l10n \\ nil)
-  def label(:assurance, nil, l10n), do: L10n.t(l10n, msg("Assurance: not known"))
+  @spec label(kind, number | nil, L10n.t(), [String.t()]) :: String.t()
+  def label(kind, value, l10n \\ nil, names \\ [])
+  def label(:assurance, nil, l10n, _names), do: L10n.t(l10n, msg("Assurance: not known"))
 
-  def label(:assurance, value, l10n),
+  def label(:assurance, value, l10n, [_ | _] = names) when value > 0 do
+    L10n.t(l10n, msg("%{passed} of %{steps}: %{name}"),
+      passed: value,
+      steps: @steps,
+      name: Label.translate(l10n, Enum.at(names, value - 1))
+    )
+  end
+
+  def label(:assurance, value, l10n, _names),
     do: L10n.t(l10n, msg("Assurance: %{passed} of %{steps}"), passed: value, steps: @steps)
 
-  def label(:disagreement, nil, l10n), do: L10n.t(l10n, msg("Disagreement: not known"))
+  def label(:disagreement, nil, l10n, _names), do: L10n.t(l10n, msg("Disagreement: not known"))
 
-  def label(:disagreement, value, l10n),
+  def label(:disagreement, value, l10n, _names),
     do: L10n.t(l10n, msg("Disagreement: %{percent}%"), percent: percent(value))
 
   # "0%" is only said of none, and "100%" only of all.
@@ -70,6 +89,20 @@ defmodule AshA2ui.Gauge do
   defp percent(value), do: value |> Kernel.*(100) |> round() |> max(1) |> min(99)
 
   @doc false
-  @spec wire(kind, number | nil, L10n.t()) :: %{String.t() => number | String.t() | nil}
-  def wire(kind, value, l10n), do: %{"value" => value, "label" => label(kind, value, l10n)}
+  @spec wire(kind, number | nil, L10n.t(), [String.t()]) ::
+          %{String.t() => number | String.t() | nil}
+  def wire(kind, value, l10n, names \\ []),
+    do: %{"value" => value, "label" => label(kind, value, l10n, names)}
+
+  @doc false
+  # Why these cannot be the names of the steps of an assurance, or `nil`.
+  @spec names_problem([String.t()]) :: String.t() | nil
+  def names_problem(names) do
+    said = Enum.map(names, &String.trim/1)
+
+    if length(said) != @steps or "" in said or Enum.uniq(said) != said do
+      "`assurance_steps` are the names of its #{@steps} steps, one for each, got: " <>
+        inspect(names)
+    end
+  end
 end

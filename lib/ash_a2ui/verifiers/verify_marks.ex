@@ -31,6 +31,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       begin with,
     * a `sign` is of a boolean, its own or the one that it names, and not of a value
       that is edited in its place, whose answer is the record's until it is saved,
+    * `assurance_steps` are the names of the five steps of an `assurance`, and
+      `mark_place :beside` is for a title that has a mark.
     * `mark_words` are for marks, or states of evidence, that the field can have, are
       not the word of another mark, and have one for a yes and one for a no only
       where there is a `sign`.
@@ -42,7 +44,7 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
   use Spark.Dsl.Verifier
 
   alias Ash.Resource.Info, as: ResourceInfo
-  alias AshA2ui.{Column, Component, Evidence, Mark, Matrix}
+  alias AshA2ui.{Column, Component, Evidence, Gauge, Mark, Matrix}
   alias AshA2ui.Verifiers.DrawnFields
   alias Spark.Dsl.Verifier
   alias Spark.Error.DslError
@@ -102,8 +104,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
       message = sign_message(declares) ->
         {[:field, name, :sign], message}
 
-      message = words_message(declares) ->
-        {[:field, name, :mark_words], message}
+      problem = words_problem(name, declares) ->
+        problem
 
       true ->
         nil
@@ -161,6 +163,24 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
         nil
     end
   end
+
+  defp words_problem(name, declares) do
+    Enum.find_value(
+      [mark_words: &words_message/1, assurance_steps: &steps_message/1],
+      fn {option, message_of} ->
+        with message when is_binary(message) <- message_of.(declares),
+             do: {[:field, name, option], message}
+      end
+    )
+  end
+
+  defp steps_message(%{assurance_steps: []}), do: nil
+
+  defp steps_message(%{assurance: nil}),
+    do:
+      "`assurance_steps` are the names of the steps of an `assurance`, which it does not declare"
+
+  defp steps_message(%{assurance_steps: names}), do: Gauge.names_problem(names)
 
   defp words_message(%{mark_words: []}), do: nil
 
@@ -233,7 +253,8 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     cond do
       both?(layout) -> {path, @both}
       problem = twice(path, layout, title, fields[title]) -> problem
-      layout.gauges == :foot -> no_gauge(path, layout, fields[title])
+      problem = layout.gauges == :foot && no_gauge(path, layout, fields[title]) -> problem
+      layout.mark_place == :beside -> no_mark(path, layout, fields[title])
       true -> nil
     end
   end
@@ -251,6 +272,13 @@ defmodule AshA2ui.Verifiers.VerifyMarks do
     if not Enum.any?(declared, &(&1 in [:assurance, :disagreement])) do
       {path ++ [:gauges], "its title has no `assurance` and no `disagreement` to draw there"}
     end
+  end
+
+  defp no_mark(path, layout, field) do
+    declared = options(layout) ++ if(field, do: options(field), else: [])
+
+    if not Enum.any?(declared, &(&1 in [:mark, :evidence])),
+      do: {path ++ [:mark_place], "its title has no `mark` and no `evidence` to draw there"}
   end
 
   defp twice(_path, _layout, _title, nil), do: nil
