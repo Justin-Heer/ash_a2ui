@@ -26,17 +26,15 @@ export const HeadingInAColumn = {
         id: "split",
         component: "splitView",
         columns: [
-          {name: "open", label: "Open", size: "half", childIds: ["gate", "open"]},
+          {name: "open", label: "Open", size: "half", childIds: ["open"]},
           {name: "paid", label: "Paid", size: "half", purpose: "evidence", childIds: ["paid"]},
         ],
-        children: ["gate", "open", "paid"],
+        children: ["open", "paid"],
       },
-      basic("gate", "List", {children: {componentId: "gate_body", path: "/_shown"}}),
-      basic("gate_body", "Column", {children: []}),
       grid("open", {heading: "Open", description: "What waits for a decision."}),
       grid("paid", {heading: "Paid"}),
     ],
-    {_shown: [], records_over: rows("INV-1"), records_open: rows("INV-2", "INV-3"), records_paid: rows("INV-4")},
+    {records_over: rows("INV-1"), records_open: rows("INV-2", "INV-3"), records_paid: rows("INV-4")},
   ),
   play: async ({canvasElement}) => {
     const surface = await drawn(canvasElement);
@@ -44,8 +42,6 @@ export const HeadingInAColumn = {
     const edges = all(surface, ".grid-card").map((card) => getComputedStyle(card).borderTopWidth);
     expect(new Set(edges).size, `one frame for all: ${edges}`).toBe(1);
     expect(edges[0]).not.toBe("0px");
-    const [, open, paid] = all(surface, ".grid-card").map((card) => card.getBoundingClientRect().top);
-    expect(open, "a part that has left its column leaves no gap over the next").toBe(paid);
   },
 };
 
@@ -71,5 +67,35 @@ export const WithoutAPart = {
     await waitFor(() => expect(all(surface, ".grid-card")).toHaveLength(1));
     const body = all(surface, ".page-body")[0].getBoundingClientRect();
     expect(all(surface, ".grid-card")[0].getBoundingClientRect().top - body.top, "no gap is left").toBeLessThan(2);
+  },
+};
+
+/** The same in a column: what is under it starts as high as the column beside it. */
+export const WithoutAPartInAColumn = {
+  ...page(
+    [
+      {id: "root", component: "entityPage", title: "Invoices", children: ["split"]},
+      {
+        id: "split",
+        component: "splitView",
+        columns: [
+          {name: "open", label: "Open", size: "half", childIds: ["gate", "open"]},
+          {name: "paid", label: "Paid", size: "half", childIds: ["paid"]},
+        ],
+        children: ["gate", "open", "paid"],
+      },
+      basic("gate", "List", {children: {componentId: "gate_body", path: "/_shown"}}),
+      basic("gate_body", "Column", {children: []}),
+      grid("open"),
+      grid("paid"),
+    ],
+    {_shown: [], records_open: rows("INV-2", "INV-3"), records_paid: rows("INV-4")},
+  ),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await waitFor(() => expect(all(surface, "ash-admin-data-grid")).toHaveLength(2));
+    const [open, paid] = all(surface, "ash-admin-data-grid").map((each) => each.getBoundingClientRect());
+    expect(open.height).toBeGreaterThan(0);
+    expect(open.top, "no gap is left").toBe(paid.top);
   },
 };
