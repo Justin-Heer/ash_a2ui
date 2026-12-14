@@ -216,6 +216,21 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
                view |> element("#shell-item-0") |> render_click()
     end
 
+    test "an entry with an action runs it in the host, and the shell closes" do
+      tour = %{
+        "id" => "show_planning",
+        "title" => "Show me: plan a week",
+        "action" => %{"name" => "tour", "params" => %{"guide" => "plan_week"}}
+      }
+
+      view = page(@surfaces, %{title: "How do I…", surfaces: [tour]})
+      render_hook(shell(view), "shell:open", %{"mode" => "palette"})
+      view |> element("#shell-item-1", "Show me: plan a week") |> render_click()
+
+      assert_receive {:invoked, {:action, "tour", %{"guide" => "plan_week"}}}
+      refute has_element?(view, "#shell-dialog")
+    end
+
     test "with nothing here, there is no here group, not an empty one" do
       for here <- [nil, %{title: "How do I…", surfaces: []}] do
         view = page(@surfaces, here)
