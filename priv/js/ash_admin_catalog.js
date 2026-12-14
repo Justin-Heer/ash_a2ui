@@ -29,7 +29,7 @@
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
  *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber,
  *   receiptDrawer, logTail, worldPicker, treeView, diffView, graphView,
- *   matrixGrid
+ *   matrixGrid, chosenRecord
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -191,6 +191,8 @@ import {meterEntry, valueMeter} from "./ash_admin_meter.js";
 import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
 // 3.73: the acts pinned to the bottom of a page.
 import {definePinnedActsElement} from "./ash_admin_pinned_acts.js";
+// 3.85: a detail card while its context has no record.
+import {defineChosenRecordElement} from "./ash_admin_chosen_record.js";
 // 3.78: the keys of acts, and the sheet that lists them.
 import {defineShortcutSheetElement, keyHolders, keyOf, press, shownKey} from "./ash_admin_keys.js";
 // 3.74: why an act cannot be done now.
@@ -650,7 +652,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.84.0";
+export const ADMIN_CATALOG_VERSION = "3.85.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -762,6 +764,7 @@ const TAGS = {
   fileUpload: "ash-admin-file-upload",
   stepBar: "ash-admin-step-bar",
   pinnedActs: "ash-admin-pinned-acts",
+  chosenRecord: "ash-admin-chosen-record",
   shortcutSheet: "ash-admin-shortcut-sheet",
 };
 
@@ -1397,6 +1400,17 @@ export function buildSchemas(basicCatalog = null) {
       previous: RecordAny.optional(),
       separator: Str.optional(),
       actions: ArrayOf(RecordAny),
+      weight: Num.optional(),
+    }),
+
+    // 3.85: a detail card's fields, or one line while its context has no
+    // record. `record`, `chosen` and `name` are bound.
+    chosenRecord: EmptyObject.extend({
+      record: DynamicValueSchema.nullable().optional(),
+      chosen: DynamicValueSchema.nullable().optional(),
+      name: DynamicValueSchema.nullable().optional(),
+      child: Str,
+      strings: RecordAny,
       weight: Num.optional(),
     }),
 
@@ -2290,6 +2304,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     styles: [shared, buttons],
     str,
     renderActionButton,
+  });
+  defineChosenRecordElement({
+    A2uiLitElement,
+    A2uiController,
+    api: adminApis.chosenRecord,
+    tag: TAGS.chosenRecord,
+    lit,
+    shared,
+    str,
   });
   definePinnedActsElement({
     A2uiLitElement,
@@ -6016,14 +6039,18 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
        * Table contract: when a dispatched row action's row leaves the grid
        * (the outcome's refresh dropped it), focus moves to the next row's
        * primary control, else the previous row's, else the grid's first
-       * control. Evaluated once, from the action's settle.
+       * control. Evaluated once, from the action's settle. While the row is
+       * still there, the button that was pressed has the focus again.
        */
       handoffFocus(handoff) {
         const rows = this.controller?.props?.rows || [];
         const index = rows.findIndex(
           (row, rowIndex) => this.rowIdentity(row, rowIndex) === handoff.identity,
         );
-        if (index !== -1) return;
+        if (index !== -1) {
+          this.focusAgain(handoff.pressed);
+          return;
+        }
         const fallback = Math.min(handoff.index, rows.length - 1);
         if (fallback >= 0) {
           this._amRoving = null;
@@ -6041,6 +6068,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         });
       }
 
+      /** Focuses `pressed` again, which lost the focus when it was disabled for its action, unless the focus is elsewhere by now. */
+      focusAgain(pressed) {
+        if (!pressed) return;
+        this.requestUpdate();
+        this.updateComplete?.then?.(() => {
+          const active = document.activeElement;
+          if (pressed.isConnected && (!active || active === document.body)) pressed.focus();
+        });
+      }
 
       /** `place` tells the buttons of a row's card from those of its table row: the grid draws both, and shows one. */
       /** 3.78: what presses the act whose key is `letter`, on the row that the focus is in, or null. */
@@ -6381,7 +6417,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const index = rows.findIndex(
           (row, rowIndex) => this.rowIdentity(row, rowIndex) === rowIdentity,
         );
-        this._amHandoffFrom = {identity: rowIdentity, index};
+        this._amHandoffFrom = {identity: rowIdentity, index, pressed: focusedIn(this)};
         this._amBusyRowAction = {row: rowIdentity, label: str(action?.label)};
         markActionBusy(this);
         this.requestUpdate();

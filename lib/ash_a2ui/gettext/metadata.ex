@@ -297,8 +297,11 @@ defmodule AshA2ui.Gettext.Metadata do
         text <- AshA2ui.ReviewSummary.texts(summary),
         do: Label.translate(view.l10n, text)
 
-    # Only the admin catalog shows the placeholder, so the basic encoder run
-    # above never translates it.
+    # Only the admin catalog shows the words for no record and the placeholder,
+    # so the basic encoder run above never translates them.
+    with text when is_binary(text) <- detail.component.no_record_text,
+         do: Label.translate(view.l10n, text)
+
     for name <- detail.fields,
         %{empty_text: text} when is_binary(text) <- [view.fields[name]],
         do: Label.translate(view.l10n, text)

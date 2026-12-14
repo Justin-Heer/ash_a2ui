@@ -5340,6 +5340,19 @@ defmodule AshA2ui do
         `hideWhenEmpty`); the basic catalog shows the row.
         """
       ],
+      no_record_text: [
+        type: {:or, [{:literal, :default}, :string]},
+        doc: """
+        `:detail` components only: what the card says in place of its fields
+        while its context has no record ("Choose a delivery to see it here."),
+        translated in the metadata domain. `:default` is the library's own
+        "Nothing is chosen." The card keeps its heading, opens when a record
+        is chosen, and a screen reader hears which. Without it the card draws
+        every field with its empty value. A record whose fields are empty is
+        drawn as before. Not with `alert` or `visible`. Admin catalog 3.85;
+        the basic catalog draws the fields.
+        """
+      ],
       context: [
         type: :atom,
         doc: """
