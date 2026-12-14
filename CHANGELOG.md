@@ -19,6 +19,90 @@ Requires Elixir 1.20 or later.
 - A part that has left the page (`hide_when_empty`) left the gap behind that it had, in a page and in a column.
 - In dense rows the double outlines of two contradicting values, one over the other, met and looked like one.
 
+### Fixed: a row of buttons does not run off a phone
+
+- A `Row` of the basic catalog that does not fit on its line goes on in another: the buttons of a card, of a row in a list
+  with bulk actions and of a board's card, and the filters over a table. They made the page wider than the screen. In both
+  catalogs; the payload is the same.
+- So does one in a column of a split view, where any word may break. It fitted there by breaking the words of its buttons
+  ("Export CSV" in four lines). A word is broken only where it is longer than its line.
+- A `Row` that fits is drawn as before, as are the lanes of a board, which scroll in a frame of their own.
+- A host that wrapped `ash-a2ui-row` with its own CSS can delete that.
+
+### Fixed: the button of a row keeps the focus
+
+- A row's button is disabled while its action runs, and a browser takes the focus from a disabled button. When the row was
+  still there afterwards, the focus was on the page, and the next press of Tab began at its top. The button has it again,
+  unless the reader has gone elsewhere.
+
+### Added: a calculation can name the chosen record
+
+[ADR 0052](docs/adr/0052-a-chosen-record-is-said-by-a-name.md).
+
+- `record_name :display_name` on a `context` is what a card with `no_record_text` says when a record is chosen. It is a
+  public attribute, calculation or aggregate, read as the viewer with the chosen record only.
+- Fixed: without an `option_label`, or with an empty one, the card said the record's id. It says "What is chosen is
+  shown.".
+- Fixed: where several cards are of one record, each of them said it. The first that is in view does.
+- Fixed: a context or a select whose option label a field policy hides could not be read at all. Its options are drawn as
+  those without a label are.
+
+### Added: a detail card says that no record is chosen
+
+Admin catalog 3.85 (`chosenRecord`, [ADR 0051](docs/adr/0051-a-card-without-a-record-says-so.md)).
+
+- `no_record_text "Choose a visit to see it here."` on a `:detail` component keeps the card's heading with that one line
+  while its context has no record, where every label was drawn with a dash. `:default` is "Nothing is chosen.". When what
+  is chosen could not be read, the line says that.
+- The card opens when a record is chosen. A screen reader hears which one, and the focus stays where it was.
+- Without the option, for a record whose fields are empty and in the basic catalog, nothing changes.
+
+### Added: the shell's launcher finds records
+
+- With `AshA2ui.Shell.Host.search_opts/1` beside `searchable/1`, `ctrl+k` lists the records that a typed reference names
+  under the surfaces, each with its label, its surface and the field that matched. Choosing one gives the host
+  `{:open_surface, entry, {:record, id}}`. A host without `search_opts/1` has the launcher it had.
+- The read is outside the page's process and after a pause in typing. Enter before the answer opens the record, if the
+  answer is one. At most 5 records of a surface and 8 in all are listed, and the launcher says when there are more.
+- "No record found." and "Could not search Contracts." are different lines, read out as they come. The second has a
+  button that looks again. ADR 0050.
+- An entry of `AshA2ui.Shell.Search` may have a `label`, the attribute or calculation that names a record, and a `title`.
+  A hit has a `label`.
+- `AshA2ui.Shell.Component` takes `locale`, `gettext_backend` and `gettext_fn` for its own words: headings, hints, the
+  words for no match and what it says of records. `AshA2ui.Shell.route/3`, `items/4` and `describe/2` take the translator.
+
+### Fixed: the shell's list for a screen reader
+
+- A shell that lists nothing is no longer an empty list of options to a screen reader, and the words beside the label of
+  the highlighted row have the contrast of the label.
+
+### Fixed: a composed spec can name a field that ends in `?`
+
+- `AshA2ui.Dynamic` refused `"blind?"` in `fields`, `filters`, `sortable` and wherever else a spec names a field or an
+  action, so that a list composed at runtime had to leave such a column out. The name is compared with the names the
+  resource has, and never becomes an atom of its own. A spec cannot give its own parts such a name.
+  `AshA2ui.Dynamic.spec_schema/2` and `to_dsl_source/2` know it too.
+
+### Fixed: what a list with bulk actions leaves out on an admin surface
+
+Such a list is drawn with basic components, and not as a `dataGrid`.
+
+- Its `footer_note` and `footer_link` are drawn under its rows, as are those of a matrix, a timeline and an editable
+  table. They were left out. A board and a list in groups still have none.
+- A moment or a day reads "Mar 2, 2026, 9:30 AM", as in a `dataGrid`, and not `2026-03-02T09:30:00Z`. The payload has the
+  value as before. `@metadata` on its `Text` says how to write it, so an older script draws it as it did.
+- The buttons over it wrap, in both catalogs, where they ran off a narrow screen.
+
+### Fixed: an Elixir term where its value should be
+
+- A case-insensitive string of a record opened by its address (`AshA2ui.Info.detail_value/5`) was drawn as
+  `#Ash.CiString<"…">`, and any other struct as its inspected term there, in forms, in exports and in the results of
+  actions. `AshA2ui.WireValue` now says in one place what is sent for a value, for these and for rows: the text its type
+  has for a reader (`String.Chars`), else its `Jason.Encoder`, else "Not shown".
+- In rows a struct that has both was the JSON of its encoder and is now its text, and one that has neither, and a tuple,
+  read "unsupported type: …" and now read "Not shown".
+- A link whose label has no text, or may not be read, reads as one without a label.
+
 ### Fixed: what is pressed after the page was read
 
 - A preview (`AshA2ui.Effects`) that took long held up the LiveView, so that the act could be confirmed without it but
@@ -26,6 +110,77 @@ Requires Elixir 1.20 or later.
 - An act with a rule (`AshA2ui.Refusal`) that is refused when it is pressed, or whose record is gone, is answered with
   the rows and the chosen record as they are now. The button went on to look available.
 - `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
+
+### Added: an entry of the shell that runs an action of the host
+
+- A `SurfaceEntry` with an `"action"` (`%{"name" => "tour", "params" => %{...}}`) is listed and named in a line as any other
+  entry, and choosing it calls the host's `invoke/3` with `{:action, name, params}`. It opens no surface. A host that put
+  the action in the `"id"` and took it apart again need not do that any more. An entry without the key is as it was.
+
+### Added: why a measure is not known, and evidence that needs no mark
+
+- `disagreement_empty_text {:calc, :why_no_split}` and `assurance_empty_text` on a `field` read from the record why it has
+  no such number: "Disagreement: not known. No candidates yet". "Not known" stays in front and the drawing is hatched, so
+  that no reason is taken for a number. Where the record says nothing, or the reader may not see the number or why there is
+  none, it is as before.
+- The calculation of an `evidence` can return `:none`, as that of a `mark` can, for a field, a title and the cells of a
+  matrix. Before, it was drawn as unknown, as any word that is no state. `nil` stays unknown, and is what to return where
+  there is no evidence.
+- The admin catalog is as it was. ADR 0048.
+
+### Added: the rows of a grid are ticked for its bulk actions (admin catalog 3.84.0)
+
+- `bulk_selection :grid` on a table with `bulk_actions` draws it as the `dataGrid` that it would be without them, with a
+  checkbox at the start of each row: its columns on a wide screen, its cards on a narrow one, its sorting, its `display`
+  and its footer. Each checkbox is named after its row.
+- The buttons over the rows are the same components, and send the same calls. A tick is kept at the row, as in the list, so
+  it goes with the rows when others are read, and the server reads the ticked records again as it did.
+- It is an option. Without it such a table is the list that it was, as it is on the basic catalog. ADR 0049.
+
+### Added: a matrix without the heading in its corner (admin catalog 3.83.0)
+
+- `hide_label true` on the `field` that is the `row_field` of a matrix leaves the heading over the headings of its rows
+  undrawn. It is still the name of that column for a screen reader. Before, such a matrix drew it. It is for a matrix that
+  has something beside its cells. The basic catalog, and one that has nothing beside them, draw it as before.
+
+### Added: what a record says of a value that it does not have (admin catalog 3.82.0)
+
+- `empty_text {:calc, :why_no_visit}` on a `field` reads the words from the record, so that a value that does not apply
+  ("Does not apply") is told from one that is missing. They are drawn on cards, in rows and in the cells of a table.
+  Where the record says nothing, or the reader may not see why, the value is drawn as missing. A literal `empty_text` is
+  as it was.
+
+### Fixed: a list in an export, and `a` in a compact list
+
+- A list or a map in a cell of a CSV export is its JSON (`["gas","power"]`). It was an inspected Elixir term.
+- `a` on a row of a compact list opens "More actions" where the row has two actions, one of which is in that menu. It
+  did nothing, as in a wide list, where both are buttons.
+
+### Added: a mark beside a title, and the host's words for steps and signs (admin catalog 3.81.0)
+
+- `mark_place :beside` on a `row_layout` draws the title's mark beside it, as its sign in its outline. The word is its
+  name and its tooltip, and is written where the mark has no sign. The default, `:round`, is as it was.
+- `assurance_steps ["Read", "Parsed", "Property", "Proved", "Signed"]` on a `field` names the step that its value passed:
+  "3 of 5: Property".
+- `cell_sign_words yes: "Holds", no: "Does not hold"` gives the signs of a matrix words of the host's own.
+- ADR 0047.
+
+### Added: tokens for an icon alone, for each mark and for a matrix (admin catalog 3.80.0)
+
+- `--ash-admin-button-icon-background`, `-icon-border`, `-icon-shadow` and `-icon-press-transform`: a button that is an
+  icon alone can be flat while the other buttons are raised. Its size and its ring of focus stay.
+- `--ash-admin-mark-<mark>-ink` and `-ground`: one mark, such as `stale`, also where no evidence decides it.
+- `--ash-admin-matrix-line-width`, `-line-color`, `-cell-height`, `-row-width` and `-column-width`.
+- Where a theme sets a no apart from a yes, the marks under a matrix have that of a no as well.
+- Without a token nothing is drawn differently.
+
+### Added: a table that could not be read (admin catalog 3.79.0)
+
+- `read_errors: :show` on `AshA2ui.LiveRenderer`, and as an option of `AshA2ui.Info.build_surface/2`,
+  `AshA2ui.Info.build_data_model/2` and `AshA2ui.ActionHandler.handle/3`: a table whose read fails, or takes too long,
+  says that it could not be read, and the rest of the page stays. It has none of the records it had before, counts
+  nothing and has no words for no records. A refusal and an invalid request fail the whole as they did. The default,
+  `:raise`, changes nothing. See `AshA2ui.ReadErrors` and ADR 0046.
 
 ### Added: the keys of acts, and the arrows in every matrix (admin catalog 3.78.0)
 

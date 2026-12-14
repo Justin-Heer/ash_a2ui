@@ -65,6 +65,7 @@ export const Marks = story(RESULTS, {
     expect(cellsOf(surface).map(textOf)[4]).toBe("Unknown : Not known");
     // A heading for each column and each row, and nothing to press.
     expect(part(surface, "thead th[scope=col]").map(textOf)).toEqual(CANDIDATES);
+    for (const {firstElementChild} of part(surface, "thead th")) expect(firstElementChild.getBoundingClientRect().height, "it is drawn").toBeGreaterThan(10);
     expect(part(surface, "tbody th[scope=row]").map(textOf)).toEqual(["Dosage check", "Allergy flag", "Triage note"]);
     expect(part(surface, "button")).toEqual([]);
     const [table] = part(surface, "table");
@@ -143,7 +144,7 @@ const signs = (surface) =>
     if (mark) expect(mark.getBoundingClientRect().right - sign.getBoundingClientRect().right, "it is beside the notch").toBeGreaterThanOrEqual(11);
     return sign.dataset.sign;
   });
-const legends = (surface) => part(surface, ".legend").map((list) => [...list.children].map((item) => textOf(item).replace(/ ?: ?$/, "")));
+const legends = (surface) => part(surface, ".legend").map((list) => [...list.children].filter((item) => item.checkVisibility()).map((item) => textOf(item).replace(/ ?: ?$/, "")));
 /** The columns of signs are as wide as each other. */
 const even = (surface) => {
   const widths = part(surface, "tbody tr:first-child td").map((element) => element.offsetWidth);
@@ -186,7 +187,12 @@ export const SignsMarked = story(
       expect(signs(surface)).toEqual(KINDS.flatMap(() => ["yes", "no", null]));
       expect(marks(surface)).toEqual(KINDS.flatMap((mark) => [mark, mark, "unknown"]));
       expect(said(surface)).toEqual(KINDS.flatMap((mark) => [`${WORDS[mark]} : Yes`, `${WORDS[mark]} : No`, "Unknown : Not known"]));
-      expect(legends(surface)).toEqual([["Yes", "No"], ["Proposed", "Unknown", "Observed", "Admitted", "Authorized", "Conflicting", "Stale"]]);
+      const [words, names] = legends(surface);
+      expect(words).toEqual(["Yes", "No"]);
+      // A no is there beside a yes only where the theme draws it another way.
+      expect(names.filter((name, index) => name !== names[index - 1])).toEqual(["Proposed", "Unknown", "Observed", "Admitted", "Authorized", "Conflicting", "Stale"]);
+      const apart = ["ink", "ground"].some((name) => getComputedStyle(surface).getPropertyValue(`--ash-admin-mark-no-${name}`) !== "");
+      expect(names.length).toBe(apart ? 14 : 7);
     },
   },
 );
@@ -343,6 +349,45 @@ export const Arrows = story(wide(12, 8), {
   },
 });
 
+/**
+ * 3.83: what the rows are is plain, and the heading over them is not drawn. It is read as before, the other headings are
+ * drawn, and the headings of the rows are as wide as they were.
+ */
+const withoutCorner = (story, parameters = {}) => ({
+  ...story,
+  args: {...story.args, hideCorner: true},
+  parameters: {...story.parameters, ...parameters},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const [corner, ...others] = part(surface, "thead th");
+    expect(textOf(corner)).toBe("Case");
+    expect([corner.scope, corner.checkVisibility()]).toEqual(["col", true]);
+    const {width, height} = corner.firstElementChild.getBoundingClientRect();
+    expect([width, height], "it is for a screen reader").toEqual([1, 1]);
+    for (const heading of others) expect(heading.firstElementChild.getBoundingClientRect().height, textOf(heading)).toBeGreaterThan(10);
+    // Nothing scrolls under the corner, and it stays as wide as the headings of the rows.
+    expect(corner.offsetWidth).toBe(part(surface, "tbody th")[0].offsetWidth);
+    expect([getComputedStyle(corner).position, getComputedStyle(corner).backgroundColor]).toEqual(["sticky", getComputedStyle(others[0] ?? corner).backgroundColor]);
+  },
+});
+export const CornerNotDrawn = withoutCorner(Marks);
+export const CornerNotDrawnNarrow = withoutCorner(Receipts, {width: 360});
+/** One whose rows the reader may not see says so in their headings, and one of no rows draws nothing. */
+export const CornerNotDrawnHidden = withoutCorner(
+  story({
+    columns: CANDIDATES.map(head),
+    rows: [{cells: [{text: "Hidden", recorded: false}, unfilled(), unfilled(), unfilled()]}, {cells: [{text: "Not known", recorded: false}, unfilled(), unfilled(), unfilled()]}],
+  }),
+);
+export const CornerNotDrawnEmpty = story(grid(CANDIDATES, []), {
+  args: {hideCorner: true},
+  play: async ({canvasElement}) => {
+    const surface = canvasElement.querySelector("a2ui-surface");
+    await waitFor(() => expect(part(surface, "ash-admin-matrix-grid").length).toBe(1));
+    expect(part(surface, "table")).toEqual([]);
+  },
+});
+
 /** A matrix of no columns has no cell to be in, and what scrolls is the tab stop. */
 export const NoColumns = story(grid(["Case"], [["Dosage check"], ["Allergy flag"]]), {
   play: async ({canvasElement}) => {
@@ -488,8 +533,94 @@ export const ThemedAnswers = {
       const no = mark.dataset.sign === "no";
       expect(getComputedStyle(mark.querySelector(".am-sign") ?? mark).color).toMatch(no ? /^rgb\((120, 30, 90|250, 190, 225)\)$/ : /^(?!rgb\((120, 30, 90|250, 190, 225)\))/);
     }
+    // What is under the matrix has the mark of a no as it is drawn in it, with the cross.
+    expect(part(surface, ".legend-no").length).toBe(KINDS.length);
+    for (const item of part(surface, ".legend-no")) {
+      const drawnThere = item.querySelector(".am-mark");
+      const [inCell] = part(surface, `td .am-mark[data-sign="no"][data-mark="${drawnThere.dataset.mark}"]`);
+      const look = (mark) => [mark.dataset.mark, getComputedStyle(mark).backgroundColor, getComputedStyle(mark.querySelector(".am-mark-name") ?? mark).color];
+      if (inCell.querySelector(".am-mark-name")) expect(look(drawnThere)).toEqual(look(inCell));
+      expect(drawnThere.querySelector('[data-sign="no"]')).not.toBeNull();
+    }
     // How each is known is drawn as it is without the theme.
     expect(marks(surface)).toEqual(KINDS.flatMap((mark) => [mark, mark, "unknown"]));
+  },
+};
+
+const SIZES = {
+  "--ash-admin-matrix-line-width": "0px",
+  "--ash-admin-matrix-cell-height": "2rem",
+  "--ash-admin-matrix-row-width": "20rem",
+  "--ash-admin-matrix-column-width": "4rem",
+  "--ash-admin-mark-span": "100%",
+  "--ash-admin-matrix-cell-align": "center",
+  "--ash-admin-matrix-header-align": "center",
+};
+const set = (story, tokens) => ({
+  ...story,
+  render: (args, context) => {
+    const host = meta.render(args, context);
+    for (const [name, value] of Object.entries(tokens)) host.style.setProperty(name, value);
+    return host;
+  },
+});
+const ANSWERED = story(
+  grid(
+    ["Rule", "1019", "1024", "1031", "1038"],
+    [
+      ["Certificate names the site", signed("yes", marked("admitted")), signed("no", marked("admitted")), signed("no", marked("authorized")), unfilled()],
+      ["Certificate valid for thirty days or more", signed("no", marked("proposed")), signed("yes", marked("admitted")), unfilled(), signed("yes", marked("conflicting"))],
+    ],
+  ),
+  {args: {beside: ["mark", "sign"]}},
+);
+/** How many lines the words of `element` take. */
+const linesOf = (element) => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return new Set([...range.getClientRects()].map(({top}) => Math.round(top))).size;
+};
+/** 3.80: a theme takes the lines away, makes the cells higher and the columns as wide as each other. */
+export const ThemedSizes = {
+  ...set(ANSWERED, SIZES),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    for (const element of [...part(surface, "th, td"), ...part(surface, ".region")]) {
+      const {borderInlineEndWidth, borderBlockEndWidth} = getComputedStyle(element);
+      expect([borderInlineEndWidth, borderBlockEndWidth]).toEqual(["0px", "0px"]);
+    }
+    // A column that has room for the widest mark of the theme is as wide as any other, whatever the sign.
+    const widths = () => part(surface, "td").map((element) => element.getBoundingClientRect().width);
+    surface.parentElement.style.setProperty("--ash-admin-matrix-column-width", `${Math.max(...widths())}px`);
+    expect(Math.max(...widths()) - Math.min(...widths()), "whatever the sign").toBeLessThanOrEqual(1);
+    for (const mark of part(surface, "td .am-mark")) {
+      const [box, inner] = [mark.getBoundingClientRect(), (mark.querySelector(".am-mark-glyph") ?? mark).getBoundingClientRect()];
+      expect(box.height).toBeGreaterThanOrEqual(32);
+      expect(Math.abs(box.top + box.height / 2 - inner.top - inner.height / 2), "in the middle").toBeLessThanOrEqual(1.5);
+    }
+    for (const heading of part(surface, "tbody th")) {
+      expect(heading.getBoundingClientRect().width).toBeGreaterThanOrEqual(320);
+      expect(linesOf(heading.querySelector(".words")), "on one line").toBe(1);
+    }
+  },
+};
+/** In a narrow place the headings of the rows leave room for the cells. */
+export const ThemedSizesNarrow = {
+  ...set(ANSWERED, SIZES),
+  parameters: {...ANSWERED.parameters, width: 360},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    for (const heading of part(surface, "tbody th")) expect(heading.getBoundingClientRect().width).toBeLessThanOrEqual(140);
+  },
+};
+/** The lines have a colour and a width of their own, and the headings of the rows take what is left. */
+export const ThemedLines = {
+  ...set(ANSWERED, {"--ash-admin-matrix-line-width": "2px", "--ash-admin-matrix-line-color": "rgb(0, 120, 110)", "--ash-admin-matrix-column-width": "4rem"}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const {borderInlineEndWidth, borderInlineEndColor} = getComputedStyle(part(surface, "td")[0]);
+    expect([borderInlineEndWidth, borderInlineEndColor]).toEqual(["2px", "rgb(0, 120, 110)"]);
+    expect(part(surface, "tbody th")[0].getBoundingClientRect().width).toBeGreaterThan(part(surface, "td")[0].getBoundingClientRect().width * 2);
   },
 };
 

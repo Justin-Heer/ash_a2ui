@@ -23,10 +23,16 @@
  * columns are even. The word is the cell's name and tooltip, and is under the table beside its
  * sign, apart from the marks: the one is what the value is, the other how it is known.
  *
+ * The heading over the headings of the rows may be left undrawn (3.83, `hideCorner`), where what they are is plain. A
+ * screen reader reads it as before.
+ *
  * Tokens (3.69): `--ash-admin-matrix-header-font`, `-font-size`, `-font-weight`, `-transform` and
  * `-tracking`, for the headings of the columns. `--ash-admin-matrix-height`, how high the matrix gets before it scrolls.
  * 3.76: `--ash-admin-matrix-header-align` and `--ash-admin-matrix-cell-align`, `start`, `center` or `end`, for the
  * headings of the columns and for the cells, and `--ash-admin-matrix-row-font-weight`, for the headings of the rows.
+ * 3.80: `--ash-admin-matrix-line-width` and `-line-color`, for every line of it; `-cell-height`, the least height of
+ * what is in a cell, its mark included; `-row-width`, for the headings of the rows, and `-column-width`, for each of
+ * the other columns, which are then as wide as each other whatever is in them, and leave the rest to the headings.
  */
 
 import {GAUGE_KINDS, gaugeEntry, markEntry} from "./ash_admin_marks.js";
@@ -74,12 +80,19 @@ export function readMatrix(value, beside = [], unknown = DEFAULT_STRINGS.unknown
   return {corner: corner ?? "", columns, rows, signed: how.signed};
 }
 
+const nameOf = ({mark, evidence, label}) => `${mark} ${evidence ?? ""} ${label}`;
+
 /** One of each mark that is in the grid, in the order it is met. */
 export function marksIn({rows}) {
   const found = new Map();
   for (const {cells} of rows)
-    for (const {mark} of cells) if (mark) found.set(`${mark.mark} ${mark.evidence ?? ""} ${mark.label}`, mark);
+    for (const {mark} of cells) if (mark) found.set(nameOf(mark), mark);
   return [...found.values()];
+}
+
+/** Those of them that are round a no somewhere in the grid. */
+export function marksOfNo({rows}) {
+  return new Set(rows.flatMap(({cells}) => cells.filter(({mark, sign}) => mark && sign === "no").map(({mark}) => nameOf(mark))));
 }
 
 /** The signs that are in the grid, a yes before a no, each with its word. */
@@ -128,7 +141,7 @@ export function defineMatrixElement({
         }
         .region {
           max-height: var(--ash-admin-matrix-height, 40rem);
-          border: var(--am-border-width) solid var(--am-border);
+          border: var(--ash-admin-matrix-line-width, var(--am-border-width)) solid var(--ash-admin-matrix-line-color, var(--am-border));
           border-radius: var(--am-radius-s);
           overflow: auto;
         }
@@ -149,8 +162,9 @@ export function defineMatrixElement({
           /* What only a screen reader gets is placed, and stays in its cell. */
           position: relative;
           padding: var(--am-space-2xs) var(--am-space-xs);
-          border-block-end: var(--am-border-width) solid var(--am-border);
-          border-inline-end: var(--am-border-width) solid var(--am-border);
+          border: 0 solid var(--ash-admin-matrix-line-color, var(--am-border));
+          border-block-end-width: var(--ash-admin-matrix-line-width, var(--am-border-width));
+          border-inline-end-width: var(--ash-admin-matrix-line-width, var(--am-border-width));
           text-align: start;
           vertical-align: middle;
         }
@@ -183,6 +197,10 @@ export function defineMatrixElement({
         }
         tr > th:first-child {
           inset-inline-start: 0;
+          --am-matrix-words: var(--ash-admin-matrix-row-width);
+        }
+        tr > :not(:first-child) {
+          width: var(--ash-admin-matrix-column-width, auto);
         }
         thead th:first-child {
           z-index: 2;
@@ -190,7 +208,8 @@ export function defineMatrixElement({
         .words {
           display: block;
           width: max-content;
-          max-width: 12rem;
+          min-width: var(--am-matrix-words, 0px);
+          max-width: var(--am-matrix-words, 12rem);
           overflow-wrap: anywhere;
         }
         td .words {
@@ -207,7 +226,13 @@ export function defineMatrixElement({
           align-items: center;
           justify-content: var(--ash-admin-matrix-cell-align, start);
           gap: var(--am-space-2xs);
+          min-height: var(--ash-admin-matrix-cell-height, 0px);
           text-align: start;
+        }
+        .cell .am-mark {
+          display: inline-grid;
+          align-content: center;
+          min-height: var(--ash-admin-matrix-cell-height, 0px);
         }
         .cell .am-btn {
           margin-inline-start: auto;
@@ -230,6 +255,15 @@ export function defineMatrixElement({
           gap: var(--am-space-2xs);
           font-size: var(--am-font-size-s);
         }
+        /* 3.80: a no, where a theme has one look another than a yes. */
+        .legend-no {
+          display: none;
+        }
+        @container style(--ash-admin-mark-no-ink) or style(--ash-admin-mark-no-ground) {
+          :host .legend-no {
+            display: list-item;
+          }
+        }
         /* A mark round its word alone. */
         .legend .am-mark-chip {
           display: flex;
@@ -242,6 +276,7 @@ export function defineMatrixElement({
         @container (max-width: 30rem) {
           :host tbody th .words,
           :host thead th:first-child .words {
+            min-width: 0;
             max-width: 6.5rem;
           }
           :host td .words {
@@ -373,7 +408,9 @@ export function defineMatrixElement({
           >
             <thead>
               <tr>
-                ${[state.corner, ...state.columns].map((name) => html`<th scope="col"><span class="words">${name}</span></th>`)}
+                ${[state.corner, ...state.columns].map(
+                  (name, index) => html`<th scope="col"><span class=${index === 0 && props.hideCorner === true ? "sr-only" : "words"}>${name}</span></th>`,
+                )}
               </tr>
             </thead>
             <tbody>
@@ -412,11 +449,18 @@ export function defineMatrixElement({
 
     // Each cell says its own value and its own mark to a screen reader.
     renderLegend(state) {
-      const [signs, marks] = [signsIn(state), marksIn(state)];
+      const [signs, marks, ofNo] = [signsIn(state), marksIn(state), marksOfNo(state)];
       const entries = (items) => (items.length === 0 ? nothing : html`<ul class="legend" aria-hidden="true">${items}</ul>`);
       return [
         entries(signs.map(([sign, word]) => html`<li class="legend-sign">${renderSign(sign, nothing)}${word}</li>`)),
-        entries(marks.map((mark) => html`<li>${renderMark(mark, nothing, {signed: state.signed})}</li>`)),
+        entries(
+          marks.map(
+            (mark) => html`<li>${renderMark(mark, nothing, {signed: state.signed})}</li>
+              ${ofNo.has(nameOf(mark))
+                ? html`<li class="legend-no">${renderMark({...mark, sign: "no"}, nothing, {signed: true, answer: "no"})}</li>`
+                : nothing}`,
+          ),
+        ),
       ];
     }
   }

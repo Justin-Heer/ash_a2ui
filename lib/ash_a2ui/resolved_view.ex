@@ -82,6 +82,7 @@ defmodule AshA2ui.ResolvedView do
   alias AshA2ui.L10n
   alias AshA2ui.Label
   alias AshA2ui.Masked
+  alias AshA2ui.WireValue
   alias AshA2ui.World
 
   import AshA2ui.Gettext, only: [msg: 1]
@@ -142,7 +143,8 @@ defmodule AshA2ui.ResolvedView do
     receipts: [],
     uploads: %{},
     world: nil,
-    l10n: nil
+    l10n: nil,
+    read_errors: :raise
   ]
 
   @typedoc """
@@ -259,6 +261,7 @@ defmodule AshA2ui.ResolvedView do
           label: String.t(),
           option_label: atom,
           option_value: atom,
+          record_name: atom | nil,
           option_sort: atom,
           option_limit: pos_integer,
           search_fields: [atom],
@@ -384,7 +387,8 @@ defmodule AshA2ui.ResolvedView do
           graphs: [AshA2ui.Graph.resolved()],
           receipts: [AshA2ui.Receipt.resolved()],
           world: World.t() | nil,
-          l10n: AshA2ui.L10n.t()
+          l10n: AshA2ui.L10n.t(),
+          read_errors: AshA2ui.ReadErrors.t()
         }
 
   @option_label_fallbacks [:name, :title, :label, :username, :email]
@@ -411,7 +415,8 @@ defmodule AshA2ui.ResolvedView do
     :document_state,
     :follow_logs,
     :tree_state,
-    :diff_state
+    :diff_state,
+    :read_errors
   ]
 
   @doc """
@@ -434,12 +439,19 @@ defmodule AshA2ui.ResolvedView do
       the translator (see `AshA2ui.L10n`). Display labels are translated
       here, once, in the metadata domain, and
       the translator is kept on the struct (`l10n`) for the encoder's chrome.
+    * `:read_errors` — `:raise` (default) or `:show`: what a table whose read fails does
+      (see `AshA2ui.ReadErrors`). Kept on the struct.
   """
   @spec resolve(module | Spark.Dsl.t(), keyword) :: t()
   def resolve(resource_or_ui_module, opts \\ []) do
     Keyword.validate!(opts, @resolve_opts)
     world = World.of(opts)
-    view = %{resolve_surface(resource_or_ui_module, opts) | world: world}
+
+    view = %{
+      resolve_surface(resource_or_ui_module, opts)
+      | world: world,
+        read_errors: AshA2ui.ReadErrors.of(opts)
+    }
 
     if World.refused?(world), do: without_content(view), else: view
   end
@@ -751,7 +763,7 @@ defmodule AshA2ui.ResolvedView do
 
     row =
       row
-      |> Map.put("id", json_safe(Map.get(record, :id)))
+      |> Map.put("id", WireValue.value(Map.get(record, :id), view.l10n))
       |> Map.merge(Masked.row_data(Enum.reverse(masked_fields), view.l10n))
 
     view.fields
@@ -911,7 +923,7 @@ defmodule AshA2ui.ResolvedView do
         row,
         view.l10n,
         &unread?(view, record, &1),
-        &json_safe/1
+        &WireValue.value(&1, view.l10n)
       )
 
     disputed =
@@ -984,6 +996,33 @@ defmodule AshA2ui.ResolvedView do
     |> Map.merge(pinned)
     |> Map.merge(AshA2ui.Refusal.data(refusals, record, view.l10n))
     |> Map.merge(AshA2ui.ReviewSummary.data(view, context, record, opts))
+    |> Map.merge(record_name_data(view, context, record))
+  end
+
+  @doc """
+  What the record of `context` is called, `_record_name`, for the cards that say which one
+  is chosen (`no_record_text`): its `record_name`. `""` where it has none to say: an empty
+  one, one that the reader may not see, or the record's id, which a name that falls back to
+  it can be. `%{}` without such a card.
+  """
+  @spec record_name_data(t(), atom, struct()) :: %{String.t() => String.t()}
+  def record_name_data(%__MODULE__{} = view, context, record) do
+    if Enum.any?(view.details, &(&1.context == context and &1.component.no_record_text != nil)),
+      do: %{"_record_name" => said_record_name(view.contexts[context], record)},
+      else: %{}
+  end
+
+  defp said_record_name(%{record_name: nil}, _record), do: ""
+
+  defp said_record_name(%{record_name: name} = context, record) do
+    text = record |> Map.get(name) |> WireValue.label() |> String.trim()
+
+    ids =
+      for key <- [context.option_value | ResourceInfo.primary_key(context.resource)],
+          key != name,
+          do: WireValue.label(Map.get(record, key))
+
+    if text in ids, do: "", else: text
   end
 
   @doc """
@@ -995,13 +1034,13 @@ defmodule AshA2ui.ResolvedView do
   context refreshes.
   """
   @spec detail_edit_data(t(), [detail], struct()) :: %{String.t() => term}
-  def detail_edit_data(%__MODULE__{}, details, record) do
+  def detail_edit_data(%__MODULE__{} = view, details, record) do
     for %{editable: %{} = editable, name: name} <- details, reduce: %{} do
       data ->
         values =
           for {field, attr} <- editable.edits,
               into: %{},
-              do: {"_edit_#{field}", json_safe(edit_value(record, attr))}
+              do: {"_edit_#{field}", WireValue.input(edit_value(record, attr), view.l10n)}
 
         fields =
           for field <- Map.keys(Map.get(editable, :partial, %{})),
@@ -1119,7 +1158,7 @@ defmodule AshA2ui.ResolvedView do
     else
       case walk_source(record, source) do
         nil -> {:value, ""}
-        value -> {:value, json_safe(value)}
+        value -> {:value, WireValue.value(value, view.l10n)}
       end
     end
   end
@@ -1129,7 +1168,7 @@ defmodule AshA2ui.ResolvedView do
 
     if Masked.masked?(value),
       do: {:masked, Masked.text(view.l10n)},
-      else: {:value, json_safe(value)}
+      else: {:value, WireValue.value(value, view.l10n)}
   end
 
   defp walk_source(record, [attribute]), do: Map.get(record, attribute)
@@ -1141,25 +1180,6 @@ defmodule AshA2ui.ResolvedView do
       related -> walk_source(related, rest)
     end
   end
-
-  defp json_safe(%Ash.NotLoaded{}), do: nil
-  defp json_safe(%Ash.ForbiddenField{}), do: nil
-  defp json_safe(%Decimal{} = decimal), do: Decimal.to_string(decimal)
-  defp json_safe(%Date{} = date), do: Date.to_iso8601(date)
-  defp json_safe(%DateTime{} = datetime), do: DateTime.to_iso8601(datetime)
-  defp json_safe(%NaiveDateTime{} = naive), do: NaiveDateTime.to_iso8601(naive)
-  defp json_safe(%Time{} = time), do: Time.to_iso8601(time)
-  defp json_safe(value) when is_struct(value), do: inspect(value)
-
-  defp json_safe(value) when is_map(value),
-    do: Map.new(value, fn {k, v} -> {to_string(k), json_safe(v)} end)
-
-  defp json_safe(value) when is_list(value), do: Enum.map(value, &json_safe/1)
-
-  defp json_safe(value) when is_atom(value) and not is_boolean(value) and not is_nil(value),
-    do: Atom.to_string(value)
-
-  defp json_safe(value), do: value
 
   @doc """
   Whether the view is a multi-table surface (two or more `:table`
@@ -1629,6 +1649,7 @@ defmodule AshA2ui.ResolvedView do
       label: Label.resolve(l10n, context.label, context.name),
       option_label: option_label,
       option_value: option_value,
+      record_name: context.record_name || if(option_label != option_value, do: option_label),
       option_sort: context.option_sort || option_label,
       option_limit: context.option_limit,
       search_fields: context.option_search,
@@ -1680,6 +1701,7 @@ defmodule AshA2ui.ResolvedView do
         loads:
           Enum.uniq(
             field_loads(context.resource, detail_fields, fields) ++
+              field_loads(context.resource, said_name(component, context), %{}) ++
               editable_loads(context.resource, editable)
           ),
         detail_path: detail_path(component, context.name),
@@ -1687,6 +1709,10 @@ defmodule AshA2ui.ResolvedView do
       }
     end)
   end
+
+  # What a card with `no_record_text` calls its record, which it says.
+  defp said_name(%{no_record_text: nil}, _context), do: []
+  defp said_name(_component, context), do: List.wrap(context.record_name)
 
   # Catalog 3.15: the `recalculate` fields of each context with an editable
   # card, in the order its cards draw them: the values a person's unsaved

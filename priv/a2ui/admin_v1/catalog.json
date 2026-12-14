@@ -8,10 +8,17 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.78.0",
+        "version": "3.85.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.75.0": "Additive: effects on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: the button asks first, in the confirmation dialog, which shows what the act will do to the record. The dialog asks for it when it opens, with an act_effects call that carries the context of the press and its name under of, and is answered with {known: true, effects: [text]} or {known: false, why: text}. Only an empty effects list says that there is nothing more. Any other answer, a failure and no answer are drawn as not known, with unknown. A renderer that ignores it runs the act on press, as before. The catalogId is unchanged.",
+          "3.85.0": "Additive: the chosenRecord component, in a detail card whose context may have no record. It draws its child, the fields of the card, while there is a record, and one line in their place while there is none. The line says whether nothing is chosen or what is chosen could not be read, and is announced, as is the name of a record that is chosen. Sent only for a card that asks for it, so every other payload is unchanged. A renderer that does not know the component draws nothing in its place. The catalogId is unchanged.",
+          "3.84.0": "Additive: bulkSelect on dataGrid: a checkbox on each row, in every layout, bound to a key of the row, for the bulk actions whose buttons stand over the grid. A renderer that ignores it draws the rows without one, and those buttons answer that no record is selected. Absent, as before. The catalogId is unchanged.",
+          "3.83.0": "Additive: hideCorner on matrixGrid: the heading over the headings of the rows is not drawn, and is still their name for assistive technology. Absent, it is drawn as before. The catalogId is unchanged.",
+          "3.82.0": "Additive: emptyReason on fieldDisplay and on a column of a dataGrid: a binding to what the record says of a value that it does not have, such as that it does not apply. It is drawn where the value is empty and there are words, in place of emptyText, also in the cells of a table. Absent or empty, as before. The catalogId is unchanged.",
+          "3.81.0": "Additive: markPlace beside on a column of a dataGrid: the mark of a row's title is drawn beside it, as its sign in its outline, with its word as its name and its tooltip. A mark that has no sign has its word there. Absent, round the title as before. The catalogId is unchanged.",
+          "3.80.0": "Additive: theme tokens for a button that is an icon alone, for the ink and the ground of each mark, and for the lines, the height of the cells and the width of the columns of a matrixGrid. Where a theme sets a no apart from a yes, the marks under a matrixGrid have that of a no as well. Without a token nothing is drawn differently. The catalogId is unchanged.",
+          "3.79.0": "Additive: failed on emptyState: true where the rows of its grid could not be read, which is not that there are none. It then says only its message, drawn as a failure and announced, whatever its title, its icon and its clear action are. Sent only for a surface that was built with read_errors: :show. The catalogId is unchanged.",
           "3.78.0": "Additive: key on an action of pinnedActs and on a rowActions entry of a dataGrid, a letter that presses the button, and shortcutSheet, the list of those keys with the switch that turns them off, which entityPage names in shortcuts. They work only where the button is shown and can be pressed, not while the person types and not with a dialog open. Every matrixGrid is a grid with one tab stop, also without receipts: the arrows, Home and End move between its cells. The catalog id is unchanged.",
           "3.77.0": "Additive: a list whose rows are quieter. rowClick of a dataGrid: iconPosition only draws the icon of the inline button in place of its label, which stays its accessible name; shown focus keeps the button out of sight until it has the focus. gaugePlace foot on a column draws the assurance and the disagreement of a row's title at the foot of its row, as wide as the row. mark may be none, for a record that says that its value has none; a mark that is not there stays unknown. Tokens of the theme: row-open-edge-width and row-open-edge-ink. A renderer that ignores them draws the icon beside the label, the button, the gauges under the title, and an unknown mark. The catalogId is unchanged.",
           "3.76.0": "Additive: sign on a column of dataGrid and on fieldDisplay binds to the yes or the no that a value is, or tells of: {sign, label, own}. mark may carry sign, the yes or the no that its words say, where a host has words of its own for it. Each draws a tick or a cross. The label of a mark may be the host's words: alone for admitted and authorized, after the mark's own for every other. Tokens of the theme: mark-no-ink and mark-no-ground, matrix-header-align, matrix-cell-align and matrix-row-font-weight. A surface that declares none is drawn as before, and its payload is unchanged. The catalogId is unchanged.",
@@ -655,6 +662,13 @@
                 ],
                 "description": "Optional (3.77): where the assurance and the disagreement of a row's title are drawn. foot: at the foot of the row, as wide as the row, where layout is rows or cards. Absent, under the value."
               },
+              "markPlace": {
+                "type": "string",
+                "enum": [
+                  "beside"
+                ],
+                "description": "Optional (3.81): where the mark of a row's title is drawn. beside: beside it, as its sign in its outline, with the mark's label as its name and its tooltip. Absent, round the title."
+              },
               "sign": {
                 "type": "object",
                 "description": "Optional (3.76): row-relative binding ({path: \"_sign_<field>\"}) to the yes or the no that the row's value in this column is, or tells of, as fieldDisplay's sign.",
@@ -892,6 +906,19 @@
               "emptyText": {
                 "type": "string",
                 "description": "Optional (1.14): the muted words a list-rows renderer shows for the column when a row's value is empty (the field's empty_text)."
+              },
+              "emptyReason": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false,
+                "description": "Optional (3.82): row-relative binding ({path: \"_empty_<field>\"}) to what the row says of a value that it does not have (\"Does not apply\"). Where the value is empty and the text is not, it is drawn muted in place of the value, in every layout. Absent or empty, the value is missing."
               },
               "placement": {
                 "type": "string",
@@ -1244,6 +1271,16 @@
           "required": ["path", "label", "selectedLabel"],
           "additionalProperties": false
         },
+        "bulkSelect": {
+          "type": "object",
+          "description": "Optional (3.84): the rows are ticked for the bulk actions over the grid. The grid draws a checkbox at the start of each row, in every layout. It is on while the row's key at path (_selected) is true, and writes that key at the row itself, under rows. label names the checkbox, followed by the row's name. The rows that the server writes are not ticked.",
+          "properties": {
+            "path": {"type": "string"},
+            "label": {"type": "string"}
+          },
+          "required": ["path", "label"],
+          "additionalProperties": false
+        },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "At most one emptyState and at most one pagination child."
@@ -1305,6 +1342,10 @@
         "clearVisible": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Optional (1.10): whether the clear action shows (bound to emptyState/clear: true while search or filters are active)."
+        },
+        "failed": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Optional (3.79): true where the rows could not be read. The message then says so, and nothing that goes for no rows is drawn."
         }
       },
       "required": [
@@ -1477,6 +1518,10 @@
         "emptyText": {
           "type": "string",
           "description": "Optional (1.12): the muted words shown in place of an empty value (null or \"\"), translated."
+        },
+        "emptyReason": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Optional (3.82): binding (/detail/<context>/_empty_<field>) to what the record says of a value that it does not have (\"Does not apply\"). Shown as emptyText is, and in place of it. Empty, the value is missing."
         },
         "hideWhenEmpty": {
           "type": "boolean",
@@ -2481,6 +2526,47 @@
         "strings"
       ]
     },
+    "chosenRecord": {
+      "type": "object",
+      "description": "Additive (3.85): the place of a detail card for the record of its context. child, the card's fields, is drawn while record is an object that is not empty. Otherwise one line is drawn: none while chosen is empty, else unread. The line is a live region that stays in the page. With a record it is for assistive technology only, and says shown with the name in place of %{record}, or unnamed where there is no name. The component never takes the focus.",
+      "properties": {
+        "component": {
+          "const": "chosenRecord"
+        },
+        "record": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "The record, /detail/<context>; an empty object while there is none."
+        },
+        "chosen": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "The id of the chosen record, /context/<context>/value; empty when none is."
+        },
+        "name": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "What the chosen record is called, /context/<context>/label."
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/ComponentId",
+          "description": "The fields of the card."
+        },
+        "strings": {
+          "type": "object",
+          "description": "Every word that it can say, translated.",
+          "properties": {
+            "none": {"type": "string"},
+            "unread": {"type": "string"},
+            "shown": {"type": "string"},
+            "unnamed": {"type": "string"}
+          },
+          "required": ["none", "unread", "shown", "unnamed"],
+          "additionalProperties": false
+        },
+        "weight": {
+          "type": "number"
+        }
+      },
+      "required": ["component", "record", "chosen", "name", "child", "strings"]
+    },
     "pinnedActs": {
       "type": "object",
       "description": "Additive (3.73): the acts of a page that stay in view, and the last thing in the entityPage that names it in pinned. A bar that sticks to the bottom of the window and names the record that its buttons act on. While nothing is chosen, or what is chosen was not read (record.id is not chosen), it says so and has no buttons. It never covers the control that has the focus, and is not pinned where it would take more than a third of the window. Every word is the server's.",
@@ -3260,6 +3346,10 @@
           "$ref": "common_types.json#/$defs/DataBinding",
           "description": "Binding to the grid ({\"@path\": \"/_matrix_<table>\"})."
         },
+        "hideCorner": {
+          "type": "boolean",
+          "description": "Optional (3.83): true when the heading over the headings of the rows, the first of columns, is not drawn. It stays the name of that column for assistive technology."
+        },
         "beside": {
           "type": "array",
           "description": "What every cell has beside its text.",
@@ -3952,7 +4042,7 @@
       "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
     },
     "anyComponent": {
-      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/pinnedActs"}, {"$ref": "#/components/shortcutSheet"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}, {"$ref": "#/components/matrixGrid"}]
+      "oneOf": [{"$ref": "#/components/entityPage"}, {"$ref": "#/components/dataGrid"}, {"$ref": "#/components/emptyState"}, {"$ref": "#/components/pagination"}, {"$ref": "#/components/recordPanel"}, {"$ref": "#/components/fieldDisplay"}, {"$ref": "#/components/formSection"}, {"$ref": "#/components/actionBar"}, {"$ref": "#/components/statusBanner"}, {"$ref": "#/components/alertBanner"}, {"$ref": "#/components/confirmDialog"}, {"$ref": "#/components/calendarView"}, {"$ref": "#/components/liveDiagram"}, {"$ref": "#/components/documentPane"}, {"$ref": "#/components/documentViewer"}, {"$ref": "#/components/filterPicker"}, {"$ref": "#/components/saveBar"}, {"$ref": "#/components/helpArticle"}, {"$ref": "#/components/flowProgress"}, {"$ref": "#/components/stepBar"}, {"$ref": "#/components/pinnedActs"}, {"$ref": "#/components/shortcutSheet"}, {"$ref": "#/components/fileUpload"}, {"$ref": "#/components/editableDocument"}, {"$ref": "#/components/TextField"}, {"$ref": "#/components/CheckBox"}, {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/DateTimeInput"}, {"$ref": "#/components/Modal"}, {"$ref": "#/components/chart"}, {"$ref": "#/components/splitView"}, {"$ref": "#/components/timeScrubber"}, {"$ref": "#/components/receiptDrawer"}, {"$ref": "#/components/logTail"}, {"$ref": "#/components/worldPicker"}, {"$ref": "#/components/treeView"}, {"$ref": "#/components/diffView"}, {"$ref": "#/components/graphView"}, {"$ref": "#/components/matrixGrid"}, {"$ref": "#/components/chosenRecord"}]
     },
     "anyFunction": {
       "oneOf": [

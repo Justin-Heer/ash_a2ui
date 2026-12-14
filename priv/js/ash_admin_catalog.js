@@ -29,7 +29,7 @@
  *   liveDiagram, filterPicker, documentPane, documentViewer, saveBar,
  *   helpArticle, editableDocument, flowProgress, fileUpload, timeScrubber,
  *   receiptDrawer, logTail, worldPicker, treeView, diffView, graphView,
- *   matrixGrid
+ *   matrixGrid, chosenRecord
  *
  * and the basic kinds it renders itself (ADMIN_BASIC_KINDS): TextField,
  * CheckBox, ChoicePicker and DateTimeInput (the a11y-hardened inputs below)
@@ -191,6 +191,8 @@ import {meterEntry, valueMeter} from "./ash_admin_meter.js";
 import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
 // 3.73: the acts pinned to the bottom of a page.
 import {definePinnedActsElement} from "./ash_admin_pinned_acts.js";
+// 3.85: a detail card while its context has no record.
+import {defineChosenRecordElement} from "./ash_admin_chosen_record.js";
 // 3.78: the keys of acts, and the sheet that lists them.
 import {defineShortcutSheetElement, keyHolders, keyOf, press, shownKey} from "./ash_admin_keys.js";
 // 3.74: why an act cannot be done now.
@@ -208,6 +210,7 @@ import {defineWorldPickerElement} from "./ash_admin_world_picker.js";
 
 // 3.58: the things of a `:graph` (Cytoscape loaded through deps.loadGraph).
 import {defineGraphElement} from "./ash_admin_graph.js";
+import {bulkSelection} from "./ash_admin_bulk_select.js";
 import {gridLayouts} from "./ash_admin_grid_layouts.js";
 // 3.57: the two sides of a `:diff`.
 import {defineDiffElement} from "./ash_admin_diff.js";
@@ -649,7 +652,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.78.0";
+export const ADMIN_CATALOG_VERSION = "3.85.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -761,6 +764,7 @@ const TAGS = {
   fileUpload: "ash-admin-file-upload",
   stepBar: "ash-admin-step-bar",
   pinnedActs: "ash-admin-pinned-acts",
+  chosenRecord: "ash-admin-chosen-record",
   shortcutSheet: "ash-admin-shortcut-sheet",
 };
 
@@ -1089,6 +1093,8 @@ export function buildSchemas(basicCatalog = null) {
           sign: RecordAny.optional(),
           // 3.77: "foot" draws a title's assurance and disagreement at the foot of its row.
           gaugePlace: Str.optional(),
+          // 3.81: "beside" draws the mark of a row's title as its sign beside it, and not round it.
+          markPlace: Str.optional(),
           // 3.12: the row's masked-field reason ({path}, row-relative); a
           // non-empty one draws the cell as plain text (the masked word).
           masked: RecordAny.optional(),
@@ -1118,6 +1124,8 @@ export function buildSchemas(basicCatalog = null) {
           pairAction: RecordAny.optional(),
           // 1.14: the field's empty_text, for a list-rows renderer.
           emptyText: Str.optional(),
+          // 3.82: what the row says of a value that it does not have, where it says something.
+          emptyReason: RecordAny.optional(),
         }),
       ),
       // 1.12: "rows" asks for list rows instead of a grid (display :rows).
@@ -1220,6 +1228,9 @@ export function buildSchemas(basicCatalog = null) {
       // kept whole at `path` (/ui/selected/<table>). Static: the grid
       // subscribes to the path itself.
       selectRow: RecordAny.optional(),
+      // 3.84: {path, label}: a checkbox on each row, bound to the row-relative `path`, for the bulk actions over the
+      // grid. Static: the grid writes `<rows>/<index>/<path>`.
+      bulkSelect: RecordAny.optional(),
       children: ChildListSchema.optional(),
       weight: Num.optional(),
     }),
@@ -1234,6 +1245,8 @@ export function buildSchemas(basicCatalog = null) {
       icon: DynamicStringSchema.nullable().optional(),
       clearAction: RecordAny.optional(),
       clearVisible: DynamicBooleanSchema.nullable().optional(),
+      // 3.79: true where the rows could not be read, which is not that there are none.
+      failed: DynamicBooleanSchema.nullable().optional(),
       child: Str.optional(),
       children: ChildListSchema.optional(),
       weight: Num.optional(),
@@ -1281,6 +1294,8 @@ export function buildSchemas(basicCatalog = null) {
       badgeHelp: DynamicStringSchema.nullable().optional(),
       note: Str.optional(),
       emptyText: Str.optional(),
+      // 3.82: what the record says of a value that it does not have, where it says something.
+      emptyReason: DynamicStringSchema.nullable().optional(),
       hideWhenEmpty: Bool.optional(),
       // 3.68: the label is the value's name, and is not drawn.
       hideLabel: Bool.optional(),
@@ -1385,6 +1400,17 @@ export function buildSchemas(basicCatalog = null) {
       previous: RecordAny.optional(),
       separator: Str.optional(),
       actions: ArrayOf(RecordAny),
+      weight: Num.optional(),
+    }),
+
+    // 3.85: a detail card's fields, or one line while its context has no
+    // record. `record`, `chosen` and `name` are bound.
+    chosenRecord: EmptyObject.extend({
+      record: DynamicValueSchema.nullable().optional(),
+      chosen: DynamicValueSchema.nullable().optional(),
+      name: DynamicValueSchema.nullable().optional(),
+      child: Str,
+      strings: RecordAny,
       weight: Num.optional(),
     }),
 
@@ -1564,6 +1590,8 @@ export function buildSchemas(basicCatalog = null) {
       label: Str.optional(),
       matrix: DynamicValueSchema.nullable().optional(),
       beside: ArrayOf(Str).optional(),
+      // 3.83: the heading over the headings of the rows is their name, and is not drawn.
+      hideCorner: Bool.optional(),
       receipt: RecordAny.optional(),
       strings: RecordAny.optional(),
       weight: Num.optional(),
@@ -2026,7 +2054,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
   const renderReceiptButton = createReceiptButton({html, renderActionButton});
 
   // 3.62: a value with its mark round it.
-  const {styles: markStyles, renderMark, renderSign, renderSigned, renderSignedMark, renderGauged} = valueMarks({html, css, nothing});
+  const {styles: markStyles, renderMark, renderMarkBeside, renderSign, renderSigned, renderSignedMark, renderGauged} = valueMarks({html, css, nothing});
   // 3.67: and against its limit.
   const {styles: meterStyles, renderMeter} = valueMeter({html, css, nothing});
   // 3.71: and what each source says of it.
@@ -2276,6 +2304,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
     styles: [shared, buttons],
     str,
     renderActionButton,
+  });
+  defineChosenRecordElement({
+    A2uiLitElement,
+    A2uiController,
+    api: adminApis.chosenRecord,
+    tag: TAGS.chosenRecord,
+    lit,
+    shared,
+    str,
   });
   definePinnedActsElement({
     A2uiLitElement,
@@ -4035,6 +4072,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
     const ariaSortOf = (dir) => (dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none");
     const layouts = gridLayouts({html, css, nothing, str, getByPath, cellIcon});
+    const bulk = bulkSelection({html, css, nothing, str, getByPath});
 
     class AshAdminDataGrid extends A2uiLitElement {
       constructor() {
@@ -4553,7 +4591,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             }
           }
           @container (max-width: 47.99rem) {
-            :host([data-grid-layout="compact"]) .grid-table thead tr > th:first-child,
+            :host([data-grid-layout="compact"]) .grid-table thead tr > th[data-col="0"],
             :host([data-grid-layout="compact"]) .grid-table tbody tr > th[scope="row"] {
               overflow: hidden;
               text-overflow: ellipsis;
@@ -4574,7 +4612,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             :host([data-grid-layout="compact"]) .cell-actions .row-actions {
               flex-wrap: nowrap;
             }
-            ash-admin-data-grid[data-grid-layout="compact"] .grid-table thead tr > th:first-child,
+            ash-admin-data-grid[data-grid-layout="compact"] .grid-table thead tr > th[data-col="0"],
             ash-admin-data-grid[data-grid-layout="compact"] .grid-table tbody tr > th[scope="row"] {
               overflow: hidden;
               text-overflow: ellipsis;
@@ -4598,6 +4636,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           }
         `,
         layouts.styles,
+        bulk.styles,
         markStyles,
         meterStyles,
       ];
@@ -4612,6 +4651,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.watchSort(this.controller?.props);
         this.watchCurrent();
         this.watchSelected();
+        bulk.watch(this);
       }
 
       updated(changedProperties) {
@@ -4664,6 +4704,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.unwatchSort();
         this.unwatchCurrent();
         this.unwatchSelected();
+        bulk.unwatch(this);
         this._amResize?.disconnect();
         this._ask?.close();
         if (this._confirmEl && this._confirmEl.parentNode) {
@@ -5087,7 +5128,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             <table class="grid-table" aria-label=${label || "Records"}>
               <thead>
                 <tr>
-                  ${columns.map((column, index) => this.renderHeader(column, index))}
+                  ${bulk.headCell(this)}${columns.map((column, index) => this.renderHeader(column, index))}
                   ${this.rowLink()
                     ? html`<th scope="col"><span class="sr-only">${str(this.rowLink().label)}</span></th>`
                     : nothing}
@@ -5208,7 +5249,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const clickable = this.rowClickable();
         const current = this.isCurrentRow(row);
         const selected = this.isSelectedRow(row);
-        const rowClass = [clickable ? "is-clickable" : "", current ? "is-current" : "", selected ? "is-selected" : ""]
+        const marked = selected || bulk.isTicked(this, row, index);
+        const rowClass = [clickable ? "is-clickable" : "", current ? "is-current" : "", marked ? "is-selected" : ""]
           .filter(Boolean)
           .join(" ");
         return html`
@@ -5223,7 +5265,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             @click=${clickable ? (event) => this.onRowClick(event, index) : nothing}
             @keydown=${clickable ? (event) => this.onRowKey(event, index) : nothing}
           >
-            ${columns.map((column, columnIndex) => {
+            ${bulk.cell(this, row, index, columns)}${columns.map((column, columnIndex) => {
               const cell = this.renderCell(row, column);
               return columnIndex === 0
                 ? html`<th scope="row" data-col=${columnIndex} ?hidden=${this.isHiddenColumn(columnIndex)} class=${alignClass(column)} data-a2ui-column=${column.path || nothing}>${cell}</th>`
@@ -5252,12 +5294,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       renderCard(row, index, columns, rowActions) {
         return html`
           <li
-            class=${this.rowClass("card", row)}
+            class=${this.rowClass("card", row, index)}
             aria-current=${this.isCurrentRow(row) ? "true" : nothing}
             data-a2ui-row-id=${this.rowIdentity(row, index)}
             data-a2ui-region=${this.rowRegion(row, columns)}
             @click=${this.rowClickable() ? (event) => this.onRowClick(event, index) : nothing}
           >
+            ${this.renderBulkBox(row, index, columns, {worded: true})}
             <dl class="card-fields">
               ${columns.map(
                 (column) => html`
@@ -5271,6 +5314,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             ${this.renderCardActions(row, index, rowActions)}
           </li>
         `;
+      }
+
+      /** The checkbox of a row that is no table row (3.84). */
+      renderBulkBox(row, index, columns, options) {
+        return bulk.box(this, row, index, columns, options);
       }
 
       /** What can be done with a row that is no table row. */
@@ -5289,12 +5337,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       /** The classes of a row drawn as `name`, with the states it is in. */
-      rowClass(name, row) {
+      rowClass(name, row, index) {
         return [
           name,
           this.rowClickable() ? "is-clickable" : "",
           this.isCurrentRow(row) ? "is-current" : "",
-          this.isSelectedRow(row) ? "is-selected" : "",
+          this.isSelectedRow(row) || bulk.isTicked(this, row, index) ? "is-selected" : "",
           this.primaryOnFocus() ? "has-unseen" : "",
         ]
           .filter(Boolean)
@@ -5649,7 +5697,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const mark = column.mark ? markEntry(at(column.mark)) : null;
         const sign = column.sign ? signEntry(at(column.sign)) : null;
         const said = renderSigned(sign, value, {said: Boolean(mark?.sign)});
-        const marked = mark ? renderMark(mark, said, {...form, signed: Boolean(sign), answer: sign?.sign}) : said;
+        const how = {...form, signed: Boolean(sign), answer: sign?.sign};
+        const marked = !mark ? said : column.markPlace === "beside" ? renderMarkBeside(mark, said, how) : renderMark(mark, said, how);
         return renderGauged(
           GAUGE_KINDS.filter((kind) => column[kind] && !this.gaugesAtFoot(column)).map((kind) => [kind, gaugeEntry(kind, at(column[kind]))]),
           column.meter ? renderMeter(meterEntry(at(column.meter)), str(column.label), marked, form) : marked,
@@ -5680,6 +5729,10 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             >`;
           }
         }
+        // 3.82: a value that does not apply says so, where one that is missing has a dash.
+        const reason = typeof column.emptyReason?.path === "string" ? str(getByPath(row, column.emptyReason.path)) : "";
+        const held = getByPath(row, column.path);
+        if (reason && (held === null || held === undefined || held.length === 0)) return html`<span class="am-empty-text">${reason}</span>`;
         if (column.link && typeof column.link.path === "string") {
           const links = linkEntries(getByPath(row, column.link.path));
           if (links.length > 0) return renderLinks(this, links);
@@ -5851,7 +5904,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           return;
         }
         // Table contract: `a` on a focused row opens its "More actions"
-        // menu (when the row has actions beyond the first two).
+        // menu (when the row has one).
         if (event.key === "a" && event.target === event.currentTarget) {
           const overflow = this.overflowActions(rows[index], index);
           if (overflow.length > 0) {
@@ -5902,12 +5955,17 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         });
       }
 
-      /** The row's actions beyond the first two (the menu's contents). */
+      /** The row's actions that are in its menu. */
       overflowActions(row, index) {
         const rowActions = this.controller?.props?.rowActions || [];
         return rowActions
           .filter((action) => rowActionVisible(action, row))
-          .slice(2);
+          .slice(this.buttonsInRow());
+      }
+
+      /** How many of its actions a row has as buttons, before its "More actions". A compact list (3.22) is narrow: one. */
+      buttonsInRow() {
+        return this._amCompact === true ? 1 : 2;
       }
 
       // --- the row's "More actions" menu (table contract) ----------------
@@ -5985,14 +6043,18 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
        * Table contract: when a dispatched row action's row leaves the grid
        * (the outcome's refresh dropped it), focus moves to the next row's
        * primary control, else the previous row's, else the grid's first
-       * control. Evaluated once, from the action's settle.
+       * control. Evaluated once, from the action's settle. While the row is
+       * still there, the button that was pressed has the focus again.
        */
       handoffFocus(handoff) {
         const rows = this.controller?.props?.rows || [];
         const index = rows.findIndex(
           (row, rowIndex) => this.rowIdentity(row, rowIndex) === handoff.identity,
         );
-        if (index !== -1) return;
+        if (index !== -1) {
+          this.focusAgain(handoff.pressed);
+          return;
+        }
         const fallback = Math.min(handoff.index, rows.length - 1);
         if (fallback >= 0) {
           this._amRoving = null;
@@ -6010,6 +6072,15 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         });
       }
 
+      /** Focuses `pressed` again, which lost the focus when it was disabled for its action, unless the focus is elsewhere by now. */
+      focusAgain(pressed) {
+        if (!pressed) return;
+        this.requestUpdate();
+        this.updateComplete?.then?.(() => {
+          const active = document.activeElement;
+          if (pressed.isConnected && (!active || active === document.body)) pressed.focus();
+        });
+      }
 
       /** `place` tells the buttons of a row's card from those of its table row: the grid draws both, and shows one. */
       /** 3.78: what presses the act whose key is `letter`, on the row that the focus is in, or null. */
@@ -6052,7 +6123,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // menu (opened by the button, or by `a` on the focused row). In a
         // compact list (3.22) the column is narrow: the first action
         // alone beside More actions.
-        const keep = this._amCompact === true ? 1 : 2;
+        const keep = this.buttonsInRow();
         const inline = offered.slice(0, keep);
         const overflow = offered.slice(keep);
         const menuOpen = this._amMenuRow === rowIdentity;
@@ -6350,7 +6421,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const index = rows.findIndex(
           (row, rowIndex) => this.rowIdentity(row, rowIndex) === rowIdentity,
         );
-        this._amHandoffFrom = {identity: rowIdentity, index};
+        this._amHandoffFrom = {identity: rowIdentity, index, pressed: focusedIn(this)};
         this._amBusyRowAction = {row: rowIdentity, label: str(action?.label)};
         markActionBusy(this);
         this.requestUpdate();
@@ -6460,6 +6531,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             display: flex;
             gap: var(--am-space-s);
           }
+          .empty-failed .empty-glyph {
+            border-color: currentColor;
+            color: var(--am-error);
+          }
+          .empty-failed .empty-message {
+            color: inherit;
+          }
         `,
       ];
 
@@ -6475,6 +6553,26 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       render() {
         const props = this.controller?.props;
         if (!props) return nothing;
+
+        // Nothing that is said or offered where there are no rows goes for rows that could not be read.
+        if (props.failed === true)
+          return html`<div class="empty empty-failed" role="alert">
+            <span class="empty-glyph" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3 2 20h20L12 3z M12 10v4 M12 17v.01"></path>
+              </svg>
+            </span>
+            <p class="empty-message">${str(props.message)}</p>
+          </div>`;
 
         const action = props.child
           ? [this.renderNode(props.child)]
@@ -7418,7 +7516,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const shown = draft
           ? editText(props.editDraft)
           : empty
-            ? str(props.emptyText) || (review?.stateLabel ?? "")
+            ? str(props.emptyReason) || str(props.emptyText) || (review?.stateLabel ?? "")
             : renderValue(props.value, props.format);
         // The name holds the value: a label alone would replace it for a screen reader.
         const spoken = draft || empty ? shown : formatDisplayValue(listItems(props.value)?.join(", ") ?? props.value, props.format);
@@ -7566,11 +7664,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.hidden = Boolean(props.hideWhenEmpty) && empty;
         if (this.hidden) return nothing;
 
-        if (empty && props.emptyText) {
+        const absent = str(props.emptyReason) || str(props.emptyText);
+        if (empty && absent) {
           return html`
             <dl class="field" ?data-label-hidden=${props.hideLabel === true} data-review=${review ? review.state : nothing} data-a2ui-region=${region}>
               ${renderLabel(props)}
-              <dd class="field-value field-value-empty">${this.marked(props, str(props.emptyText), previewed)}${this.renderReceipt(props)}</dd>
+              <dd class="field-value field-value-empty">${this.marked(props, absent, previewed)}${this.renderReceipt(props)}</dd>
             ${renderReview(review)}${this.renderFieldAction(props)}
             </dl>
           `;

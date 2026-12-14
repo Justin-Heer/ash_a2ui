@@ -132,6 +132,7 @@ defmodule AshA2ui.Dynamic.Importer do
         layout_marks ++
         leftovers(AshA2ui.Info.queries(module), :query, "queries") ++
         leftovers(AshA2ui.Info.fields(module), :field, "fields") ++
+        read_empty_texts(module) ++
         field_receipts ++
         field_marks ++
         action_rejections ++ leftovers(AshA2ui.Info.contexts(module), :context, "contexts")
@@ -254,6 +255,18 @@ defmodule AshA2ui.Dynamic.Importer do
 
       Rejection.new(path, name, "declared on this surface — #{@elsewhere}")
     end
+  end
+
+  # A spec has an `empty_text`, and only as words.
+  defp read_empty_texts(module) do
+    for {%{empty_text: {:calc, _name}}, index} <- Enum.with_index(AshA2ui.Info.fields(module)),
+        do:
+          Rejection.new(
+            "fields[#{index}].empty_text",
+            "empty_text",
+            "words that each record has of its own have no spec vocabulary — keep them in the " <>
+              "declared surface"
+          )
   end
 
   defp leftovers(entities, name, path) do
@@ -935,7 +948,7 @@ defmodule AshA2ui.Dynamic.Importer do
       |> put_opt("field_action_visible", field.field_action_visible)
       |> put_value("note", field.note)
       |> put_value("hide_label", field.hide_label)
-      |> put_value("empty_text", field.empty_text)
+      |> put_value("empty_text", if(is_binary(field.empty_text), do: field.empty_text))
       |> put_keyword("badge_text", field.badge_text, :raw)
       |> put_keyword("badge_tones", field.badge_tones, :name)
       |> put_keyword("badge_help", field.badge_help, :raw)

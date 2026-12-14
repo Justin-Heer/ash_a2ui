@@ -85,6 +85,28 @@ Under `catalog: :admin_v1` a table with bulk actions stays basic-composed,
 like tables with sections or inline editing (see the admin catalog
 contract note). A selectable `DataGrid` is not part of this release.
 
+### Rows in a grid
+
+On an admin surface a table with `bulk_actions` is drawn as that list too, and not as a
+`dataGrid`. `bulk_selection :grid` draws the grid (admin catalog 3.84):
+
+```elixir
+component :table do
+  fields [:name, :status, :filed_at]
+  query :default
+  bulk_actions [:approve, :reject]
+  bulk_selection :grid
+end
+```
+
+- The table has its columns, its sorting, its `row_layout`, `display`, heading and
+  footer, and its cards on a narrow screen, as without `bulk_actions`. Each row starts
+  with a checkbox, named after the row ("Select: Ana Reyes").
+- The toolbar above it, its prompts, the data model and the calls are those of the list.
+- Ticking a row does not open it, and a click on the row does not tick it.
+- It is refused with `sections`, `editable`, `select_row` and a `display` that is no
+  dataGrid. The basic catalog draws the list.
+
 ### Asking once for the whole run
 
 A bulk action whose `action` entity declares `prompt_fields` asks for its

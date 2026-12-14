@@ -1,7 +1,7 @@
 // Whole surfaces as the encoder sent them: the wire payloads the browser probes replay, recorded from the test
 // resources by `priv/js/probe/record_*.exs`.
 
-import {expect, fn, waitFor} from "storybook/test";
+import {expect, fn, userEvent, waitFor} from "storybook/test";
 
 import {deepElements, drawn, renderMessages, textOf} from "../../support/surface.js";
 
@@ -145,3 +145,145 @@ export const PredicateNames = {
   },
 };
 export const PredicateNamesBasic = {loaders: [() => load("predicate_names_basic")], play: PredicateNames.play};
+
+// A list with bulk actions is drawn with basic components: the dates and the line under the rows are as in a grid, and
+// the buttons over it take as many lines as they need.
+export const BulkList = {
+  loaders: [() => load("bulk_list_admin")],
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await waitFor(() => expect(textOf(surface)).toMatch(/Mar 2, 2026/));
+    await expect(textOf(surface)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    await expect(textOf(surface)).toContain("Field team: 3 people are away in July");
+    const link = deepElements(surface).find((element) => element.localName === "a");
+    await expect(textOf(link)).toBe("Every *request* [all teams]");
+    await expect(link.getAttribute("href")).toBe("/requests?all=1");
+    const buttons = deepElements(surface).filter((element) => element.localName === "button" && textOf(element) !== "");
+    const edge = canvasElement.firstElementChild.getBoundingClientRect().right;
+    await expect(buttons.filter((button) => button.getBoundingClientRect().right > edge)).toEqual([]);
+  },
+};
+export const BulkListNarrow = {
+  ...BulkList,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};
+// What is there in place of a date is drawn as it is sent.
+export const BulkListMasked = {
+  loaders: [
+    async () => {
+      const recorded = structuredClone(await load("bulk_list_admin"));
+      const {cards, requests} = recorded.messages[0].createSurface.dataModel.records;
+      [requests[0].filed_at, cards[0].filed_at] = ["Not shown to you", "Not shown to you"];
+      requests[1].filed_at = null;
+      return recorded;
+    },
+  ],
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await waitFor(() => expect(textOf(surface).match(/Not shown to you/g)).toHaveLength(2));
+    await expect(textOf(surface)).not.toContain("—");
+  },
+};
+
+// More buttons on a row than a phone is wide. What does not fit on one line goes on in another, and what fits stays as
+// it is, also after the place was narrower.
+const rowOf = (surface, id) =>
+  deepElements(surface).find(
+    (element) => element.localName === "ash-a2ui-row" && element.context.componentModel.id === id && element.checkVisibility(),
+  );
+const past = (frame) => {
+  const edge = frame.getBoundingClientRect().right + 1;
+  return deepElements(frame).filter((element) => element.localName === "button" && element.getBoundingClientRect().right > edge);
+};
+export const BulkDesk = {
+  loaders: [() => load("bulk_desk_admin")],
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 1100}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const frame = canvasElement.firstElementChild;
+    const places = () =>
+      ["record_row_desk_header", "record_row_desk_header_right", "record_row_rows_content"].flatMap((id) =>
+        [...rowOf(surface, id).children].map((child) => Math.round(child.getBoundingClientRect().top)),
+      );
+    const wraps = (id) => getComputedStyle(rowOf(surface, id)).flexWrap;
+    await waitFor(() => expect(textOf(surface)).toContain("Ask for more information"));
+    await waitFor(() => expect(wraps("record_row_desk_header")).toBe("nowrap"));
+    const before = places();
+
+    frame.style.width = "320px";
+    await waitFor(() => expect(wraps("record_row_desk_header_right")).toBe("wrap"));
+    await expect(past(frame)).toEqual([]);
+
+    frame.style.width = "1100px";
+    await waitFor(() => expect(wraps("record_row_desk_header")).toBe("nowrap"));
+    await waitFor(() => expect(places()).toEqual(before));
+  },
+};
+export const BulkDeskNarrow = {
+  loaders: BulkDesk.loaders,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    await waitFor(() => expect(textOf(surface)).toContain("Ask for more information"));
+    await waitFor(() => expect(past(canvasElement.firstElementChild)).toEqual([]));
+  },
+};
+// The stages of a board stay beside each other, in a frame that scrolls. The cards in them fit, also with a word that is
+// longer than they are.
+export const SwimlanesNarrow = {
+  loaders: Swimlanes.loaders,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const rows = deepElements(surface).filter((element) => element.localName === "ash-a2ui-row" && element.checkVisibility());
+    const stages = rows.find((row) => /^board_.+_stages$/.test(row.context.componentModel.id));
+    await expect(getComputedStyle(stages).flexWrap).toBe("nowrap");
+    const cards = rows.filter((row) => row.context.componentModel.id.startsWith("record_row_"));
+    await expect(cards.length).toBeGreaterThan(3);
+    const over = () => cards.filter((row) => row.scrollWidth > row.clientWidth + 1).map((row) => row.context.componentModel.id);
+    await waitFor(() => expect(over()).toEqual([]));
+  },
+};
+
+// The same requests with `bulk_selection :grid`. A button over the grid sends the rows as they are ticked.
+export const BulkGrid = {
+  loaders: [() => load("bulk_grid_admin")],
+  play: async ({canvasElement, args}) => {
+    const surface = await drawn(canvasElement);
+    const boxes = () =>
+      deepElements(surface).filter((element) => element.matches("[data-a2ui-bulk-select]") && element.checkVisibility());
+    await waitFor(() => expect(boxes().length).toBeGreaterThanOrEqual(7));
+    await userEvent.click(boxes()[1]);
+    await waitFor(() => expect(boxes()[1]).toBeChecked());
+    const [approve] = deepElements(surface).filter(
+      (element) => element.localName === "button" && textOf(element) === "Approve the request" && element.closest("ash-a2ui-button"),
+    );
+    await userEvent.click(approve);
+    await waitFor(() => expect(args.onAction).toHaveBeenCalledTimes(1));
+    const [{name, context}] = args.onAction.mock.calls[0];
+    await expect(name).toBe("bulk_invoke");
+    await expect(context.records.map((row) => row._selected)).toEqual([false, true, false]);
+  },
+};
+export const BulkGridNarrow = {
+  ...BulkGrid,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};
+
+// Detail cards under a list (`no_record_text`): before a row is chosen two of them say so in one line, and the third,
+// which does not ask for it, draws its label with a dash.
+const cards = (none, fields) => async ({canvasElement}) => {
+  const surface = await drawn(canvasElement);
+  const all = (selector) => deepElements(surface).filter((element) => element.matches(selector));
+  await waitFor(() => expect(all("[data-a2ui-chosen-record=none]").map((line) => textOf(line))).toEqual(none));
+  expect(all("ash-admin-field-display")).toHaveLength(fields);
+};
+export const DetailWithoutARecord = {
+  loaders: [() => load("detail_none_admin")],
+  play: cards(["Choose a request to see it here.", "Nothing is chosen."], 1),
+};
+export const DetailWithoutARecordNarrow = {
+  ...DetailWithoutARecord,
+  render: ({onAction}, {loaded}) => renderMessages(loaded.messages, {onAction, width: 360}),
+};
+export const DetailWithARecord = {loaders: [() => load("detail_chosen_admin")], play: cards([], 9)};

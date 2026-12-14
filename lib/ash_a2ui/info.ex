@@ -12,7 +12,9 @@ defmodule AshA2ui.Info do
 
   alias Ash.Resource.Info, as: ResourceInfo
   alias AshA2ui.Board.Counts
+  alias AshA2ui.Masked
   alias AshA2ui.ReaderQuery
+  alias AshA2ui.ReadErrors
   alias AshA2ui.ResolvedView
   alias AshA2ui.World
   alias Spark.Dsl.Extension
@@ -239,6 +241,9 @@ defmodule AshA2ui.Info do
       of the surface's `:log_tail` components and sends what
       `AshA2ui.LogTail.follow/4` returns. Without it a log says that it is
       not live.
+    * `:read_errors` — `:raise` (default) or `:show`. With `:show` a table whose read
+      fails says that it could not be read, and the rest of the surface is built. See
+      `AshA2ui.ReadErrors`.
     * `:locale` — the locale to translate the library's own strings and
       the host's labels into (`"fr"`). Always explicit: ash_a2ui never reads the ambient Gettext
       locale. Needed with `:gettext_backend`; passed to `:gettext_fn` as a
@@ -629,7 +634,8 @@ defmodule AshA2ui.Info do
             &{&1.name, load_table!(resolved_view, &1, selected, shared, opts)}
           )
 
-        records = Map.new(loaded, fn {name, {records, _state}} -> {name, records} end)
+        records = Map.new(loaded, fn {name, {records, _state}} -> {name, shown(records)} end)
+        opts = put_unread(opts, loaded)
 
         states =
           for {name, {_records, state}} <- loaded, not is_nil(state), into: %{}, do: {name, state}
@@ -641,10 +647,25 @@ defmodule AshA2ui.Info do
 
       true ->
         [single] = resolved_view.tables
-        {records, query_state} = load_table!(resolved_view, single, selected, shared, opts)
-        {records, (query_state && Keyword.put(opts, :query_state, query_state)) || opts}
+
+        {records, query_state} =
+          loaded = load_table!(resolved_view, single, selected, shared, opts)
+
+        opts = put_unread(opts, [{single.name, loaded}])
+        {shown(records), (query_state && Keyword.put(opts, :query_state, query_state)) || opts}
     end
   end
+
+  # The tables whose read failed and say so (AshA2ui.ReadErrors), for the encoder.
+  defp put_unread(opts, loaded) do
+    case for {name, {:unread, _state}} <- loaded, do: name do
+      [] -> opts
+      names -> Keyword.put(opts, :unread, names)
+    end
+  end
+
+  defp shown(:unread), do: []
+  defp shown(records), do: records
 
   defp load_table!(resolved_view, table, selected, shared, opts) do
     if is_nil(table.read_action) do
@@ -675,16 +696,18 @@ defmodule AshA2ui.Info do
   defp load_scoped_table!(resolved_view, table, scope, shared, opts) do
     if table.query do
       params = query_params(resolved_view, table, opts)
+      read_opts = resolved_view |> read_opts(opts) |> with_read_context(table, shared)
+      run = fn -> AshA2ui.QueryRunner.run(table, params, read_opts, scope, resolved_view.l10n) end
 
-      case AshA2ui.QueryRunner.run(
-             table,
-             params,
-             resolved_view |> read_opts(opts) |> with_read_context(table, shared),
-             scope,
-             resolved_view.l10n
-           ) do
-        {:ok, records, query_state} -> {records, query_state}
-        {:error, error} -> raise Ash.Error.to_error_class(error)
+      case ReadErrors.read(resolved_view, table, run) do
+        {:ok, records, query_state} ->
+          {records, query_state}
+
+        :unread ->
+          {:unread, AshA2ui.QueryRunner.unread_state(table.query, params, resolved_view.l10n)}
+
+        {:error, error} ->
+          raise Ash.Error.to_error_class(error)
       end
     else
       # The read opts go to `for_read/4`, not only to `read!`: the action's
@@ -697,14 +720,19 @@ defmodule AshA2ui.Info do
         |> with_read_context(table, shared)
         |> World.for_component(table)
 
-      records =
-        table.resource
-        |> World.for_read(table.read_action, %{}, read_opts)
-        |> AshA2ui.ContextRunner.apply_scope(scope)
-        |> World.load(table.loads, read_opts)
-        |> Ash.read!()
+      read = fn ->
+        {:ok,
+         table.resource
+         |> World.for_read(table.read_action, %{}, read_opts)
+         |> AshA2ui.ContextRunner.apply_scope(scope)
+         |> World.load(table.loads, read_opts)
+         |> Ash.read!()}
+      end
 
-      {records, nil}
+      case ReadErrors.read(resolved_view, table, read) do
+        {:ok, records} -> {records, nil}
+        :unread -> {:unread, nil}
+      end
     end
   end
 
@@ -819,13 +847,15 @@ defmodule AshA2ui.Info do
   @doc false
   # One `%{"label" => _, "value" => _}` option entry for a destination record
   # of the given option source. Shared with `AshA2ui.ActionHandler` (the
-  # `option_search` refresh emits the same shape).
+  # `option_search` refresh emits the same shape). A label that the reader may
+  # not see is none.
   @spec option_entry(Ash.Resource.record(), map) :: map
   def option_entry(record, source) do
     value = option_string(Map.get(record, source.option_value))
     label = Map.get(record, source.option_label)
+    none? = label in [nil, false] or Masked.masked?(label)
 
-    %{"label" => (label && option_string(label)) || value, "value" => value}
+    %{"label" => if(none?, do: value, else: option_string(label)), "value" => value}
   end
 
   defp option_read_opts(destination, opts) do

@@ -62,8 +62,9 @@ defmodule AshA2ui.Verifiers.VerifyFields do
              :ok <- verify_link_urls(dsl_state, module, overridable),
              :ok <- verify_steps(dsl_state, module),
              :ok <- verify_reviews(dsl_state, module, target, overridable),
-             :ok <- verify_field_actions(dsl_state, module, target) do
-          verify_hide_empty(dsl_state, module)
+             :ok <- verify_field_actions(dsl_state, module, target),
+             :ok <- verify_hide_empty(dsl_state, module) do
+          verify_no_record_text(dsl_state, module)
         end
     end
   end
@@ -587,6 +588,32 @@ defmodule AshA2ui.Verifiers.VerifyFields do
            path: [:a2ui, :component, AshA2ui.Component.key(component), :hide_empty],
            message: "hide_empty is only valid on :detail components"
          )}
+    end)
+  end
+
+  # `no_record_text` belongs to :detail cards that are drawn with their fields
+  # and without a record.
+  defp verify_no_record_text(dsl_state, module) do
+    dsl_state
+    |> components()
+    |> Enum.reject(&is_nil(&1.no_record_text))
+    |> Enum.find_value(:ok, fn component ->
+      conflict =
+        cond do
+          component.name != :detail -> "only valid on :detail components"
+          component.alert -> "not for an alert, which draws no fields"
+          component.visible -> "not with visible, which leaves the card out without a record"
+          true -> nil
+        end
+
+      if conflict do
+        {:error,
+         DslError.exception(
+           module: module,
+           path: [:a2ui, :component, AshA2ui.Component.key(component), :no_record_text],
+           message: "no_record_text is " <> conflict
+         )}
+      end
     end)
   end
 

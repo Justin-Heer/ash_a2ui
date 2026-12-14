@@ -285,3 +285,75 @@ export const Narrow = {
   args: LongText.args,
   parameters: {...LongText.parameters, width: 360},
 };
+
+// The choices of an export under a list, and its button: more than a narrow column is wide. A column may break any word,
+// so a line of them always fits, by breaking the words of the button. It goes on in another line, with its words whole.
+const EXPORT = ["When", "Resource", "Action", "Kind", "Record"];
+const exportRow = [
+  basic("export_controls", "Row", {children: [...EXPORT.map((_, index) => `export_${index}`), "export_button"]}),
+  ...EXPORT.map((label, index) => basic(`export_${index}`, "CheckBox", {label, value: true})),
+  basic("export_button", "Button", {child: "export_text", action: {event: {name: "export"}}}),
+  text("export_text", "Export CSV"),
+];
+const LONG = "Averyveryverylongunbrokenreferencenumber-0000000000000001042";
+/** The lines that the words `value` are drawn in. */
+const linesOf = (surface, value) => {
+  const words = deepElements(surface)
+    .flatMap((element) => [...element.childNodes, ...(element.shadowRoot?.childNodes ?? [])])
+    .find((node) => node.nodeType === Node.TEXT_NODE && node.data.trim() === value);
+  if (!words) return 0;
+  const range = document.createRange();
+  range.selectNodeContents(words);
+  return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size;
+};
+const rowOf = (surface, id) =>
+  deepElements(surface).find((element) => element.localName === "ash-a2ui-row" && element.context.componentModel.id === id);
+
+export const RowOfButtons = {
+  args: {...BASE, columns: COLUMNS.map((each) => (each.name === "queue" ? {...each, weight: 12} : each))},
+  parameters: {
+    width: 390,
+    data: data(),
+    children: [...sections({...SECTIONS, queue: []}), ...exportRow].map((each) =>
+      each.id === "queue_section" ? {...each, children: ["export_controls"]} : each,
+    ),
+  },
+  play: async ({canvasElement}) => {
+    const {surface} = await panelsOf(canvasElement);
+    const frame = canvasElement.firstElementChild;
+    await waitFor(() => expect(linesOf(surface, "Export CSV")).toBe(1));
+    for (const label of EXPORT) await expect(linesOf(surface, label)).toBe(1);
+    const row = rowOf(surface, "export_controls");
+    await expect(getComputedStyle(row).flexWrap).toBe("wrap");
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth + 1);
+
+    // One line again where there is room for one.
+    frame.style.width = "1800px";
+    await waitFor(() => expect(getComputedStyle(row).flexWrap).toBe("nowrap"));
+    frame.style.width = "390px";
+    await waitFor(() => expect(getComputedStyle(row).flexWrap).toBe("wrap"));
+  },
+};
+
+/** A word that is longer than its line is broken, and the button beside it is not. */
+export const RowWithALongWord = {
+  args: BASE,
+  parameters: {
+    width: 360,
+    data: data(),
+    children: [
+      ...sections({...SECTIONS, queue: []}).map((each) => (each.id === "queue_section" ? {...each, children: ["long_row"]} : each)),
+      basic("long_row", "Row", {children: ["long_text", "long_button"]}),
+      text("long_text", LONG),
+      basic("long_button", "Button", {child: "long_button_text", action: {event: {name: "open"}}}),
+      text("long_button_text", "Open it"),
+    ],
+  },
+  play: async ({canvasElement}) => {
+    const {surface} = await panelsOf(canvasElement);
+    await waitFor(() => expect(linesOf(surface, LONG)).toBeGreaterThan(1));
+    await waitFor(() => expect(linesOf(surface, "Open it")).toBe(1));
+    const row = rowOf(surface, "long_row");
+    await waitFor(() => expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth + 1));
+  },
+};

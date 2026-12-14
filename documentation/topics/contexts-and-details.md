@@ -167,6 +167,50 @@ public attributes and may include public calculations/aggregates (loads are
 computed against the context's resource). Multiple details may render the
 same context; they share the `/detail/<context>` value.
 
+### Before a record is chosen
+
+Until a record is chosen, `/detail/<context>` is `{}` and a card draws each of
+its labels with a dash. A long card beside a list says it in one line instead
+with `no_record_text` (admin catalog 3.85):
+
+```elixir
+component :detail, :visit do
+  label "Visit"
+  context :visit
+  fields [:type, :status, :scheduled_for]
+  no_record_text "Choose a visit to see it here."
+end
+```
+
+The card keeps its heading. `:default` in place of the words is the library's
+"Nothing is chosen.". When what is chosen could not be read, the line says that
+and not yours. Choosing a record puts the fields in its place: a screen reader
+hears what the record is called, and the focus stays on the button that chose.
+A record whose fields are empty draws them as ever; see `hide_empty` and
+`empty_text` for those. The basic catalog draws the fields, as without the
+option.
+
+What it is called is the context's `record_name`:
+
+```elixir
+context :visit do
+  resource MyApp.Visits.Visit
+  record_name :display_name   # "Ada Lovelace, 5 March"
+  picker false
+end
+```
+
+It may be a public attribute, calculation or aggregate. It is read as the
+viewer, with the chosen record and for nothing else, so a calculation that is
+slow or that cannot be sorted by costs the options and the table nothing.
+Without it the name is the `option_label`. An id is never said. Where the name
+is empty, is the record's id, or is hidden from the viewer by a field policy,
+the card says "What is chosen is shown.". A calculation has a field policy of
+its own: one that hides a field does not hide a name that is made of it.
+
+Several cards may show the same record. Each has its words while nothing is
+chosen, and the choice is said once, by the first card that is in view.
+
 ### Editing a record in place
 
 A `:detail` card may let a person correct the values they read (admin

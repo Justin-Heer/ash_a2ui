@@ -204,8 +204,11 @@ defmodule AshA2ui.Encoder do
   `bulk<sfx>_clear_button` (event `bulk_select` with `"selected"` true /
   false). Its rows carry `"_selected": false` and the data model a
   `"bulk"` entry per such table (see `AshA2ui.Bulk`). Under the admin
-  catalog such a table stays basic-composed. Tables without bulk actions
-  are unchanged.
+  catalog such a table stays basic-composed, unless it declares
+  `bulk_selection :grid`: then it is the dataGrid it would be without them,
+  with `"bulkSelect": {"path", "label"}` (catalog 3.84) in place of the
+  CheckBoxes, under the same toolbar. Tables without bulk actions are
+  unchanged.
 
   ## Data model
 
@@ -270,6 +273,7 @@ defmodule AshA2ui.Encoder do
   alias AshA2ui.Label
   alias AshA2ui.Masked
   alias AshA2ui.ResolvedView
+  alias AshA2ui.WireValue
   alias AshA2ui.World
 
   @version "1.0"
@@ -278,7 +282,7 @@ defmodule AshA2ui.Encoder do
 
   # The admin catalog's own components (priv/a2ui/admin_v1/catalog.json).
   # Every other component the encoder emits is a basic-catalog component.
-  @admin_components ~w(actionBar alertBanner calendarView chart confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination pinnedActs receiptDrawer recordPanel saveBar shortcutSheet splitView statusBanner stepBar timeScrubber treeView worldPicker)
+  @admin_components ~w(actionBar alertBanner calendarView chart chosenRecord confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination pinnedActs receiptDrawer recordPanel saveBar shortcutSheet splitView statusBanner stepBar timeScrubber treeView worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -630,9 +634,9 @@ defmodule AshA2ui.Encoder do
     |> put_chart_state(view)
     |> put_export_state(view)
     |> put_bulk_state(view)
-    |> put_experience_state(view)
+    |> put_experience_state(view, opts)
     |> put_context_form_state(opts)
-    |> put_lane_totals(view)
+    |> put_lane_totals(view, opts)
     |> put_matrix_data(view)
     |> put_wizard_state(view)
     |> put_diagram_state(view, opts)
@@ -1893,8 +1897,9 @@ defmodule AshA2ui.Encoder do
   defp card_children(_table_or_form), do: []
 
   # A table whose whole subtree upgrades to the semantic components: no
-  # dynamic sections, no inline cell editing, no bulk selection — the
-  # contract's advanced-feature list. Everything else (and the form's
+  # dynamic sections, no inline cell editing, no bulk selection that does
+  # not ask for the grid (`bulk_selection :grid`) — the contract's
+  # advanced-feature list. Everything else (and the form's
   # nested_form case below) falls back to its byte-equal basic subtree.
   # Expanded section tables carry `section` (their template's `sections`
   # key is gone), so both mark a dynamic table set. An `export` block keeps
@@ -1902,7 +1907,7 @@ defmodule AshA2ui.Encoder do
   # the grid, as they sit after the list on a basic surface.
   defp admin_core_table?(table) do
     is_nil(Map.get(table, :sections)) and is_nil(Map.get(table, :section)) and
-      is_nil(table.editable) and not AshA2ui.Bulk.enabled?(table) and
+      is_nil(table.editable) and (not AshA2ui.Bulk.enabled?(table) or AshA2ui.Bulk.grid?(table)) and
       not AshA2ui.Timeline.timeline?(table) and not AshA2ui.Matrix.matrix?(table)
   end
 
@@ -1925,11 +1930,13 @@ defmodule AshA2ui.Encoder do
     if admin_core_table?(table) do
       {query_control_components(view, table, sfx) ++
          create_button_components(view, table, sfx) ++
+         bulk_toolbar_components(view, table, sfx) ++
          admin_calendar_components(view, table, sfx) ++
          admin_data_grid_components(view, table, sfx) ++
          table_export_components(view, table, sfx),
        ((query_controls?(table) && ["query#{sfx}_controls"]) || []) ++
          create_button_ids(view, table, sfx) ++
+         child_if(AshA2ui.Bulk.enabled?(table), AshA2ui.Bulk.toolbar_id(sfx)) ++
          [admin_collection_id(table, sfx)] ++ child_if(table.export, "export#{sfx}_controls")}
     else
       {table_components(view, table, sfx) ++
@@ -1989,6 +1996,10 @@ defmodule AshA2ui.Encoder do
       )
       |> put_row_click(view, table)
       |> put_select_row(view, table)
+      |> maybe_put(
+        "bulkSelect",
+        if(AshA2ui.Bulk.enabled?(table), do: AshA2ui.Bulk.grid_selection(view.l10n))
+      )
       |> put_row_link(view, table)
       |> maybe_put("layout", grid_layout(table.component.display))
       |> maybe_put("expandLabel", expand_label(view, table.component))
@@ -2149,7 +2160,7 @@ defmodule AshA2ui.Encoder do
       |> put_column_badge(layout, field)
       |> put_column_placement(layout, field)
       |> put_column_pairs(view, field)
-      |> put_empty_text(view, field)
+      |> put_empty_text(view, field, "path", "")
       |> put_link_binding(view, field, "_links/#{field}")
       |> put_column_sortable(table, field, columns[field])
       |> put_column_cells(columns[field], view.l10n)
@@ -2158,6 +2169,7 @@ defmodule AshA2ui.Encoder do
       |> put_receipt_action(view, receipts, field, "path", "")
       |> put_mark(marks, field, "path", "")
       |> put_gauge_place(layout, field)
+      |> put_mark_place(layout, field)
       |> put_masked_binding(view, table.resource, field, %{"path" => "_masked/#{field}"})
     end)
   end
@@ -2303,7 +2315,9 @@ defmodule AshA2ui.Encoder do
 
   # Catalog 1.15: the line under a table's rows, in its card: the context
   # record's footer_note and a footer_link.
-  defp put_grid_footer(grid, view, component) do
+  defp put_grid_footer(grid, view, component), do: Map.merge(grid, grid_footer(view, component))
+
+  defp grid_footer(view, component) do
     note =
       with field when not is_nil(field) <- Map.get(component, :footer_note),
            context when not is_nil(context) <- AshA2ui.Component.note_context(component) do
@@ -2319,7 +2333,53 @@ defmodule AshA2ui.Encoder do
           nil
       end
 
-    grid |> maybe_put("footerNote", note) |> maybe_put("footerLink", link)
+    %{} |> maybe_put("footerNote", note) |> maybe_put("footerLink", link)
+  end
+
+  # What an admin surface draws of that line under a table that is no dataGrid, such as
+  # a list with bulk actions. The groups of a list have none: it is the list's own.
+  defp table_footer(view, %{component: component} = table) do
+    footer =
+      if Experience.admin?(view) and is_nil(Map.get(table, :section)),
+        do: grid_footer(view, component),
+        else: %{}
+
+    if footer != %{}, do: footer
+  end
+
+  defp table_footer_components(view, table, sfx) do
+    id = "table#{sfx}_card_footer"
+    footer = table_footer(view, table) || %{}
+
+    note =
+      with %{"footerNote" => note} <- footer do
+        %{"id" => "#{id}_note", "component" => "Text", "text" => note, "variant" => "caption"}
+      end
+
+    link =
+      with %{"footerLink" => %{"href" => href, "label" => label}} <- footer do
+        %{
+          "id" => "#{id}_link",
+          "component" => "Text",
+          "text" => AshA2ui.Written.markdown_link(label, href)
+        }
+      end
+
+    case Enum.filter([note, link], &is_map_key(&1, "id")) do
+      [] ->
+        []
+
+      parts ->
+        [
+          %{
+            "id" => id,
+            "component" => "Row",
+            "align" => "center",
+            "children" => Enum.map(parts, & &1["id"])
+          }
+          | parts
+        ]
+    end
   end
 
   # Catalog 1.12: a row layout's trailing and expand fields say where a
@@ -2720,6 +2780,10 @@ defmodule AshA2ui.Encoder do
       "message" => %{"@path" => "_empty_message#{sfx}"},
       "children" => []
     }
+    |> maybe_put(
+      "failed",
+      if(AshA2ui.ReadErrors.shown?(view), do: %{"@path" => "_read_failed#{sfx}"})
+    )
     |> put_declared_empty_state(view, table)
   end
 
@@ -3027,23 +3091,57 @@ defmodule AshA2ui.Encoder do
         |> put_edit(view, detail, field)
         |> put_preview(view, detail, field)
         |> put_mark_unsaved(view)
-        |> put_empty_text(view, field)
+        |> put_empty_text(view, field, "@path", "#{detail.detail_path}/")
         |> put_field_note(view, field)
         |> put_hidden_label(view, field)
         |> maybe_put("hideWhenEmpty", hide_when_empty?(detail, field, marks) || nil)
       end)
 
     {heading_ids, heading} = detail_heading(view, detail, base)
+    {record_ids, record} = chosen_record(view, detail, base, Enum.map(fields, & &1["id"]))
 
     [
       %{"id" => base, "component" => "Card", "child" => "#{base}_body"},
       %{
         "id" => "#{base}_body",
         "component" => "Column",
-        "children" => heading_ids ++ Enum.map(detail.fields, &"#{base}_field_#{&1}")
+        "children" => heading_ids ++ record_ids
       }
-      | heading ++ fields
+      | heading ++ record ++ fields
     ]
+  end
+
+  # 3.85: the fields of a card that says in one line that there is no record
+  # (`no_record_text`) are one child, drawn while there is one.
+  defp chosen_record(_view, %{component: %{no_record_text: nil}}, _base, field_ids),
+    do: {field_ids, []}
+
+  defp chosen_record(view, %{component: component} = detail, base, field_ids) do
+    none =
+      case component.no_record_text do
+        :default -> t(view, msg("Nothing is chosen."))
+        text -> Label.translate(view.l10n, text)
+      end
+
+    {["#{base}_record"],
+     [
+       %{
+         "id" => "#{base}_record",
+         "component" => "chosenRecord",
+         "record" => %{"@path" => detail.detail_path},
+         "chosen" => %{"@path" => "/context/#{detail.context}/value"},
+         "name" => %{"@path" => "#{detail.detail_path}/_record_name"},
+         "child" => "#{base}_fields",
+         "strings" => %{
+           "none" => none,
+           "unread" => t(view, msg("What is chosen could not be read.")),
+           # The card puts the name in: it reads the record that is chosen when it draws.
+           "shown" => t(view, msg("%{record} is shown."), record: "%{record}"),
+           "unnamed" => t(view, msg("What is chosen is shown."))
+         }
+       },
+       %{"id" => "#{base}_fields", "component" => "Column", "children" => field_ids}
+     ]}
   end
 
   # A marked field with no value still has something to say: its mark.
@@ -3426,10 +3524,14 @@ defmodule AshA2ui.Encoder do
     end
   end
 
-  defp put_empty_text(display, view, field) do
+  defp put_empty_text(display, view, field, binding, base) do
     case view.fields[field] do
       %{empty_text: text} when is_binary(text) ->
         Map.put(display, "emptyText", Label.translate(view.l10n, text))
+
+      # Catalog 3.82: the record's own words for a value that it does not have.
+      %{empty_text: {:calc, _name}} ->
+        Map.put(display, "emptyReason", %{binding => "#{base}_empty_#{field}"})
 
       _none ->
         display
@@ -3530,6 +3632,7 @@ defmodule AshA2ui.Encoder do
       card_header_ids(component, sfx) ++
       [collection_id(table, sfx)] ++
       empty_state_ids(view, table, sfx) ++
+      child_if(table_footer(view, table), "table#{sfx}_card_footer") ++
       child_if(table.query, "query#{sfx}_pagination") ++
       child_if(table.export, "export#{sfx}_controls")
   end
@@ -3676,7 +3779,7 @@ defmodule AshA2ui.Encoder do
         }
         | card_header_components(view, table.component, sfx) ++
             collection_components(view, table, sfx)
-      ] ++ bulk_toolbar_components(view, table, sfx)
+      ] ++ table_footer_components(view, table, sfx) ++ bulk_toolbar_components(view, table, sfx)
   end
 
   # A group of a list grouped by its own rows (`from_rows? true`) is headed
@@ -3735,6 +3838,12 @@ defmodule AshA2ui.Encoder do
       "beside" => Enum.map(matrix.beside, &to_string/1),
       "strings" => %{"unknown" => t(view, msg("Not known"))}
     }
+
+    # Catalog 3.83: the heading over the headings of the rows is the column's name.
+    component =
+      if match?(%{hide_label: true}, view.fields[matrix.row_field]),
+        do: Map.put(component, "hideCorner", true),
+        else: component
 
     if cell_receipts?(view, table) do
       [%{context: context} | _same] = view.receipts
@@ -5328,11 +5437,16 @@ defmodule AshA2ui.Encoder do
           linked_value(
             table,
             field,
-            %{
-              "id" => "#{base}_meta_value_#{field}",
-              "component" => "Text",
-              "text" => cell_text(view.fields[field])
-            },
+            put_cell_format(
+              %{
+                "id" => "#{base}_meta_value_#{field}",
+                "component" => "Text",
+                "text" => cell_text(view.fields[field])
+              },
+              view,
+              table,
+              field
+            ),
             ""
           )
 
@@ -5357,12 +5471,17 @@ defmodule AshA2ui.Encoder do
       linked_value(
         table,
         layout.title,
-        %{
-          "id" => "#{base}_title",
-          "component" => "Text",
-          "text" => heading(4, cell_text(view.fields[layout.title])),
-          "weight" => 1
-        },
+        put_cell_format(
+          %{
+            "id" => "#{base}_title",
+            "component" => "Text",
+            "text" => heading(4, cell_text(view.fields[layout.title])),
+            "weight" => 1
+          },
+          view,
+          table,
+          layout.title
+        ),
         ""
       )
 
@@ -5542,7 +5661,12 @@ defmodule AshA2ui.Encoder do
         linked_value(
           table,
           field_name,
-          %{"id" => "#{base}_value", "component" => "Text", "text" => cell_text(field)},
+          put_cell_format(
+            %{"id" => "#{base}_value", "component" => "Text", "text" => cell_text(field)},
+            view,
+            table,
+            field_name
+          ),
           ""
         )
 
@@ -5686,6 +5810,20 @@ defmodule AshA2ui.Encoder do
   end
 
   defp cell_text(field), do: %{"@path" => to_string(field.name)}
+
+  # A moment or a day in a list with bulk actions on an admin surface is written as the
+  # dataGrid writes it. The basic Text has no word for that, so it is said where the
+  # specification lets a vendor add to a component, as a button's tone is: a renderer
+  # that does not read it draws the value as it is sent.
+  defp put_cell_format(text, view, table, field) do
+    if Experience.admin?(view) and AshA2ui.Bulk.enabled?(table) and
+         view.fields[field].format != :date and
+         display_format(view, table.resource, field) == "datetime" do
+      Map.put(text, "@metadata", %{"extensions" => %{"ash_a2ui" => %{"format" => "datetime"}}})
+    else
+      text
+    end
+  end
 
   # One row action's components plus the id placed in the row's children:
   # a plain invoke Button by default; a Modal (trigger button + prompt
@@ -7563,6 +7701,12 @@ defmodule AshA2ui.Encoder do
 
   defp put_gauge_place(column, _layout, _field), do: column
 
+  # Catalog 3.81: the title's mark beside it, as its sign.
+  defp put_mark_place(column, %{title: field, mark_place: :beside}, field),
+    do: Map.put(column, "markPlace", "beside")
+
+  defp put_mark_place(column, _layout, _field), do: column
+
   # What the record says is of the value it holds. A change that is not saved is
   # drawn in its place, and nothing vouches for that one.
   defp put_mark_unsaved(display, view)
@@ -8246,29 +8390,21 @@ defmodule AshA2ui.Encoder do
   # query state. Sentinels are re-derived from the rows at hand, so explicit
   # `:query_state` opts (states carried from the client) are adorned the
   # same way.
-  defp put_experience_state(value, view) do
+  defp put_experience_state(value, view, opts) do
     value
     |> Map.update!("ui", &Map.merge(&1, Experience.ui_data(view)))
-    |> put_empty_state(view)
+    |> put_empty_state(view, opts)
     |> put_pagination_sentinels(view)
   end
 
-  defp put_empty_state(value, view) do
+  defp put_empty_state(value, view, opts) do
     Enum.reduce(view.tables, value, fn table, acc ->
-      sfx = table_suffix(view, table)
-      rows = rows_at(value, view, table)
-
-      acc
-      |> Map.put("_empty_visible#{sfx}", Experience.sentinel(rows == []))
-      |> Map.put("_empty_message#{sfx}", Experience.empty_message(view, table))
-      |> put_rows_visible(table, sfx, rows)
+      rows = if unread?(table, opts), do: :unread, else: rows_at(value, view, table)
+      Map.merge(acc, Experience.empty_data(view, table, rows))
     end)
   end
 
-  defp put_rows_visible(value, %{component: %{hide_when_empty: true}}, sfx, rows),
-    do: Map.put(value, "_rows_visible#{sfx}", Experience.sentinel(rows != []))
-
-  defp put_rows_visible(value, _table, _sfx, _rows), do: value
+  defp unread?(table, opts), do: table.name in Keyword.get(opts, :unread, [])
 
   defp put_pagination_sentinels(value, view) do
     query_tables = Enum.filter(view.tables, & &1.query)
@@ -8375,14 +8511,20 @@ defmodule AshA2ui.Encoder do
   # surfaces without either.
   # A swimlaned board adds its swimlane-row and stage-column totals (sums of
   # their cells') and each swimlane's tone at /_swimlane_tone_<swimlane>.
-  defp put_lane_totals(value, view) do
+  defp put_lane_totals(value, view, opts) do
     lanes = Enum.filter(view.tables, &AshA2ui.Board.counted?/1)
 
     totals =
       Map.new(lanes, fn table ->
         rows = rows_at(value, view, table)
         state = table.query && get_in(value, ["query", to_string(table.name)])
-        {table.name, AshA2ui.Board.total_text(length(rows), state)}
+
+        text =
+          if unread?(table, opts),
+            do: AshA2ui.Board.unknown_total(view.l10n),
+            else: AshA2ui.Board.total_text(length(rows), state)
+
+        {table.name, text}
       end)
 
     lane_totals = Map.new(lanes, &{"_lane_total_#{&1.name}", Map.fetch!(totals, &1.name)})
@@ -8537,7 +8679,7 @@ defmodule AshA2ui.Encoder do
     if Masked.forbidden_source?(record, source) do
       {:masked, Masked.text(view.l10n)}
     else
-      {:value, record |> walk_source(source) |> source_safe()}
+      {:value, record |> walk_source(source) |> source_safe(view.l10n)}
     end
   end
 
@@ -8548,7 +8690,7 @@ defmodule AshA2ui.Encoder do
       {:masked, Masked.text(view.l10n)}
     else
       value
-      |> json_safe()
+      |> WireValue.value(view.l10n)
       |> humanize_choice(view, record.__struct__, name)
     end
   end
@@ -8592,49 +8734,8 @@ defmodule AshA2ui.Encoder do
     end
   end
 
-  defp source_safe(nil), do: ""
-  defp source_safe(value), do: json_safe(value)
-
-  # A calculation/aggregate that slipped past `loads` must not leak an
-  # inspect()-ed struct onto the wire.
-  defp json_safe(%Ash.NotLoaded{}), do: nil
-  defp json_safe(%Ash.ForbiddenField{}), do: nil
-  defp json_safe(%Ash.CiString{} = ci), do: to_string(ci)
-  defp json_safe(%Decimal{} = decimal), do: Decimal.to_string(decimal)
-  defp json_safe(%Date{} = date), do: Date.to_iso8601(date)
-  defp json_safe(%DateTime{} = datetime), do: DateTime.to_iso8601(datetime)
-  defp json_safe(%NaiveDateTime{} = naive), do: NaiveDateTime.to_iso8601(naive)
-  defp json_safe(%Time{} = time), do: Time.to_iso8601(time)
-
-  defp json_safe(value) when is_atom(value) and not is_boolean(value) and not is_nil(value),
-    do: to_string(value)
-
-  # A struct whose type has no Jason implementation (a MapSet from a custom
-  # Ash type, a value type a host lib introduced...) and any tuple (an
-  # Ash.Type.Tuple value) cannot reach the JSON wire. Rather than crashing
-  # the transport with a Jason.EncodeError — or silently vanishing — render
-  # a readable placeholder naming the type, so the surface author can pick a
-  # renderable field or add a Jason implementation. (Jason's fallback Any
-  # implementation is exactly the one that raises for unimplemented structs,
-  # so an explicit implementation — derived or hand-written — is honored.)
-  # Nested positions inside maps/lists are not walked: those shapes are the
-  # reserved-path contract.
-  defp json_safe(value) when is_struct(value) do
-    if Jason.Encoder.impl_for(value) == Jason.Encoder.Any do
-      unsupported_type(value)
-    else
-      value
-    end
-  end
-
-  defp json_safe(value) when is_tuple(value), do: unsupported_type(value)
-
-  defp json_safe(value), do: value
-
-  defp unsupported_type(value) when is_struct(value),
-    do: "unsupported type: #{value.__struct__ |> Module.split() |> List.last()}"
-
-  defp unsupported_type(_value), do: "unsupported type: tuple"
+  defp source_safe(nil, _l10n), do: ""
+  defp source_safe(value, l10n), do: WireValue.value(value, l10n)
 
   # A library-owned string for the reader, translated with the surface's
   # translator (see AshA2ui.L10n). Every chrome literal passes through here

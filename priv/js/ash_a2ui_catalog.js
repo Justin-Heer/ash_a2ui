@@ -50,9 +50,9 @@
  *     Button also honours `apply_on_change` queries: their Apply button
  *     hides and sends its own envelope as the controls change — see
  *     "Apply on change" below.
- *   - **Row** → `<ash-a2ui-row>`: renders as upstream, except that a
- *     table's query controls Row wraps (the basic Row has no wrap
- *     property).
+ *   - **Row** → `<ash-a2ui-row>`: renders as upstream, except that a Row
+ *     whose line is wider than the Row goes on in another line (the
+ *     basic Row has no wrap property). See "Rows that do not fit" below.
  *   - **Modal** → `<ash-a2ui-modal>`: the stock Modal closes only through
  *     its × button, so a row-action prompt stayed open (its fields
  *     cleared) after a successful Confirm. The override closes the dialog
@@ -587,6 +587,30 @@ function buttonTone(element) {
   return element.extensions?.ash_a2ui?.tone;
 }
 
+// A moment or a day that the encoder wants written as the admin dataGrid writes it
+// (`format: "datetime"` in the component's metadata, where a button has its tone): its
+// words, and whether it heads a card. Null for every other Text, and for what a cell
+// may say in place of a date.
+const MOMENT = /^(#{1,6} )?(\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}\S*)?)$/;
+
+function momentIn(element, props) {
+  if (element.extensions?.ash_a2ui?.format !== "datetime") return null;
+  const found = MOMENT.exec(String(props.text ?? "").trim());
+  return found && {heading: Boolean(found[1]), words: momentWords(found[2])};
+}
+
+/**
+ * An ISO 8601 moment, or a day, in the reader's language and time zone. The words are those of `formatDisplayValue` in
+ * ash_admin_tokens.js, which this file cannot import: it has no imports, so that a host can bundle it alone.
+ */
+export function momentWords(text) {
+  const day = !text.includes("T");
+  // A day is no moment: it is read at local midnight, the zone that it is written in.
+  const date = new Date(day ? `${text}T00:00` : text);
+  if (Number.isNaN(date.getTime())) return text;
+  return new Intl.DateTimeFormat(undefined, day ? {dateStyle: "medium"} : {dateStyle: "medium", timeStyle: "short"}).format(date);
+}
+
 // Selection attributes, for tools that find a table's rows and row actions
 // by identity rather than by text (see AshA2ui.Manifest). The basic
 // composition's rows are Cards with no row semantics, so a role cannot find
@@ -1016,6 +1040,14 @@ function defineAnatomyElements({lit, basicCatalog}) {
         >${message}</span>`;
       }
 
+      const moment = momentIn(this, props);
+      if (moment) {
+        const flexStyle = typeof props.weight === "number" ? `flex: ${props.weight};` : nothing;
+        return html`<span class="a2ui-text a2ui-text-body" style=${flexStyle}
+          >${moment.heading ? html`<h4>${moment.words}</h4>` : html`<p>${moment.words}</p>`}</span
+        >`;
+      }
+
       return super.render();
     }
 
@@ -1375,12 +1407,13 @@ function defineAnatomyElements({lit, basicCatalog}) {
   defineMarkedInputElement(basicCatalog, "DateTimeInput", DATETIMEINPUT_TAG);
 }
 
-// A table's query controls Row (`query_controls_body`, or
-// `query_<table>_controls_body` on a multi-table surface) wraps: the basic
-// catalog's Row has no wrap property, and a filter bar with several pickers
-// (or longer translated labels) must not run off a narrow screen. Every
-// other Row renders as upstream.
-const QUERY_CONTROLS_ROW = /^query_(?:.+_)?controls_body$/;
+// Three Rows wrap, since the basic catalog's Row has no wrap property: a table's
+// query controls (`query_controls_body`, or `query_<table>_controls_body` on a
+// multi-table surface), the buttons over a list with bulk actions (`bulk_toolbar`) and
+// the line under a list (`table_card_footer`). Several pickers, several actions or
+// longer translated labels must not run off a narrow screen. Every other Row wraps only
+// where its one line does not fit ("Rows that do not fit").
+const WRAPPED_ROW = /^(?:query_(?:.+_)?controls_body|bulk(?:_.+)?_toolbar|table(?:_.+)?_card_footer)$/;
 
 function defineRowElement(basicCatalog) {
   if (customElements.get(ROW_TAG)) return;
@@ -1388,23 +1421,111 @@ function defineRowElement(basicCatalog) {
   if (!A2uiBasicRowElement) return;
 
   class AshA2uiRowElement extends A2uiBasicRowElement {
+    connectedCallback() {
+      super.connectedCallback();
+      rowSizes?.observe(this);
+      rowWords?.observe(this, {childList: true, characterData: true, subtree: true});
+    }
+
     updated(changedProperties) {
       super.updated(changedProperties);
-      if (QUERY_CONTROLS_ROW.test(componentIdOf(this))) {
-        this.style.flexWrap = "wrap";
-      } else {
-        this.style.removeProperty("flex-wrap");
-      }
+      if (alwaysWraps(this)) this.style.flexWrap = "wrap";
       markRecordRow(this);
     }
 
     disconnectedCallback() {
       super.disconnectedCallback();
+      rowSizes?.unobserve(this);
       unmarkRecordRow(this);
     }
   }
 
   defineSubclassElement(ROW_TAG, AshA2uiRowElement);
+}
+
+// --- Rows that do not fit ------------------------------------------------------
+//
+// The buttons of a card are a Row, in the Row of its header. One line of them is wider
+// than a phone. Such a Row goes on in another line, and one that fits is drawn as upstream
+// draws it.
+//
+// CSS alone cannot say that. With `flex-wrap: wrap` a line breaks where its children do not
+// fit at their full width, so it would also break the many Rows that fit because a text in
+// them takes two lines. So a Row is measured on one line, when its size or the words in it
+// change. A Row in a Row is wrapped only if it is still too wide on a line of its own, and
+// a word is broken only if it is longer than its line.
+//
+// Where any word may break, as in a column of a split view, everything fits on one line, by
+// breaking words. So a Row is measured with whole words, and keeps them while it is on one line.
+//
+// A Row in a frame that scrolls sideways (a board's lanes) is meant to be wider.
+
+const unfittedRows = new Set();
+
+const rowSizes =
+  typeof ResizeObserver === "function"
+    ? new ResizeObserver((entries) => entries.forEach(({target}) => fitRowOf(target)))
+    : undefined;
+
+// A Text has its words only some time after it is updated (the markdown renderer is
+// asynchronous), so the words themselves are watched.
+const rowWords =
+  rowSizes && typeof MutationObserver === "function"
+    ? new MutationObserver((records) => records.forEach(({target}) => fitRowOf(target.closest ? target : target.parentElement)))
+    : undefined;
+
+const isRow = (element) => element?.localName === ROW_TAG;
+const alwaysWraps = (row) => WRAPPED_ROW.test(componentIdOf(row));
+const rowsIn = (row) => [...row.children].filter(isRow);
+const withItsRows = (row) => [row, ...rowsIn(row).flatMap(withItsRows)];
+
+// Has the outermost Row around `element` measured before the next frame is drawn, with all
+// that changed by then.
+function fitRowOf(element) {
+  let row = element?.closest(ROW_TAG);
+  if (!row) return;
+  while (isRow(row.parentElement)) row = row.parentElement;
+  if (unfittedRows.size === 0) requestAnimationFrame(fitRows);
+  unfittedRows.add(row);
+}
+
+// Rows are changed together and then measured together, so that a long list is laid out a
+// few times and not once for each Row.
+function fitRows() {
+  const outermost = [...unfittedRows].filter((row) => row.isConnected);
+  unfittedRows.clear();
+  outermost.flatMap(withItsRows).forEach(putOnOneLine);
+  let onOneLine = outermost;
+  const onSeveral = [];
+  for (;;) {
+    const wrapped = onOneLine.filter((row) => alwaysWraps(row) || tooWide(row));
+    if (wrapped.length === 0) break;
+    for (const row of wrapped) row.style.flexWrap = "wrap";
+    onSeveral.push(...wrapped);
+    const within = wrapped.flatMap(rowsIn);
+    // It is as wide as its one line otherwise, and so never too wide for itself.
+    for (const row of within) row.style.minWidth = "0";
+    // A Row that fitted may not any more: what it is in was as wide as one that is now wrapped.
+    onOneLine = onOneLine.filter((row) => !wrapped.includes(row)).concat(within);
+  }
+  // What is too wide on lines of its own has a word that is longer than the line.
+  const broken = outermost.filter((row) => withItsRows(row).some(tooWide));
+  for (const row of onSeveral) row.style.removeProperty("overflow-wrap");
+  for (const row of broken) row.style.overflowWrap = "anywhere";
+}
+
+function putOnOneLine(row) {
+  if (!alwaysWraps(row)) row.style.removeProperty("flex-wrap");
+  row.style.removeProperty("min-width");
+  row.style.overflowWrap = "normal";
+}
+
+// A pixel is what rounding can make of nothing.
+function tooWide(row) {
+  return (
+    row.scrollWidth > row.clientWidth + 1 &&
+    !/auto|scroll/.test(getComputedStyle(row.parentElement).overflowX)
+  );
 }
 
 // The basic TextField draws its label as a <label> beside the <input> with

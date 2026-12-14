@@ -465,8 +465,10 @@ defmodule AshA2ui.ActionHandler do
   alias AshA2ui.Label
   alias AshA2ui.Masked
   alias AshA2ui.QueryRunner
+  alias AshA2ui.ReadErrors
   alias AshA2ui.Refusal
   alias AshA2ui.ResolvedView
+  alias AshA2ui.WireValue
   alias AshA2ui.World
 
   # The ash_a2ui catalog function every server-handled control calls.
@@ -2088,18 +2090,10 @@ defmodule AshA2ui.ActionHandler do
         ash_opts
       )
 
-    case QueryRunner.run(table, params, ash_opts, scope, view.l10n) do
-      {:ok, records, query_state} ->
-        rows = rows(view, table, records, ash_opts)
-
-        {:ok,
-         view
-         |> records_messages(table, rows, query_state)
-         |> Kernel.++(query_state_messages(view, table, query_state, rows))
-         |> with_swimlane_totals(view)}
-
-      {:error, error} ->
-        {:error, error_messages(view, error)}
+    case scoped_table_refresh(view, table, params, ash_opts, scope) do
+      {:ok, messages} -> {:ok, with_swimlane_totals(messages, view)}
+      {:unread, messages} -> {:error, could_not_read(view, with_swimlane_totals(messages, view))}
+      {:error, error} -> {:error, error_messages(view, error)}
     end
   end
 
@@ -3942,7 +3936,7 @@ defmodule AshA2ui.ActionHandler do
   defp prompt_prefill_messages(view, setting, record, ash_opts) do
     stored =
       Map.new(setting.prompt_fields, fn field ->
-        {Atom.to_string(field), prefill_value(view.resource, record, field)}
+        {Atom.to_string(field), prefill_value(view, record, field)}
       end)
 
     {prefill, select_state} = prompt_select_prefill(view, setting.name, stored, record, ash_opts)
@@ -4042,9 +4036,9 @@ defmodule AshA2ui.ActionHandler do
 
   defp row_id(record), do: to_string(row_key(record))
 
-  defp prefill_value(resource, record, field) do
-    if ResourceInfo.attribute(resource, field) do
-      case json_value(Map.get(record, field)) do
+  defp prefill_value(view, record, field) do
+    if ResourceInfo.attribute(view.resource, field) do
+      case WireValue.input(Map.get(record, field), view.l10n) do
         nil -> ""
         value -> value
       end
@@ -4056,8 +4050,8 @@ defmodule AshA2ui.ActionHandler do
   defp generic_result({:ok, result}, env, status_text)
        when is_map(result) and not is_struct(result) do
     success(env, status_text, %{
-      "result" => json_map(result),
-      "resultText" => action_result_text(result)
+      "result" => WireValue.value(result, env.view.l10n),
+      "resultText" => action_result_text(result, env.view.l10n)
     })
   end
 
@@ -4253,7 +4247,7 @@ defmodule AshA2ui.ActionHandler do
        inspect(other)}
   end
 
-  defp bulk_record_id(record), do: json_value(Map.get(record, :id))
+  defp bulk_record_id(record), do: WireValue.value(Map.get(record, :id), nil)
 
   # One line per failed record: its field errors ("score: must be ..."), or
   # the status text a single-row invoke would have shown.
@@ -4329,6 +4323,9 @@ defmodule AshA2ui.ActionHandler do
           messages = Enum.map(messages, &mark_selected(&1, table, selected))
           {:ok, messages ++ capped_selection_status(view, table, messages, selected)}
 
+        {:unread, messages} ->
+          {:error, could_not_read(view, messages)}
+
         {:error, error} ->
           {:error, error_messages(view, error)}
       end
@@ -4398,7 +4395,7 @@ defmodule AshA2ui.ActionHandler do
   def form_values(view, record) do
     form =
       view
-      |> record_values(record, form_fields(view))
+      |> record_values(record, form_fields(view), &WireValue.input/2)
       |> Map.merge(nested_row_values(view, record))
       |> Map.merge(Map.new(view.uploads, fn {name, _upload} -> {to_string(name), []} end))
 
@@ -4444,7 +4441,7 @@ defmodule AshA2ui.ActionHandler do
   defp nested_row_values(view, record) do
     Map.new(view.nested_forms, fn {name, nested} ->
       related = related_list(record, nested.relationship)
-      {Atom.to_string(name), Enum.map(related, &nested_row(nested, &1))}
+      {Atom.to_string(name), Enum.map(related, &nested_row(nested, &1, view.l10n))}
     end)
   end
 
@@ -4457,17 +4454,17 @@ defmodule AshA2ui.ActionHandler do
     end
   end
 
-  defp nested_row(%{mode: :pick_existing} = nested, related) do
+  defp nested_row(%{mode: :pick_existing} = nested, related, _l10n) do
     entry = AshA2ui.Info.option_entry(related, nested)
     %{"_row" => entry["value"], "id" => entry["value"], "label" => entry["label"]}
   end
 
-  defp nested_row(%{mode: :create_inline} = nested, related) do
+  defp nested_row(%{mode: :create_inline} = nested, related, l10n) do
     pk_fields = Ash.Resource.Info.primary_key(nested.destination)
 
     row =
       Map.new(pk_fields ++ nested.fields, fn field ->
-        {Atom.to_string(field), json_value(Map.get(related, field))}
+        {Atom.to_string(field), WireValue.input(Map.get(related, field), l10n)}
       end)
 
     Map.put(row, "_row", Enum.map_join(pk_fields, "-", &to_string(Map.get(related, &1))))
@@ -4593,8 +4590,8 @@ defmodule AshA2ui.ActionHandler do
 
     values
     |> Map.new(fn
-      {^events, value} -> {events, Chart.events(value, &json_value/1)}
-      {key, value} -> {key, json_value(value)}
+      {^events, value} -> {events, Chart.events(value, &WireValue.value(&1, view.l10n))}
+      {key, value} -> {key, WireValue.value(value, view.l10n)}
     end)
     |> Map.merge(Masked.row_data(masked, view.l10n))
   end
@@ -4699,7 +4696,7 @@ defmodule AshA2ui.ActionHandler do
     |> Ash.run_action()
     |> case do
       {:ok, rows} when is_list(rows) ->
-        {:ok, Enum.map(rows, &report_row(report, &1))}
+        {:ok, Enum.map(rows, &report_row(report, &1, view.l10n))}
 
       {:ok, _not_a_list} ->
         {:error,
@@ -4715,7 +4712,7 @@ defmodule AshA2ui.ActionHandler do
     end
   end
 
-  defp report_row(report, row) when is_map(row) and not is_struct(row) do
+  defp report_row(report, row, l10n) when is_map(row) and not is_struct(row) do
     Map.new(report.fields, fn field ->
       value =
         case Map.fetch(row, field) do
@@ -4723,11 +4720,11 @@ defmodule AshA2ui.ActionHandler do
           :error -> Map.get(row, Atom.to_string(field))
         end
 
-      {Atom.to_string(field), json_value(value)}
+      {Atom.to_string(field), WireValue.value(value, l10n)}
     end)
   end
 
-  defp report_row(report, _not_a_map) do
+  defp report_row(report, _not_a_map, _l10n) do
     Map.new(report.fields, &{Atom.to_string(&1), ""})
   end
 
@@ -4835,7 +4832,10 @@ defmodule AshA2ui.ActionHandler do
           # Raw values, not the table's display rows: a CSV export carries
           # stored enum values (as report exports do), not their labels.
           {:ok, records} ->
-            {:ok, Enum.map(records, &record_values(view, &1, fields))}
+            {:ok,
+             Enum.map(records, fn record ->
+               record_values(view, record, fields, &WireValue.value/2)
+             end)}
 
           {:error, error} ->
             {:error, error_messages(view, error)}
@@ -5376,7 +5376,7 @@ defmodule AshA2ui.ActionHandler do
   defp each_table(tables, fun) do
     Enum.reduce_while(tables, {:ok, []}, fn table, {:ok, acc} ->
       case fun.(table) do
-        {:ok, messages} -> {:cont, {:ok, acc ++ messages}}
+        {read, messages} when read in [:ok, :unread] -> {:cont, {:ok, acc ++ messages}}
         {:error, error} -> {:halt, {:error, error}}
       end
     end)
@@ -5476,10 +5476,14 @@ defmodule AshA2ui.ActionHandler do
     records_messages(view, table, []) ++ query_state_messages(view, table, state, [])
   end
 
+  # `{:unread, messages}` is a table that says that it could not be read (AshA2ui.ReadErrors).
   defp scoped_table_refresh(view, %{query: nil} = table, _params, ash_opts, scope) do
-    case read_table(table, ash_opts, scope) do
+    case ReadErrors.read(view, table, fn -> read_table(table, ash_opts, scope) end) do
       {:ok, records} ->
         {:ok, records_messages(view, table, rows(view, table, records, ash_opts))}
+
+      :unread ->
+        {:unread, records_messages(view, table, :unread)}
 
       {:error, error} ->
         {:error, error}
@@ -5489,7 +5493,9 @@ defmodule AshA2ui.ActionHandler do
   defp scoped_table_refresh(view, table, params, ash_opts, scope) do
     params = params || QueryRunner.default_params(table)
 
-    case QueryRunner.run(table, params, ash_opts, scope, view.l10n) do
+    run = fn -> QueryRunner.run(table, params, ash_opts, scope, view.l10n) end
+
+    case ReadErrors.read(view, table, run) do
       {:ok, records, query_state} ->
         rows = rows(view, table, records, ash_opts)
 
@@ -5497,14 +5503,36 @@ defmodule AshA2ui.ActionHandler do
          records_messages(view, table, rows, query_state) ++
            query_state_messages(view, table, query_state, rows)}
 
+      :unread ->
+        state = QueryRunner.unread_state(table.query, params, view.l10n)
+
+        {:unread,
+         records_messages(view, table, :unread, state) ++
+           query_state_messages(view, table, state, [])}
+
       {:error, error} ->
         {:error, error}
     end
   end
 
+  # What an action that only reads the table answers when it could not: the table and the outcome both say so.
+  defp could_not_read(view, messages),
+    do: messages ++ [status(view, ReadErrors.text(view.l10n), "ACTION_FAILED")]
+
   # The records rewrite, plus the table's `_empty_visible` sentinel so the
   # empty state stays data-driven across refreshes.
-  defp records_messages(view, table, rows, query_state \\ nil) do
+  defp records_messages(view, table, rows, query_state \\ nil)
+
+  defp records_messages(view, table, :unread, query_state) do
+    unread = %{"totalText" => AshA2ui.Board.unknown_total(view.l10n)}
+
+    [update_data_model(view, table.records_path, [])]
+    |> Kernel.++(empty_state_messages(view, table, :unread))
+    |> Kernel.++(lane_total_messages(view, table, [], unread))
+    |> Kernel.++(matrix_messages(view, table, [], query_state))
+  end
+
+  defp records_messages(view, table, rows, query_state) do
     [update_data_model(view, table.records_path, AshA2ui.Matrix.records(table, rows))]
     |> Kernel.++(empty_state_messages(view, table, rows))
     |> Kernel.++(lane_total_messages(view, table, rows, nil))
@@ -5539,26 +5567,16 @@ defmodule AshA2ui.ActionHandler do
   end
 
   defp empty_state_messages(view, table, rows) do
-    [
-      update_data_model(
-        view,
-        Experience.empty_visible_path(view, table),
-        Experience.sentinel(rows == [])
-      )
-    ] ++ rows_visible_messages(view, table, rows)
+    data = Experience.empty_data(view, table, rows)
+
+    # The words for no records change only where they can also say that the read failed.
+    data =
+      if ReadErrors.shown?(view),
+        do: data,
+        else: Map.reject(data, fn {key, _text} -> String.starts_with?(key, "_empty_message") end)
+
+    for {key, value} <- Enum.sort(data), do: update_data_model(view, "/" <> key, value)
   end
-
-  # A `hide_when_empty` table comes back, or leaves, with its rows.
-  defp rows_visible_messages(view, %{component: %{hide_when_empty: true}} = table, rows),
-    do: [
-      update_data_model(
-        view,
-        Experience.rows_visible_path(view, table),
-        Experience.sentinel(rows != [])
-      )
-    ]
-
-  defp rows_visible_messages(_view, _table, _rows), do: []
 
   # The query-state rewrite, with the pagination sentinels re-derived
   # from the refreshed rows and — when the admin catalog is effective — the
@@ -5588,9 +5606,9 @@ defmodule AshA2ui.ActionHandler do
 
   # Human-readable, selectable text for a map-returning generic action:
   # one "Humanized key: value" line per key, sorted by key.
-  defp action_result_text(result) do
+  defp action_result_text(result, l10n) do
     result
-    |> Enum.map(fn {key, value} -> {to_string(key), json_value(value)} end)
+    |> Enum.map(fn {key, value} -> {to_string(key), WireValue.value(value, l10n)} end)
     |> Enum.sort_by(fn {key, _value} -> key end)
     |> Enum.map_join("\n", fn {key, value} ->
       "#{Label.humanize(key)}: #{display_value(value)}"
@@ -5848,7 +5866,7 @@ defmodule AshA2ui.ActionHandler do
           %{"id" => to_string(record.id)}
 
         {:ok, result} when is_map(result) ->
-          json_map(result)
+          WireValue.value(result, view.l10n)
 
         _other ->
           nil
@@ -6350,33 +6368,33 @@ defmodule AshA2ui.ActionHandler do
   # `null` — submitting the form unchanged must never write the masked word
   # into the column, and an export keeps the empty cell it always had. The
   # display paths mask instead (`display_record_values/3`).
-  defp record_values(view, record, fields) do
+  defp record_values(view, record, fields, sent) do
     fields
-    |> Map.new(fn field -> {Atom.to_string(field), field_value(view, record, field)} end)
-    |> Map.put("id", json_value(Map.get(record, :id)))
+    |> Map.new(fn field -> {Atom.to_string(field), field_value(view, record, field, sent)} end)
+    |> Map.put("id", WireValue.value(Map.get(record, :id), view.l10n))
   end
 
   # `source` columns read through the loaded relationship path (nil-safe: a
   # nil or unloaded relationship serializes to ""); plain fields read the
   # record key directly. Forbidden values serialize as `nil` here — see
-  # `record_values/3` — never as the inspected placeholder struct.
-  defp field_value(view, record, field) do
+  # `record_values/4` — never as the inspected placeholder struct.
+  defp field_value(view, record, field, sent) do
     case view.fields[field] do
       %{source: [_ | _] = source} ->
         case walk_source(record, source) do
           nil -> ""
-          value -> json_value(value)
+          value -> sent.(value, view.l10n)
         end
 
       declared ->
         case AshA2ui.Links.virtual_value(declared, record) do
           {:ok, value} -> value
-          :not_virtual -> json_value(Map.get(record, field))
+          :not_virtual -> sent.(Map.get(record, field), view.l10n)
         end
     end
   end
 
-  # The DISPLAY variant of `record_values/3`: a field the actor's field
+  # The DISPLAY variant of `record_values/4`: a field the actor's field
   # policies forbid draws the masked text (`AshA2ui.Masked`) — never `null`,
   # which would read as known-and-empty — and the record carries the
   # reserved `"_masked"` key with the field's reason. Shared by the detail
@@ -6395,7 +6413,7 @@ defmodule AshA2ui.ActionHandler do
       end)
 
     row
-    |> Map.put("id", json_value(Map.get(record, :id)))
+    |> Map.put("id", WireValue.value(Map.get(record, :id), view.l10n))
     |> Map.merge(Masked.row_data(Enum.reverse(masked_fields), view.l10n))
   end
 
@@ -6420,7 +6438,7 @@ defmodule AshA2ui.ActionHandler do
     else
       case walk_source(record, source) do
         nil -> {:value, ""}
-        value -> {:value, json_value(value)}
+        value -> {:value, WireValue.value(value, view.l10n)}
       end
     end
   end
@@ -6430,7 +6448,7 @@ defmodule AshA2ui.ActionHandler do
 
     if Masked.masked?(value),
       do: {:masked, Masked.text(view.l10n)},
-      else: {:value, json_value(value)}
+      else: {:value, WireValue.value(value, view.l10n)}
   end
 
   # record_values plus the reserved "_links" of the linked fields (detail
@@ -6453,31 +6471,6 @@ defmodule AshA2ui.ActionHandler do
       related -> walk_source(related, rest)
     end
   end
-
-  defp json_map(map) do
-    Map.new(map, fn {key, value} -> {to_string(key), json_value(value)} end)
-  end
-
-  # A calculation/aggregate that slipped past `loads` must not leak an
-  # inspect()-ed struct onto the wire.
-  defp json_value(%Ash.NotLoaded{}), do: nil
-  # A field the actor's field policies forbid serializes as empty, never as
-  # the inspected placeholder struct.
-  defp json_value(%Ash.ForbiddenField{}), do: nil
-  defp json_value(%Ash.CiString{} = value), do: to_string(value)
-  defp json_value(%Decimal{} = value), do: Decimal.to_string(value)
-  defp json_value(%Date{} = value), do: Date.to_iso8601(value)
-  defp json_value(%Time{} = value), do: Time.to_iso8601(value)
-  defp json_value(%DateTime{} = value), do: DateTime.to_iso8601(value)
-  defp json_value(%NaiveDateTime{} = value), do: NaiveDateTime.to_iso8601(value)
-  defp json_value(value) when is_struct(value), do: inspect(value)
-  defp json_value(value) when is_map(value), do: json_map(value)
-  defp json_value(value) when is_list(value), do: Enum.map(value, &json_value/1)
-
-  defp json_value(value) when is_atom(value) and not is_boolean(value) and not is_nil(value),
-    do: Atom.to_string(value)
-
-  defp json_value(value), do: value
 
   # A library-owned string for the reader, translated with the surface's
   # translator (see AshA2ui.L10n) exactly once, where the message is made.

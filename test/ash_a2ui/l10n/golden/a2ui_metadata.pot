@@ -157,10 +157,16 @@ msgstr ""
 #: test/support/bucket_words_ui.ex:1
 #: test/support/bulk_tasks_ui.ex:1
 #: test/support/grouped_bulk_tasks_ui.ex:1
+#: test/support/leave_desk_ui.ex:1
 #: test/support/referral.ex:1
 #: test/support/review_item.ex:1
 #: test/support/work_surface_ui.ex:1
 msgid "Approve"
+msgstr ""
+
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Approve the request"
 msgstr ""
 
 #: test/support/predicate_names.ex:48
@@ -171,6 +177,10 @@ msgstr ""
 msgid "Approved"
 msgstr ""
 
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 #: test/support/submission.ex:1
 #: test/support/submission_select_ui.ex:1
 #: test/support/submission_select_ui.ex:32
@@ -220,6 +230,15 @@ msgstr ""
 
 #: test/support/agreement_document_ui.ex:315
 msgid "As on their order"
+msgstr ""
+
+#: test/support/leave_desk_ui.ex:1
+msgid "Ask for more information"
+msgstr ""
+
+#: test/support/measure_reason.ex:101
+#: test/support/measure_reason.ex:55
+msgid "Asked"
 msgstr ""
 
 #: test/support/adoption.ex:243
@@ -305,6 +324,7 @@ msgstr ""
 #: test/support/board_task_ui.ex:132
 #: test/support/board_task_ui.ex:188
 #: test/support/board_task_ui.ex:52
+#: test/support/stock.ex:173
 #: test/support/worlds.ex:496
 #: test/support/worlds.ex:559
 msgid "Board"
@@ -412,6 +432,7 @@ msgctxt "one_of:status"
 msgid "Cancelled"
 msgstr ""
 
+#: test/support/host_words.ex:33
 #: test/support/marked_matrix.ex:156
 #: test/support/marked_matrix.ex:217
 #: test/support/marked_matrix.ex:249
@@ -449,6 +470,7 @@ msgstr ""
 msgid "Case"
 msgstr ""
 
+#: test/support/host_words.ex:33
 #: test/support/marked_matrix.ex:133
 #: test/support/marked_matrix.ex:156
 #: test/support/marked_matrix.ex:217
@@ -489,6 +511,7 @@ msgstr ""
 msgid "Check it, edit it if needed, or mark it reviewed."
 msgstr ""
 
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 msgid "Check run"
 msgstr ""
@@ -516,8 +539,20 @@ msgstr ""
 msgid "Check what was read"
 msgstr ""
 
+#: test/support/stock.ex:129
+msgid "Checked"
+msgstr ""
+
+#: test/support/stock.ex:129
+msgid "Checks"
+msgstr ""
+
 #: test/support/agreement_document_ui.ex:279
 msgid "Choose a day"
+msgstr ""
+
+#: test/support/leave_request_page_ui.ex:1
+msgid "Choose a request to see it here."
 msgstr ""
 
 #: test/support/dossier_flow_top_bar_ui.ex:1
@@ -561,6 +596,10 @@ msgstr ""
 #: test/support/board_task_ui.ex:87
 msgctxt "one_of:status"
 msgid "Claimed"
+msgstr ""
+
+#: test/support/stock.ex:99
+msgid "Clear"
 msgstr ""
 
 #: test/support/hub_ui.ex:1
@@ -689,6 +728,7 @@ msgstr ""
 msgid "Complete x3f "
 msgstr ""
 
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 msgid "Complete?"
 msgstr ""
@@ -836,16 +876,40 @@ msgstr ""
 msgid "Dated"
 msgstr ""
 
+#: test/support/leave_request_page_ui.ex:1
+msgid "Dates"
+msgstr ""
+
+#: test/support/leave_request_page_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Days"
+msgstr ""
+
 #: test/support/signed_value.ex:59
 msgid "Decided by"
 msgstr ""
 
+#: test/support/leave_desk_ui.ex:1
 #: test/support/referral.ex:1
 msgid "Decline"
 msgstr ""
 
 #: test/support/referral.ex:1
 msgid "Decline referral"
+msgstr ""
+
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Decline the request"
+msgstr ""
+
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgctxt "one_of:state"
+msgid "Declined"
 msgstr ""
 
 #: test/support/referral.ex:1
@@ -915,6 +979,10 @@ msgstr ""
 msgid "Docket"
 msgstr ""
 
+#: test/support/host_words.ex:33
+msgid "Does not hold"
+msgstr ""
+
 #: test/support/board_counts.ex:132
 #: test/support/board_counts.ex:180
 #: test/support/board_counts.ex:224
@@ -930,6 +998,7 @@ msgctxt "one_of:stage"
 msgid "Done"
 msgstr ""
 
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 msgctxt "one_of:stage?"
 msgid "Done"
@@ -1106,6 +1175,11 @@ msgstr ""
 msgid "Event"
 msgstr ""
 
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Every *request* [all teams]"
+msgstr ""
+
 #: test/support/bulk_cards_ui.ex:1
 msgid "Everything"
 msgstr ""
@@ -1161,10 +1235,12 @@ msgstr ""
 #: test/support/dossier_notes_review_ui.ex:1
 #: test/support/dossier_page_ui.ex:1
 #: test/support/dossier_review_ui.ex:1
+#: test/support/empty_reason.ex:54
 #: test/support/finding_fields_ui.ex:1
 #: test/support/listing_edit_ui.ex:1
 #: test/support/marked_value.ex:235
 #: test/support/marked_value.ex:93
+#: test/support/measure_reason.ex:55
 #: test/support/metered_budget.ex:66
 #: test/support/parcel.ex:229
 #: test/support/predicate_names.ex:48
@@ -1202,6 +1278,13 @@ msgstr ""
 msgid "Fee"
 msgstr ""
 
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Filed at"
+msgstr ""
+
 #: test/support/packet.ex:92
 msgid "Files"
 msgstr ""
@@ -1228,6 +1311,10 @@ msgstr ""
 #: test/support/manifest_note.ex:1
 #: test/support/submission.ex:1
 msgid "Finish"
+msgstr ""
+
+#: test/support/predicate_names.ex:126
+msgid "Finished"
 msgstr ""
 
 #: test/support/captioned_task.ex:1
@@ -1302,6 +1389,10 @@ msgstr ""
 msgid "Heading"
 msgstr ""
 
+#: test/support/empty_reason.ex:54
+msgid "Hidden at"
+msgstr ""
+
 #: test/support/adoption.ex:243
 #: test/support/adoption.ex:394
 #: test/support/adoption_ui.ex:77
@@ -1325,6 +1416,7 @@ msgstr ""
 msgid "High priority"
 msgstr ""
 
+#: test/support/host_words.ex:33
 #: test/support/marked_matrix.ex:156
 msgid "Holds"
 msgstr ""
@@ -1370,16 +1462,26 @@ msgstr ""
 msgid "Inserted at"
 msgstr ""
 
+#: test/support/empty_reason.ex:54
+msgid "Inspection"
+msgstr ""
+
 #: test/support/promotion.ex:1
 msgid "Is active"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:279
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
 msgid "Item"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:279
 msgid "Items"
+msgstr ""
+
+#: test/support/stock.ex:99
+msgid "Items arrive on Monday."
 msgstr ""
 
 #: test/support/parcel.ex:297
@@ -1427,6 +1529,10 @@ msgstr ""
 msgid "Label"
 msgstr ""
 
+#: test/support/stock.ex:129
+msgid "Late"
+msgstr ""
+
 #: test/support/contested_lease.ex:149
 #: test/support/lease_edit_ui.ex:1
 #: test/support/secured_lease.ex:117
@@ -1435,6 +1541,10 @@ msgstr ""
 
 #: test/support/masked_canvas.ex:59
 msgid "Leases"
+msgstr ""
+
+#: test/support/leave_request_page_ui.ex:1
+msgid "Leave request"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:459
@@ -1496,6 +1606,10 @@ msgstr ""
 #: test/support/dossier_lines_save_bar_ui.ex:1
 #: test/support/work_order_document.ex:152
 msgid "Lines"
+msgstr ""
+
+#: test/support/stock.ex:129
+msgid "Listed"
 msgstr ""
 
 #: test/support/listing_edit_ui.ex:1
@@ -1586,15 +1700,21 @@ msgstr ""
 msgid "Marked grant"
 msgstr ""
 
+#: test/support/host_words.ex:33
 #: test/support/marked_matrix.ex:133
 msgid "Marked result"
 msgstr ""
 
+#: test/support/host_words.ex:1
 #: test/support/marked_value.ex:156
 #: test/support/marked_value.ex:206
 #: test/support/marked_value.ex:235
 #: test/support/marked_value.ex:93
 msgid "Marked value"
+msgstr ""
+
+#: test/support/stock.ex:129
+msgid "Matrix"
 msgstr ""
 
 #: test/support/board_task_ui.ex:110
@@ -1653,6 +1773,7 @@ msgstr ""
 #: test/support/dossier_review_ui.ex:1
 #: test/support/dossier_step_bar_follow_ui.ex:1
 #: test/support/dossier_step_bar_ui.ex:1
+#: test/support/empty_reason.ex:54
 #: test/support/enrollment.ex:1
 #: test/support/enrollment.ex:79
 #: test/support/enum_types.ex:15
@@ -1664,6 +1785,7 @@ msgstr ""
 #: test/support/export_contract.ex:145
 #: test/support/export_contract.ex:164
 #: test/support/graph.ex:87
+#: test/support/host_words.ex:1
 #: test/support/hub_ui.ex:1
 #: test/support/kitchen_sink.ex:1
 #: test/support/kitchen_sink_v1_ui.ex:1
@@ -1676,6 +1798,8 @@ msgstr ""
 #: test/support/marked_value.ex:206
 #: test/support/marked_value.ex:235
 #: test/support/marked_value.ex:93
+#: test/support/measure_reason.ex:101
+#: test/support/measure_reason.ex:55
 #: test/support/metered_budget.ex:66
 #: test/support/minimal.ex:1
 #: test/support/minimal_ui.ex:1
@@ -1683,6 +1807,7 @@ msgstr ""
 #: test/support/paginated.ex:1
 #: test/support/parcel.ex:229
 #: test/support/parcel.ex:297
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 #: test/support/promotion.ex:1
 #: test/support/record_page_ui.ex:1
@@ -1692,6 +1817,9 @@ msgstr ""
 #: test/support/signed_value.ex:59
 #: test/support/signup.ex:36
 #: test/support/signup.ex:54
+#: test/support/stock.ex:129
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
 #: test/support/tape.ex:32
 #: test/support/time_travel.ex:47
 #: test/support/tree.ex:101
@@ -1734,6 +1862,14 @@ msgstr ""
 
 #: test/support/signed_value.ex:59
 msgid "No decision yet"
+msgstr ""
+
+#: test/support/stock.ex:99
+msgid "No matches"
+msgstr ""
+
+#: test/support/empty_reason.ex:54
+msgid "No name"
 msgstr ""
 
 #: test/support/hub_ui.ex:1
@@ -1809,6 +1945,10 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
+#: test/support/stock.ex:99
+msgid "Nothing in stock"
+msgstr ""
+
 #: test/support/agreement_document_ui.ex:199
 msgid "Nothing was saved."
 msgstr ""
@@ -1852,6 +1992,13 @@ msgstr ""
 
 #: test/support/hub_ui.ex:1
 #: test/support/links.ex:135
+msgid "Open"
+msgstr ""
+
+#: test/support/stock.ex:129
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
+msgctxt "one_of:state"
 msgid "Open"
 msgstr ""
 
@@ -2016,6 +2163,10 @@ msgstr ""
 msgid "Parcel"
 msgstr ""
 
+#: test/support/host_words.ex:1
+msgid "Parsed"
+msgstr ""
+
 #: test/support/diff.ex:65
 #: test/support/diff.ex:98
 #: test/support/tree.ex:101
@@ -2089,6 +2240,11 @@ msgstr ""
 msgid "Pinned"
 msgstr ""
 
+#: test/support/empty_reason.ex:54
+msgid "Places"
+msgstr ""
+
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/marked_value.ex:93
 msgid "Plain"
 msgstr ""
@@ -2110,6 +2266,7 @@ msgstr ""
 msgid "Plan history"
 msgstr ""
 
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 msgctxt "one_of:stage?"
 msgid "Planned"
@@ -2202,6 +2359,7 @@ msgstr ""
 msgid "Proof"
 msgstr ""
 
+#: test/support/host_words.ex:1
 #: test/support/hub_ui.ex:1
 msgid "Property"
 msgstr ""
@@ -2217,6 +2375,10 @@ msgstr ""
 #: test/support/action_handler_fixtures.ex:22
 #: test/support/experience_ui.ex:136
 msgid "Protected"
+msgstr ""
+
+#: test/support/host_words.ex:1
+msgid "Proved"
 msgstr ""
 
 #: test/support/canvas.ex:172
@@ -2247,6 +2409,7 @@ msgid "Rating"
 msgstr ""
 
 #: test/support/canvas.ex:172
+#: test/support/host_words.ex:1
 #: test/support/masked_canvas.ex:59
 msgid "Read"
 msgstr ""
@@ -2261,6 +2424,12 @@ msgstr ""
 
 #: test/support/visit_document_ui.ex:1
 msgid "Read-only"
+msgstr ""
+
+#: test/support/leave_request_page_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Reason"
 msgstr ""
 
 #: test/support/prompt_scope.ex:161
@@ -2394,8 +2563,32 @@ msgstr ""
 msgid "Reprioritize"
 msgstr ""
 
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
 #: test/support/signed_value.ex:59
 msgid "Request"
+msgstr ""
+
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Requests"
+msgstr ""
+
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Requests as cards"
+msgstr ""
+
+#: test/support/leave_desk_ui.ex:1
+msgid "Requests as rows"
+msgstr ""
+
+#: test/support/leave_desk_ui.ex:1
+msgid "Requests to decide"
+msgstr ""
+
+#: test/support/measure_reason.ex:101
+msgid "Rests on"
 msgstr ""
 
 #: test/support/table_displays.ex:101
@@ -2516,6 +2709,7 @@ msgstr ""
 #: test/support/bulk_cards_ui.ex:1
 #: test/support/bulk_presets_ui.ex:1
 #: test/support/bulk_tasks_ui.ex:1
+#: test/support/host_words.ex:1
 #: test/support/linked_filters_ui.ex:1
 #: test/support/live_filters_ui.ex:1
 #: test/support/marked_matrix.ex:249
@@ -2618,6 +2812,12 @@ msgctxt "select_context"
 msgid "Select person"
 msgstr ""
 
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
+msgctxt "select_context"
+msgid "Select request"
+msgstr ""
+
 #: test/support/grouped_bulk_tasks_ui.ex:1
 msgctxt "select_context"
 msgid "Select task"
@@ -2642,9 +2842,23 @@ msgstr ""
 msgid "Selected"
 msgstr ""
 
+#: test/support/stock.ex:129
+#: test/support/stock.ex:99
+msgid "Sell"
+msgstr ""
+
 #: test/support/dossier_flow_top_bar_ui.ex:1
 #: test/support/dossier_flow_ui.ex:1
 msgid "Send"
+msgstr ""
+
+#: test/support/leave_desk_ui.ex:1
+msgid "Send back"
+msgstr ""
+
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Send back for another date"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:134
@@ -2686,6 +2900,10 @@ msgstr ""
 msgid "Share"
 msgstr ""
 
+#: test/support/stock.ex:129
+msgid "Shelf"
+msgstr ""
+
 #: test/support/word_report_ui.ex:100
 msgid "Shortest word to list"
 msgstr ""
@@ -2704,6 +2922,10 @@ msgstr ""
 
 #: test/support/visit_document_ui.ex:1
 msgid "Show referral"
+msgstr ""
+
+#: test/support/host_words.ex:1
+msgid "Signed"
 msgstr ""
 
 #: test/support/signed_value.ex:59
@@ -2751,6 +2973,13 @@ msgstr ""
 msgid "Soft delete"
 msgstr ""
 
+#: test/support/stock.ex:129
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
+msgctxt "one_of:state"
+msgid "Sold"
+msgstr ""
+
 #: test/support/metered_budget.ex:66
 msgid "Spent"
 msgstr ""
@@ -2761,6 +2990,10 @@ msgstr ""
 #: test/support/enum_types.ex:15
 #: test/support/manifest_note.ex:1
 msgid "Stage"
+msgstr ""
+
+#: test/support/predicate_names.ex:126
+msgid "Stage?"
 msgstr ""
 
 #: test/support/bulk_presets_ui.ex:1
@@ -2800,12 +3033,23 @@ msgstr ""
 #: test/support/calendar_event.ex:180
 #: test/support/calendar_event.ex:216
 #: test/support/calendar_event.ex:80
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Starts on"
 msgstr ""
 
 #: test/support/dossier_review_ui.ex:1
 #: test/support/labelled_report_ui.ex:1
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 #: test/support/review_item.ex:1
+#: test/support/stock.ex:129
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
 #: test/support/submission.ex:1
 #: test/support/submission_select_ui.ex:1
 #: test/support/submission_select_ui.ex:32
@@ -2999,6 +3243,9 @@ msgstr ""
 
 #: test/support/enrollment.ex:1
 #: test/support/enrollment.ex:79
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 msgid "Team"
 msgstr ""
 
@@ -3096,6 +3343,10 @@ msgstr ""
 #: test/support/grouped_visits_ui.ex:1
 #: test/support/headed_visits_ui.ex:1
 #: test/support/lease_edit_ui.ex:1
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
 #: test/support/linked_filters_ui.ex:1
 #: test/support/linked_visits_ui.ex:1
 #: test/support/links.ex:135
@@ -3163,6 +3414,11 @@ msgstr ""
 #: test/support/board_counts.ex:224
 msgctxt "one_of:stage"
 msgid "Todo"
+msgstr ""
+
+#: test/support/measure_reason.ex:101
+#: test/support/measure_reason.ex:55
+msgid "Topic"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:134
@@ -3298,6 +3554,10 @@ msgstr ""
 msgid "Visit history"
 msgstr ""
 
+#: test/support/empty_reason.ex:54
+msgid "Visited at"
+msgstr ""
+
 #: test/support/grouped_visits_ui.ex:1
 #: test/support/headed_visits_ui.ex:1
 #: test/support/optional_visits_ui.ex:1
@@ -3315,12 +3575,21 @@ msgstr ""
 msgid "Visits in flight"
 msgstr ""
 
+#: test/support/leave_desk_ui.ex:1
+#: test/support/leave_request_page_ui.ex:1
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgctxt "one_of:state"
+msgid "Waiting"
+msgstr ""
+
 #: test/support/diagram_flow.ex:114
 msgctxt "one_of:status"
 msgid "Waiting"
 msgstr ""
 
 #: test/support/calendar_event.ex:121
+#: test/support/stock.ex:129
 msgid "Week"
 msgstr ""
 
@@ -3374,6 +3643,11 @@ msgstr ""
 #: test/support/worlds.ex:496
 #: test/support/worlds.ex:559
 msgid "Why"
+msgstr ""
+
+#: test/support/leave_requests_ui.ex:1
+#: test/support/leave_requests_ui.ex:65
+msgid "Why are these declined?"
 msgstr ""
 
 #: test/support/action_handler_fixtures.ex:194

@@ -10,6 +10,9 @@ defmodule AshA2ui.Verifiers.VerifyContexts do
     * `option_label` / `option_value` / `option_sort` are public attributes
       of the context's resource; a resource with a composite primary key
       needs an explicit `option_value`,
+    * `record_name` is a public attribute, calculation or aggregate of the
+      context's resource, not a UUID, and on a context that a card with
+      `no_record_text` shows, which is what says it,
     * `option_search` entries are public string-typed attributes (matched
       with a case-insensitive contains by the `"context_search"` action),
     * `depends_on` names a **previously declared** context (dependencies
@@ -62,6 +65,7 @@ defmodule AshA2ui.Verifiers.VerifyContexts do
     with :ok <- verify_unique_names(contexts, module),
          :ok <- verify_options_namespace(contexts, dsl_state, module),
          :ok <- verify_contexts(contexts, module),
+         :ok <- verify_record_names(contexts, components, module),
          :ok <- verify_tables(components, contexts, dsl_state, module),
          :ok <- verify_details(components, names, contexts, dsl_state, module) do
       verify_notes(components, contexts, module)
@@ -179,6 +183,44 @@ defmodule AshA2ui.Verifiers.VerifyContexts do
           )}}
       end
     end)
+  end
+
+  defp verify_record_names(contexts, components, module) do
+    said = for %{no_record_text: text, context: name} when text != nil <- components, do: name
+
+    Enum.find_value(contexts, :ok, fn context ->
+      problem = record_name_problem(context, context.name in said)
+
+      if problem do
+        {:error,
+         DslError.exception(
+           module: module,
+           path: [:a2ui, :context, context.name, :record_name],
+           message:
+             "record_name #{inspect(context.record_name)} on context " <>
+               "#{inspect(context.name)} " <> problem
+         )}
+      end
+    end)
+  end
+
+  defp record_name_problem(%{record_name: nil}, _said?), do: nil
+
+  defp record_name_problem(%{resource: resource, record_name: name}, said?) do
+    cond do
+      not match?(%{public?: true}, ResourceInfo.field(resource, name)) or
+          ResourceInfo.relationship(resource, name) != nil ->
+        "is not a public attribute, calculation or aggregate of #{inspect(resource)}"
+
+      Map.get(ResourceInfo.field(resource, name), :type) in [Ash.Type.UUID, Ash.Type.UUIDv7] ->
+        "is an id, which says nothing to a person: name a field that they know the record by"
+
+      not said? ->
+        "is never said: it is for a :detail component of that context with no_record_text"
+
+      true ->
+        nil
+    end
   end
 
   defp verify_option_value_pk(%{option_value: nil} = context, module) do

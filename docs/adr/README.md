@@ -52,3 +52,10 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0043](0043-a-host-names-a-mark-and-a-mark-keeps-its-meaning.md) | A host names a mark, and a mark keeps its meaning | proposed |
 | [0044](0044-a-list-says-once-what-every-row-does.md) | A list says once what every row does, and a row says that it has no mark | proposed |
 | [0045](0045-a-key-presses-the-button-of-its-act.md) | A key presses the button of its act | proposed |
+| [0046](0046-a-table-that-could-not-be-read-says-so.md) | A table that could not be read says so | proposed |
+| [0047](0047-a-mark-may-stand-beside-a-title.md) | A mark may stand beside a title, and keeps its word | proposed |
+| [0048](0048-a-record-says-why-a-measure-is-not-known.md) | A record says why a measure is not known, and that its evidence needs no mark | proposed |
+| [0049](0049-a-grids-rows-are-ticked-at-the-row.md) | A grid's rows are ticked at the row, and its buttons stay over it | proposed |
+| [0050](0050-a-search-that-failed-found-nothing-out.md) | A search that could not be done has not found nothing | proposed |
+| [0051](0051-a-card-without-a-record-says-so.md) | A card without a record says so, and one that opens says what it shows | proposed |
+| [0052](0052-a-chosen-record-is-said-by-a-name.md) | A chosen record is said by a name, never by its id | proposed |

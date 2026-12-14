@@ -21,7 +21,8 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
   # Kinds added after 1.0, each additive within the catalog id.
   @additive_kinds ~w(calendarView liveDiagram filterPicker documentPane documentViewer alertBanner
                      saveBar helpArticle editableDocument flowProgress splitView chart fileUpload stepBar timeScrubber
-                     receiptDrawer logTail worldPicker treeView diffView graphView matrixGrid pinnedActs shortcutSheet)
+                     receiptDrawer logTail worldPicker treeView diffView graphView matrixGrid pinnedActs shortcutSheet
+                     chosenRecord)
 
   # The pinned property names per kind, straight from the contract.
   @pinned_props %{
@@ -220,8 +221,8 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
     basic = "priv/a2ui/v1_0/catalogs/basic/v1/catalog.json" |> File.read!() |> Jason.decode!()
 
-    assert contract(catalog)["version"] == "3.78.0"
-    assert Experience.admin_catalog_version() == "3.78.0"
+    assert contract(catalog)["version"] == "3.85.0"
+    assert Experience.admin_catalog_version() == "3.85.0"
     assert changelog(catalog)["3.0.0"] =~ "Breaking"
     assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
     assert catalog["$id"] == catalog["catalogId"]
@@ -245,7 +246,7 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
     inputs = Regex.scan(~r/"(\w+)"/, list, capture: :all_but_first) |> List.flatten()
     assert Enum.sort(inputs ++ ["Modal"]) == Enum.sort(owned)
     assert source =~ "export const ADMIN_BASIC_KINDS = [...INPUT_OVERRIDE_KINDS, \"Modal\"]"
-    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.78.0")
+    assert source =~ ~s(export const ADMIN_CATALOG_VERSION = "3.85.0")
 
     # the functions state who may call them
     for {name, function} <- catalog["functions"],
@@ -392,6 +393,80 @@ defmodule AshA2ui.Experience.AdminCatalogContractTest do
 
     purposes = catalog["components"]["splitView"]["properties"]["columns"]["description"]
     for purpose <- AshA2ui.Layout.purposes(), do: assert(purposes =~ to_string(purpose))
+  end
+
+  test "catalog 3.85 adds a detail card that says that it has no record, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.85.0"] =~ "Additive: the chosenRecord component"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+    assert %{"$ref" => "#/components/chosenRecord"} in catalog["$defs"]["anyComponent"]["oneOf"]
+
+    assert catalog["components"]["chosenRecord"]["required"] ==
+             ~w(component record chosen name child strings)
+  end
+
+  test "catalog 3.84 adds the checkboxes of a grid with bulk actions, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.84.0"] =~ "Additive: bulkSelect"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+
+    grid = catalog["components"]["dataGrid"]
+    assert grid["properties"]["bulkSelect"]["required"] == ["path", "label"]
+    refute "bulkSelect" in grid["required"]
+  end
+
+  test "catalog 3.83 adds a matrix whose first heading is not drawn, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.83.0"] =~ "Additive: hideCorner"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+
+    matrix = catalog["components"]["matrixGrid"]
+    assert matrix["properties"]["hideCorner"]["type"] == "boolean"
+    refute "hideCorner" in matrix["required"]
+  end
+
+  test "catalog 3.82 adds what a record says of an empty value, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.82.0"] =~ "Additive: emptyReason"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+
+    %{"fieldDisplay" => field, "dataGrid" => grid} = catalog["components"]
+    column = grid["properties"]["columns"]["items"]
+    for place <- [field, column], do: assert(place["properties"]["emptyReason"])
+    refute "emptyReason" in (field["required"] ++ column["required"])
+  end
+
+  test "catalog 3.81 adds the mark beside a title, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.81.0"] =~ "Additive: markPlace beside"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+
+    column = catalog["components"]["dataGrid"]["properties"]["columns"]["items"]
+    assert column["properties"]["markPlace"]["enum"] == ["beside"]
+    refute "markPlace" in column["required"]
+  end
+
+  test "catalog 3.80 adds tokens, and no component changes" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.80.0"] =~ "Additive: theme tokens for a button"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+  end
+
+  test "catalog 3.79 adds a table that could not be read, under the same id" do
+    catalog = @admin_catalog_path |> File.read!() |> Jason.decode!()
+
+    assert changelog(catalog)["3.79.0"] =~ "Additive: failed on emptyState"
+    assert catalog["catalogId"] == "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3"
+
+    empty = catalog["components"]["emptyState"]
+    assert empty["properties"]["failed"]["$ref"] =~ "DynamicBoolean"
+    refute "failed" in empty["required"]
   end
 
   test "catalog 3.78 adds the keys of acts, under the same id" do

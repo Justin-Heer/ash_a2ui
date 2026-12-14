@@ -106,6 +106,24 @@ export const WithAction = {
   },
 };
 
+/** 3.79: the rows could not be read. The words, the icon and the buttons for no rows are not for that. */
+export const Failed = {
+  args: {
+    ...NoMatches.args,
+    title: "No matching cases",
+    message: "This table could not be read, so none of its records are shown.",
+    clearVisible: true,
+    failed: at("/_read_failed"),
+  },
+  parameters: {data: {_read_failed: true, query: {search: "overdue", filters: {}, emptyState: {clear: true}}}},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    expect((await find(surface, '[role="alert"]')).textContent).toContain("could not be read");
+    expect(textOf(surface)).not.toContain("No matching cases");
+    expect(textOf(surface)).not.toContain("Clear filters");
+  },
+};
+
 export const LongText = {
   args: {
     title: "No reviews match the combination of filters that was chosen for this queue",

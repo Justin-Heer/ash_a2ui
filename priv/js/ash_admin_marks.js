@@ -17,6 +17,8 @@
  * matrix (3.76, `AshA2ui.Sign`) the word is beside it, or the value that tells of the yes or the no,
  * or the host's own word for the mark, where that says which of the two it is.
  *
+ * The mark of a row's title may be beside it (3.81): the sign in its outline, with its word as its name and tooltip.
+ *
  * Hatching means unknown and nothing else. Two lines (3.70) mean that the sources disagree: something is known, and
  * it is not settled. A mark is flat and square, and has no hover and
  * no pointer, so that it is never taken for a button.
@@ -30,7 +32,8 @@
  * `--ash-admin-gauge-transform` and `-tracking`, which are the mark's until a theme sets them. 3.69:
  * `--ash-admin-mark-padding-block`, `-padding-inline` and `-gap`, `--ash-admin-gauge-height` and `-weight`,
  * `--ash-admin-assurance-width` and `--ash-admin-disagreement-width`. 3.76: `--ash-admin-mark-no-ink` and
- * `--ash-admin-mark-no-ground`, the mark's until a theme sets them, for a mark round a value that is a no.
+ * `--ash-admin-mark-no-ground`, the mark's until a theme sets them, for a mark round a value that is a no. 3.80:
+ * `--ash-admin-mark-<mark>-ink` and `-ground`, for one mark, where its evidence has no colour of its own.
  */
 
 /** Every mark and its English word, for a payload that brings none. */
@@ -138,8 +141,8 @@ export function valueMarks({html, css, nothing}) {
 
   const styles = css`
     .am-mark {
-      --mark-ink: var(--answer-ink, var(--state-ink, var(--ash-admin-mark-ink, var(--am-text-muted))));
-      --mark-ground: var(--answer-ground, var(--state-ground, var(--ash-admin-mark-ground, var(--am-surface))));
+      --mark-ink: var(--answer-ink, var(--state-ink, var(--kind-ink, var(--ash-admin-mark-ink, var(--am-text-muted)))));
+      --mark-ground: var(--answer-ground, var(--state-ground, var(--kind-ground, var(--ash-admin-mark-ground, var(--am-surface)))));
       --mark-width: var(--ash-admin-mark-width, 1.5px);
       --mark-edge: var(--mark-width);
       --mark-across: linear-gradient(var(--mark-ink), var(--mark-ink));
@@ -252,6 +255,34 @@ export function valueMarks({html, css, nothing}) {
     .am-mark[data-evidence="established"] .am-mark-glyph {
       fill: currentColor;
     }
+    /* 3.80: a theme may tint a mark. A state of evidence that has a colour of its own keeps that. */
+    .am-mark[data-mark="proposed"] {
+      --kind-ink: var(--ash-admin-mark-proposed-ink);
+      --kind-ground: var(--ash-admin-mark-proposed-ground);
+    }
+    .am-mark[data-mark="observed"] {
+      --kind-ink: var(--ash-admin-mark-observed-ink);
+    }
+    .am-mark[data-mark="admitted"] {
+      --kind-ink: var(--ash-admin-mark-admitted-ink);
+      --kind-ground: var(--ash-admin-mark-admitted-ground);
+    }
+    .am-mark[data-mark="authorized"] {
+      --kind-ink: var(--ash-admin-mark-authorized-ink);
+      --kind-ground: var(--ash-admin-mark-authorized-ground);
+    }
+    .am-mark[data-mark="unknown"] {
+      --kind-ink: var(--ash-admin-mark-unknown-ink);
+      --kind-ground: var(--ash-admin-mark-unknown-ground);
+    }
+    .am-mark[data-mark="conflicting"] {
+      --kind-ink: var(--ash-admin-mark-conflicting-ink);
+      --kind-ground: var(--ash-admin-mark-conflicting-ground);
+    }
+    .am-mark[data-mark="stale"] {
+      --kind-ink: var(--ash-admin-mark-stale-ink);
+      --kind-ground: var(--ash-admin-mark-stale-ground);
+    }
     .am-mark[data-evidence="observed"] {
       --state-ink: var(--ash-admin-evidence-observed-ink);
     }
@@ -318,6 +349,33 @@ export function valueMarks({html, css, nothing}) {
     .am-mark[data-inline] .am-mark-value {
       overflow-x: clip;
       text-overflow: ellipsis;
+    }
+    /* 3.81: beside its value. It is read before it, and drawn after it. */
+    .am-marked {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--am-space-2xs) var(--am-space-xs);
+      max-width: 100%;
+      vertical-align: middle;
+    }
+    .am-marked-value {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .am-mark[data-beside] {
+      flex: none;
+      order: 1;
+      width: auto;
+      margin-block: 0;
+      padding-block: 1px;
+    }
+    /* The hatching is on both sides of a sign that has no value after it. */
+    .am-mark[data-beside][data-mark="unknown"] {
+      padding-inline: var(--mark-inline);
+    }
+    .am-mark[data-beside][data-mark="authorized"] {
+      padding-right: calc(var(--mark-notch) + 1px);
     }
     /* 3.68: the sign of a value, in the ink of its mark, and so never red: a no refuses nothing. */
     .am-sign {
@@ -566,6 +624,26 @@ export function valueMarks({html, css, nothing}) {
     >`;
   };
 
+  /**
+   * 3.81: `content` with its mark beside it: the sign alone, in the mark's outline. Its word is its name and its tooltip,
+   * and is read before the value, as ever. A mark that is told by its outline alone has its word there, since a small
+   * empty box says nothing.
+   */
+  const renderMarkBeside = (entry, content, {signed = false, answer} = {}) => {
+    const glyph = glyphOf(entry, signed || Boolean(entry.sign));
+    const drawn = [
+      glyph ? svg(glyph) : nothing,
+      entry.sign ? html`<span class="am-sign" data-sign=${entry.sign}>${svg(SIGNS[entry.sign])}</span>` : nothing,
+    ];
+    return html`<span class="am-marked"
+      ><span class="am-mark" data-mark=${entry.mark} data-evidence=${entry.evidence ?? nothing} data-answer=${ANSWERS.includes(answer) ? answer : nothing} data-inline data-beside title=${entry.label}
+        ><span class="am-mark-chip"
+          ><span class="am-mark-name">${drawn}<span class=${glyph ? "sr-only" : "am-mark-word"}>${entry.label}</span></span></span
+        ></span
+      ><span class="sr-only">: </span><span class="am-marked-value">${content}</span></span
+    >`;
+  };
+
   const DRAWINGS = {
     assurance: (value) => [1, 2, 3, 4, 5].map((step) => html`<span class="am-tick" ?data-on=${step <= value}></span>`),
     disagreement: (value) =>
@@ -586,5 +664,5 @@ export function valueMarks({html, css, nothing}) {
           )}</span
         >`;
 
-  return {styles, renderMark, renderSign, renderSigned, renderSignedMark, renderGauged};
+  return {styles, renderMark, renderMarkBeside, renderSign, renderSigned, renderSignedMark, renderGauged};
 }

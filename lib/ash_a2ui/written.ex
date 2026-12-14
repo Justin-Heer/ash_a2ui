@@ -39,19 +39,33 @@ defmodule AshA2ui.Written do
   """
   @spec link(t, term) :: [map]
   def link(written, href) when is_binary(href) and href != "" do
-    with true <- String.valid?(href),
-         {:ok, %URI{scheme: scheme}} when scheme in [nil, "http", "https", "mailto"] <-
-           URI.new(href) do
+    if page?(href) do
       link = %{"href" => href, "text" => L10n.t(written.l10n, msg("Open page"))}
-      # `URI.new/1` refuses the characters that could end the address.
       markdown = if written.basic?, do: %{"markdown" => "[#{link["text"]}](<#{href}>)"}, else: %{}
       [Map.merge(link, markdown)]
     else
-      _unusable -> []
+      []
     end
   end
 
   def link(_written, _none), do: []
+
+  @doc """
+  A link for the `Text` of the basic catalog, whatever is in its `label`. An address
+  that is no page's leaves the label without a link.
+  """
+  @spec markdown_link(String.t(), String.t()) :: String.t()
+  def markdown_link(label, href),
+    do: if(page?(href), do: "[#{escape(label)}](<#{href}>)", else: escape(label))
+
+  # `URI.new/1` refuses the characters that could end the address.
+  defp page?(href) do
+    String.valid?(href) and
+      match?(
+        {:ok, %URI{scheme: scheme}} when scheme in [nil, "http", "https", "mailto"],
+        URI.new(href)
+      )
+  end
 
   @doc "One line that says `message`."
   @spec notice(t, String.t(), keyword) :: map

@@ -22,6 +22,7 @@ custom hooks, and tests can rely on them.
 | `/ui/intent` | The task the surface is in: `"browse"`, `"create"`, `"view"` or `"edit"` | Initial render (`"browse"`); every task-panel action; a successful `submit_form` (back to `"browse"`) |
 | `/ui/panel` | The task panel: `visible`, `mode`, `title`, `primary_label`, `record_id`, the `submit_visible` / `form_visible` / `view_visible` sentinels, and `record` (the read-only display values of a `view_record`) | Same as `/ui/intent`; `wizard_next`/`wizard_back` rewrite `primary_label` and `submit_visible` |
 | `/_empty_visible` / `/_empty_message` | A table's empty-state sentinel (`[]` while records exist) and its text (multi-table: `/_empty_visible_<table>`, `/_empty_message_<table>`) | Initial render; every records rewrite |
+| `/_read_failed` | Only with `read_errors: :show` (`AshA2ui.ReadErrors`): `true` while the table's records could not be read (multi-table: `/_read_failed_<table>`). `/records` is then `[]`, `/_empty_message` says so, and a `totalCount` is `null` | Initial render; every records rewrite |
 | `/query` | The current search/filter/preset/sort/pagination state of a query-enabled table (multi-table surfaces: an object keyed by table component name) | Initial render; after every `query` action; alongside query-aware success refreshes |
 | `/query/<component_name>` | One table's query state on a **multi-table** surface | Same as `/query`, per table |
 | `/_lane_total_<lane>` | A board lane's total as a string (`"3"`, `"5+"`) — only on surfaces with `display :board` tables | Initial render; action refreshes and `query` actions on that lane. A `scope: :records` push leaves it untouched |
@@ -653,7 +654,8 @@ theirs runs: a list of words, empty when nothing speaks against the action. The 
 ## Per-row selection: `"_selected"`
 
 Rows of a table that declares `bulk_actions` carry `"_selected"`, bound by
-the row's CheckBox (see [Bulk Actions](bulk-actions.md)). The server writes
+the row's CheckBox, or by the checkbox of its grid under `bulk_selection
+:grid` (see [Bulk Actions](bulk-actions.md)). The server writes
 `false` on every row it sends (initial render, refreshes, a successful
 `bulk_invoke`), and `true` or `false` on a `bulk_select` rewrite (on a
 table without a query, "Select page" marks at most the bulk cap). The client

@@ -52,7 +52,8 @@ defmodule AshA2ui.World.Baseline do
        |> Map.merge(ResolvedView.detail_steps_data(view, record, fields))
        |> Map.merge(ResolvedView.detail_review_data(view, record, fields, context))
        |> Map.merge(ResolvedView.receipt_data(view, record, fields))
-       |> ResolvedView.put_marks(view, record, fields)}
+       |> ResolvedView.put_marks(view, record, fields)
+       |> Map.merge(ResolvedView.record_name_data(view, context, record))}
     else
       {:error, error} -> {:error, error}
       _not_selected_or_not_found -> {:ok, %{}}

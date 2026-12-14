@@ -412,6 +412,11 @@ end
   record. No `prompt_options` on a bulk action (no single row to scope to).
 - A record the action's policies forbid counts as `refused` and is listed
   in `errors`; other errors are `failed`.
+- `bulk_selection :grid` keeps the admin `dataGrid` for such a table, with a
+  checkbox on each row (admin catalog 3.84). Prefer it for a list with more than
+  two or three fields: the default `:list` draws each row as a card of labels and
+  values, without columns. Not with `sections`, `editable`, `select_row` or a
+  board, timeline or matrix. The basic catalog draws the list.
 - No bulk actions on related tables or `display :board` tables,
   and bulk actions are not exposed as LLM tools. Full contract in the
   bulk-actions topic.
@@ -426,4 +431,8 @@ end
   transport-level authentication is the only gate. Say so in review rather
   than assuming enforcement.
 - Values are serialized JSON-safe on the way out (dates/datetimes to
-  ISO 8601, decimals to strings, atoms to strings) — don't re-serialize.
+  ISO 8601, decimals to strings, atoms to strings) — don't re-serialize. A
+  struct of another type is the text of its `String.Chars`, else what its
+  `Jason.Encoder` makes of it; one with neither, and a tuple, reads
+  "Not shown" (`AshA2ui.WireValue`). Give a type of your own a
+  `String.Chars`, or show a calculation instead.

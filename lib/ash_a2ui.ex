@@ -229,6 +229,10 @@ defmodule AshA2ui do
         label is still the value's name for a screen reader, and a `note` is
         still drawn. Table headings and form inputs keep theirs, and so does the
         basic catalog, which has no name apart from a label. Admin catalog 3.68.
+
+        On the `row_field` of a `:matrix` whose cells have something beside them,
+        the heading over the headings of the rows is not drawn either (3.83). It is
+        still that column's name for a screen reader.
         """
       ],
       recalculate: [
@@ -311,8 +315,9 @@ defmodule AshA2ui do
         public field of the record: `{:calc, :name}`, which returns `:observed`,
         `:inferred`, `:submitted`, `:accepted`, `:established`, `:unverified`,
         `:conflicting` or `:stale`. The state decides the value's `mark`, so
-        declare one of the two. Anything else it returns is the mark
-        `:unknown`. See `AshA2ui.Evidence`. Admin catalog 3.63.
+        declare one of the two. A record for which it returns `:none` has no mark.
+        Anything else it returns is the mark `:unknown`. See `AshA2ui.Evidence`.
+        Admin catalog 3.63.
         """
       ],
       mark_words: [
@@ -348,6 +353,26 @@ defmodule AshA2ui do
         `AshA2ui.Gauge`. Admin catalog 3.64.
         """
       ],
+      assurance_steps: [
+        type: {:list, :string},
+        default: [],
+        doc: """
+        The names of the five steps of this field's `assurance`, the first one first:
+        "3 of 5: Property" for a value that passed the third, in place of "Assurance:
+        3 of 5". A value that passed none, or of which that is not known, says so as
+        without them. Translated in the metadata domain. See `AshA2ui.Gauge`.
+        """
+      ],
+      assurance_empty_text: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        What the record says of an `assurance` that it does not have:
+        `{:calc, :name}`, another public field of the record, a text such as "No
+        candidates yet". Where the number is `nil` the words follow "not known",
+        which stays. Where there are none, or the reader may not see them, it says
+        that alone. Not translated. See `AshA2ui.Gauge`.
+        """
+      ],
       disagreement: [
         type: {:tuple, [{:literal, :calc}, :atom]},
         doc: """
@@ -355,6 +380,16 @@ defmodule AshA2ui do
         beside it: `{:calc, :name}`, another public field of the record that
         returns a number from 0.0 to 1.0. Anything else is "not known". See
         `AshA2ui.Gauge`. Admin catalog 3.64.
+        """
+      ],
+      disagreement_empty_text: [
+        type: {:tuple, [{:literal, :calc}, :atom]},
+        doc: """
+        What the record says of a `disagreement` that it does not have:
+        `{:calc, :name}`, another public field of the record, a text such as "No
+        candidates yet". Where the number is `nil` the words follow "not known",
+        which stays. Where there are none, or the reader may not see them, it says
+        that alone. Not translated. See `AshA2ui.Gauge`.
         """
       ],
       meter: [
@@ -457,7 +492,7 @@ defmodule AshA2ui do
         """
       ],
       empty_text: [
-        type: :string,
+        type: {:or, [:string, {:tuple, [{:literal, :calc}, :atom]}]},
         doc: """
         What a `:detail` card shows for this field when the record has no
         value (`nil` or `""`), instead of a blank: "Not stated", "None". Shown
@@ -465,6 +500,13 @@ defmodule AshA2ui do
         catalog shows the blank. A table's admin dataGrid column carries it too
         (catalog 1.14), for list rows ("No scope of work stated"). Translated in
         the metadata domain.
+
+        `{:calc, :name}` reads the words from the record, so that a value that does
+        not apply ("Does not apply") is told from one that is missing. `:name` is
+        another public field of the record, a text. Where it is `nil` or may not be
+        seen, the value is drawn as missing. Admin catalog 3.82: on cards, in every
+        row and in the cells of a table. The words are those of the record, and are
+        not translated.
         """
       ],
       badge_text: [
@@ -1698,6 +1740,20 @@ defmodule AshA2ui do
         resource's primary key (required explicitly when composite).
         """
       ],
+      record_name: [
+        type: :atom,
+        doc: """
+        The public attribute, calculation or aggregate of the resource that
+        says which record is chosen, where a card with `no_record_text` says
+        it. It is read as the viewer, with the chosen record only: never for
+        the options, nor for a search or a sort, which is why it may be a
+        calculation where `option_label` may not. Without it the name is the
+        `option_label`, unless that is the `option_value`. An id is never
+        said: a name that is empty, that is the record's id, or that the
+        viewer may not see is said not to be known ("What is chosen is
+        shown.").
+        """
+      ],
       option_sort: [
         type: :atom,
         doc: "The attribute options are sorted by (ascending). Defaults to `option_label`."
@@ -2786,8 +2842,8 @@ defmodule AshA2ui do
         type: {:tuple, [{:literal, :calc}, :atom]},
         doc: """
         What the evidence for the record's `title` comes to, as a field's
-        `evidence` (see `AshA2ui.Evidence`). It decides the title's mark.
-        Admin catalog 3.63.
+        `evidence` (see `AshA2ui.Evidence`). It decides the title's mark, and
+        `:none` leaves it without one. Admin catalog 3.63.
         """
       ],
       assurance: [
@@ -2812,6 +2868,17 @@ defmodule AshA2ui do
         `:title`, or at the `:foot` of the row, as wide as it is, so that those of
         a list can be compared from row to row. With `display :rows` or `:cards`.
         Admin catalog 3.77.
+        """
+      ],
+      mark_place: [
+        type: {:in, [:round, :beside]},
+        default: :round,
+        doc: """
+        Where the title's mark is drawn: `:round` the title, with its word, or
+        `:beside` it, as its sign alone in its outline. The word is then its name and
+        its tooltip, and is written where a mark has no sign (an admitted and an
+        authorized one). For a list in which a mark is the exception. See
+        `AshA2ui.Mark`. Admin catalog 3.81.
         """
       ],
       group_icon: [
@@ -4724,8 +4791,10 @@ defmodule AshA2ui do
         under its rows ("2 versions on file. Details shown come from the
         latest."): read and refreshed with that record, like `section_note`,
         from the one context the table's `context_filter` names. The admin
-        dataGrid binds it as `footerNote` (catalog 1.15); the basic catalog
-        leaves it out. Tables only.
+        dataGrid binds it as `footerNote` (catalog 1.15); a table of an admin
+        surface that is no dataGrid, such as a list with `bulk_actions`, draws
+        it as a Text under its rows. A board, a list in groups (`sections`) and
+        the basic catalog leave it out. Tables only.
         """
       ],
       footer_link: [
@@ -4736,8 +4805,8 @@ defmodule AshA2ui do
         A link drawn beside the `footer_note` (or alone) under the table's
         rows: `footer_link href: "#history", label: "All versions"`. The label
         translates in the metadata domain. The admin dataGrid carries it as
-        `footerLink` (`{href, label}`, catalog 1.15); the basic catalog leaves
-        it out. Tables only.
+        `footerLink` (`{href, label}`, catalog 1.15), and it is drawn where the
+        `footer_note` is. Tables only.
         """
       ],
       section_note: [
@@ -5002,6 +5071,21 @@ defmodule AshA2ui do
         Actions topic.
         """
       ],
+      bulk_selection: [
+        type: {:one_of, [:list, :grid]},
+        default: :list,
+        doc: """
+        What the rows of a table with `bulk_actions` are ticked in on an admin
+        surface. `:list` (default) draws them from basic components, each in a
+        card with a CheckBox. `:grid` draws the dataGrid that the table would
+        have without `bulk_actions`, with its columns, its cards on a narrow
+        screen, its sorting, its `display` and its footer, and a checkbox at
+        the start of each row (admin catalog 3.84). The buttons over the rows,
+        what they send and what the server does are the same. Not with
+        `sections`, `editable`, `select_row` or a `display` that is no
+        dataGrid. The basic catalog draws the list.
+        """
+      ],
       display: [
         type: {:one_of, [:list, :rows, :cards, :compact, :board, :calendar, :timeline, :matrix]},
         default: :list,
@@ -5122,6 +5206,16 @@ defmodule AshA2ui do
         tooltip. It says what the value is, and goes with or without a
         `cell_mark` or a `cell_evidence`, which say how it is known. A cell with
         no value to read is `:unknown`. Admin catalog 3.68.
+        """
+      ],
+      cell_sign_words: [
+        type: :keyword_list,
+        default: [],
+        doc: """
+        `display :matrix` only: the host's words for the yes and the no of a
+        `cell_sign`, `cell_sign_words yes: "Holds", no: "Does not hold"`, in place of
+        "Yes" and "No": the names and the tooltips of the signs, and the words under
+        the table. Translated in the metadata domain.
         """
       ],
       end_date_field: [
@@ -5258,6 +5352,19 @@ defmodule AshA2ui do
         showing a blank or the field's `empty_text` — "Cancelled by" on an
         order that was never cancelled. Admin catalog (`fieldDisplay`'s
         `hideWhenEmpty`); the basic catalog shows the row.
+        """
+      ],
+      no_record_text: [
+        type: {:or, [{:literal, :default}, :string]},
+        doc: """
+        `:detail` components only: what the card says in place of its fields
+        while its context has no record ("Choose a delivery to see it here."),
+        translated in the metadata domain. `:default` is the library's own
+        "Nothing is chosen." The card keeps its heading, opens when a record
+        is chosen, and a screen reader hears which. Without it the card draws
+        every field with its empty value. A record whose fields are empty is
+        drawn as before. Not with `alert` or `visible`. Admin catalog 3.85;
+        the basic catalog draws the fields.
         """
       ],
       context: [

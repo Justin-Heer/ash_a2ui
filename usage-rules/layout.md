@@ -27,8 +27,9 @@ topics for the full contracts.
   at the position of its first member in the form's field order. Order the
   form's `fields` list (or `field ... order`) accordingly — don't expect
   groups to render in group-declaration order.
-- Don't reach for `columns 3+` casually: the basic catalog cannot wrap, so
-  wide grids stay wide on narrow clients.
+- Don't reach for `columns 3+` casually: a Row of the basic catalog cannot
+  say that it wraps. The catalogs shipped here go on in another line only
+  where a Row does not fit; another renderer may stay wide.
 
 ## Wizard steps
 
@@ -393,7 +394,8 @@ topics for the full contracts.
   `footer_note :field` on the table (a field of its context record, read
   like a `section_note`), with an optional `footer_link href: "#history",
   label: "All versions"`. Admin catalog only: the dataGrid's `footerNote`
-  and `footerLink`.
+  and `footerLink`, or a Row of Texts under a table that is no dataGrid (one
+  with `bulk_actions`).
 - `group_subtitle` and `group_icon` need a `group_by`; both fields must be
   the table's and drop out of the default `meta`. Admin catalog 1.14: their
   columns carry `"placement": "group" | "groupSubtitle"` and the dataGrid
@@ -665,6 +667,9 @@ end
 - It fails towards `:unknown` exactly as a mark does. `:unverified` is a
   finding ("we looked, and it does not establish the claim"), so return `nil`,
   not `:unverified`, when nothing is known.
+- `:none` draws the record's value without a mark, as the calculation of a `mark` does,
+  for the rows of a list that need none. It has to be said: `nil` is unknown.
+- ❌ Return `:none` because there is no evidence. That is `nil`.
 - ❌ Return `:accepted` because an item exists. An item nobody reviewed is
   `:submitted`.
 
@@ -691,11 +696,31 @@ end
   follows the mark's: "Proposed: Rule". So write what is left to say ("Rule"), and
   not "Proposed by rule".
 - A title of a `row_layout` that needs either declares its `mark` on the `field`.
+- `mark_place :beside` in a `row_layout` (admin catalog 3.81) draws the title's mark
+  beside it, as its sign, with the word as its name and its tooltip. Use it where a
+  mark is the exception in a list. Where most rows have one, keep the words.
 - A field with a `sign` is not edited in its place.
 - ❌ Turn a yes or a no into text to show it in words. Keep the boolean, and give
   it a `sign`.
 - ❌ Give a mark the word of another one. What the library recognises does not
   compile, and the rest misleads your readers.
+
+### A value that does not apply: `empty_text {:calc, name}`
+
+```elixir
+field :visited_at do
+  empty_text {:calc, :why_no_visit}   # "Does not apply", or nil where it is missing
+end
+```
+
+- `empty_text "Not stated"` says the same of every record. With `{:calc, name}` each
+  record says it, through a public text of its own. Admin catalog 3.82: on cards, in
+  rows and in table cells; basic: a blank.
+- Return `nil` where you do not know why there is no value. It is then drawn as
+  missing: a dash in a table, a blank on a card.
+- The words are not translated by the library. Return them in the reader's language.
+- ❌ Write "Does not apply" into the field itself. A filter, a sort and an export
+  would take it for a value.
 
 ### How much: `assurance` and `disagreement`
 
@@ -716,6 +741,14 @@ end
 - They do not change the mark.
 - `gauges :foot` in a `row_layout` (3.77) draws those of the title at the foot of
   the row or card, as wide as it is, so that rows can be compared.
+- `assurance_steps ["Read", "Parsed", "Property", "Proved", "Signed"]` on the field
+  names the five steps, in order: "3 of 5: Property". Exactly five, or none. The
+  `assurance` is then the field's, also where it is the title of a `row_layout`.
+- `disagreement_empty_text {:calc, :why_no_split}` and `assurance_empty_text` say why a
+  record has no number, through a public text of its own: "Disagreement: not known. No
+  candidates yet". "Not known" stays, so write only the reason, in the reader's language.
+  `nil` for no reason. On the `field` that declares the number, also where it is the title
+  of a `row_layout`. It is not given for a number that is there, or may not be seen.
 - ❌ Scale a percentage or a count of your own into `assurance`. It is five
   steps that the value passes in order.
 
@@ -1684,7 +1717,11 @@ cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
 - A boolean cell: `cell_sign :yes_no` draws a tick or a cross, with "Yes" or "No"
   as its name and tooltip (admin catalog 3.68; basic: the word). It is what the
   value is, and goes with a `cell_mark`, a `cell_evidence` or neither. A missing
-  value is `:unknown`, never a no.
+  value is `:unknown`, never a no. `cell_sign_words yes: "Holds", no: "Does not hold"`
+  gives both words of your own, with the same meaning in every cell.
+- `hide_label true` on the `field` that is the `row_field` leaves the heading in the
+  corner undrawn, where it is plain what the rows are. A screen reader still reads it.
+  Admin catalog 3.83; basic, and a matrix with nothing beside its cells: drawn.
 - ❌ Return evidence `:accepted` for a "yes" to get a tick, or any mark for a
   "no". They say how the value is known. Declare `cell_sign`.
 - ❌ Put two things in one cell and expect the matrix to choose. Filter the
@@ -1696,6 +1733,11 @@ cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
 
 - ❌ Expecting a real grid/wrap — "columns" is server-side chunking into
   Rows of equal-weight Columns.
+- ❌ Writing CSS that wraps `ash-a2ui-row`, for the buttons of a card that run
+  off a phone. A Row that does not fit on its line with its words whole goes
+  on in another by itself, also in a column of a split view, and one that fits
+  keeps its line. `flex-wrap: wrap` on every Row
+  also breaks the ones that fit because a text in them takes two lines.
 - ❌ Styling through the DSL — spacing, colors, and card chrome belong to
   the renderer/theme, not the payload.
 - ❌ Duplicating a field across `title`/`badge`/`meta` or across groups.

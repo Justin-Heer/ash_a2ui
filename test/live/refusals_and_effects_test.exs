@@ -6,41 +6,13 @@ if System.get_env("ASH_A2UI_LIVE_SOCKET_DIR") do
   defmodule AshA2ui.Live.RefusalsAndEffectsTest do
     use ExUnit.Case, async: false
 
-    alias AshA2ui.Test.Live.{Browser, Endpoint, Hold, Order, Repo}
+    alias AshA2ui.Test.Live
+    alias AshA2ui.Test.Live.{Browser, Hold, Order, Repo}
 
     @moduletag timeout: 120_000
 
     setup_all do
-      catalog = Application.get_env(:ash_a2ui, :catalog)
-      Application.put_env(:ash_a2ui, :catalog, :admin_v1)
-      on_exit(fn -> Application.put_env(:ash_a2ui, :catalog, catalog || :basic) end)
-
-      Application.put_env(:ash_a2ui, Repo,
-        socket_dir: System.fetch_env!("ASH_A2UI_LIVE_SOCKET_DIR"),
-        username: "live",
-        database: "postgres",
-        pool_size: 4,
-        log: false
-      )
-
-      Application.put_env(:ash_a2ui, Endpoint,
-        secret_key_base: String.duplicate("a", 64),
-        live_view: [signing_salt: "aaaaaaaaaaaaaaaa"],
-        pubsub_server: AshA2ui.Test.PubSub,
-        render_errors: [formats: [html: AshA2ui.Test.ErrorHTML], layout: false],
-        server: false
-      )
-
-      start_supervised!(Repo)
-      start_supervised!(Endpoint)
-
-      server =
-        start_supervised!({Bandit, plug: Endpoint, port: 0, ip: :loopback, startup_log: false})
-
-      start_supervised!(Browser)
-      {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
-
-      %{url: "http://localhost:#{port}/orders"}
+      %{url: Live.start!() <> "/orders"}
     end
 
     setup %{url: url} do
@@ -254,6 +226,35 @@ if System.get_env("ASH_A2UI_LIVE_SOCKET_DIR") do
 
       Browser.run(~s|await page.keyboard.press("Escape")|)
       assert dialog() == nil
+    end
+
+    test "a card without a record says so, and opens on the one that is chosen", %{open: open} do
+      open.()
+      assert chosen() == ["none", "Choose an order to see it here.", 0]
+
+      Browser.run("""
+      const button = page.locator("tr[data-a2ui-row-id]", {hasText: "B2"}).getByRole("button", {name: "Select order"});
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await page.locator("[data-a2ui-chosen-record=shown]").waitFor();
+      """)
+
+      assert chosen() == ["shown", "B2 is shown.", 3]
+
+      # The person goes on from the row that they chose.
+      assert "Select order" <> _rest =
+               Browser.run(
+                 "return page.evaluate(() => document.activeElement.textContent.trim())"
+               )
+    end
+
+    # What the card says of its record, and how many fields it has.
+    defp chosen do
+      Browser.run("""
+      const said = page.locator("[data-a2ui-chosen-record][role=status]");
+      const fields = await page.locator("ash-admin-chosen-record ash-admin-field-display").count();
+      return [await said.getAttribute("data-a2ui-chosen-record"), (await said.textContent()).trim(), fields];
+      """)
     end
 
     # --- the page ---------------------------------------------------------------

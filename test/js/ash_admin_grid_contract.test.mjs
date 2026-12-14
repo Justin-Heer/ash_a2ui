@@ -342,6 +342,35 @@ test("a row that survives its action keeps the focus where it was", async () => 
   assert.notEqual(deepActive(), tableRow(grid, "r2"), "no hand-off while the row is still listed");
 });
 
+test("a button whose row survives its action has the focus again, unless it is elsewhere by then", async () => {
+  const {hook, grid} = await mountGrid({rows: threeRows, rowActions: [invoke("Publish")]});
+  const press = async (id) => {
+    const button = actionButtons(tableRow(grid, id))[0];
+    button.focus();
+    button.click();
+    await settle();
+    // As a browser does with a disabled button.
+    button.blur();
+    return button;
+  };
+  const answered = async () => {
+    hook.processMessages([
+      {version: "1.0", updateDataModel: {surfaceId: "s1", path: "/ui/feedback", value: {kind: "success"}}},
+    ]);
+    await settle();
+  };
+
+  const pressed = await press("r2");
+  assert.ok(pressed.disabled, "disabled while it runs");
+  await answered();
+  assert.ok(deepActive() === pressed, "the pressed button");
+
+  await press("r1");
+  tableRow(grid, "r3").focus();
+  await answered();
+  assert.ok(deepActive() === tableRow(grid, "r3"), "where the reader went");
+});
+
 // --- contract rows 6 and 7: sticky header and density token ------------------
 
 test("the header sticks below the surface navigation; the row size is a token with a 32px default", () => {

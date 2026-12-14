@@ -65,6 +65,29 @@ const sound = (surface) => {
   }
 };
 
+/**
+ * A dense row is as high as one without its marks, whatever a theme's sizes: their lines are in the padding of the cells.
+ * Only a line that is thicker than the padding makes it higher, by the rest.
+ */
+const asHighAsPlain = (surface) => {
+  const rows = deepElements(surface).filter((element) => element.matches("tbody tr"));
+  const high = () => rows.map((row) => row.getBoundingClientRect().height);
+  const marked = high();
+  const over = rows.map((row) =>
+    Math.max(
+      ...[...row.querySelectorAll(".am-mark")].map((mark) => {
+        const [line, room] = [getComputedStyle(mark).borderTopWidth, getComputedStyle(mark.closest("td, th")).paddingTop].map(parseFloat);
+        return Math.max(0, 2 * (line - room));
+      }),
+    ),
+  );
+  const marks = marksOf(surface);
+  for (const mark of marks) mark.style.display = "contents";
+  const plain = high();
+  for (const mark of marks) mark.style.display = "";
+  for (const [index, height] of marked.entries()) expect(height, textOf(rows[index])).toBeLessThanOrEqual(plain[index] + over[index] + 1);
+};
+
 const field = (id, label, more = {}) => ({
   id,
   component: "fieldDisplay",
@@ -144,8 +167,7 @@ export const GridCell = gridStory({}, {
 /** A dense row stays one line: the sign and the value, and the word as the mark's name and tooltip. */
 export const GridCompact = gridStory({layout: "compact"}, {
   play: (surface) => {
-    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
-      expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+    asHighAsPlain(surface);
     for (const element of marksOf(surface)) expect(element.title).toBe(WORDS[element.dataset.mark]);
   },
 });
@@ -337,6 +359,8 @@ const still = (element) => {
 };
 
 const untinted = (element, [ink, ground] = ["initial", "initial"]) => {
+  element.style.setProperty(`--ash-admin-mark-${element.dataset.mark}-ink`, ink);
+  element.style.setProperty(`--ash-admin-mark-${element.dataset.mark}-ground`, ground);
   element.style.setProperty(`--ash-admin-evidence-${element.dataset.evidence}-ink`, ink);
   element.style.setProperty(`--ash-admin-evidence-${element.dataset.evidence}-ground`, ground);
 };
@@ -380,6 +404,45 @@ export const EvidenceTintedPage = tinted({
   "--ash-admin-evidence-stale-ground": "light-dark(#fefce8, #422006)",
 });
 
+const MARK_TINTS = {
+  stale: ["light-dark(rgb(113, 63, 18), rgb(253, 230, 138))", "light-dark(rgb(254, 252, 232), rgb(66, 32, 6))"],
+  proposed: ["light-dark(rgb(107, 33, 168), rgb(216, 180, 254))", "light-dark(rgb(250, 245, 255), rgb(46, 16, 101))"],
+};
+/** 3.80: a theme may tint a mark that no evidence decides. Evidence that has a colour of its own keeps it. */
+export const Tinted = {
+  render: ({onAction}) => {
+    const host = renderMessages(
+      fields(
+        [...MARKS, "inferred_state", "stale_state"].map((id) => field(id, "Income")),
+        Object.fromEntries([
+          ...MARKS.map((mark) => [mark, {value: "48,000", _mark: entry(mark)}]),
+          ["inferred_state", {value: "48,000", _mark: evidence("inferred")}],
+          ["stale_state", {value: "48,000", _mark: evidence("stale")}],
+        ]),
+      ),
+      {onAction},
+    );
+    for (const name of ["ink", "ground"]) {
+      for (const mark of MARKS) host.style.setProperty(`--ash-admin-mark-${mark}-${name}`, MARK_TINTS[mark]?.[name === "ink" ? 0 : 1] ?? "initial");
+      host.style.setProperty(`--ash-admin-evidence-inferred-${name}`, name === "ink" ? "light-dark(rgb(0, 60, 60), rgb(200, 255, 255))" : "initial");
+      host.style.setProperty(`--ash-admin-evidence-stale-${name}`, "initial");
+    }
+    return host;
+  },
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    sound(surface);
+    const look = (element) => [getComputedStyle(element.querySelector(".am-mark-name")).color, getComputedStyle(element).backgroundColor];
+    const [inks, grounds] = [0, 1].map((at) => Object.fromEntries(marksOf(surface).map((element) => [element.dataset.evidence ? `${element.dataset.evidence}!` : element.dataset.mark, look(element)[at]])));
+    expect(inks.stale).toMatch(/^rgb\((113, 63, 18|253, 230, 138)\)$/);
+    expect(grounds.stale).toMatch(/^rgb\((254, 252, 232|66, 32, 6)\)$/);
+    expect([inks["stale!"], grounds["stale!"]], "the state has none of its own").toEqual([inks.stale, grounds.stale]);
+    expect(inks["inferred!"]).toMatch(/^rgb\((0, 60, 60|200, 255, 255)\)$/);
+    expect(grounds["inferred!"]).toBe(grounds.proposed);
+    expect(new Set([inks.observed, inks.admitted, inks.authorized, inks.unknown, inks.conflicting]).size, "the others are as they were").toBe(1);
+  },
+};
+
 /** The widths of the line that a theme may choose. */
 const LINES = ["1px", "1.5px", "2px"];
 
@@ -387,6 +450,8 @@ const LINES = ["1px", "1.5px", "2px"];
 const blackOnWhite = (element, line) => {
   still(element);
   for (const [name, value] of [["ink", "black"], ["ground", "white"], ["width", line]]) element.style.setProperty(`--ash-admin-mark-${name}`, value);
+  for (const of of ["no", element.dataset.mark])
+    for (const [name, value] of [["ink", "black"], ["ground", "white"]]) element.style.setProperty(`--ash-admin-mark-${of}-${name}`, value);
   if (element.dataset.evidence) untinted(element, ["black", "white"]);
 };
 
@@ -549,8 +614,7 @@ export const LongFirstColumn = {
       expect(element.title).toBe(index < 6 ? `${word}: ${LONG_LEASE}` : word);
       expect(textOf(element)).toContain(index < 6 ? LONG_LEASE : "Canal row");
     }
-    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
-      expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+    asHighAsPlain(surface);
   },
 };
 
@@ -592,6 +656,19 @@ export const SignedEvidenceWithoutColour = withoutColour(signedMatrix(STATES.map
   kind: "evidence",
   among: STATES,
 });
+
+/** Also on a page whose theme sets a no and a mark apart, light on dark: the drawing is of the shapes alone. */
+export const SignedEvidenceWithoutColourTinted = {
+  ...SignedEvidenceWithoutColour,
+  render: (args) => {
+    const host = SignedEvidenceWithoutColour.render(args);
+    for (const name of ["no", "stale", "admitted"]) {
+      host.style.setProperty(`--ash-admin-mark-${name}-ink`, "rgb(250, 240, 220)");
+      host.style.setProperty(`--ash-admin-mark-${name}-ground`, "rgb(40, 20, 50)");
+    }
+    return host;
+  },
+};
 
 /** Two states of one mark have the same outline, and the sign tells them apart. */
 export const EvidenceWithoutColour = withoutColour(Evidence, {width: 160, height: 60, kind: "evidence", among: STATES, keep: ".am-mark-glyph"});
@@ -750,8 +827,7 @@ export const GaugesGridCompact = gridStory({columns: gaugedColumns, layout: "com
   rows: gaugedRows,
   play: (surface) => {
     gauged(surface);
-    for (const row of deepElements(surface).filter((element) => element.matches("tbody tr")))
-      expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(33);
+    asHighAsPlain(surface);
     for (const gauge of gaugesOf(surface, "assurance")) expect(gauge.title).toBe(textOf(gauge));
   },
 });

@@ -96,6 +96,7 @@ defmodule AshA2ui.Gettext.Metadata do
       Enum.each(view.document_panes, &collect_document_pane(&1, view.l10n))
       Enum.each(view.editable_documents, &collect_editable_document(&1, view))
       collect_mark_words(view)
+      collect_value_words(view)
       collect_form(view)
       collect_flow_progress(view.flow_progress, view.l10n)
       collect_step_bar(view.step_bar, view.l10n)
@@ -119,6 +120,16 @@ defmodule AshA2ui.Gettext.Metadata do
         {_mark, said} <- words,
         word <- if(is_list(said), do: Keyword.values(said), else: [said]),
         do: Label.translate(view.l10n, word)
+  end
+
+  # So are the names of the steps of an assurance, and the words of a matrix's signs.
+  defp collect_value_words(view) do
+    for {_name, %{assurance_steps: names}} <- Enum.sort(view.fields),
+        name <- names,
+        do: Label.translate(view.l10n, name)
+
+    for %{matrix: %{sign_words: [_ | _]} = config} <- view.tables,
+        do: AshA2ui.Matrix.sign_words(config, view.l10n)
   end
 
   # A form's submit words and a context form's heading are written to the
@@ -286,8 +297,11 @@ defmodule AshA2ui.Gettext.Metadata do
         text <- AshA2ui.ReviewSummary.texts(summary),
         do: Label.translate(view.l10n, text)
 
-    # Only the admin catalog shows the placeholder, so the basic encoder run
-    # above never translates it.
+    # Only the admin catalog shows the words for no record and the placeholder,
+    # so the basic encoder run above never translates them.
+    with text when is_binary(text) <- detail.component.no_record_text,
+         do: Label.translate(view.l10n, text)
+
     for name <- detail.fields,
         %{empty_text: text} when is_binary(text) <- [view.fields[name]],
         do: Label.translate(view.l10n, text)

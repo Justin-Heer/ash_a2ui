@@ -35,6 +35,7 @@ defmodule AshA2ui.Test.Domain do
     resource AshA2ui.Test.BucketWord
     resource AshA2ui.Test.BulkProject
     resource AshA2ui.Test.BulkTask
+    resource AshA2ui.Test.LeaveRequest
     resource AshA2ui.Test.BoardTask
     resource AshA2ui.Test.CountedTask
     resource AshA2ui.Test.Enrollment
@@ -75,6 +76,8 @@ defmodule AshA2ui.Test.Domain do
     resource AshA2ui.Test.MarkedResult
     resource AshA2ui.Test.MarkedExaminer
     resource AshA2ui.Test.SignedValue
+    resource AshA2ui.Test.Inspection
+    resource AshA2ui.Test.Asked
     resource AshA2ui.Test.MeteredBudget
     resource AshA2ui.Test.LeaseClaim
     resource AshA2ui.Test.ContestedLease
