@@ -93,6 +93,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         around the surface already owns its heading: the surface is built
         with `header: false` (see `AshA2ui.Info.build_surface/2`), so it
         does not render a second `<h1>`.
+      * `:read_errors` (optional, default `:raise`) — `:show` makes a failed
+        read of one table a state of that table: it says that it could not be
+        read, and the rest of the page stays (see `AshA2ui.ReadErrors`).
       * `:page_fn` (optional) — a 1-arity function `socket -> map`: the
         host page's values (`%{back: "/orders?q=late"}`), written to the
         main surface's `/page` for its `page_header` to read (see
@@ -724,6 +727,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         inputs_fn: Keyword.get(opts, :inputs_fn),
         surfaces: normalize_surfaces(Keyword.get(opts, :surfaces, [])),
         locale_fn: Keyword.get(opts, :locale_fn) || fn _socket -> nil end,
+        read_errors: AshA2ui.ReadErrors.of(opts),
         l10n:
           Keyword.take(opts, [:gettext_backend, :gettext_fn, :metadata_domain, :errors_domain]),
         surface_fn: Keyword.get(opts, :surface_fn, &AshA2ui.Info.build_surface/2),
@@ -754,6 +758,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           ash_a2ui_world_ref: world_ref,
           ash_a2ui_locale: locale,
           ash_a2ui_l10n: l10n_opts(config, locale),
+          ash_a2ui_read_errors: config.read_errors,
           ash_a2ui_refresh_scheduled?: false,
           ash_a2ui_refresh_cells: [],
           ash_a2ui_cell_topics: %{},
@@ -795,7 +800,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             opts =
               [actor: actor, tenant: tenant] ++
                 AshA2ui.AsOf.read_opt(as_of) ++
-                AshA2ui.World.read_opt(world: world) ++ l10n_opts(config, locale) ++ log_opts
+                AshA2ui.World.read_opt(world: world) ++
+                l10n_opts(config, locale) ++ log_opts ++ read_errors_opt(config.read_errors)
 
             config.surface_fn.(
               config.ui,
@@ -2506,8 +2512,13 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         AshA2ui.AsOf.read_opt(socket.assigns[:ash_a2ui_as_of]) ++
         AshA2ui.World.read_opt(world: socket.assigns[:ash_a2ui_world]) ++
         Map.get(socket.assigns, :ash_a2ui_l10n, []) ++
-        logs_opts(socket.assigns[:ash_a2ui_logs])
+        logs_opts(socket.assigns[:ash_a2ui_logs]) ++
+        read_errors_opt(socket.assigns[:ash_a2ui_read_errors])
     end
+
+    # Only when it is not the default: a callback of the host's may take the options it knows.
+    defp read_errors_opt(:show), do: [read_errors: :show]
+    defp read_errors_opt(_raise), do: []
 
     defp l10n_opts(config, nil), do: config.l10n
     defp l10n_opts(config, locale), do: [{:locale, locale} | config.l10n]

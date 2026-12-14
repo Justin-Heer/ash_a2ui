@@ -649,7 +649,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.78.0";
+export const ADMIN_CATALOG_VERSION = "3.79.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1234,6 +1234,8 @@ export function buildSchemas(basicCatalog = null) {
       icon: DynamicStringSchema.nullable().optional(),
       clearAction: RecordAny.optional(),
       clearVisible: DynamicBooleanSchema.nullable().optional(),
+      // 3.79: true where the rows could not be read, which is not that there are none.
+      failed: DynamicBooleanSchema.nullable().optional(),
       child: Str.optional(),
       children: ChildListSchema.optional(),
       weight: Num.optional(),
@@ -6456,6 +6458,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             display: flex;
             gap: var(--am-space-s);
           }
+          .empty-failed .empty-glyph {
+            border-color: currentColor;
+            color: var(--am-error);
+          }
+          .empty-failed .empty-message {
+            color: inherit;
+          }
         `,
       ];
 
@@ -6471,6 +6480,26 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       render() {
         const props = this.controller?.props;
         if (!props) return nothing;
+
+        // Nothing that is said or offered where there are no rows goes for rows that could not be read.
+        if (props.failed === true)
+          return html`<div class="empty empty-failed" role="alert">
+            <span class="empty-glyph" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3 2 20h20L12 3z M12 10v4 M12 17v.01"></path>
+              </svg>
+            </span>
+            <p class="empty-message">${str(props.message)}</p>
+          </div>`;
 
         const action = props.child
           ? [this.renderNode(props.child)]

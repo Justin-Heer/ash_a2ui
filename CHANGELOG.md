@@ -30,6 +30,14 @@ Requires Elixir 1.20 or later.
   the rows and the chosen record as they are now. The button went on to look available.
 - `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
 
+### Added: a table that could not be read (admin catalog 3.79.0)
+
+- `read_errors: :show` on `AshA2ui.LiveRenderer`, and as an option of `AshA2ui.Info.build_surface/2`,
+  `AshA2ui.Info.build_data_model/2` and `AshA2ui.ActionHandler.handle/3`: a table whose read fails, or takes too long,
+  says that it could not be read, and the rest of the page stays. It has none of the records it had before, counts
+  nothing and has no words for no records. A refusal and an invalid request fail the whole as they did. The default,
+  `:raise`, changes nothing. See `AshA2ui.ReadErrors` and ADR 0046.
+
 ### Added: the keys of acts, and the arrows in every matrix (admin catalog 3.78.0)
 
 - `key "v"` on an `action` that a table offers on its rows, and on an `act` of `pinned_acts`, is a letter that presses

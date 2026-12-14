@@ -631,9 +631,9 @@ defmodule AshA2ui.Encoder do
     |> put_chart_state(view)
     |> put_export_state(view)
     |> put_bulk_state(view)
-    |> put_experience_state(view)
+    |> put_experience_state(view, opts)
     |> put_context_form_state(opts)
-    |> put_lane_totals(view)
+    |> put_lane_totals(view, opts)
     |> put_matrix_data(view)
     |> put_wizard_state(view)
     |> put_diagram_state(view, opts)
@@ -2721,6 +2721,10 @@ defmodule AshA2ui.Encoder do
       "message" => %{"@path" => "_empty_message#{sfx}"},
       "children" => []
     }
+    |> maybe_put(
+      "failed",
+      if(AshA2ui.ReadErrors.shown?(view), do: %{"@path" => "_read_failed#{sfx}"})
+    )
     |> put_declared_empty_state(view, table)
   end
 
@@ -8247,29 +8251,21 @@ defmodule AshA2ui.Encoder do
   # query state. Sentinels are re-derived from the rows at hand, so explicit
   # `:query_state` opts (states carried from the client) are adorned the
   # same way.
-  defp put_experience_state(value, view) do
+  defp put_experience_state(value, view, opts) do
     value
     |> Map.update!("ui", &Map.merge(&1, Experience.ui_data(view)))
-    |> put_empty_state(view)
+    |> put_empty_state(view, opts)
     |> put_pagination_sentinels(view)
   end
 
-  defp put_empty_state(value, view) do
+  defp put_empty_state(value, view, opts) do
     Enum.reduce(view.tables, value, fn table, acc ->
-      sfx = table_suffix(view, table)
-      rows = rows_at(value, view, table)
-
-      acc
-      |> Map.put("_empty_visible#{sfx}", Experience.sentinel(rows == []))
-      |> Map.put("_empty_message#{sfx}", Experience.empty_message(view, table))
-      |> put_rows_visible(table, sfx, rows)
+      rows = if unread?(table, opts), do: :unread, else: rows_at(value, view, table)
+      Map.merge(acc, Experience.empty_data(view, table, rows))
     end)
   end
 
-  defp put_rows_visible(value, %{component: %{hide_when_empty: true}}, sfx, rows),
-    do: Map.put(value, "_rows_visible#{sfx}", Experience.sentinel(rows != []))
-
-  defp put_rows_visible(value, _table, _sfx, _rows), do: value
+  defp unread?(table, opts), do: table.name in Keyword.get(opts, :unread, [])
 
   defp put_pagination_sentinels(value, view) do
     query_tables = Enum.filter(view.tables, & &1.query)
@@ -8376,14 +8372,20 @@ defmodule AshA2ui.Encoder do
   # surfaces without either.
   # A swimlaned board adds its swimlane-row and stage-column totals (sums of
   # their cells') and each swimlane's tone at /_swimlane_tone_<swimlane>.
-  defp put_lane_totals(value, view) do
+  defp put_lane_totals(value, view, opts) do
     lanes = Enum.filter(view.tables, &AshA2ui.Board.counted?/1)
 
     totals =
       Map.new(lanes, fn table ->
         rows = rows_at(value, view, table)
         state = table.query && get_in(value, ["query", to_string(table.name)])
-        {table.name, AshA2ui.Board.total_text(length(rows), state)}
+
+        text =
+          if unread?(table, opts),
+            do: AshA2ui.Board.unknown_total(view.l10n),
+            else: AshA2ui.Board.total_text(length(rows), state)
+
+        {table.name, text}
       end)
 
     lane_totals = Map.new(lanes, &{"_lane_total_#{&1.name}", Map.fetch!(totals, &1.name)})

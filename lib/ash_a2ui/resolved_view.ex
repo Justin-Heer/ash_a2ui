@@ -143,7 +143,8 @@ defmodule AshA2ui.ResolvedView do
     receipts: [],
     uploads: %{},
     world: nil,
-    l10n: nil
+    l10n: nil,
+    read_errors: :raise
   ]
 
   @typedoc """
@@ -385,7 +386,8 @@ defmodule AshA2ui.ResolvedView do
           graphs: [AshA2ui.Graph.resolved()],
           receipts: [AshA2ui.Receipt.resolved()],
           world: World.t() | nil,
-          l10n: AshA2ui.L10n.t()
+          l10n: AshA2ui.L10n.t(),
+          read_errors: AshA2ui.ReadErrors.t()
         }
 
   @option_label_fallbacks [:name, :title, :label, :username, :email]
@@ -412,7 +414,8 @@ defmodule AshA2ui.ResolvedView do
     :document_state,
     :follow_logs,
     :tree_state,
-    :diff_state
+    :diff_state,
+    :read_errors
   ]
 
   @doc """
@@ -435,12 +438,19 @@ defmodule AshA2ui.ResolvedView do
       the translator (see `AshA2ui.L10n`). Display labels are translated
       here, once, in the metadata domain, and
       the translator is kept on the struct (`l10n`) for the encoder's chrome.
+    * `:read_errors` — `:raise` (default) or `:show`: what a table whose read fails does
+      (see `AshA2ui.ReadErrors`). Kept on the struct.
   """
   @spec resolve(module | Spark.Dsl.t(), keyword) :: t()
   def resolve(resource_or_ui_module, opts \\ []) do
     Keyword.validate!(opts, @resolve_opts)
     world = World.of(opts)
-    view = %{resolve_surface(resource_or_ui_module, opts) | world: world}
+
+    view = %{
+      resolve_surface(resource_or_ui_module, opts)
+      | world: world,
+        read_errors: AshA2ui.ReadErrors.of(opts)
+    }
 
     if World.refused?(world), do: without_content(view), else: view
   end

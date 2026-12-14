@@ -465,6 +465,7 @@ defmodule AshA2ui.ActionHandler do
   alias AshA2ui.Label
   alias AshA2ui.Masked
   alias AshA2ui.QueryRunner
+  alias AshA2ui.ReadErrors
   alias AshA2ui.Refusal
   alias AshA2ui.ResolvedView
   alias AshA2ui.WireValue
@@ -2089,18 +2090,10 @@ defmodule AshA2ui.ActionHandler do
         ash_opts
       )
 
-    case QueryRunner.run(table, params, ash_opts, scope, view.l10n) do
-      {:ok, records, query_state} ->
-        rows = rows(view, table, records, ash_opts)
-
-        {:ok,
-         view
-         |> records_messages(table, rows, query_state)
-         |> Kernel.++(query_state_messages(view, table, query_state, rows))
-         |> with_swimlane_totals(view)}
-
-      {:error, error} ->
-        {:error, error_messages(view, error)}
+    case scoped_table_refresh(view, table, params, ash_opts, scope) do
+      {:ok, messages} -> {:ok, with_swimlane_totals(messages, view)}
+      {:unread, messages} -> {:error, could_not_read(view, with_swimlane_totals(messages, view))}
+      {:error, error} -> {:error, error_messages(view, error)}
     end
   end
 
@@ -4330,6 +4323,9 @@ defmodule AshA2ui.ActionHandler do
           messages = Enum.map(messages, &mark_selected(&1, table, selected))
           {:ok, messages ++ capped_selection_status(view, table, messages, selected)}
 
+        {:unread, messages} ->
+          {:error, could_not_read(view, messages)}
+
         {:error, error} ->
           {:error, error_messages(view, error)}
       end
@@ -5380,7 +5376,7 @@ defmodule AshA2ui.ActionHandler do
   defp each_table(tables, fun) do
     Enum.reduce_while(tables, {:ok, []}, fn table, {:ok, acc} ->
       case fun.(table) do
-        {:ok, messages} -> {:cont, {:ok, acc ++ messages}}
+        {read, messages} when read in [:ok, :unread] -> {:cont, {:ok, acc ++ messages}}
         {:error, error} -> {:halt, {:error, error}}
       end
     end)
@@ -5480,10 +5476,14 @@ defmodule AshA2ui.ActionHandler do
     records_messages(view, table, []) ++ query_state_messages(view, table, state, [])
   end
 
+  # `{:unread, messages}` is a table that says that it could not be read (AshA2ui.ReadErrors).
   defp scoped_table_refresh(view, %{query: nil} = table, _params, ash_opts, scope) do
-    case read_table(table, ash_opts, scope) do
+    case ReadErrors.read(view, table, fn -> read_table(table, ash_opts, scope) end) do
       {:ok, records} ->
         {:ok, records_messages(view, table, rows(view, table, records, ash_opts))}
+
+      :unread ->
+        {:unread, records_messages(view, table, :unread)}
 
       {:error, error} ->
         {:error, error}
@@ -5493,7 +5493,9 @@ defmodule AshA2ui.ActionHandler do
   defp scoped_table_refresh(view, table, params, ash_opts, scope) do
     params = params || QueryRunner.default_params(table)
 
-    case QueryRunner.run(table, params, ash_opts, scope, view.l10n) do
+    run = fn -> QueryRunner.run(table, params, ash_opts, scope, view.l10n) end
+
+    case ReadErrors.read(view, table, run) do
       {:ok, records, query_state} ->
         rows = rows(view, table, records, ash_opts)
 
@@ -5501,14 +5503,36 @@ defmodule AshA2ui.ActionHandler do
          records_messages(view, table, rows, query_state) ++
            query_state_messages(view, table, query_state, rows)}
 
+      :unread ->
+        state = QueryRunner.unread_state(table.query, params, view.l10n)
+
+        {:unread,
+         records_messages(view, table, :unread, state) ++
+           query_state_messages(view, table, state, [])}
+
       {:error, error} ->
         {:error, error}
     end
   end
 
+  # What an action that only reads the table answers when it could not: the table and the outcome both say so.
+  defp could_not_read(view, messages),
+    do: messages ++ [status(view, ReadErrors.text(view.l10n), "ACTION_FAILED")]
+
   # The records rewrite, plus the table's `_empty_visible` sentinel so the
   # empty state stays data-driven across refreshes.
-  defp records_messages(view, table, rows, query_state \\ nil) do
+  defp records_messages(view, table, rows, query_state \\ nil)
+
+  defp records_messages(view, table, :unread, query_state) do
+    unread = %{"totalText" => AshA2ui.Board.unknown_total(view.l10n)}
+
+    [update_data_model(view, table.records_path, [])]
+    |> Kernel.++(empty_state_messages(view, table, :unread))
+    |> Kernel.++(lane_total_messages(view, table, [], unread))
+    |> Kernel.++(matrix_messages(view, table, [], query_state))
+  end
+
+  defp records_messages(view, table, rows, query_state) do
     [update_data_model(view, table.records_path, AshA2ui.Matrix.records(table, rows))]
     |> Kernel.++(empty_state_messages(view, table, rows))
     |> Kernel.++(lane_total_messages(view, table, rows, nil))
@@ -5543,26 +5567,16 @@ defmodule AshA2ui.ActionHandler do
   end
 
   defp empty_state_messages(view, table, rows) do
-    [
-      update_data_model(
-        view,
-        Experience.empty_visible_path(view, table),
-        Experience.sentinel(rows == [])
-      )
-    ] ++ rows_visible_messages(view, table, rows)
+    data = Experience.empty_data(view, table, rows)
+
+    # The words for no records change only where they can also say that the read failed.
+    data =
+      if ReadErrors.shown?(view),
+        do: data,
+        else: Map.reject(data, fn {key, _text} -> String.starts_with?(key, "_empty_message") end)
+
+    for {key, value} <- Enum.sort(data), do: update_data_model(view, "/" <> key, value)
   end
-
-  # A `hide_when_empty` table comes back, or leaves, with its rows.
-  defp rows_visible_messages(view, %{component: %{hide_when_empty: true}} = table, rows),
-    do: [
-      update_data_model(
-        view,
-        Experience.rows_visible_path(view, table),
-        Experience.sentinel(rows != [])
-      )
-    ]
-
-  defp rows_visible_messages(_view, _table, _rows), do: []
 
   # The query-state rewrite, with the pagination sentinels re-derived
   # from the refreshed rows and — when the admin catalog is effective — the

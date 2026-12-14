@@ -277,6 +277,30 @@ defmodule AshA2ui.QueryRunner do
     |> put_applied_page_size(query, params)
   end
 
+  @doc false
+  # The state of a read that failed (AshA2ui.ReadErrors): what was asked for, and nothing counted. Where the query
+  # has words for no records it says that the records could not be read.
+  @spec unread_state(AshA2ui.Query.t(), params, AshA2ui.L10n.t()) :: map
+  def unread_state(query, params, l10n) do
+    state =
+      query
+      |> state(params, nil, false, l10n)
+      |> Map.put("totalText", AshA2ui.Board.unknown_total(l10n))
+
+    if is_map_key(state, "emptyState") do
+      said = %{
+        "title" => "",
+        "message" => AshA2ui.ReadErrors.text(l10n),
+        "icon" => "",
+        "clear" => false
+      }
+
+      %{state | "emptyState" => said}
+    else
+      state
+    end
+  end
+
   # "controlsHidden" exists only on queries with a `hide_controls` preset:
   # whether the selected preset hides the search and filter pickers.
   defp put_controls_hidden(state, query, params) do
