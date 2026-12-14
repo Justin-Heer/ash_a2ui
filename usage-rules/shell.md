@@ -81,23 +81,47 @@ Implement `AshA2ui.Shell.Host`:
 
 ## Find a record by a business reference
 
-`AshA2ui.Shell.Search.find(term, entries, read_opts)` looks one typed term
-up across the surfaces a person may search, as that person.
+The launcher (`ctrl+k`) lists the records that a typed reference names, under
+the surfaces, when the host implements two optional callbacks of
+`AshA2ui.Shell.Host`:
 
-- List the entries in the optional `searchable(context)` callback of
-  `AshA2ui.Shell.Host`, from the same registry and doors as `entries/1`:
-  `%{key: :contracts, resource: MyApp.Contract, fields: [:number],
-  path: &"/app/r/contracts/#{&1}"}`. Extra keys are kept and come back in
-  each hit's `entry`.
+```elixir
+@impl true
+def searchable(user) do
+  [%{key: :contracts, resource: MyApp.Contract, fields: [:number], label: :title,
+     title: gettext("Contracts"), path: &"/app/r/contracts/#{&1}"}]
+end
+
+@impl true
+def search_opts(user), do: [actor: user, tenant: user.org_id]
+```
+
+- `searchable/1` says where to look. List the entries from the same registry
+  and doors as `entries/1`. Extra keys are kept.
+- `search_opts/1` says as whom: the options of `Ash.read/2`, and `limit:`, the
+  most records listed of one surface (default 5). `nil` looks nothing up.
+  Without this callback the launcher lists surfaces only.
 - `fields` are the attributes that identify one record to a person: a
   business reference, or `:id` for a run id. The term is cast to each
   field's type and compared only with the fields it casts to.
-- Pass the actor and tenant in `read_opts` (`actor:`, `tenant:`); they go
-  to `Ash.read/2` unchanged. `limit:` caps the records read per entry
-  (default 10).
-- The result is `%{hits: [...], failed: [...]}`. An entry whose read failed
-  is in `failed`: show it as "could not search", never as "no match".
-- A hit's `path` is a deep link. Re-authorize the record when it is opened.
+- Give a `label`, an attribute or calculation that names a record, when one
+  reference can be on several. It is read as the actor: a label the actor may
+  not see is left out, and the record is listed by what was typed.
+- `title` is the surface's name beside a record. Without it, it is the title of
+  the surface with the id `key` in `entries/1`.
+- Choosing a record is `{:open_surface, entry, {:record, id}}`, as for `/open`.
+  Re-authorize it.
+- The read runs outside the page's process, 150 ms after the last key, for
+  three characters or more. At most 8 records are listed.
+- "No record found." and "Could not search Contracts." are different lines. Do
+  not turn the second into the first.
+- Pass `locale`, `gettext_backend` or `gettext_fn` to the component to
+  translate what it says of records. The shell's other words are English.
+
+To draw the records yourself, call `AshA2ui.Shell.Search.find(term, entries,
+read_opts)` with the same entries. It returns `%{hits: [...], failed: [...]}`:
+an entry whose read failed is in `failed`. A hit has the record's `id`, the
+`field` that matched, its `label` and its `path`.
 
 ## Testing
 
@@ -107,6 +131,9 @@ up across the surfaces a person may search, as that person.
   %{"mode" => "palette"})`.
 - The input is the form `#<id>-form` (`render_change` filters,
   `render_submit` runs the highlighted row). Rows are `#<id>-item-<n>`.
+- Records come after two tasks, the pause and the read: call
+  `render_async(view)` twice. Their heading is `#<id>-records`, what came of
+  the lookup `#<id>-status`, and what could not be searched `#<id>-failed`.
 - `AshA2ui.Shell.route/2` and `items/3` are pure: test the grammar there.
 - Test `Shell.Search.find/3` against your own resources and policies: a
   record the actor may not read is not found, and a broken entry is in
