@@ -22,6 +22,8 @@ defmodule AshA2ui.MixProject do
       aliases: aliases(),
       deps: deps(),
       elixirc_paths: elixirc_paths(Mix.env()),
+      # Loaded by the test that uses it.
+      test_ignore_filters: ["test/live/page.exs"],
       dialyzer: [plt_add_apps: [:ash, :mix]],
       docs: &docs/0,
       description: @description,

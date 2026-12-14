@@ -1,4 +1,4 @@
-// Builds page.js into dist-live, which the endpoint of test/support/live_page.ex serves.
+// Builds page.js into dist-live, which the endpoint of test/live/page.exs serves.
 
 import {fileURLToPath} from "node:url";
 import {build} from "vite";

@@ -33,4 +33,5 @@ done
 echo "Postgres of these tests: $dir (socket), pid $server"
 
 node storybook/live/build.js
-ASH_A2UI_LIVE_SOCKET_DIR="$dir" MIX_ENV=test mix test --only live "$@"
+[ $# -gt 0 ] || set -- test/live
+ASH_A2UI_LIVE_SOCKET_DIR="$dir" MIX_ENV=test mix test "$@"

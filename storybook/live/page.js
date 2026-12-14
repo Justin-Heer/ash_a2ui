@@ -1,4 +1,4 @@
-// The script of the page in test/support/live_page.ex: the hook and the catalogs as a host wires them, with what the
+// The script of the page in test/live/page.exs: the hook and the catalogs as a host wires them, with what the
 // stories use for the rest.
 
 import {Catalog, MessageProcessor} from "@a2ui/web_core";

@@ -1,4 +1,4 @@
-// A Chromium that a test in another language drives (test/live/browser.ex). Each line on stdin is a JSON string, the
+// A Chromium that a test in another language drives (AshA2ui.Test.Live.Browser). Each line on stdin is a JSON string, the
 // body of an async function of `page`. Each line on stdout is what came of it: {"ok": value} or {"error": text}. It ends
 // when stdin does.
 

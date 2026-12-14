@@ -1,12 +1,13 @@
 # Refusals (AshA2ui.Refusal), previews (AshA2ui.Effects) and keys (AshA2ui.Keys) as a person meets them: in a Chromium,
 # over a LiveView connection, on records in Postgres that change behind the page. Run by scripts/live-tests.sh.
-if Code.ensure_loaded?(Phoenix.LiveView) do
+if System.get_env("ASH_A2UI_LIVE_SOCKET_DIR") do
+  Code.require_file("page.exs", __DIR__)
+
   defmodule AshA2ui.Live.RefusalsAndEffectsTest do
     use ExUnit.Case, async: false
 
     alias AshA2ui.Test.Live.{Browser, Endpoint, Hold, Order, Repo}
 
-    @moduletag :live
     @moduletag timeout: 120_000
 
     setup_all do
@@ -268,7 +269,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     defp rows do
       Browser.run("""
-      return (await page.locator("tr[data-a2ui-row-id] td:first-child").allInnerTexts()).map((each) => each.trim());
+      return (await page.locator("tr[data-a2ui-row-id] > :first-child").allInnerTexts()).map((each) => each.trim());
       """)
     end
 
