@@ -1382,6 +1382,10 @@ msgstr ""
 msgid "Items"
 msgstr ""
 
+#: test/support/parcel.ex:297
+msgid "Its page"
+msgstr ""
+
 #: test/support/adoption.ex:243
 #: test/support/adoption.ex:295
 #: test/support/adoption.ex:315
@@ -1678,6 +1682,7 @@ msgstr ""
 #: test/support/owner_overview_ui.ex:1
 #: test/support/paginated.ex:1
 #: test/support/parcel.ex:229
+#: test/support/parcel.ex:297
 #: test/support/predicate_names.ex:48
 #: test/support/promotion.ex:1
 #: test/support/record_page_ui.ex:1
@@ -2007,6 +2012,7 @@ msgid "Paper"
 msgstr ""
 
 #: test/support/parcel.ex:229
+#: test/support/parcel.ex:297
 msgid "Parcel"
 msgstr ""
 
@@ -2262,6 +2268,7 @@ msgid "Reassign"
 msgstr ""
 
 #: test/support/parcel.ex:229
+#: test/support/parcel.ex:297
 msgid "Recall"
 msgstr ""
 
@@ -2324,10 +2331,12 @@ msgid "Rejected"
 msgstr ""
 
 #: test/support/parcel.ex:229
+#: test/support/parcel.ex:297
 msgid "Release"
 msgstr ""
 
 #: test/support/parcel.ex:229
+#: test/support/parcel.ex:297
 msgid "Released"
 msgstr ""
 
@@ -2336,6 +2345,7 @@ msgid "Remark"
 msgstr ""
 
 #: test/support/parcel.ex:229
+#: test/support/parcel.ex:297
 #: test/support/worlds.ex:695
 msgid "Rename"
 msgstr ""
@@ -2589,6 +2599,11 @@ msgstr ""
 #: test/support/worlds.ex:436
 msgctxt "select_context"
 msgid "Select order"
+msgstr ""
+
+#: test/support/parcel.ex:297
+msgctxt "select_context"
+msgid "Select parcel"
 msgstr ""
 
 #: test/support/tree.ex:101

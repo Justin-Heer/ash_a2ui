@@ -315,13 +315,13 @@ defmodule AshA2ui.Test.KeyedParcelsUI do
 
       act :release do
         run :release
-        key("v")
+        key "v"
       end
 
       act :page do
         label "Its page"
         href :name
-        key("p")
+        key "p"
       end
     end
 
@@ -336,11 +336,11 @@ defmodule AshA2ui.Test.KeyedParcelsUI do
     end
 
     action :recall do
-      key("r")
+      key "r"
     end
 
     action :rename do
-      key("n")
+      key "n"
     end
   end
 end

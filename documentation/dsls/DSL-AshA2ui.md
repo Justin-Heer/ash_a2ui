@@ -844,6 +844,7 @@ act :approve do
   run :approve
   visible :awaiting_approval?
   variant :primary
+  key "v"
 end
 
 ```
@@ -866,6 +867,7 @@ end
 | [`variant`](#a2ui-pinned_acts-act-variant){: #a2ui-pinned_acts-act-variant } | `:primary \| :secondary \| :quiet` | `:secondary` | The button's emphasis. |
 | [`tone`](#a2ui-pinned_acts-act-tone){: #a2ui-pinned_acts-act-tone } | `:danger` |  | `:danger` draws the button as one that refuses, removes or stops (an `action`'s `tone`, admin catalog 3.59). A button that `run`s an action takes the tone its `action` entity declares. |
 | [`title`](#a2ui-pinned_acts-act-title){: #a2ui-pinned_acts-act-title } | `String.t` |  | A tooltip on the button, translated in the metadata domain. |
+| [`key`](#a2ui-pinned_acts-act-key){: #a2ui-pinned_acts-act-key } | `String.t` |  | A letter from a to z that presses this button of the bar (admin catalog 3.78). It does what the button does, and works only while that is shown and can be pressed, not while the person types or has a dialog open. The page then lists its keys under `?`, where they can be turned off. Two acts of a surface cannot have the same key. See `AshA2ui.Keys`. |
 
 
 
@@ -3542,6 +3544,14 @@ end
 ```
 
 ```
+action :approve do
+  # V presses the button of the row that has the focus.
+  key "v"
+end
+
+```
+
+```
 action :reject do
   # A red button. It asks for nothing more: `confirm` does that.
   tone :danger
@@ -3586,6 +3596,7 @@ end
 | [`visible_when`](#a2ui-action-visible_when){: #a2ui-action-visible_when } | `keyword` | `[]` | Per-record conditions gating this row action, ANDed together (`visible_when status: :pending`). Keys are public attributes or public expression calculations; `nil` values mean `is_nil`, list values mean membership, anything else is equality. Enforced server-side on every invoke; rendering hides the button per row. A bulk action applies the same check to each selected record and counts the records that fail it as skipped. |
 | [`confirm`](#a2ui-action-confirm){: #a2ui-action-confirm } | `:destructive` |  | `:destructive` makes the admin catalog's grid ask for confirmation through its ConfirmDialog before invoking this row action, as it does for every destroy: the row button opens the dialog, and its confirm control (labelled with the action's `label`) sends the unchanged `invoke`. For an action whose effect is drastic without being a destroy (deactivating a person). Unlike a destroy's, the dialog does not say the action cannot be undone. Row actions only, and not with `prompt_fields`, whose prompt is the confirmation. The basic catalog has no confirmation dialog and invokes on click, as it does for a destroy. To colour a button without asking, declare `tone :danger` instead. |
 | [`effects`](#a2ui-action-effects){: #a2ui-action-effects } | `atom` |  | A calculation of the resource that says what running this action on a record will do, as a list of sentences. Every row action, `header_action` and `act` of `pinned_acts` that runs the action then asks first, in the admin catalog's dialog, which shows the list. Only an empty list says that there is nothing more: a preview that fails, is hidden from the reader or is no list is said to be not known. Not with `prompt_fields`, whose prompt is the confirmation. See `AshA2ui.Effects`. |
+| [`key`](#a2ui-action-key){: #a2ui-action-key } | `String.t` |  | A letter from a to z that presses this button of the row that has the focus (admin catalog 3.78). It does what the button does, and works only while that is shown and can be pressed, not while the person types or has a dialog open. The page then lists its keys under `?`, where they can be turned off. Two acts of a surface cannot have the same key. See `AshA2ui.Keys`. |
 | [`via`](#a2ui-action-via){: #a2ui-action-via } | `mfa` |  | Delegate this row action to a host-provided function instead of running the mapped Ash action directly (`via {MyApp.Tasks, :check_in, ["board"]}`). The framework knows nothing about the host's engine: at click time the handler fetches the row's record (with any `visible_when` condition calculations loaded, enforced as always) and calls     apply(module, function, [context \| extra_args]) where `context` is a map carrying the dispatch state:   * `:record` — the row's record, loaded as the surface loads it   * `:actor` — the actor the host passed to the handler (`nil` when none)   * `:tenant` — the tenant the host passed to the handler   * `:action` — the row-action name (atom)   * `:surface_id` — the surface's id   * `:selected` — the surface's context selections (see     `AshA2ui.ContextRunner.selected/2`; `%{}` without contexts) The MFA returns the same shape the direct path does — `:ok` \| `{:ok, term}` \| `{:error, Ash.Error.t()}` (any Ash error class or exception; mapped exactly like a direct invocation's failure: `Ash.Error.Forbidden` to a not-authorized status, validation errors to `/errors/<field>`) — and the result renders through the standard success/error channels unchanged: success refreshes the tables (honoring `refreshes`) and reports the action's status text; errors go to the typed `/ui/feedback` error. The client is unaware `via` exists: the emitted button is the ordinary `invoke` row action, addressed by the same action name. The named Ash action must still exist (it remains the row-action allowlist entry and the button's label source); `via` only reroutes the dispatch. Mutually exclusive with `prompt_fields` (the prompt exists to collect values cast against the direct Ash action). Row and bulk actions only; a bulk action calls the MFA once per selected record. |
 
 

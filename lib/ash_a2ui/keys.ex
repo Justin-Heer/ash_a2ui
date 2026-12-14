@@ -82,11 +82,9 @@ defmodule AshA2ui.Keys do
       named =~ ~r/\A(arrow|up|down|left|right|home|end|page|backspace|delete|insert|f\d)/ ->
         "is the browser's, or moves between rows and cells"
 
-      named in ["/", "'", "?"] ->
-        "is the browser's search in a page, or opens the list of keys"
-
       true ->
-        "is no letter from a to z"
+        "is no letter from a to z. Digits and signs are in other places on other keyboards, " <>
+          "and the browser and the list of keys use some of them"
     end
   end
 
