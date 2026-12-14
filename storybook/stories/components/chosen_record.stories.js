@@ -54,6 +54,7 @@ const story = (parameters, ...expected) => ({
 
 export const NothingChosen = story(holding({}), "none", "Choose a request to see it here.", 0);
 export const Unread = story(holding({}, "r1", "Moving house"), "unread", "What is chosen could not be read.", 0);
+export const Narrow = story({...holding({}), width: 360}, "none", "Choose a request to see it here.", 0);
 // A record without a value for a field draws it as ever.
 export const Shown = story(holding(RECORD, "r1", "Moving house"), "shown", "Moving house is shown.", 2);
 export const ShownWithoutAName = story(holding({...RECORD, title: null}, "r1"), "shown", "What is chosen is shown.", 2);
