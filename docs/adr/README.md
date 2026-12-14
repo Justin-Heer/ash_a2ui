@@ -52,3 +52,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0043](0043-a-host-names-a-mark-and-a-mark-keeps-its-meaning.md) | A host names a mark, and a mark keeps its meaning | proposed |
 | [0044](0044-a-list-says-once-what-every-row-does.md) | A list says once what every row does, and a row says that it has no mark | proposed |
 | [0045](0045-a-key-presses-the-button-of-its-act.md) | A key presses the button of its act | proposed |
+| [0046](0046-a-table-that-could-not-be-read-says-so.md) | A table that could not be read says so | proposed |

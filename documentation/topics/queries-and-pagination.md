@@ -269,6 +269,24 @@ search/filters/sort/page instead of resetting the surface. Callers driving
 `build_data_model/2` directly get the default (page 1, default sort) unless
 they pass `:query_state` themselves.
 
+## A read that fails
+
+By default the read of one table that fails fails the surface: `AshA2ui.Info.build_surface/2` and `build_data_model/2`
+raise, and an action is answered with the error. With `read_errors: :show` that table says that it could not be read,
+and the rest of the page stays:
+
+```elixir
+use AshA2ui.LiveRenderer, ui: MyApp.OrdersUI, read_errors: :show
+```
+
+Such a table does not look like an empty one. It shows none of the records it had before, it counts nothing (a
+`totalCount` is `null`, a lane's total "Not known"), and it is told by `failed` on its `emptyState` to say so as a
+failure. The next read that succeeds takes that back. There is no button that tries again: a search, a filter, an act
+or a broadcast reads the table, as does opening the page anew.
+
+A refusal (`Ash.Error.Forbidden`) and an invalid request other than one that timed out fail the whole, as before, and
+the table never names a reason. See `AshA2ui.ReadErrors`.
+
 ## Limitations (v0)
 
 - Filters are equality-only (`filters [:status]` = "status equals the

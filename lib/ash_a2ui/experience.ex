@@ -82,6 +82,7 @@ defmodule AshA2ui.Experience do
 
   alias AshA2ui.L10n
   alias AshA2ui.Label
+  alias AshA2ui.ReadErrors
   alias AshA2ui.ResolvedView
 
   @typedoc "The record task panel modes (`:hidden` for the closed state)."
@@ -266,11 +267,12 @@ defmodule AshA2ui.Experience do
   3.75 what an act will do, before it is confirmed (`AshA2ui.Effects`); 3.76
   the sign of a value, and the words of a host for a mark (`AshA2ui.Sign`);
   3.77 a quieter button of a row (`AshA2ui.PrimaryAction`), the gauges of a title
-  at the foot of its row and a value that has no mark (`AshA2ui.Mark`); and 3.78
-  the keys of acts (`AshA2ui.Keys`) and the arrows in every matrix.
+  at the foot of its row and a value that has no mark (`AshA2ui.Mark`); 3.78
+  the keys of acts (`AshA2ui.Keys`) and the arrows in every matrix; and 3.79 a
+  table that could not be read (`AshA2ui.ReadErrors`).
   """
   @spec admin_catalog_version() :: String.t()
-  def admin_catalog_version, do: "3.78.0"
+  def admin_catalog_version, do: "3.79.0"
 
   @doc """
   The basic-catalog component kinds the admin catalog declares and renders
@@ -435,24 +437,35 @@ defmodule AshA2ui.Experience do
   # The root data-model path of a table's `_empty_visible` sentinel
   # (unsuffixed on single-table surfaces, `_<table>`-suffixed on
   # multi-table surfaces — the same scheme as the component ids).
-  def empty_visible_path(view, table) do
-    if ResolvedView.multi_table?(view) do
-      "/_empty_visible_#{table.name}"
-    else
-      "/_empty_visible"
-    end
+  def empty_visible_path(view, table), do: "/" <> table_key(view, table, "_empty_visible")
+
+  defp table_key(view, table, name) do
+    if ResolvedView.multi_table?(view), do: "#{name}_#{table.name}", else: name
+  end
+
+  @doc false
+  # What a table has beside its `rows`, by root key: whether its words for no records are shown, and which.
+  # `:unread` is a read that failed (AshA2ui.ReadErrors), which is not an empty one. The words are data on every
+  # surface; with `read_errors: :show` every refresh writes them, since each can fail or recover.
+  def empty_data(view, table, rows) do
+    unread? = rows == :unread
+    message = if unread?, do: ReadErrors.text(view.l10n), else: empty_message(view, table)
+
+    data =
+      [{"_empty_visible", sentinel(unread? or rows == [])}, {"_empty_message", message}] ++
+        for(
+          %{component: %{hide_when_empty: true}} <- [table],
+          do: {"_rows_visible", sentinel(unread? or rows != [])}
+        ) ++
+        if ReadErrors.shown?(view), do: [{"_read_failed", unread?}], else: []
+
+    Map.new(data, fn {name, value} -> {table_key(view, table, name), value} end)
   end
 
   @doc false
   # The root data-model path of a `hide_when_empty` table's `_rows_visible`
   # sentinel, on while the table has rows (the `_empty_visible` scheme).
-  def rows_visible_path(view, table) do
-    if ResolvedView.multi_table?(view) do
-      "/_rows_visible_#{table.name}"
-    else
-      "/_rows_visible"
-    end
-  end
+  def rows_visible_path(view, table), do: "/" <> table_key(view, table, "_rows_visible")
 
   @doc """
   The `/ui/panel` value for the task panel in `mode`:

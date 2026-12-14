@@ -305,6 +305,7 @@ msgstr ""
 #: test/support/board_task_ui.ex:132
 #: test/support/board_task_ui.ex:188
 #: test/support/board_task_ui.ex:52
+#: test/support/stock.ex:173
 #: test/support/worlds.ex:496
 #: test/support/worlds.ex:559
 msgid "Board"
@@ -516,6 +517,14 @@ msgstr ""
 msgid "Check what was read"
 msgstr ""
 
+#: test/support/stock.ex:129
+msgid "Checked"
+msgstr ""
+
+#: test/support/stock.ex:129
+msgid "Checks"
+msgstr ""
+
 #: test/support/agreement_document_ui.ex:279
 msgid "Choose a day"
 msgstr ""
@@ -561,6 +570,10 @@ msgstr ""
 #: test/support/board_task_ui.ex:87
 msgctxt "one_of:status"
 msgid "Claimed"
+msgstr ""
+
+#: test/support/stock.ex:99
+msgid "Clear"
 msgstr ""
 
 #: test/support/hub_ui.ex:1
@@ -1375,11 +1388,17 @@ msgid "Is active"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:279
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
 msgid "Item"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:279
 msgid "Items"
+msgstr ""
+
+#: test/support/stock.ex:99
+msgid "Items arrive on Monday."
 msgstr ""
 
 #: test/support/parcel.ex:297
@@ -1425,6 +1444,10 @@ msgstr ""
 #: test/support/dossier_lines_review_ui.ex:1
 #: test/support/dossier_lines_save_bar_ui.ex:1
 msgid "Label"
+msgstr ""
+
+#: test/support/stock.ex:129
+msgid "Late"
 msgstr ""
 
 #: test/support/contested_lease.ex:149
@@ -1496,6 +1519,10 @@ msgstr ""
 #: test/support/dossier_lines_save_bar_ui.ex:1
 #: test/support/work_order_document.ex:152
 msgid "Lines"
+msgstr ""
+
+#: test/support/stock.ex:129
+msgid "Listed"
 msgstr ""
 
 #: test/support/listing_edit_ui.ex:1
@@ -1597,6 +1624,10 @@ msgstr ""
 msgid "Marked value"
 msgstr ""
 
+#: test/support/stock.ex:129
+msgid "Matrix"
+msgstr ""
+
 #: test/support/board_task_ui.ex:110
 #: test/support/board_task_ui.ex:132
 #: test/support/board_task_ui.ex:188
@@ -1692,6 +1723,9 @@ msgstr ""
 #: test/support/signed_value.ex:59
 #: test/support/signup.ex:36
 #: test/support/signup.ex:54
+#: test/support/stock.ex:129
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
 #: test/support/tape.ex:32
 #: test/support/time_travel.ex:47
 #: test/support/tree.ex:101
@@ -1734,6 +1768,10 @@ msgstr ""
 
 #: test/support/signed_value.ex:59
 msgid "No decision yet"
+msgstr ""
+
+#: test/support/stock.ex:99
+msgid "No matches"
 msgstr ""
 
 #: test/support/hub_ui.ex:1
@@ -1809,6 +1847,10 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
+#: test/support/stock.ex:99
+msgid "Nothing in stock"
+msgstr ""
+
 #: test/support/agreement_document_ui.ex:199
 msgid "Nothing was saved."
 msgstr ""
@@ -1852,6 +1894,13 @@ msgstr ""
 
 #: test/support/hub_ui.ex:1
 #: test/support/links.ex:135
+msgid "Open"
+msgstr ""
+
+#: test/support/stock.ex:129
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
+msgctxt "one_of:state"
 msgid "Open"
 msgstr ""
 
@@ -2642,6 +2691,11 @@ msgstr ""
 msgid "Selected"
 msgstr ""
 
+#: test/support/stock.ex:129
+#: test/support/stock.ex:99
+msgid "Sell"
+msgstr ""
+
 #: test/support/dossier_flow_top_bar_ui.ex:1
 #: test/support/dossier_flow_ui.ex:1
 msgid "Send"
@@ -2684,6 +2738,10 @@ msgstr ""
 
 #: test/support/metered_budget.ex:66
 msgid "Share"
+msgstr ""
+
+#: test/support/stock.ex:129
+msgid "Shelf"
 msgstr ""
 
 #: test/support/word_report_ui.ex:100
@@ -2751,6 +2809,13 @@ msgstr ""
 msgid "Soft delete"
 msgstr ""
 
+#: test/support/stock.ex:129
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
+msgctxt "one_of:state"
+msgid "Sold"
+msgstr ""
+
 #: test/support/metered_budget.ex:66
 msgid "Spent"
 msgstr ""
@@ -2806,6 +2871,9 @@ msgstr ""
 #: test/support/dossier_review_ui.ex:1
 #: test/support/labelled_report_ui.ex:1
 #: test/support/review_item.ex:1
+#: test/support/stock.ex:129
+#: test/support/stock.ex:173
+#: test/support/stock.ex:99
 #: test/support/submission.ex:1
 #: test/support/submission_select_ui.ex:1
 #: test/support/submission_select_ui.ex:32
@@ -3321,6 +3389,7 @@ msgid "Waiting"
 msgstr ""
 
 #: test/support/calendar_event.ex:121
+#: test/support/stock.ex:129
 msgid "Week"
 msgstr ""
 
