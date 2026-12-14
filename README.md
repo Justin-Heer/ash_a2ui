@@ -928,4 +928,7 @@ The JavaScript under `priv/js/` has its own tests (`test/js/`, plain
 `node --test`, no npm dependencies): run them with `mix js.test` (or
 `node --test test/js/*.test.mjs` directly; Node 18+).
 
+`scripts/live-tests.sh` runs `test/live`: a page in a Chromium, over a LiveView connection, on records in a Postgres
+that the script makes and removes. `mix test` leaves them out.
+
 Agents: read [AGENTS.md](https://github.com/lukegalea/ash_a2ui/blob/main/AGENTS.md) before you change this repository. It links the agent constitution (`AGENT_PRINCIPLES.md`).

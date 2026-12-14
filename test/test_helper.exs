@@ -18,4 +18,5 @@ end
 # JUnitFormatter writes the JUnit XML evidence that .sdlc/verification.yaml
 # declares (test/reports/junit/*.xml, configured in config/config.exs);
 # CLIFormatter keeps the usual console output.
-ExUnit.start(formatters: [ExUnit.CLIFormatter, JUnitFormatter])
+# The tests of test/live need a Postgres and a Chromium: scripts/live-tests.sh runs them.
+ExUnit.start(formatters: [ExUnit.CLIFormatter, JUnitFormatter], exclude: [:live])

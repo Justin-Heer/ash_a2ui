@@ -69,6 +69,12 @@ defmodule AshA2ui.RefusalTest do
     ActionHandler.handle(ParcelsUI, action, Keyword.merge([actor: @manager], opts))
   end
 
+  defp value(%{"updateDataModel" => %{"path" => path, "value" => value}}, path), do: value
+  defp value(_message, _path), do: nil
+
+  defp written(messages, path, parcel),
+    do: messages |> Enum.find_value(&value(&1, path)) |> Enum.find(&(&1["id"] == parcel.id))
+
   defp said(result) do
     {_ok_or_error, messages} = result
     Messages.feedback(messages)["message"]
@@ -261,6 +267,40 @@ defmodule AshA2ui.RefusalTest do
 
       assert released?(parcel)
       assert inspect(messages) =~ "_refused_release"
+    end
+
+    test "that is refused reads the rows and the chosen record again, for the button to say why" do
+      parcel = parcel(:blocked)
+      chosen = [context_state: %{"parcel" => %{"search" => "", "value" => parcel.id}}]
+      words = ["The fee is not paid.", "The delivery is not confirmed."]
+
+      {:error, messages} = run("invoke", %{"action" => "release", "recordId" => parcel.id})
+      assert written(messages, "/records", parcel)["_refused_release"] == words
+
+      {:error, messages} =
+        run("page_action", %{"action" => "release", "recordId" => parcel.id}, chosen)
+
+      assert written(messages, "/records", parcel)["_refused_release"] == words
+
+      assert %{"_refused_release" => ^words} =
+               Enum.find_value(messages, &value(&1, "/detail/parcel"))
+    end
+
+    test "on a record that is gone reads the rows again, without it" do
+      [gone, other] = [parcel(:clear), parcel(:clear)]
+      Ash.destroy!(gone, authorize?: false)
+
+      {:error, messages} = run("invoke", %{"action" => "release", "recordId" => gone.id})
+      assert written(messages, "/records", other)
+      refute written(messages, "/records", gone)
+    end
+
+    test "that fails without a rule leaves the rows as they are" do
+      gone = parcel(:clear)
+      Ash.destroy!(gone, authorize?: false)
+
+      {:error, messages} = run("invoke", %{"action" => "rename", "recordId" => gone.id})
+      assert Enum.find_value(messages, &value(&1, "/records")) == nil
     end
 
     test "does not say what is hidden" do

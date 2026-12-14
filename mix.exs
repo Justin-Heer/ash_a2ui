@@ -241,7 +241,10 @@ defmodule AshA2ui.MixProject do
       {:tz, "~> 0.28", only: :test},
       # Exercises the `gettext_backend:` translator against a real backend.
       # The library itself never depends on gettext (see AshA2ui.L10n).
-      {:gettext, "~> 0.26 or ~> 1.0", only: :test}
+      {:gettext, "~> 0.26 or ~> 1.0", only: :test},
+      # The records of the tests over a live connection (test/live,
+      # scripts/live-tests.sh), which `mix test` leaves out.
+      {:ash_postgres, "~> 2.6", only: :test}
     ] ++ phoenix_deps()
   end
 

@@ -465,6 +465,7 @@ defmodule AshA2ui.ActionHandler do
   alias AshA2ui.Label
   alias AshA2ui.Masked
   alias AshA2ui.QueryRunner
+  alias AshA2ui.Refusal
   alias AshA2ui.ResolvedView
   alias AshA2ui.World
 
@@ -1636,9 +1637,32 @@ defmodule AshA2ui.ActionHandler do
   end
 
   defp invoke_dispatch(context, %{view: view} = env) do
-    with {:ok, action} <- invoke_target(view, context),
-         do: invoke(action, Map.get(context, "recordId"), Map.get(context, "values"), env)
+    with {:ok, action} <- invoke_target(view, context) do
+      action
+      |> invoke(Map.get(context, "recordId"), Map.get(context, "values"), env)
+      |> read_again(view.resource, action, env)
+    end
   end
+
+  # An act that says why it cannot be done (AshA2ui.Refusal) was offered, and did not
+  # succeed: what the page has was read before that was so. It is read again, for the
+  # button to say why, and for a record that is gone to leave. What went wrong is said
+  # in any case.
+  defp read_again(answer, resource, action, env, cards \\ fn -> {:ok, []} end)
+
+  defp read_again({:error, messages}, resource, action, env, cards) do
+    with [_ | _] <- Refusal.rules(resource, action),
+         {:ok, rows} <- refresh_messages(Map.put(env, :invoked, action)),
+         {:ok, details} <- cards.() do
+      {:error, rows ++ details ++ messages}
+    else
+      _not_read -> {:error, messages}
+    end
+  rescue
+    _error -> {:error, messages}
+  end
+
+  defp read_again(answer, _resource, _action, _env, _cards), do: answer
 
   defp invoke_target(view, context) do
     requested = Map.get(context, "action")
@@ -3333,8 +3357,17 @@ defmodule AshA2ui.ActionHandler do
     header = page_action_place(view, context)
 
     with {:ok, action} <- page_action_target(view, header, context),
-         {:ok, record_id} <- page_action_record_id(view, context),
-         {:ok, record} <- page_action_record(view, header, action, record_id, env) do
+         {:ok, record_id} <- page_action_record_id(view, context) do
+      card = fn -> page_action_detail(view, header, record_id, env) end
+
+      header
+      |> run_page_action(action, record_id, card, env)
+      |> read_again(view.contexts[header.context].resource, action.run, env, card)
+    end
+  end
+
+  defp run_page_action(header, action, record_id, card, %{view: view} = env) do
+    with {:ok, record} <- page_action_record(view, header, action, record_id, env) do
       env =
         env
         |> Map.put(:invoked, action.run)
@@ -3342,9 +3375,7 @@ defmodule AshA2ui.ActionHandler do
         |> Map.put(:shown_fields, [])
 
       result = update_record(record, action.run, %{}, env.ash_opts)
-
       text = page_action_done(view, action)
-      card = fn -> page_action_detail(view, header, record_id, env) end
 
       with {:ok, messages} <- after_write(result, env, text),
            do: followed_by(env, text, messages, card)

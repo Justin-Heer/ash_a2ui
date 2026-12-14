@@ -30,5 +30,8 @@ shows it wrongly is worse than none: an empty space where a list failed to load 
 - A button that declares it asks first. `confirm :destructive` is not needed beside it, and colours the button that
   confirms when it is there.
 - A press costs a call before the dialog has its answer. The dialog is there at once and says that it is reading.
+- `AshA2ui.LiveRenderer` reads the preview beside the page's process. Read in it, one that does not come would hold up
+  the act, which can be confirmed without it, and everything else on the page. There is one at a time: the one of a
+  dialog that was closed ends when the next is asked for.
 - Nothing holds the action to its preview. A host that computes both from one function keeps them together.
 - Prompts, bulk actions, field actions, a form's submit and the basic catalog do not show it.

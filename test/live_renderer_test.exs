@@ -203,6 +203,60 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       end
     end
 
+    describe "a preview (AshA2ui.Effects) that takes long" do
+      defp asks(view) do
+        ask = Fixtures.action_envelope("act_effects", %{"of" => "invoke"})
+        render_hook(view, "a2ui:message", ask)
+        assert_receive {:preview, reader}, 1_000
+        {ask["callAgentFunction"]["functionCallId"], reader}
+      end
+
+      defp answer(call, value),
+        do: AshA2ui.Encoder.agent_function_response(call, {:ok, value})
+
+      setup %{conn: conn} do
+        {:ok, view, _html} = live(conn, "/live-renderer/stubbed")
+        assert_push_event(view, "a2ui:messages", %{messages: [%{"createSurface" => _}]}, 1_000)
+        %{view: view}
+      end
+
+      test "does not hold up the act, and is pushed when it comes", %{view: view} do
+        {call, reader} = asks(view)
+
+        act = Fixtures.action_envelope()
+        render_hook(view, "a2ui:message", act)
+        assert_receive {:action_fn, MinimalUI, ^act, _opts}
+        assert_push_event(view, "a2ui:messages", %{messages: [_records, _feedback]})
+
+        send(reader, {:answer, [answer(call, "late")]})
+
+        assert_push_event(view, "a2ui:messages", %{
+          messages: [
+            %{"agentFunctionResponse" => %{"functionCallId" => ^call, "value" => "late"}}
+          ]
+        })
+      end
+
+      test "ends when another is asked for, and when it fails", %{view: view} do
+        {first, reader} = asks(view)
+        ref = Process.monitor(reader)
+        {second, other} = asks(view)
+
+        assert_receive {:DOWN, ^ref, :process, ^reader, _reason}, 1_000
+        send(other, :fail)
+
+        assert_push_event(view, "a2ui:messages", %{
+          messages: [%{"agentFunctionResponse" => %{"functionCallId" => ^second, "error" => _}}]
+        })
+
+        assert_push_event(view, "a2ui:messages", %{
+          messages: [%{"agentFunctionResponse" => %{"functionCallId" => ^first, "error" => _}}]
+        })
+
+        assert render(view) =~ "ash-a2ui-surface"
+      end
+    end
+
     describe "a2ui:message round-trip" do
       test "routes the envelope through action_fn and pushes the ok messages", %{conn: conn} do
         {:ok, view, _html} = live(conn, "/live-renderer/stubbed")

@@ -25,7 +25,8 @@ in
     package = pkgs.nodejs_22;
   };
 
-  packages = [ pkgs.chromium ];
+  # Postgres has no service here: scripts/live-tests.sh makes one of its own and removes it.
+  packages = [ pkgs.chromium pkgs.postgresql_18 ];
 
   env = {
     MIX_HOME = "${stateDir}/mix";

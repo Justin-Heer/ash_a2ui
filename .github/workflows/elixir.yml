@@ -116,6 +116,29 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # A page in Chromium, over a LiveView connection, on records in Postgres (test/live). The script makes its own
+  # Postgres from the programs that the runner has.
+  live:
+    name: Live page on Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.3.4"
+          elixir-version: "1.20.4"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: storybook/package-lock.json
+      - run: mix deps.get
+      - run: npm ci --prefix storybook
+      - run: npx playwright install --with-deps chromium
+        working-directory: storybook
+      - run: PG_BIN="$(pg_config --bindir)" scripts/live-tests.sh
+
   # The deterministic Iron Laws judge (`mix ash_agent.laws`, from the dev-only
   # ash_agent_tools) over lib/, at its default `likely` tier. Hits that existed
   # when the gate was added are listed in scripts/iron-laws.baseline.json; a new
