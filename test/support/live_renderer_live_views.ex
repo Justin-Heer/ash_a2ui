@@ -188,6 +188,15 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         } ->
           {:ok, [Fixtures.download_call(call_id)]}
 
+        # A preview that takes as long as the test says.
+        %{"callAgentFunction" => %{"callFunction" => %{"args" => %{"name" => "act_effects"}}}} ->
+          Fixtures.notify({:preview, self()})
+
+          receive do
+            {:answer, messages} -> {:ok, messages}
+            :fail -> raise "the preview failed"
+          end
+
         %{"callAgentFunction" => _call} ->
           {:ok, Fixtures.action_ok_messages()}
 

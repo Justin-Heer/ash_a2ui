@@ -34,6 +34,9 @@ true.
 - Every read of a table or a record that has such a button reads the calculation as well.
 - The action reads it again when it runs. It does not lock the record, so a rule that must hold under concurrent writes
   still needs a constraint in the data layer.
+- What speaks against an act can become true while the page is read. The press is then refused, and the answer has the
+  rows and the chosen record as they are now beside its words, so that the button says the same. Without it the button
+  would go on to look available. An action without a rule is answered as before.
 - The rule reads a record. A bulk update of a query, where there is none yet, needs the strategy `:stream`.
 - The basic catalog draws the button as before. The server refuses the act there with the same words.
 - A host that draws its own buttons with `renderActionButton` gets `unavailable` and `describedBy`. One that ignores

@@ -12,6 +12,14 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: what is pressed after the page was read
+
+- A preview (`AshA2ui.Effects`) that took long held up the LiveView, so that the act could be confirmed without it but
+  did not run until it came. `AshA2ui.LiveRenderer` now reads it beside the page's process.
+- An act with a rule (`AshA2ui.Refusal`) that is refused when it is pressed, or whose record is gone, is answered with
+  the rows and the chosen record as they are now. The button went on to look available.
+- `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
+
 ### Added: the keys of acts, and the arrows in every matrix (admin catalog 3.78.0)
 
 - `key "v"` on an `action` that a table offers on its rows, and on an `act` of `pinned_acts`, is a letter that presses

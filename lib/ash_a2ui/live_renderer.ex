@@ -503,7 +503,15 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     use Phoenix.Component
 
     import Phoenix.LiveView,
-      only: [connected?: 1, push_event: 3, push_navigate: 2, push_patch: 2, start_async: 3]
+      only: [
+        attach_hook: 4,
+        cancel_async: 2,
+        connected?: 1,
+        push_event: 3,
+        push_navigate: 2,
+        push_patch: 2,
+        start_async: 3
+      ]
 
     alias Plug.Conn.Query
 
@@ -761,12 +769,14 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           ash_a2ui_document_present: %{},
           ash_a2ui_pending_calls: %{},
           ash_a2ui_surfaces: %{},
+          ash_a2ui_preview: nil,
           ash_a2ui_page: nil,
           ash_a2ui_page_sent: nil
         )
         |> sync_document_shown()
         |> allow_uploads(config)
         |> follow_world_uri(config)
+        |> attach_hook(:ash_a2ui_preview, :handle_async, &preview_read/3)
 
       # Once the world is on the socket, for the values to be of it.
       page = page_values(config, socket)
@@ -1300,11 +1310,48 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       sends = upload_counts(message)
       message = AshA2ui.ActionHandler.drop_transport_keys(message)
 
-      case message_surface(config, message) do
-        nil -> handle_main_message(config, message, socket, sends)
-        surface -> handle_surface_message(config, surface, message, socket)
+      case {preview_call(message, socket), message_surface(config, message)} do
+        {nil, nil} -> handle_main_message(config, message, socket, sends)
+        {nil, surface} -> handle_surface_message(config, surface, message, socket)
+        {call, surface} -> {:noreply, read_preview(config, call, surface, message, socket)}
       end
     end
+
+    # What an act will do (`AshA2ui.Effects`) is read beside this process. A preview that
+    # takes long would hold up the act itself otherwise, which can be confirmed without
+    # it, and everything else on the page.
+    defp preview_call(%{"callAgentFunction" => %{"functionCallId" => call}} = message, socket)
+         when is_binary(call) and is_map_key(socket.assigns, :ash_a2ui_preview) do
+      case action_name(message) do
+        {"act_effects", _context} -> call
+        _other -> nil
+      end
+    end
+
+    defp preview_call(_message, _socket), do: nil
+
+    # One at a time: there is one dialog, and what an earlier one asked is of no use to it.
+    defp read_preview(%{action_fn: action_fn} = config, call, surface, message, socket) do
+      ui = if surface, do: surface.ui, else: config.ui
+      opts = call_opts(socket) ++ inputs_opts(config, socket)
+
+      socket
+      |> cancel_async({:ash_a2ui_preview, socket.assigns.ash_a2ui_preview})
+      |> assign(:ash_a2ui_preview, call)
+      |> start_async({:ash_a2ui_preview, call}, fn -> action_fn.(ui, message, opts) end)
+    end
+
+    # A hook, and not a clause of handle_async/4: a host that has its own handle_async/3
+    # hands only the surfaces on.
+    defp preview_read({:ash_a2ui_preview, _call}, {:ok, {_outcome, messages}}, socket),
+      do: {:halt, push_messages(socket, messages)}
+
+    defp preview_read({:ash_a2ui_preview, call}, {:exit, _reason}, socket) do
+      error = {:error, "ACTION_FAILED", "The preview was not read."}
+      {:halt, push_messages(socket, [AshA2ui.Encoder.agent_function_response(call, error)])}
+    end
+
+    defp preview_read(_key, _result, socket), do: {:cont, socket}
 
     # A message from an extra surface (`:surfaces`), by the `surfaceId` it
     # names; anything else (a rendererFunctionResponse names none) is the
