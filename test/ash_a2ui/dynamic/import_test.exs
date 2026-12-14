@@ -13,8 +13,8 @@ defmodule AshA2ui.Dynamic.ImportTest do
   alias AshA2ui.Test.{Author, Bucket, BucketWord, MarkedValue, Tag, Ticket}
   alias Spark.Dsl.Extension
 
-  # Every surface of the test suite, with what its host would have to offer for it. A spec's names hold
-  # letters, digits and underscores, so it cannot say the predicates of one.
+  # Every surface of the test suite, with what its host would have to offer for it. A spec cannot give its own
+  # parts a name that ends in "?", as the parts of `CheckRunUI` have.
   defp surfaces do
     {:ok, modules} = :application.get_key(:ash_a2ui, :modules)
 

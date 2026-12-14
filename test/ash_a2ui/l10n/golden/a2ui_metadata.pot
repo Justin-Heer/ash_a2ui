@@ -497,6 +497,7 @@ msgstr ""
 msgid "Check it, edit it if needed, or mark it reviewed."
 msgstr ""
 
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 msgid "Check run"
 msgstr ""
@@ -709,6 +710,7 @@ msgstr ""
 msgid "Complete x3f "
 msgstr ""
 
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 msgid "Complete?"
 msgstr ""
@@ -954,6 +956,7 @@ msgctxt "one_of:stage"
 msgid "Done"
 msgstr ""
 
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 msgctxt "one_of:stage?"
 msgid "Done"
@@ -1254,6 +1257,10 @@ msgstr ""
 #: test/support/manifest_note.ex:1
 #: test/support/submission.ex:1
 msgid "Finish"
+msgstr ""
+
+#: test/support/predicate_names.ex:126
+msgid "Finished"
 msgstr ""
 
 #: test/support/captioned_task.ex:1
@@ -1742,6 +1749,7 @@ msgstr ""
 #: test/support/paginated.ex:1
 #: test/support/parcel.ex:229
 #: test/support/parcel.ex:297
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 #: test/support/promotion.ex:1
 #: test/support/record_page_ui.ex:1
@@ -2199,6 +2207,7 @@ msgstr ""
 msgid "Plan history"
 msgstr ""
 
+#: test/support/predicate_names.ex:126
 #: test/support/predicate_names.ex:48
 msgctxt "one_of:stage?"
 msgid "Planned"
@@ -2881,6 +2890,10 @@ msgstr ""
 #: test/support/enum_types.ex:15
 #: test/support/manifest_note.ex:1
 msgid "Stage"
+msgstr ""
+
+#: test/support/predicate_names.ex:126
+msgid "Stage?"
 msgstr ""
 
 #: test/support/bulk_presets_ui.ex:1

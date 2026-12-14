@@ -329,7 +329,9 @@ Text is plain words. A Markdown link or picture is refused, and a table's
    defaults) apply to specs exactly as to DSL blocks. Identifier strings are
    format-checked (`^[a-zA-Z]\w*$`, ≤ 64 bytes) before becoming atoms, and
    list sizes are bounded. New names are refused once half of the node's
-   atom table is in use. Sources, their row keys and their arguments, and the
+   atom table is in use. A name may end in `?` where a field or an action of
+   the resource has that name (`"blind?"`). It is looked up and never becomes
+   a new atom, and a spec cannot give a part of its own such a name. Sources, their row keys and their arguments, and the
    modules and functions of a `via`, are compared as text and never become
    atoms.
 3. **Field inference** — `AshA2ui.Transformers.InferFields`, unchanged:

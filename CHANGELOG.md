@@ -12,6 +12,13 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Fixed: a composed spec can name a field that ends in `?`
+
+- `AshA2ui.Dynamic` refused `"blind?"` in `fields`, `filters`, `sortable` and wherever else a spec names a field or an
+  action, so that a list composed at runtime had to leave such a column out. The name is compared with the names the
+  resource has, and never becomes an atom of its own. A spec cannot give its own parts such a name.
+  `AshA2ui.Dynamic.spec_schema/2` and `to_dsl_source/2` know it too.
+
 ### Fixed: an Elixir term where its value should be
 
 - A case-insensitive string of a record opened by its address (`AshA2ui.Info.detail_value/5`) was drawn as

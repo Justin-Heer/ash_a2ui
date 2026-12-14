@@ -646,9 +646,12 @@ defmodule AshA2ui.Dynamic do
       "values exactly as listed."
   end
 
+  # What a spec calls a part of its own. A name it takes from the resource may end in "?".
+  @own_name %{"type" => "string", "pattern" => "^[a-zA-Z][a-zA-Z0-9_]*$", "maxLength" => 64}
+
   defp base_spec_schema(allowlist, sources) do
     resource_names = allowlist |> Map.keys() |> Enum.sort()
-    name = %{"type" => "string", "pattern" => "^[a-zA-Z][a-zA-Z0-9_]*$", "maxLength" => 64}
+    name = %{"type" => "string", "pattern" => "^[a-zA-Z][a-zA-Z0-9_]*\\??$", "maxLength" => 64}
     name_list = %{"type" => "array", "items" => name, "maxItems" => 64}
 
     %{
@@ -709,7 +712,7 @@ defmodule AshA2ui.Dynamic do
             "Named record selections (\"pick a user\") that scope tables " <>
               "(context_filter) and detail components. Advanced; omit unless needed."
         },
-        "layout" => layout_schema(name, name_list),
+        "layout" => layout_schema(name_list),
         "document_pane" => document_pane_schema(name)
       },
       "required" => ["resource", "components"],
@@ -717,7 +720,7 @@ defmodule AshA2ui.Dynamic do
     }
   end
 
-  defp layout_schema(name, name_list) do
+  defp layout_schema(name_list) do
     %{
       "type" => "object",
       "description" =>
@@ -725,7 +728,7 @@ defmodule AshA2ui.Dynamic do
           "columns (with two rows, a row may be one column). Not together with a " <>
           "document_pane.",
       "properties" => %{
-        "name" => name,
+        "name" => @own_name,
         "columns" => %{
           "type" => "array",
           "minItems" => 2,
@@ -733,7 +736,7 @@ defmodule AshA2ui.Dynamic do
           "items" => %{
             "type" => "object",
             "properties" => %{
-              "name" => name,
+              "name" => @own_name,
               "label" => text("The column's tab on a narrow screen (default: its name)."),
               "row" => %{"type" => "integer", "minimum" => 1, "maximum" => 2},
               "weight" => %{
@@ -782,7 +785,7 @@ defmodule AshA2ui.Dynamic do
       "description" =>
         "Shows the document of a context's record beside the detail that renders it.",
       "properties" => %{
-        "name" => name,
+        "name" => @own_name,
         "context" => Map.put(name, "description", "The context whose record has the document."),
         "source" =>
           Map.put(
@@ -1349,7 +1352,7 @@ defmodule AshA2ui.Dynamic do
           "items" => %{
             "type" => "object",
             "properties" => %{
-              "name" => name,
+              "name" => @own_name,
               "label" => %{"type" => "string"},
               "columns" => %{"type" => "integer", "minimum" => 1, "maximum" => 6},
               "fields" => name_list
@@ -1508,7 +1511,7 @@ defmodule AshA2ui.Dynamic do
     %{
       "type" => "object",
       "properties" => %{
-        "name" => name,
+        "name" => @own_name,
         "search_fields" => %{
           "type" => "array",
           "maxItems" => 64,
@@ -1553,7 +1556,7 @@ defmodule AshA2ui.Dynamic do
           "items" => %{
             "type" => "object",
             "properties" => %{
-              "name" => name,
+              "name" => @own_name,
               "filter" => %{
                 "type" => "object",
                 "description" =>
@@ -1816,7 +1819,7 @@ defmodule AshA2ui.Dynamic do
     %{
       "type" => "object",
       "properties" => %{
-        "name" => name,
+        "name" => @own_name,
         "resource" => %{"type" => "string", "enum" => resource_names},
         "label" => %{"type" => "string", "maxLength" => 120},
         "option_label" => name,
