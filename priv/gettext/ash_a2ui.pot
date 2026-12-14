@@ -225,7 +225,7 @@ msgstr[1] ""
 msgid "1 to review"
 msgstr ""
 
-#: lib/ash_a2ui/keys.ex:125
+#: lib/ash_a2ui/keys.ex:123
 msgid "A key works while its button is shown and can be pressed, and not while you type."
 msgstr ""
 
@@ -406,7 +406,7 @@ msgstr ""
 
 #: lib/ash_a2ui/encoder.ex:7495
 #: lib/ash_a2ui/encoder.ex:7711
-#: lib/ash_a2ui/keys.ex:131
+#: lib/ash_a2ui/keys.ex:129
 #: lib/ash_a2ui/tree.ex:374
 #: lib/ash_a2ui/upload.ex:198
 msgid "Close"
@@ -619,8 +619,8 @@ msgstr ""
 msgid "Keep editing"
 msgstr ""
 
-#: lib/ash_a2ui/keys.ex:120
-#: lib/ash_a2ui/keys.ex:121
+#: lib/ash_a2ui/keys.ex:118
+#: lib/ash_a2ui/keys.ex:119
 msgid "Keyboard shortcuts"
 msgstr ""
 
@@ -870,7 +870,7 @@ msgstr ""
 msgid "On behalf of"
 msgstr ""
 
-#: lib/ash_a2ui/keys.ex:107
+#: lib/ash_a2ui/keys.ex:105
 msgid "On the chosen record"
 msgstr ""
 
@@ -878,7 +878,7 @@ msgstr ""
 msgid "On the diagonal, what was observed matches what was predicted. A larger dot has more behind it."
 msgstr ""
 
-#: lib/ash_a2ui/keys.ex:106
+#: lib/ash_a2ui/keys.ex:104
 msgid "On the row that has the focus"
 msgstr ""
 
@@ -1266,7 +1266,7 @@ msgstr ""
 msgid "These rows were made up. They do not describe real records."
 msgstr ""
 
-#: lib/ash_a2ui/keys.ex:130
+#: lib/ash_a2ui/keys.ex:128
 msgid "They are off. The buttons still work."
 msgstr ""
 
@@ -1457,7 +1457,7 @@ msgstr ""
 msgid "Updated successfully."
 msgstr ""
 
-#: lib/ash_a2ui/keys.ex:129
+#: lib/ash_a2ui/keys.ex:127
 msgid "Use single keys"
 msgstr ""
 
