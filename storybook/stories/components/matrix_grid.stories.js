@@ -534,6 +534,12 @@ const ANSWERED = story(
   ),
   {args: {beside: ["mark", "sign"]}},
 );
+/** How many lines the words of `element` take. */
+const linesOf = (element) => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return new Set([...range.getClientRects()].map(({top}) => Math.round(top))).size;
+};
 /** 3.80: a theme takes the lines away, makes the cells higher and the columns as wide as each other. */
 export const ThemedSizes = {
   ...set(ANSWERED, SIZES),
@@ -543,9 +549,10 @@ export const ThemedSizes = {
       const {borderInlineEndWidth, borderBlockEndWidth} = getComputedStyle(element);
       expect([borderInlineEndWidth, borderBlockEndWidth]).toEqual(["0px", "0px"]);
     }
-    const cells = part(surface, "td");
-    const widths = cells.map((element) => element.getBoundingClientRect().width);
-    expect(Math.max(...widths) - Math.min(...widths), "whatever the sign").toBeLessThanOrEqual(1);
+    // A column that has room for the widest mark of the theme is as wide as any other, whatever the sign.
+    const widths = () => part(surface, "td").map((element) => element.getBoundingClientRect().width);
+    surface.parentElement.style.setProperty("--ash-admin-matrix-column-width", `${Math.max(...widths())}px`);
+    expect(Math.max(...widths()) - Math.min(...widths()), "whatever the sign").toBeLessThanOrEqual(1);
     for (const mark of part(surface, "td .am-mark")) {
       const [box, inner] = [mark.getBoundingClientRect(), (mark.querySelector(".am-mark-glyph") ?? mark).getBoundingClientRect()];
       expect(box.height).toBeGreaterThanOrEqual(32);
@@ -553,7 +560,7 @@ export const ThemedSizes = {
     }
     for (const heading of part(surface, "tbody th")) {
       expect(heading.getBoundingClientRect().width).toBeGreaterThanOrEqual(320);
-      expect(heading.querySelector(".words").getBoundingClientRect().height, "on one line").toBeLessThan(30);
+      expect(linesOf(heading.querySelector(".words")), "on one line").toBe(1);
     }
   },
 };

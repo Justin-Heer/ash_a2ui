@@ -135,7 +135,9 @@ const KINDS = [["proposed", "Proposed"], ["observed", "Observed"], ["admitted", 
 const UNMARKED = {id: "none", name: "Case none", asks: "Is it in annex B?", _mark_name: mark("none", ""), _disagreement_name: split(0.2)};
 const everyMark = [...KINDS.map(([kind, label]) => ({...UNMARKED, id: kind, name: `Case ${kind}`, _mark_name: mark(kind, label)})), UNMARKED];
 const BESIDE = [{...COLUMNS[0], markPlace: "beside"}, COLUMNS[1]];
+const sizes = (element, ...names) => names.reduce((sum, name) => sum + parseFloat(getComputedStyle(element)[name]), 0);
 const besideTitle = ({surface}) => {
+  const plain = part(surface, "[data-a2ui-row-id='none']")[0].getBoundingClientRect().height;
   const marks = part(surface, ".am-mark");
   expect(marks.map((element) => element.title)).toEqual(KINDS.map(([, label]) => label));
   for (const element of marks) {
@@ -149,8 +151,20 @@ const besideTitle = ({surface}) => {
     expect(glyph === null, "its word, where it has no sign").toBe(["admitted", "authorized"].includes(element.dataset.mark));
     expect(name.querySelector(".sr-only") !== null).toBe(glyph !== null);
     expect(contrastOf(name)).toBeGreaterThanOrEqual(glyph ? 3 : 4.5);
-    expect(box.height, "as high as a line").toBeLessThanOrEqual(28);
-    expect(box.width).toBeLessThan(120);
+    // Whatever a theme's sizes: within its outline it is as high as a line of its title, or of its own words, and it is as
+    // wide as what is in it.
+    const inside = name.getBoundingClientRect();
+    const line = Math.max(beside.height, sizes(name, "lineHeight"), glyph?.getBoundingClientRect().height ?? 0);
+    expect(box.height - sizes(element, "borderTopWidth", "borderBottomWidth"), "as high as a line").toBeLessThanOrEqual(line + 2);
+    const room = ["borderLeftWidth", "borderRightWidth", "paddingLeft", "paddingRight"];
+    expect(box.width, "as wide as what is in it").toBeLessThanOrEqual(
+      inside.width + sizes(element, ...room) + sizes(element.querySelector(".am-mark-chip"), ...room) + 1,
+    );
+    // On the line of its title it makes its row higher only by what it is higher than that.
+    if (box.top < beside.bottom && beside.top < box.bottom) {
+      const row = element.closest("[data-a2ui-row-id]").getBoundingClientRect().height;
+      expect(row, `the row of ${element.title}`).toBeLessThanOrEqual(plain + Math.max(0, box.height - beside.height) + 1);
+    }
   }
 };
 export const MarkBeside = list({data: everyMark, columns: BESIDE, play: besideTitle});
