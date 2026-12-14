@@ -2582,6 +2582,10 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             flex-direction: column;
             gap: var(--am-space-xl);
           }
+          /* A part that has left the page, with the gap that it had. */
+          .page-body > a2ui-list:not(:has(> .a2ui-list > *)) {
+            display: none;
+          }
           .page-head {
             display: flex;
             flex-wrap: wrap;
