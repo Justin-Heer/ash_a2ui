@@ -1709,6 +1709,9 @@ cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
   value is, and goes with a `cell_mark`, a `cell_evidence` or neither. A missing
   value is `:unknown`, never a no. `cell_sign_words yes: "Holds", no: "Does not hold"`
   gives both words of your own, with the same meaning in every cell.
+- `hide_label true` on the `field` that is the `row_field` leaves the heading in the
+  corner undrawn, where it is plain what the rows are. A screen reader still reads it.
+  Admin catalog 3.83; basic, and a matrix with nothing beside its cells: drawn.
 - ❌ Return evidence `:accepted` for a "yes" to get a tick, or any mark for a
   "no". They say how the value is known. Declare `cell_sign`.
 - ❌ Put two things in one cell and expect the matrix to choose. Filter the

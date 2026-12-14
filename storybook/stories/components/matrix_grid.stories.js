@@ -65,6 +65,7 @@ export const Marks = story(RESULTS, {
     expect(cellsOf(surface).map(textOf)[4]).toBe("Unknown : Not known");
     // A heading for each column and each row, and nothing to press.
     expect(part(surface, "thead th[scope=col]").map(textOf)).toEqual(CANDIDATES);
+    for (const {firstElementChild} of part(surface, "thead th")) expect(firstElementChild.getBoundingClientRect().height, "it is drawn").toBeGreaterThan(10);
     expect(part(surface, "tbody th[scope=row]").map(textOf)).toEqual(["Dosage check", "Allergy flag", "Triage note"]);
     expect(part(surface, "button")).toEqual([]);
     const [table] = part(surface, "table");
@@ -345,6 +346,45 @@ export const Arrows = story(wide(12, 8), {
     expect(root.activeElement?.localName).not.toBe("td");
     await userEvent.tab({shift: true});
     expect(place()).toEqual([0, 1]);
+  },
+});
+
+/**
+ * 3.83: what the rows are is plain, and the heading over them is not drawn. It is read as before, the other headings are
+ * drawn, and the headings of the rows are as wide as they were.
+ */
+const withoutCorner = (story, parameters = {}) => ({
+  ...story,
+  args: {...story.args, hideCorner: true},
+  parameters: {...story.parameters, ...parameters},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const [corner, ...others] = part(surface, "thead th");
+    expect(textOf(corner)).toBe("Case");
+    expect([corner.scope, corner.checkVisibility()]).toEqual(["col", true]);
+    const {width, height} = corner.firstElementChild.getBoundingClientRect();
+    expect([width, height], "it is for a screen reader").toEqual([1, 1]);
+    for (const heading of others) expect(heading.firstElementChild.getBoundingClientRect().height, textOf(heading)).toBeGreaterThan(10);
+    // Nothing scrolls under the corner, and it stays as wide as the headings of the rows.
+    expect(corner.offsetWidth).toBe(part(surface, "tbody th")[0].offsetWidth);
+    expect([getComputedStyle(corner).position, getComputedStyle(corner).backgroundColor]).toEqual(["sticky", getComputedStyle(others[0] ?? corner).backgroundColor]);
+  },
+});
+export const CornerNotDrawn = withoutCorner(Marks);
+export const CornerNotDrawnNarrow = withoutCorner(Receipts, {width: 360});
+/** One whose rows the reader may not see says so in their headings, and one of no rows draws nothing. */
+export const CornerNotDrawnHidden = withoutCorner(
+  story({
+    columns: CANDIDATES.map(head),
+    rows: [{cells: [{text: "Hidden", recorded: false}, unfilled(), unfilled(), unfilled()]}, {cells: [{text: "Not known", recorded: false}, unfilled(), unfilled(), unfilled()]}],
+  }),
+);
+export const CornerNotDrawnEmpty = story(grid(CANDIDATES, []), {
+  args: {hideCorner: true},
+  play: async ({canvasElement}) => {
+    const surface = canvasElement.querySelector("a2ui-surface");
+    await waitFor(() => expect(part(surface, "ash-admin-matrix-grid").length).toBe(1));
+    expect(part(surface, "table")).toEqual([]);
   },
 });
 

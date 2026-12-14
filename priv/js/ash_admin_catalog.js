@@ -649,7 +649,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.82.0";
+export const ADMIN_CATALOG_VERSION = "3.83.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1572,6 +1572,8 @@ export function buildSchemas(basicCatalog = null) {
       label: Str.optional(),
       matrix: DynamicValueSchema.nullable().optional(),
       beside: ArrayOf(Str).optional(),
+      // 3.83: the heading over the headings of the rows is their name, and is not drawn.
+      hideCorner: Bool.optional(),
       receipt: RecordAny.optional(),
       strings: RecordAny.optional(),
       weight: Num.optional(),

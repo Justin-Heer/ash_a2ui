@@ -3746,6 +3746,12 @@ defmodule AshA2ui.Encoder do
       "strings" => %{"unknown" => t(view, msg("Not known"))}
     }
 
+    # Catalog 3.83: the heading over the headings of the rows is the column's name.
+    component =
+      if match?(%{hide_label: true}, view.fields[matrix.row_field]),
+        do: Map.put(component, "hideCorner", true),
+        else: component
+
     if cell_receipts?(view, table) do
       [%{context: context} | _same] = view.receipts
 

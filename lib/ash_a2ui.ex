@@ -229,6 +229,10 @@ defmodule AshA2ui do
         label is still the value's name for a screen reader, and a `note` is
         still drawn. Table headings and form inputs keep theirs, and so does the
         basic catalog, which has no name apart from a label. Admin catalog 3.68.
+
+        On the `row_field` of a `:matrix` whose cells have something beside them,
+        the heading over the headings of the rows is not drawn either (3.83). It is
+        still that column's name for a screen reader.
         """
       ],
       recalculate: [

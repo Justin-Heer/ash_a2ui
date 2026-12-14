@@ -30,6 +30,12 @@ Requires Elixir 1.20 or later.
   the rows and the chosen record as they are now. The button went on to look available.
 - `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
 
+### Added: a matrix without the heading in its corner (admin catalog 3.83.0)
+
+- `hide_label true` on the `field` that is the `row_field` of a matrix leaves the heading over the headings of its rows
+  undrawn. It is still the name of that column for a screen reader. Before, such a matrix drew it. It is for a matrix that
+  has something beside its cells. The basic catalog, and one that has nothing beside them, draw it as before.
+
 ### Added: what a record says of a value that it does not have (admin catalog 3.82.0)
 
 - `empty_text {:calc, :why_no_visit}` on a `field` reads the words from the record, so that a value that does not apply
