@@ -426,4 +426,8 @@ end
   transport-level authentication is the only gate. Say so in review rather
   than assuming enforcement.
 - Values are serialized JSON-safe on the way out (dates/datetimes to
-  ISO 8601, decimals to strings, atoms to strings) — don't re-serialize.
+  ISO 8601, decimals to strings, atoms to strings) — don't re-serialize. A
+  struct of another type is the text of its `String.Chars`, else what its
+  `Jason.Encoder` makes of it; one with neither, and a tuple, reads
+  "Not shown" (`AshA2ui.WireValue`). Give a type of your own a
+  `String.Chars`, or show a calculation instead.

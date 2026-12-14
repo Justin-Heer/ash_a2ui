@@ -82,6 +82,7 @@ defmodule AshA2ui.ResolvedView do
   alias AshA2ui.L10n
   alias AshA2ui.Label
   alias AshA2ui.Masked
+  alias AshA2ui.WireValue
   alias AshA2ui.World
 
   import AshA2ui.Gettext, only: [msg: 1]
@@ -751,7 +752,7 @@ defmodule AshA2ui.ResolvedView do
 
     row =
       row
-      |> Map.put("id", json_safe(Map.get(record, :id)))
+      |> Map.put("id", WireValue.value(Map.get(record, :id), view.l10n))
       |> Map.merge(Masked.row_data(Enum.reverse(masked_fields), view.l10n))
 
     view.fields
@@ -911,7 +912,7 @@ defmodule AshA2ui.ResolvedView do
         row,
         view.l10n,
         &unread?(view, record, &1),
-        &json_safe/1
+        &WireValue.value(&1, view.l10n)
       )
 
     disputed =
@@ -995,13 +996,13 @@ defmodule AshA2ui.ResolvedView do
   context refreshes.
   """
   @spec detail_edit_data(t(), [detail], struct()) :: %{String.t() => term}
-  def detail_edit_data(%__MODULE__{}, details, record) do
+  def detail_edit_data(%__MODULE__{} = view, details, record) do
     for %{editable: %{} = editable, name: name} <- details, reduce: %{} do
       data ->
         values =
           for {field, attr} <- editable.edits,
               into: %{},
-              do: {"_edit_#{field}", json_safe(edit_value(record, attr))}
+              do: {"_edit_#{field}", WireValue.input(edit_value(record, attr), view.l10n)}
 
         fields =
           for field <- Map.keys(Map.get(editable, :partial, %{})),
@@ -1119,7 +1120,7 @@ defmodule AshA2ui.ResolvedView do
     else
       case walk_source(record, source) do
         nil -> {:value, ""}
-        value -> {:value, json_safe(value)}
+        value -> {:value, WireValue.value(value, view.l10n)}
       end
     end
   end
@@ -1129,7 +1130,7 @@ defmodule AshA2ui.ResolvedView do
 
     if Masked.masked?(value),
       do: {:masked, Masked.text(view.l10n)},
-      else: {:value, json_safe(value)}
+      else: {:value, WireValue.value(value, view.l10n)}
   end
 
   defp walk_source(record, [attribute]), do: Map.get(record, attribute)
@@ -1141,25 +1142,6 @@ defmodule AshA2ui.ResolvedView do
       related -> walk_source(related, rest)
     end
   end
-
-  defp json_safe(%Ash.NotLoaded{}), do: nil
-  defp json_safe(%Ash.ForbiddenField{}), do: nil
-  defp json_safe(%Decimal{} = decimal), do: Decimal.to_string(decimal)
-  defp json_safe(%Date{} = date), do: Date.to_iso8601(date)
-  defp json_safe(%DateTime{} = datetime), do: DateTime.to_iso8601(datetime)
-  defp json_safe(%NaiveDateTime{} = naive), do: NaiveDateTime.to_iso8601(naive)
-  defp json_safe(%Time{} = time), do: Time.to_iso8601(time)
-  defp json_safe(value) when is_struct(value), do: inspect(value)
-
-  defp json_safe(value) when is_map(value),
-    do: Map.new(value, fn {k, v} -> {to_string(k), json_safe(v)} end)
-
-  defp json_safe(value) when is_list(value), do: Enum.map(value, &json_safe/1)
-
-  defp json_safe(value) when is_atom(value) and not is_boolean(value) and not is_nil(value),
-    do: Atom.to_string(value)
-
-  defp json_safe(value), do: value
 
   @doc """
   Whether the view is a multi-table surface (two or more `:table`
