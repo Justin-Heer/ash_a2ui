@@ -348,6 +348,16 @@ defmodule AshA2ui do
         `AshA2ui.Gauge`. Admin catalog 3.64.
         """
       ],
+      assurance_steps: [
+        type: {:list, :string},
+        default: [],
+        doc: """
+        The names of the five steps of this field's `assurance`, the first one first:
+        "3 of 5: Property" for a value that passed the third, in place of "Assurance:
+        3 of 5". A value that passed none, or of which that is not known, says so as
+        without them. Translated in the metadata domain. See `AshA2ui.Gauge`.
+        """
+      ],
       disagreement: [
         type: {:tuple, [{:literal, :calc}, :atom]},
         doc: """
@@ -2814,6 +2824,17 @@ defmodule AshA2ui do
         Admin catalog 3.77.
         """
       ],
+      mark_place: [
+        type: {:in, [:round, :beside]},
+        default: :round,
+        doc: """
+        Where the title's mark is drawn: `:round` the title, with its word, or
+        `:beside` it, as its sign alone in its outline. The word is then its name and
+        its tooltip, and is written where a mark has no sign (an admitted and an
+        authorized one). For a list in which a mark is the exception. See
+        `AshA2ui.Mark`. Admin catalog 3.81.
+        """
+      ],
       group_icon: [
         type: :string,
         doc: """
@@ -5122,6 +5143,16 @@ defmodule AshA2ui do
         tooltip. It says what the value is, and goes with or without a
         `cell_mark` or a `cell_evidence`, which say how it is known. A cell with
         no value to read is `:unknown`. Admin catalog 3.68.
+        """
+      ],
+      cell_sign_words: [
+        type: :keyword_list,
+        default: [],
+        doc: """
+        `display :matrix` only: the host's words for the yes and the no of a
+        `cell_sign`, `cell_sign_words yes: "Holds", no: "Does not hold"`, in place of
+        "Yes" and "No": the names and the tooltips of the signs, and the words under
+        the table. Translated in the metadata domain.
         """
       ],
       end_date_field: [

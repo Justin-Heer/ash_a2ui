@@ -649,7 +649,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.80.0";
+export const ADMIN_CATALOG_VERSION = "3.81.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1089,6 +1089,8 @@ export function buildSchemas(basicCatalog = null) {
           sign: RecordAny.optional(),
           // 3.77: "foot" draws a title's assurance and disagreement at the foot of its row.
           gaugePlace: Str.optional(),
+          // 3.81: "beside" draws the mark of a row's title as its sign beside it, and not round it.
+          markPlace: Str.optional(),
           // 3.12: the row's masked-field reason ({path}, row-relative); a
           // non-empty one draws the cell as plain text (the masked word).
           masked: RecordAny.optional(),
@@ -2028,7 +2030,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
   const renderReceiptButton = createReceiptButton({html, renderActionButton});
 
   // 3.62: a value with its mark round it.
-  const {styles: markStyles, renderMark, renderSign, renderSigned, renderSignedMark, renderGauged} = valueMarks({html, css, nothing});
+  const {styles: markStyles, renderMark, renderMarkBeside, renderSign, renderSigned, renderSignedMark, renderGauged} = valueMarks({html, css, nothing});
   // 3.67: and against its limit.
   const {styles: meterStyles, renderMeter} = valueMeter({html, css, nothing});
   // 3.71: and what each source says of it.
@@ -5647,7 +5649,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const mark = column.mark ? markEntry(at(column.mark)) : null;
         const sign = column.sign ? signEntry(at(column.sign)) : null;
         const said = renderSigned(sign, value, {said: Boolean(mark?.sign)});
-        const marked = mark ? renderMark(mark, said, {...form, signed: Boolean(sign), answer: sign?.sign}) : said;
+        const how = {...form, signed: Boolean(sign), answer: sign?.sign};
+        const marked = !mark ? said : column.markPlace === "beside" ? renderMarkBeside(mark, said, how) : renderMark(mark, said, how);
         return renderGauged(
           GAUGE_KINDS.filter((kind) => column[kind] && !this.gaugesAtFoot(column)).map((kind) => [kind, gaugeEntry(kind, at(column[kind]))]),
           column.meter ? renderMeter(meterEntry(at(column.meter)), str(column.label), marked, form) : marked,

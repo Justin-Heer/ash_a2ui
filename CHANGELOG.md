@@ -30,6 +30,15 @@ Requires Elixir 1.20 or later.
   the rows and the chosen record as they are now. The button went on to look available.
 - `scripts/live-tests.sh` runs tests in a Chromium, over a LiveView connection, on records in Postgres. CI runs it too.
 
+### Added: a mark beside a title, and the host's words for steps and signs (admin catalog 3.81.0)
+
+- `mark_place :beside` on a `row_layout` draws the title's mark beside it, as its sign in its outline. The word is its
+  name and its tooltip, and is written where the mark has no sign. The default, `:round`, is as it was.
+- `assurance_steps ["Read", "Parsed", "Property", "Proved", "Signed"]` on a `field` names the step that its value passed:
+  "3 of 5: Property".
+- `cell_sign_words yes: "Holds", no: "Does not hold"` gives the signs of a matrix words of the host's own.
+- ADR 0047.
+
 ### Added: tokens for an icon alone, for each mark and for a matrix (admin catalog 3.80.0)
 
 - `--ash-admin-button-icon-background`, `-icon-border`, `-icon-shadow` and `-icon-press-transform`: a button that is an

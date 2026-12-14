@@ -127,6 +127,41 @@ export const FlatQuietIcon = list({
   },
 });
 
+/**
+ * 3.81: the mark of a title is beside it: its sign in its outline, with its word as its name and its tooltip. A mark that
+ * has no sign has its word there, and a value that has no mark is as it was.
+ */
+const KINDS = [["proposed", "Proposed"], ["observed", "Observed"], ["admitted", "Admitted"], ["authorized", "Authorized"], ["unknown", "Unknown"], ["conflicting", "Conflicting"], ["stale", "Stale"]];
+const UNMARKED = {id: "none", name: "Case none", asks: "Is it in annex B?", _mark_name: mark("none", ""), _disagreement_name: split(0.2)};
+const everyMark = [...KINDS.map(([kind, label]) => ({...UNMARKED, id: kind, name: `Case ${kind}`, _mark_name: mark(kind, label)})), UNMARKED];
+const BESIDE = [{...COLUMNS[0], markPlace: "beside"}, COLUMNS[1]];
+const besideTitle = ({surface}) => {
+  const marks = part(surface, ".am-mark");
+  expect(marks.map((element) => element.title)).toEqual(KINDS.map(([, label]) => label));
+  for (const element of marks) {
+    const [title, name] = [element.parentElement.querySelector(".am-marked-value"), element.querySelector(".am-mark-name")];
+    // It is read first, word and all, and drawn after the title.
+    expect(textOf(element.parentElement)).toMatch(new RegExp(`^${element.title} ?: ?Case ${element.dataset.mark}`));
+    const [box, beside] = [element.getBoundingClientRect(), title.getBoundingClientRect()];
+    if (getComputedStyle(element).direction === "ltr") expect(box.left).toBeGreaterThanOrEqual(beside.right);
+    else expect(box.right).toBeLessThanOrEqual(beside.left);
+    const glyph = element.querySelector("svg");
+    expect(glyph === null, "its word, where it has no sign").toBe(["admitted", "authorized"].includes(element.dataset.mark));
+    expect(name.querySelector(".sr-only") !== null).toBe(glyph !== null);
+    expect(contrastOf(name)).toBeGreaterThanOrEqual(glyph ? 3 : 4.5);
+    expect(box.height, "as high as a line").toBeLessThanOrEqual(28);
+    expect(box.width).toBeLessThan(120);
+  }
+};
+export const MarkBeside = list({data: everyMark, columns: BESIDE, play: besideTitle});
+export const MarkBesideCards = list({data: everyMark, columns: BESIDE, layout: "cards", play: besideTitle});
+export const MarkBesideCompact = list({data: everyMark, columns: BESIDE, layout: "compact", play: besideTitle});
+export const MarkBesideInDirectionOfReading = list({data: everyMark, columns: BESIDE, dir: "rtl", play: besideTitle});
+/** A theme that has a mark fill its card does not stretch one beside a title. */
+export const MarkBesideWide = list({data: everyMark, columns: BESIDE, tokens: {"--ash-admin-mark-span": "100%"}, play: besideTitle});
+export const MarkBesideLongText = list({data: [{...long[0], _mark_name: mark("stale", "Stale")}, ...rows], columns: BESIDE, width: 320});
+export const MarkBesideNarrow = list({data: everyMark, columns: BESIDE, width: 320, play: besideTitle});
+
 /** A row that has no icon has its words. */
 export const IconOfSomeRows = list({
   rowClick: {...CHEVRON, iconPath: "_icon"},

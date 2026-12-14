@@ -413,6 +413,7 @@ msgctxt "one_of:status"
 msgid "Cancelled"
 msgstr ""
 
+#: test/support/host_words.ex:33
 #: test/support/marked_matrix.ex:156
 #: test/support/marked_matrix.ex:217
 #: test/support/marked_matrix.ex:249
@@ -450,6 +451,7 @@ msgstr ""
 msgid "Case"
 msgstr ""
 
+#: test/support/host_words.ex:33
 #: test/support/marked_matrix.ex:133
 #: test/support/marked_matrix.ex:156
 #: test/support/marked_matrix.ex:217
@@ -928,6 +930,10 @@ msgstr ""
 msgid "Docket"
 msgstr ""
 
+#: test/support/host_words.ex:33
+msgid "Does not hold"
+msgstr ""
+
 #: test/support/board_counts.ex:132
 #: test/support/board_counts.ex:180
 #: test/support/board_counts.ex:224
@@ -1338,6 +1344,7 @@ msgstr ""
 msgid "High priority"
 msgstr ""
 
+#: test/support/host_words.ex:33
 #: test/support/marked_matrix.ex:156
 msgid "Holds"
 msgstr ""
@@ -1613,10 +1620,12 @@ msgstr ""
 msgid "Marked grant"
 msgstr ""
 
+#: test/support/host_words.ex:33
 #: test/support/marked_matrix.ex:133
 msgid "Marked result"
 msgstr ""
 
+#: test/support/host_words.ex:1
 #: test/support/marked_value.ex:156
 #: test/support/marked_value.ex:206
 #: test/support/marked_value.ex:235
@@ -1695,6 +1704,7 @@ msgstr ""
 #: test/support/export_contract.ex:145
 #: test/support/export_contract.ex:164
 #: test/support/graph.ex:87
+#: test/support/host_words.ex:1
 #: test/support/hub_ui.ex:1
 #: test/support/kitchen_sink.ex:1
 #: test/support/kitchen_sink_v1_ui.ex:1
@@ -2065,6 +2075,10 @@ msgstr ""
 msgid "Parcel"
 msgstr ""
 
+#: test/support/host_words.ex:1
+msgid "Parsed"
+msgstr ""
+
 #: test/support/diff.ex:65
 #: test/support/diff.ex:98
 #: test/support/tree.ex:101
@@ -2251,6 +2265,7 @@ msgstr ""
 msgid "Proof"
 msgstr ""
 
+#: test/support/host_words.ex:1
 #: test/support/hub_ui.ex:1
 msgid "Property"
 msgstr ""
@@ -2266,6 +2281,10 @@ msgstr ""
 #: test/support/action_handler_fixtures.ex:22
 #: test/support/experience_ui.ex:136
 msgid "Protected"
+msgstr ""
+
+#: test/support/host_words.ex:1
+msgid "Proved"
 msgstr ""
 
 #: test/support/canvas.ex:172
@@ -2296,6 +2315,7 @@ msgid "Rating"
 msgstr ""
 
 #: test/support/canvas.ex:172
+#: test/support/host_words.ex:1
 #: test/support/masked_canvas.ex:59
 msgid "Read"
 msgstr ""
@@ -2565,6 +2585,7 @@ msgstr ""
 #: test/support/bulk_cards_ui.ex:1
 #: test/support/bulk_presets_ui.ex:1
 #: test/support/bulk_tasks_ui.ex:1
+#: test/support/host_words.ex:1
 #: test/support/linked_filters_ui.ex:1
 #: test/support/live_filters_ui.ex:1
 #: test/support/marked_matrix.ex:249
@@ -2762,6 +2783,10 @@ msgstr ""
 
 #: test/support/visit_document_ui.ex:1
 msgid "Show referral"
+msgstr ""
+
+#: test/support/host_words.ex:1
+msgid "Signed"
 msgstr ""
 
 #: test/support/signed_value.ex:59

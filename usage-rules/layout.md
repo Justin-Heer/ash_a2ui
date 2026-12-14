@@ -691,6 +691,9 @@ end
   follows the mark's: "Proposed: Rule". So write what is left to say ("Rule"), and
   not "Proposed by rule".
 - A title of a `row_layout` that needs either declares its `mark` on the `field`.
+- `mark_place :beside` in a `row_layout` (admin catalog 3.81) draws the title's mark
+  beside it, as its sign, with the word as its name and its tooltip. Use it where a
+  mark is the exception in a list. Where most rows have one, keep the words.
 - A field with a `sign` is not edited in its place.
 - ❌ Turn a yes or a no into text to show it in words. Keep the boolean, and give
   it a `sign`.
@@ -716,6 +719,9 @@ end
 - They do not change the mark.
 - `gauges :foot` in a `row_layout` (3.77) draws those of the title at the foot of
   the row or card, as wide as it is, so that rows can be compared.
+- `assurance_steps ["Read", "Parsed", "Property", "Proved", "Signed"]` on the field
+  names the five steps, in order: "3 of 5: Property". Exactly five, or none. The
+  `assurance` is then the field's, also where it is the title of a `row_layout`.
 - ❌ Scale a percentage or a count of your own into `assurance`. It is five
   steps that the value passes in order.
 
@@ -1684,7 +1690,8 @@ cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
 - A boolean cell: `cell_sign :yes_no` draws a tick or a cross, with "Yes" or "No"
   as its name and tooltip (admin catalog 3.68; basic: the word). It is what the
   value is, and goes with a `cell_mark`, a `cell_evidence` or neither. A missing
-  value is `:unknown`, never a no.
+  value is `:unknown`, never a no. `cell_sign_words yes: "Holds", no: "Does not hold"`
+  gives both words of your own, with the same meaning in every cell.
 - ❌ Return evidence `:accepted` for a "yes" to get a tick, or any mark for a
   "no". They say how the value is known. Declare `cell_sign`.
 - ❌ Put two things in one cell and expect the matrix to choose. Filter the
