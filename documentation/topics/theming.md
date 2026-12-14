@@ -241,6 +241,8 @@ colours, its words and its size. The outline is what the mark means, so it has n
 | `--ash-admin-mark-gap` (3.69) | `space-2xs` | from the sign to the word, or to the value in a dense row |
 | `--ash-admin-mark-no-ink` (3.76) | the mark's ink | the mark of a value that is a no (`sign`, `cell_sign`), or the sign alone; its words are read, so keep 4.5:1 |
 | `--ash-admin-mark-no-ground` (3.76) | the mark's ground | the ground of the same mark. Its outline goes on saying how the no is known |
+| `--ash-admin-mark-<mark>-ink` (3.80) | `mark-ink` | one mark: `proposed`, `observed`, `admitted`, `authorized`, `unknown`, `conflicting` or `stale`. It is also that of the evidence which decides this mark and has no ink of its own; its words are read, so keep 4.5:1 |
+| `--ash-admin-mark-<mark>-ground` (3.80) | `mark-ground` | its ground; `observed` has none |
 | `--ash-admin-evidence-<state>-ink` (3.63) | the mark's ink | the same, where the value has evidence (`AshA2ui.Evidence`) |
 | `--ash-admin-evidence-<state>-ground` (3.63) | the mark's ground | its ground; `observed` has none |
 | `--ash-admin-assurance-ink` (3.64) | the mark's ink | the ticks of an `assurance`, and its words |
@@ -271,6 +273,14 @@ it is higher than `--ash-admin-matrix-height` (`40rem`). A theme sets its headin
 | `--ash-admin-matrix-header-align` (3.76) | `start` | where the headings of the columns are: `start`, `center` or `end` |
 | `--ash-admin-matrix-cell-align` (3.76) | `start` | where what is in a cell is: the same |
 | `--ash-admin-matrix-row-font-weight` (3.76) | `font-weight-medium` | `font-weight` of the headings of the rows |
+| `--ash-admin-matrix-line-width` (3.80) | `border-width` | every line of the matrix, its edge included; `0px` draws none |
+| `--ash-admin-matrix-line-color` (3.80) | `border` | the colour of those lines |
+| `--ash-admin-matrix-cell-height` (3.80) | `0px` | the least height of what is in a cell, its mark included |
+| `--ash-admin-matrix-row-width` (3.80) | `auto`, with lines of `12rem` | how wide the headings of the rows are; a narrow matrix keeps them narrow |
+| `--ash-admin-matrix-column-width` (3.80) | `auto` | how wide every other column is, whatever the sign in it; the headings of the rows take the rest. `4rem` holds every mark with its sign at the default sizes. What does not fit makes its column wider |
+
+Where a theme sets a no apart (`--ash-admin-mark-no-ink` or `-no-ground`), what is under the matrix has the mark of a
+no as well as that of a yes (3.80).
 
 They are not those of a grid (`--ash-admin-grid-header-*`), so a theme that sets one leaves the other as it is.
 
@@ -338,6 +348,7 @@ since 3.66 the chosen one of a set has a ground and a double edge.
 | `--ash-admin-button-quiet-decoration-thickness` / `-quiet-underline-offset` (3.60) | `1px` / `0.2em` | how thick that line is, and how far below the words |
 | `--ash-admin-button-quiet-hover-decoration-thickness` (3.60) | the thickness at rest when that is set, else `2px` | under the pointer |
 | `--ash-admin-button-chosen-background` / `-chosen-border` (3.66) | `primary-subtle` / the colour of its words | the chosen one of a set (`aria-pressed`), unless it is filled |
+| `--ash-admin-button-icon-background` / `-icon-border` / `-icon-shadow` / `-icon-press-transform` (3.80) | those of the other buttons | a button that is an icon alone (`icon_position :only`), unless it is filled: `transparent`, `transparent`, `none`, `none` lay it flat beside raised ones. It stays at least 28px high and wide and keeps its ring of focus |
 | `--ash-admin-destructive` / `-on-destructive` / `-destructive-hover` | `error` / `#ffffff` / `error-strong` | a red face, the words on it, and the face under the pointer |
 | `--ash-admin-destructive-text` | `destructive` | red words on the page |
 

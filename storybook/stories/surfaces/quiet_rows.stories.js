@@ -84,6 +84,49 @@ export const IconInDirectionOfReading = list({
   play: async ({surface}) => expect(getComputedStyle(buttons(surface)[0].querySelector("svg")).transform).toBe("matrix(-1, 0, 0, 1, 0, 0)"),
 });
 export const QuietIcon = list({rowClick: {...CHEVRON, variantPath: "_variant"}, data: rows.map((row) => ({...row, _variant: "borderless"})), play: named});
+const RAISED = {"--ash-admin-button-shadow": "0 3px 0 rgb(30, 20, 40)", "--ash-admin-button-press-transform": "translateY(3px)", "--ash-admin-button-disabled-shadow": "0 3px 0 rgb(30, 20, 40)"};
+const FLAT = {
+  "--ash-admin-button-icon-background": "transparent",
+  "--ash-admin-button-icon-border": "transparent",
+  "--ash-admin-button-icon-shadow": "none",
+  "--ash-admin-button-icon-press-transform": "none",
+};
+const CLEAR = "rgba(0, 0, 0, 0)";
+/** 3.80: a theme lays an icon alone flat, and the other buttons stay raised. It keeps its size and its ring of focus. */
+export const FlatIcon = list({
+  tokens: {...RAISED, ...FLAT},
+  data: rows.map((row, index) => ({...row, _icon: index === 2 ? "" : "chevron_right"})),
+  rowClick: {...CHEVRON, iconPath: "_icon"},
+  play: async ({surface}) => {
+    for (const button of buttons(surface)) {
+      const alone = button.textContent.trim() === "";
+      const {backgroundColor, borderTopColor, boxShadow} = getComputedStyle(button);
+      if (alone) expect([backgroundColor, borderTopColor, boxShadow]).toEqual([CLEAR, CLEAR, "none"]);
+      else expect(boxShadow, "one with words").not.toBe("none");
+      const {width, height} = button.getBoundingClientRect();
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
+      expect(contrastOf(button)).toBeGreaterThanOrEqual(3);
+    }
+    const [first] = buttons(surface);
+    await userEvent.tab();
+    first.focus();
+    const {outlineStyle, outlineWidth} = getComputedStyle(first);
+    expect([outlineStyle, outlineWidth], "its ring of focus").toEqual(["solid", "2px"]);
+  },
+});
+/** A quiet one the same. */
+export const FlatQuietIcon = list({
+  tokens: {"--ash-admin-button-quiet-background": "rgb(255, 240, 200)", "--ash-admin-button-quiet-shadow": "0 3px 0 rgb(30, 20, 40)", ...FLAT},
+  rowClick: {...CHEVRON, variantPath: "_variant"},
+  data: rows.map((row) => ({...row, _variant: "borderless"})),
+  play: ({surface}) => {
+    for (const button of buttons(surface)) {
+      const {backgroundColor, borderTopColor, boxShadow} = getComputedStyle(button);
+      expect([backgroundColor, borderTopColor, boxShadow]).toEqual([CLEAR, CLEAR, "none"]);
+    }
+  },
+});
+
 /** A row that has no icon has its words. */
 export const IconOfSomeRows = list({
   rowClick: {...CHEVRON, iconPath: "_icon"},

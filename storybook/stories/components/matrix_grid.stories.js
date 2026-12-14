@@ -143,7 +143,7 @@ const signs = (surface) =>
     if (mark) expect(mark.getBoundingClientRect().right - sign.getBoundingClientRect().right, "it is beside the notch").toBeGreaterThanOrEqual(11);
     return sign.dataset.sign;
   });
-const legends = (surface) => part(surface, ".legend").map((list) => [...list.children].map((item) => textOf(item).replace(/ ?: ?$/, "")));
+const legends = (surface) => part(surface, ".legend").map((list) => [...list.children].filter((item) => item.checkVisibility()).map((item) => textOf(item).replace(/ ?: ?$/, "")));
 /** The columns of signs are as wide as each other. */
 const even = (surface) => {
   const widths = part(surface, "tbody tr:first-child td").map((element) => element.offsetWidth);
@@ -186,7 +186,12 @@ export const SignsMarked = story(
       expect(signs(surface)).toEqual(KINDS.flatMap(() => ["yes", "no", null]));
       expect(marks(surface)).toEqual(KINDS.flatMap((mark) => [mark, mark, "unknown"]));
       expect(said(surface)).toEqual(KINDS.flatMap((mark) => [`${WORDS[mark]} : Yes`, `${WORDS[mark]} : No`, "Unknown : Not known"]));
-      expect(legends(surface)).toEqual([["Yes", "No"], ["Proposed", "Unknown", "Observed", "Admitted", "Authorized", "Conflicting", "Stale"]]);
+      const [words, names] = legends(surface);
+      expect(words).toEqual(["Yes", "No"]);
+      // A no is there beside a yes only where the theme draws it another way.
+      expect(names.filter((name, index) => name !== names[index - 1])).toEqual(["Proposed", "Unknown", "Observed", "Admitted", "Authorized", "Conflicting", "Stale"]);
+      const apart = ["ink", "ground"].some((name) => getComputedStyle(surface).getPropertyValue(`--ash-admin-mark-no-${name}`) !== "");
+      expect(names.length).toBe(apart ? 14 : 7);
     },
   },
 );
@@ -488,8 +493,87 @@ export const ThemedAnswers = {
       const no = mark.dataset.sign === "no";
       expect(getComputedStyle(mark.querySelector(".am-sign") ?? mark).color).toMatch(no ? /^rgb\((120, 30, 90|250, 190, 225)\)$/ : /^(?!rgb\((120, 30, 90|250, 190, 225)\))/);
     }
+    // What is under the matrix has the mark of a no as it is drawn in it, with the cross.
+    expect(part(surface, ".legend-no").length).toBe(KINDS.length);
+    for (const item of part(surface, ".legend-no")) {
+      const drawnThere = item.querySelector(".am-mark");
+      const [inCell] = part(surface, `td .am-mark[data-sign="no"][data-mark="${drawnThere.dataset.mark}"]`);
+      const look = (mark) => [mark.dataset.mark, getComputedStyle(mark).backgroundColor, getComputedStyle(mark.querySelector(".am-mark-name") ?? mark).color];
+      if (inCell.querySelector(".am-mark-name")) expect(look(drawnThere)).toEqual(look(inCell));
+      expect(drawnThere.querySelector('[data-sign="no"]')).not.toBeNull();
+    }
     // How each is known is drawn as it is without the theme.
     expect(marks(surface)).toEqual(KINDS.flatMap((mark) => [mark, mark, "unknown"]));
+  },
+};
+
+const SIZES = {
+  "--ash-admin-matrix-line-width": "0px",
+  "--ash-admin-matrix-cell-height": "2rem",
+  "--ash-admin-matrix-row-width": "20rem",
+  "--ash-admin-matrix-column-width": "4rem",
+  "--ash-admin-mark-span": "100%",
+  "--ash-admin-matrix-cell-align": "center",
+  "--ash-admin-matrix-header-align": "center",
+};
+const set = (story, tokens) => ({
+  ...story,
+  render: (args, context) => {
+    const host = meta.render(args, context);
+    for (const [name, value] of Object.entries(tokens)) host.style.setProperty(name, value);
+    return host;
+  },
+});
+const ANSWERED = story(
+  grid(
+    ["Rule", "1019", "1024", "1031", "1038"],
+    [
+      ["Certificate names the site", signed("yes", marked("admitted")), signed("no", marked("admitted")), signed("no", marked("authorized")), unfilled()],
+      ["Certificate valid for thirty days or more", signed("no", marked("proposed")), signed("yes", marked("admitted")), unfilled(), signed("yes", marked("conflicting"))],
+    ],
+  ),
+  {args: {beside: ["mark", "sign"]}},
+);
+/** 3.80: a theme takes the lines away, makes the cells higher and the columns as wide as each other. */
+export const ThemedSizes = {
+  ...set(ANSWERED, SIZES),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    for (const element of [...part(surface, "th, td"), ...part(surface, ".region")]) {
+      const {borderInlineEndWidth, borderBlockEndWidth} = getComputedStyle(element);
+      expect([borderInlineEndWidth, borderBlockEndWidth]).toEqual(["0px", "0px"]);
+    }
+    const cells = part(surface, "td");
+    const widths = cells.map((element) => element.getBoundingClientRect().width);
+    expect(Math.max(...widths) - Math.min(...widths), "whatever the sign").toBeLessThanOrEqual(1);
+    for (const mark of part(surface, "td .am-mark")) {
+      const [box, inner] = [mark.getBoundingClientRect(), (mark.querySelector(".am-mark-glyph") ?? mark).getBoundingClientRect()];
+      expect(box.height).toBeGreaterThanOrEqual(32);
+      expect(Math.abs(box.top + box.height / 2 - inner.top - inner.height / 2), "in the middle").toBeLessThanOrEqual(1.5);
+    }
+    for (const heading of part(surface, "tbody th")) {
+      expect(heading.getBoundingClientRect().width).toBeGreaterThanOrEqual(320);
+      expect(heading.querySelector(".words").getBoundingClientRect().height, "on one line").toBeLessThan(30);
+    }
+  },
+};
+/** In a narrow place the headings of the rows leave room for the cells. */
+export const ThemedSizesNarrow = {
+  ...set(ANSWERED, SIZES),
+  parameters: {...ANSWERED.parameters, width: 360},
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    for (const heading of part(surface, "tbody th")) expect(heading.getBoundingClientRect().width).toBeLessThanOrEqual(140);
+  },
+};
+/** The lines have a colour and a width of their own, and the headings of the rows take what is left. */
+export const ThemedLines = {
+  ...set(ANSWERED, {"--ash-admin-matrix-line-width": "2px", "--ash-admin-matrix-line-color": "rgb(0, 120, 110)", "--ash-admin-matrix-column-width": "4rem"}),
+  play: async ({canvasElement}) => {
+    const surface = await drawn(canvasElement);
+    const {borderInlineEndWidth, borderInlineEndColor} = getComputedStyle(part(surface, "td")[0]);
+    expect([borderInlineEndWidth, borderInlineEndColor]).toEqual(["2px", "rgb(0, 120, 110)"]);
+    expect(part(surface, "tbody th")[0].getBoundingClientRect().width).toBeGreaterThan(part(surface, "td")[0].getBoundingClientRect().width * 2);
   },
 };
 
