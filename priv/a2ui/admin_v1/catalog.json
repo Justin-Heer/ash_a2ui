@@ -8,10 +8,11 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.81.0",
+        "version": "3.82.0",
         "changelog": {
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.75.0": "Additive: effects on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: the button asks first, in the confirmation dialog, which shows what the act will do to the record. The dialog asks for it when it opens, with an act_effects call that carries the context of the press and its name under of, and is answered with {known: true, effects: [text]} or {known: false, why: text}. Only an empty effects list says that there is nothing more. Any other answer, a failure and no answer are drawn as not known, with unknown. A renderer that ignores it runs the act on press, as before. The catalogId is unchanged.",
+          "3.82.0": "Additive: emptyReason on fieldDisplay and on a column of a dataGrid: a binding to what the record says of a value that it does not have, such as that it does not apply. It is drawn where the value is empty and there are words, in place of emptyText, also in the cells of a table. Absent or empty, as before. The catalogId is unchanged.",
           "3.81.0": "Additive: markPlace beside on a column of a dataGrid: the mark of a row's title is drawn beside it, as its sign in its outline, with its word as its name and its tooltip. A mark that has no sign has its word there. Absent, round the title as before. The catalogId is unchanged.",
           "3.80.0": "Additive: theme tokens for a button that is an icon alone, for the ink and the ground of each mark, and for the lines, the height of the cells and the width of the columns of a matrixGrid. Where a theme sets a no apart from a yes, the marks under a matrixGrid have that of a no as well. Without a token nothing is drawn differently. The catalogId is unchanged.",
           "3.79.0": "Additive: failed on emptyState: true where the rows of its grid could not be read, which is not that there are none. It then says only its message, drawn as a failure and announced, whatever its title, its icon and its clear action are. Sent only for a surface that was built with read_errors: :show. The catalogId is unchanged.",
@@ -903,6 +904,19 @@
                 "type": "string",
                 "description": "Optional (1.14): the muted words a list-rows renderer shows for the column when a row's value is empty (the field's empty_text)."
               },
+              "emptyReason": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "additionalProperties": false,
+                "description": "Optional (3.82): row-relative binding ({path: \"_empty_<field>\"}) to what the row says of a value that it does not have (\"Does not apply\"). Where the value is empty and the text is not, it is drawn muted in place of the value, in every layout. Absent or empty, the value is missing."
+              },
               "placement": {
                 "type": "string",
                 "enum": [
@@ -1491,6 +1505,10 @@
         "emptyText": {
           "type": "string",
           "description": "Optional (1.12): the muted words shown in place of an empty value (null or \"\"), translated."
+        },
+        "emptyReason": {
+          "$ref": "common_types.json#/$defs/DataBinding",
+          "description": "Optional (3.82): binding (/detail/<context>/_empty_<field>) to what the record says of a value that it does not have (\"Does not apply\"). Shown as emptyText is, and in place of it. Empty, the value is missing."
         },
         "hideWhenEmpty": {
           "type": "boolean",

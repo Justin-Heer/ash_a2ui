@@ -700,6 +700,23 @@ end
 - ❌ Give a mark the word of another one. What the library recognises does not
   compile, and the rest misleads your readers.
 
+### A value that does not apply: `empty_text {:calc, name}`
+
+```elixir
+field :visited_at do
+  empty_text {:calc, :why_no_visit}   # "Does not apply", or nil where it is missing
+end
+```
+
+- `empty_text "Not stated"` says the same of every record. With `{:calc, name}` each
+  record says it, through a public text of its own. Admin catalog 3.82: on cards, in
+  rows and in table cells; basic: a blank.
+- Return `nil` where you do not know why there is no value. It is then drawn as
+  missing: a dash in a table, a blank on a card.
+- The words are not translated by the library. Return them in the reader's language.
+- ❌ Write "Does not apply" into the field itself. A filter, a sort and an export
+  would take it for a value.
+
 ### How much: `assurance` and `disagreement`
 
 ```elixir
