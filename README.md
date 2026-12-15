@@ -928,6 +928,16 @@ The JavaScript under `priv/js/` has its own tests (`test/js/`, plain
 `node --test`, no npm dependencies): run them with `mix js.test` (or
 `node --test test/js/*.test.mjs` directly; Node 18+).
 
+The browser probes (`priv/js/probe/*_probe.mjs`) draw the real catalogs from recorded payloads in a headless
+Chromium. `scripts/probes.sh` runs them all, or the ones it is given by name (`scripts/probes.sh manifest hub`), with
+the Playwright and `@a2ui` runtime under `storybook/node_modules` (`npm ci --prefix storybook` first, and
+`npm ci --prefix test/js` for the tour's Driver.js); CI runs them in the Storybook job.
+
+The recorded payloads under `priv/js/probe/fixtures/` are written by the recorders beside them
+(`MIX_ENV=test mix run priv/js/probe/record_<name>.exs`). `scripts/recordings-check.sh` runs every recorder and fails
+when a fixture is not what the library writes today, naming the fixture and its recorder: record again and commit the
+fixtures with the change. CI runs it.
+
 `scripts/live-tests.sh` runs `test/live`: a page in a Chromium, over a LiveView connection, on records in a Postgres
 that the script makes and removes. `mix test` leaves them out.
 

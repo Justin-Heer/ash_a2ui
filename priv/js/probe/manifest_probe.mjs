@@ -8,7 +8,8 @@
  *   - every row action renders on exactly the rows its `visible_when` (the
  *     server's `_visible_<action>` verdict) allows, as a control carrying
  *     `data-a2ui-action` whose button's accessible name is the manifest's
- *     `label`;
+ *     `label`, in the row or, past the first ones, in the menu the table's
+ *     `<table>.reveal.actions` anchor opens (a menuitem there);
  *   - clicking it dispatches for that row: directly, or (`confirm`) through
  *     a prompt whose inputs are labelled with the `prompt_fields` labels and
  *     found by their `selector`, or
@@ -59,6 +60,7 @@ import {cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname, join, resolve} from "node:path";
 import {spawn} from "node:child_process";
+import {copyPage} from "./import_map.mjs";
 
 const probeDir = dirname(fileURLToPath(import.meta.url));
 const repoPrivJs = resolve(probeDir, "..");
@@ -100,7 +102,7 @@ async function serve() {
   symlinkSync(repoPrivJs, join(root, "catalog"), "dir");
   mkdirSync(join(root, "fixtures"), {recursive: true});
   cpSync(join(probeDir, "fixtures"), join(root, "fixtures"), {recursive: true});
-  cpSync(join(probeDir, "manifest_probe.html"), join(root, "manifest_probe.html"));
+  copyPage(probeDir, root, "manifest_probe.html", nodeModules);
 
   const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", root], {
     stdio: "ignore",
@@ -216,6 +218,31 @@ function rowLocator(page, table, id) {
     .filter({visible: true});
 }
 
+// The table's "More actions" anchor (`<table>.reveal.actions`), when it has
+// one: the row actions after the first ones sit in the menu it opens.
+const actionsReveal = (manifest, table) =>
+  (manifest.anchors ?? []).find((anchor) => anchor.id === `${table.id}.reveal.actions`);
+
+// Runs `fn(scope)` with `scope` the place `action`'s control is on `rowEl`: the
+// row itself, or the row's open "More actions" menu when the control is not in
+// the row and the manifest names the anchor that reveals it. The menu is
+// closed again after.
+async function inRowOrMenu(page, manifest, table, rowEl, action, fn) {
+  const inline = rowEl.locator(`[data-a2ui-action=${JSON.stringify(action.ash_action)}]`).filter({visible: true});
+  const reveal = actionsReveal(manifest, table);
+  const opener = reveal && rowEl.locator(reveal.selector).filter({visible: true});
+  if ((await inline.count()) > 0 || !opener || (await opener.count()) === 0) return fn(rowEl, false);
+
+  await opener.first().click();
+  await page.waitForTimeout(150);
+  try {
+    return await fn(rowEl.locator(reveal.revealed_selector), true);
+  } finally {
+    if ((await rowEl.locator(reveal.revealed_selector).count()) > 0) await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+  }
+}
+
 const offered = (row, action) => {
   const slot = row[`_visible_${action.ash_action}`];
   return Array.isArray(slot) ? slot.length > 0 : true;
@@ -248,14 +275,17 @@ async function checkRowsAndActions(page, caseName, {narrow = false} = {}) {
         const rowEl = rowLocator(page, table, row.id);
         for (const action of actions) {
           const want = offered(row, action) ? 1 : 0;
-          const control = rowEl.locator(`[data-a2ui-action=${JSON.stringify(action.ash_action)}]`).filter({visible: true});
-          expect(await control.count(), want, `${action.id} control on ${row.id}`);
-          const named = rowEl.getByRole("button", {name: action.label, exact: true});
-          expect(await named.count(), want, `${action.id} button "${action.label}" on ${row.id}`);
-          if (want) {
-            expect(await control.getByRole("button", {name: action.label, exact: true}).count(), 1,
-              `${action.id}: the attribute marks the labelled button`);
-          }
+          await inRowOrMenu(page, manifest, table, rowEl, action, async (scope, menu) => {
+            const role = menu ? "menuitem" : "button";
+            const control = scope.locator(`[data-a2ui-action=${JSON.stringify(action.ash_action)}]`).filter({visible: true});
+            expect(await control.count(), want, `${action.id} control on ${row.id}${menu ? " (in More actions)" : ""}`);
+            const named = scope.getByRole(role, {name: action.label, exact: true});
+            expect(await named.count(), want, `${action.id} ${role} "${action.label}" on ${row.id}`);
+            if (want) {
+              expect(await control.getByRole(role, {name: action.label, exact: true}).count(), 1,
+                `${action.id}: the attribute marks the labelled ${role}`);
+            }
+          });
         }
       }
     });
@@ -272,7 +302,15 @@ async function checkRowsAndActions(page, caseName, {narrow = false} = {}) {
       await check(`${caseName}: ${action.id}: clicking it acts on its row (confirm: ${action.confirm})`, async () => {
         await dispatched(page);
         const rowEl = rowLocator(page, table, row.id);
-        await rowEl.getByRole("button", {name: action.label, exact: true}).click();
+        const inline = rowEl.getByRole("button", {name: action.label, exact: true});
+        const reveal = actionsReveal(manifest, table);
+        if ((await inline.count()) === 0 && reveal) {
+          await rowEl.locator(reveal.selector).filter({visible: true}).first().click();
+          await page.waitForTimeout(150);
+          await rowEl.locator(reveal.revealed_selector).getByRole("menuitem", {name: action.label, exact: true}).click();
+        } else {
+          await inline.click();
+        }
         await page.waitForTimeout(200);
 
         if (action.confirm === "prompt") {

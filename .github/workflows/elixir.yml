@@ -94,7 +94,7 @@ jobs:
       - run: mix js.test
 
   # Every catalog component drawn in a browser from A2UI messages, in each theme, with an accessibility check
-  # (storybook/README.md).
+  # (storybook/README.md), then the browser probes.
   storybook:
     name: Storybook
     runs-on: ubuntu-latest
@@ -115,6 +115,28 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run build
+      # The browser probes in priv/js/probe, on the same tree and Chromium (scripts/probes.sh). The tour probe takes
+      # Driver.js from the tree test/js pins.
+      - run: npm ci --prefix ../test/js
+      - run: ../scripts/probes.sh
+
+  # Every recorded payload under priv/js/probe/fixtures is what its recorder writes today: a fixture that is not names
+  # itself and its recorder (scripts/recordings-check.sh). No browser.
+  recordings:
+    name: Recorded payloads
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MIX_ENV: test
+      RECORDINGS_JOBS: "4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.3.4"
+          elixir-version: "1.20.4"
+      - run: mix deps.get
+      - run: scripts/recordings-check.sh
 
   # A page in Chromium, over a LiveView connection, on records in Postgres (test/live). The script makes its own
   # Postgres from the programs that the runner has.
