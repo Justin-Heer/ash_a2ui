@@ -57,6 +57,13 @@ Requires Elixir 1.20 or later.
   `layout`, whose own rules were meant for the column alone.
 - In dense rows the double outlines of two contradicting badges, one over the other, met and looked like one.
 
+### Fixed: no empty row under a table that has one page
+
+- A table with a `query` kept a row for its pager, a row's height and a margin, also when the pager drew nothing: about
+  48 px of empty space under a short list. The row now takes no room while its pager draws nothing (it carries
+  `data-am-empty` then), and comes back under the table when a refresh brings a second page; the table does not move.
+  The basic catalog's pager is an empty `List` then, and has no such row.
+
 ### Fixed: a part that has left the page leaves no gap
 
 - A part that is not there (`hide_when_empty`) left the gap behind that it had, in a page and in a column of a `layout`.

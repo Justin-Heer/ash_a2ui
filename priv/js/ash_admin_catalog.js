@@ -4543,6 +4543,13 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             min-height: var(--am-grid-row-size);
             margin-top: var(--am-space-m);
           }
+          /* A pager that draws nothing leaves no empty row under the
+           * table. The row is under the table, so the table does not move
+           * when a refresh brings it back. */
+          .grid-pagination:not(:has(> :not([data-am-empty]))) {
+            min-height: 0;
+            margin-top: 0;
+          }
           /* Real table at ≥ 48rem, card list below. Browsers without
            * container queries degrade to the table. Two DOM modes, as
            * separate rules so an unusable selector in one rule never
@@ -6834,6 +6841,10 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // component id, its turn controls data-a2ui-page.
         const componentId = this.context?.componentModel?.id;
         if (componentId) this.setAttribute("data-a2ui-pager", componentId);
+        // Drawing nothing (one page, no size to pick), it says so, and the
+        // grid's row for it takes no room until a refresh brings a page.
+        const root = this.renderRoot ?? this;
+        this.toggleAttribute("data-am-empty", !root.querySelector?.(".pager"));
       }
 
       render() {
