@@ -354,10 +354,9 @@ defmodule AshA2ui.Dynamic.HostActions do
     names = Map.new(words, fn {{_resource, name}, _word} -> {name, true} end)
     inputs = inputs(words)
 
-    # An action that has no entity here or there has nothing to be said of it.
     actions =
       for {{_resource, name}, {action, _beside}} <- Enum.sort(words),
-          action != %Action{name: name} or is_map_key(own, name),
+          said?(action, own),
           do: %{action | refreshes: own[name], key: nil}
 
     rest =
@@ -373,6 +372,10 @@ defmodule AshA2ui.Dynamic.HostActions do
     added = for {name, input} <- Enum.sort(inputs), input, name not in there, do: drawn(input)
     rest ++ added ++ actions
   end
+
+  # An action that has no entity here or there has nothing to be said of it.
+  defp said?(%Action{name: name} = action, own),
+    do: action != %Action{name: name} or is_map_key(own, name)
 
   # What the host says of each input of a prompt: its `argument`, its `field`, or `nil`.
   defp inputs(words) do
