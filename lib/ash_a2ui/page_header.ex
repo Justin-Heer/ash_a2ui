@@ -1,8 +1,9 @@
 defmodule AshA2ui.PageHeader do
   @moduledoc """
   Target struct for the `page_header` DSL entity: the page's header drawn by
-  the surface (admin catalog 3.5) — a breadcrumb, the title, a line of tags
-  and notes, and buttons — read from the record selected into `context`.
+  the surface (admin catalog 3.5) — a breadcrumb, a small word over the title
+  (`eyebrow`), the title, a line of tags and notes, and buttons — read from
+  the record selected into `context`.
 
   The header's fields are read with that record into `/detail/<context>`,
   like a `:detail` card's, so every refresh of the record (a context
@@ -17,6 +18,7 @@ defmodule AshA2ui.PageHeader do
   defstruct [
     :context,
     :title,
+    :eyebrow,
     breadcrumb_label: "Breadcrumb",
     crumbs: [],
     tags: [],
@@ -28,6 +30,7 @@ defmodule AshA2ui.PageHeader do
   @type t :: %__MODULE__{
           context: atom,
           title: atom,
+          eyebrow: String.t() | nil,
           breadcrumb_label: String.t(),
           crumbs: [AshA2ui.PageHeader.Crumb.t()],
           tags: [Item.t()],

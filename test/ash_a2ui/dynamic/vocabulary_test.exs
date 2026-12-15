@@ -268,7 +268,11 @@ defmodule AshA2ui.Dynamic.VocabularyTest do
         context: top["contexts"]["items"],
         layout: top["layout"],
         layout_column: item.(top["layout"], "columns"),
-        document_pane: top["document_pane"]
+        document_pane: top["document_pane"],
+        page_header: top["page_header"],
+        tag: item.(top["page_header"], "tags"),
+        meta: item.(top["page_header"], "meta"),
+        header_action: item.(top["page_header"], "actions")
       }
 
       for {entity, keys} <- Parser.vocabulary() do
@@ -292,7 +296,11 @@ defmodule AshA2ui.Dynamic.VocabularyTest do
         query: ~w(presets),
         context: ~w(resource),
         layout: ~w(columns),
-        spec: ~w(resource title components queries fields actions contexts layout document_pane)
+        spec: ~w(resource title components queries fields actions contexts layout document_pane
+                  page_header),
+        page_header: ~w(tags meta actions),
+        tag: ~w(field),
+        meta: ~w(field)
       }
 
       for {entity, keys} <- Parser.vocabulary() do

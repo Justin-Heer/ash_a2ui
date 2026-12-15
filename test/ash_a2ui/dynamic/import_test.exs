@@ -55,6 +55,13 @@ defmodule AshA2ui.Dynamic.ImportTest do
     end
   end
 
+  # The buttons of a page header are offered where the host names the surface that has the
+  # word on them, as it would for a spec made from its own surface.
+  defp host_word(%{"page_header" => %{"actions" => [_ | _]}}, module, host),
+    do: [actions_from: module] ++ host
+
+  defp host_word(_spec, _module, host), do: host
+
   defp row_keys(component) do
     Enum.filter(
       List.wrap(component.fields) ++
@@ -73,7 +80,7 @@ defmodule AshA2ui.Dynamic.ImportTest do
         {:ok, spec, rejections} = Importer.import(module, Keyword.take(host, [:sources]))
 
         if spec["components"] do
-          case Dynamic.resolve(spec, [surface_id: "s"] ++ host) do
+          case Dynamic.resolve(spec, [surface_id: "s"] ++ host_word(spec, module, host)) do
             {:ok, surface} ->
               differences(module, surface, rejections)
 
@@ -93,6 +100,7 @@ defmodule AshA2ui.Dynamic.ImportTest do
     for {module, host} <- surfaces(),
         {:ok, %{"components" => _} = spec, _rejections} <-
           [Importer.import(module, Keyword.take(host, [:sources]))] do
+      host = host_word(spec, module, host)
       {:ok, surface} = Dynamic.resolve(spec, [surface_id: "s"] ++ host)
       name = Module.concat(__MODULE__, "Promoted#{System.unique_integer([:positive])}")
       {:ok, source} = Dynamic.to_dsl_source(spec, [module: name] ++ host)
@@ -106,6 +114,29 @@ defmodule AshA2ui.Dynamic.ImportTest do
   @others [
     %{
       "resource" => "Ticket",
+      "page_header" => %{
+        "context" => "author",
+        "title" => "name",
+        "eyebrow" => "Author",
+        "tags" => [
+          %{
+            "field" => "name",
+            "icon" => "user",
+            "help" => "Who",
+            "help_label" => "About the name"
+          },
+          %{"field" => "name", "icon_field" => "name"}
+        ],
+        "meta" => [
+          %{
+            "field" => "name",
+            "tone" => "name",
+            "icon_field" => "name",
+            "help_field" => "name",
+            "help_label" => "About the name"
+          }
+        ]
+      },
       "contexts" => [
         %{
           "name" => "author",
@@ -274,6 +305,13 @@ defmodule AshA2ui.Dynamic.ImportTest do
   defp within(spec, :layout), do: some(spec["layout"])
   defp within(spec, :document_pane), do: some(spec["document_pane"])
 
+  defp within(spec, :page_header), do: some(spec["page_header"])
+
+  defp within(spec, part) when part in [:tag, :meta, :header_action] do
+    key = %{tag: "tags", meta: "meta", header_action: "actions"}[part]
+    spec |> within(:page_header) |> Enum.flat_map(&some(&1[key]))
+  end
+
   defp within(spec, :layout_column),
     do: spec |> within(:layout) |> Enum.flat_map(& &1["columns"])
 
@@ -324,7 +362,8 @@ defmodule AshA2ui.Dynamic.ImportTest do
           AshA2ui.Action => "actions",
           AshA2ui.Context => "contexts",
           AshA2ui.Layout => "layout",
-          AshA2ui.DocumentPane => "document_pane"
+          AshA2ui.DocumentPane => "document_pane",
+          AshA2ui.PageHeader => "page_header"
         }[struct]
 
       for {entity, index} <- Enum.with_index(entities), do: {entity, place(name, index)}
@@ -332,7 +371,7 @@ defmodule AshA2ui.Dynamic.ImportTest do
   end
 
   defp place(nil, _index), do: "nowhere"
-  defp place(name, _index) when name in ["layout", "document_pane"], do: name
+  defp place(name, _index) when name in ["layout", "document_pane", "page_header"], do: name
   defp place(name, index), do: "#{name}[#{index}]"
 
   defp find(entities, %AshA2ui.Component{} = component),
@@ -342,6 +381,9 @@ defmodule AshA2ui.Dynamic.ImportTest do
         &(is_struct(&1, AshA2ui.Component) and
             AshA2ui.Component.key(&1) == AshA2ui.Component.key(component))
       )
+
+  defp find(entities, %AshA2ui.PageHeader{}),
+    do: Enum.find(entities, &is_struct(&1, AshA2ui.PageHeader))
 
   defp find(entities, %struct{} = entity),
     do: Enum.find(entities, &(is_struct(&1, struct) and &1.name == entity.name))

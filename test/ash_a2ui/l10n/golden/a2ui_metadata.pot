@@ -52,10 +52,24 @@ msgstr ""
 msgid "1 to check"
 msgstr ""
 
+#: test/support/host_word.ex:143
+#: test/support/host_word.ex:222
+msgid "Account"
+msgstr ""
+
+#: test/support/host_word.ex:143
+msgid "Accounts"
+msgstr ""
+
 #: test/support/kitchen_sink.ex:1
 #: test/support/kitchen_sink_v1_ui.ex:1
 #: test/support/promotion.ex:1
 #: test/support/referral.ex:1
+msgid "Active"
+msgstr ""
+
+#: test/support/host_word.ex:143
+msgctxt "one_of:state"
 msgid "Active"
 msgstr ""
 
@@ -202,8 +216,22 @@ msgctxt "one_of:status"
 msgid "Approved"
 msgstr ""
 
+#: test/support/host_word.ex:222
+#: test/support/host_word.ex:237
+msgid "Archive"
+msgstr ""
+
+#: test/support/host_word.ex:143
+msgid "Archive account"
+msgstr ""
+
 #: test/support/bulk_presets_ui.ex:1
 #: test/support/manifest_task.ex:1
+msgid "Archived"
+msgstr ""
+
+#: test/support/host_word.ex:143
+msgctxt "one_of:state"
 msgid "Archived"
 msgstr ""
 
@@ -365,6 +393,7 @@ msgstr ""
 
 #: test/support/dossier_described_page_ui.ex:1
 #: test/support/dossier_page_ui.ex:1
+#: test/support/host_word.ex:143
 #: test/support/parcel.ex:229
 #: test/support/worlds.ex:695
 msgid "Breadcrumb"
@@ -675,6 +704,7 @@ msgstr ""
 
 #: test/support/dossier_page_ui.ex:1
 #: test/support/dossier_step_bar_ui.ex:1
+#: test/support/host_word.ex:143
 #: test/support/worlds.ex:368
 #: test/support/worlds.ex:436
 #: test/support/worlds.ex:695
@@ -945,6 +975,7 @@ msgstr ""
 #: test/support/enrollment.ex:79
 #: test/support/experience_ui.ex:10
 #: test/support/experience_ui.ex:136
+#: test/support/host_word.ex:143
 #: test/support/kitchen_sink.ex:1
 #: test/support/kitchen_sink_v1_ui.ex:1
 #: test/support/paginated.ex:1
@@ -1399,6 +1430,14 @@ msgstr ""
 msgid "Go to the first value to review"
 msgstr ""
 
+#: test/support/host_word.ex:143
+msgid "Greet"
+msgstr ""
+
+#: test/support/host_word.ex:143
+msgid "Hand over"
+msgstr ""
+
 #: test/support/locked_note_edit_ui.ex:1
 msgid "Heading"
 msgstr ""
@@ -1803,6 +1842,9 @@ msgstr ""
 #: test/support/export_contract.ex:145
 #: test/support/export_contract.ex:164
 #: test/support/graph.ex:87
+#: test/support/host_word.ex:143
+#: test/support/host_word.ex:222
+#: test/support/host_word.ex:237
 #: test/support/host_words.ex:1
 #: test/support/hub_ui.ex:1
 #: test/support/kitchen_sink.ex:1
@@ -1860,6 +1902,10 @@ msgstr ""
 
 #: test/support/review_item.ex:1
 msgid "New items"
+msgstr ""
+
+#: test/support/host_word.ex:143
+msgid "New steward"
 msgstr ""
 
 #: test/support/bucket_words_ui.ex:1
@@ -2453,6 +2499,10 @@ msgstr ""
 msgid "Reason"
 msgstr ""
 
+#: test/support/host_word.ex:143
+msgid "Reason, which the holder reads"
+msgstr ""
+
 #: test/support/prompt_scope.ex:161
 msgid "Reassign"
 msgstr ""
@@ -2488,6 +2538,10 @@ msgstr ""
 
 #: test/support/referral.ex:1
 msgid "Referral"
+msgstr ""
+
+#: test/support/host_word.ex:143
+msgid "Refuse"
 msgstr ""
 
 #: test/support/signup.ex:36
@@ -2683,6 +2737,10 @@ msgstr ""
 
 #: test/support/statement_edit_ui.ex:1
 msgid "Saved and finished."
+msgstr ""
+
+#: test/support/host_word.ex:143
+msgid "Says hello"
 msgstr ""
 
 #: test/support/agreement_document_ui.ex:279
@@ -3064,6 +3122,7 @@ msgstr ""
 #: test/support/desk.ex:135
 #: test/support/desk.ex:209
 #: test/support/dossier_review_ui.ex:1
+#: test/support/host_word.ex:143
 #: test/support/labelled_report_ui.ex:1
 #: test/support/leave_desk_ui.ex:1
 #: test/support/leave_request_page_ui.ex:1
@@ -3175,6 +3234,10 @@ msgstr ""
 msgid "Steps"
 msgstr ""
 
+#: test/support/host_word.ex:237
+msgid "Steward"
+msgstr ""
+
 #: test/support/captioned_task.ex:1
 msgid "Still to do"
 msgstr ""
@@ -3219,6 +3282,10 @@ msgstr ""
 
 #: test/support/predicate_names.ex:48
 msgid "Sure?"
+msgstr ""
+
+#: test/support/host_word.ex:143
+msgid "Sync"
 msgstr ""
 
 #: test/support/log_tail.ex:60
@@ -3691,8 +3758,16 @@ msgstr ""
 msgid "Why are these declined?"
 msgstr ""
 
+#: test/support/host_word.ex:143
+msgid "Why is it refused?"
+msgstr ""
+
 #: test/support/action_handler_fixtures.ex:194
 msgid "Widget"
+msgstr ""
+
+#: test/support/host_word.ex:222
+msgid "Wipe"
 msgstr ""
 
 #: test/support/bucket_words_ui.ex:1

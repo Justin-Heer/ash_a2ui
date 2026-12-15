@@ -1645,7 +1645,9 @@ defmodule AshA2ui.Encoder do
         "actions" => Enum.map(header.actions, &header_action(&1, path, view))
       }
 
-    Map.put(root, "header", wire)
+    root
+    |> Map.put("header", wire)
+    |> maybe_put("eyebrow", header.eyebrow)
   end
 
   # 3.73: the acts pinned to the bottom of the page. Each is sent as a header's

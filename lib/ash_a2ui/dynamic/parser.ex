@@ -46,7 +46,7 @@ defmodule AshA2ui.Dynamic.Parser do
   @own [:mark, :evidence, :assurance, :disagreement]
 
   @top_level_keys ~w(resource title components queries fields actions contexts layout
-                     document_pane)
+                     document_pane page_header)
 
   @doc """
   Parses `spec` (a JSON-decoded, string-keyed map) into the `a2ui` section's
@@ -96,7 +96,8 @@ defmodule AshA2ui.Dynamic.Parser do
       parse_entities(spec, "fields", &parse_field/2),
       parse_entities(spec, "actions", &parse_action(&1, &2, host.via)),
       parse_one(spec, "layout", &parse_layout/2),
-      parse_one(spec, "document_pane", &parse_document_pane/2)
+      parse_one(spec, "document_pane", &parse_document_pane/2),
+      parse_one(spec, "page_header", &parse_page_header/2)
     ]
 
     case Enum.flat_map(results, fn {_entities, errors} -> errors end) do
@@ -208,6 +209,71 @@ defmodule AshA2ui.Dynamic.Parser do
          do: build_entity(:document_pane, entity_def(:document_pane), opts, [], path)
   end
 
+  # --- the page header ------------------------------------------------------------
+
+  # A breadcrumb and a button that is a link go to addresses of the host's pages, and how a
+  # button is painted is the host's word, so none of them is a key.
+  @page_header_keys %{
+    "context" => :context,
+    "title" => {:title, :name},
+    "eyebrow" => {:eyebrow, :words}
+  }
+
+  @header_item_keys %{
+    "field" => {:field, :name},
+    "tone" => {:tone, :name},
+    "icon" => {:icon, :raw},
+    "icon_field" => {:icon_field, :name},
+    "help" => {:help, :raw},
+    "help_field" => {:help_field, :name},
+    "help_label" => {:help_label, :raw}
+  }
+
+  @header_variants Map.new(~w(primary secondary quiet)a, &{Atom.to_string(&1), &1})
+
+  @header_action_keys %{
+    "name" => {:name, :own_name},
+    "run" => {:run, :name},
+    "label" => :label,
+    "visible" => {:visible, :name},
+    "variant" => {:variant, {:enum, @header_variants}},
+    "title" => {:title, :raw}
+  }
+
+  defp parse_page_header(entry, path) do
+    lists = [tags: @header_item_keys, meta: @header_item_keys, actions: @header_action_keys]
+    nested = Enum.map(Keyword.keys(lists), &to_string/1)
+
+    with {:ok, opts} <- convert_options(entry, @page_header_keys, nested, path),
+         {:ok, parts} <- parse_header_parts(entry, lists, path),
+         do: build_entity(:page_header, entity_def(:page_header), opts, parts, path)
+  end
+
+  defp parse_header_parts(entry, lists, path) do
+    results =
+      for {list, keys} <- lists do
+        {list, parse_list(entry, to_string(list), path, &parse_header_part(list, keys, &1, &2))}
+      end
+
+    case Enum.flat_map(results, fn {_list, {_, found}} = each -> refused(each, found) end) do
+      [] -> {:ok, Enum.map(results, fn {list, {:ok, parts}} -> {list, parts} end)}
+      errors -> {:error, errors}
+    end
+  end
+
+  defp refused({_list, {:ok, _parts}}, _found), do: []
+  defp refused({_list, {:error, _errors}}, errors), do: errors
+
+  defp parse_header_part(:actions, _keys, entry, path) when not is_map_key(entry, "run"),
+    do: {:error, [Error.new("#{path}.run", "each button names the action that it runs")]}
+
+  defp parse_header_part(list, keys, entry, path) do
+    [definition] = entity_def(:page_header).entities[list]
+
+    with {:ok, opts} <- convert_options(entry, keys, [], path),
+         do: build_entity(definition.name, definition, opts, [], path)
+  end
+
   # The entities under `key`, with the problems of every one of them.
   defp parse_list(entry, key, path, parser) do
     case Map.get(entry, key) do
@@ -302,6 +368,7 @@ defmodule AshA2ui.Dynamic.Parser do
     "action" => "name a \"source\": the host decides which actions a chart or a report may run",
     "simulated" => "the host says whether the rows of a source are simulated",
     "synthetic" => "the host says whether the rows of a source were made up",
+    "confirm" => "the host says which actions ask first",
     "effects" => "the host says what an action will do",
     "tone" => "the host says which actions refuse, remove or stop",
     "world" => "the host chooses the world a surface is shown in"
@@ -2060,7 +2127,11 @@ defmodule AshA2ui.Dynamic.Parser do
       context: ["resource" | Map.keys(@context_keys)],
       layout: ["columns" | Map.keys(@layout_keys)],
       layout_column: Map.keys(@layout_column_keys),
-      document_pane: Map.keys(@document_pane_keys)
+      document_pane: Map.keys(@document_pane_keys),
+      page_header: ~w(tags meta actions) ++ Map.keys(@page_header_keys),
+      tag: Map.keys(@header_item_keys),
+      meta: Map.keys(@header_item_keys),
+      header_action: Map.keys(@header_action_keys)
     }
   end
 

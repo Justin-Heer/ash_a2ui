@@ -12,6 +12,20 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: the host's word on an action, and a page header, in composed surfaces
+
+[ADR 0054](docs/adr/0054-the-host-has-the-word-on-an-action-of-a-composed-surface.md).
+
+- `AshA2ui.Dynamic.resolve(spec, actions_from: MyApp.CustomerUI)` gives the actions of a composed surface what the named
+  surface declares for them: `confirm`, `tone`, `effects`, `prompt_options`, `via`, the label and the rest. A spec cannot
+  say any of it differently, and an action that the named surface does not offer is refused. Without the option nothing
+  changes.
+- A spec has a `page_header`: the record's name as the title, a small word over it, tags, meta and buttons that run an
+  action. It is drawn as the DSL's. Its buttons need `actions_from:`; without it a header with `actions` is refused. The
+  importer carries one, without its links.
+- `eyebrow "Customer"` on the DSL's `page_header` is a small word over the title, for the kind of record.
+- A page header without a `crumb` no longer has a breadcrumb that only says the title again.
+- Fixed: a title with a word longer than its line, as a reference number on a phone, ran out of the page.
 ### Fixed: a refresh no longer takes away what a person is doing
 
 - When somebody else wrote a record, the page read itself again and the form that a person had open closed, with what

@@ -60,3 +60,4 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0051](0051-a-card-without-a-record-says-so.md) | A card without a record says so, and one that opens says what it shows | proposed |
 | [0052](0052-a-chosen-record-is-said-by-a-name.md) | A chosen record is said by a name, never by its id | proposed |
 | [0053](0053-a-refresh-does-not-write-what-a-person-holds.md) | A refresh does not write what a person holds | proposed |
+| [0054](0054-the-host-has-the-word-on-an-action-of-a-composed-surface.md) | The host has the word on an action of a composed surface | proposed |

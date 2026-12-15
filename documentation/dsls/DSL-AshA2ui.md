@@ -546,6 +546,7 @@ heading).
 page_header do
   context :order
   title :name
+  eyebrow "Order"
   crumb "Orders", href: "/orders", page: :back
 
   tag :status_text do
@@ -571,6 +572,7 @@ end
 |------|------|---------|------|
 | [`context`](#a2ui-page_header-context){: #a2ui-page_header-context .spark-required} | `atom` |  | The declared context whose selected record the header reads. |
 | [`title`](#a2ui-page_header-title){: #a2ui-page_header-title .spark-required} | `atom` |  | A field of the record holding the page's title. |
+| [`eyebrow`](#a2ui-page_header-eyebrow){: #a2ui-page_header-eyebrow } | `String.t` |  | A small word over the title, such as the kind of record the page is of ("Customer"). Translated in the metadata domain. Not on a surface whose `flow_progress` has a `step_eyebrow`, which is in that place. |
 | [`breadcrumb_label`](#a2ui-page_header-breadcrumb_label){: #a2ui-page_header-breadcrumb_label } | `String.t` | `"Breadcrumb"` | The breadcrumb's accessible name, translated in the metadata domain. |
 
 

@@ -41,15 +41,14 @@ composer chooses among the same knobs a DSL author has, nothing more.
 ```
 
 The full vocabulary — components (`table` / `form` / `detail`, and those
-that read a source), a `layout`, a `document_pane`, field overrides, queries with presets and range filters, `row_layout` cards (with
+that read a source), a `layout`, a `document_pane`, a `page_header`, field overrides, queries with presets and range filters, `row_layout` cards (with
 `badge_text` and `badge_tones`), form `groups` and `nested_forms`,
 sectioned tables (`sections`), `action` metadata (`label`, `refreshes`,
 `prompt_fields`, `visible_when`, `via`), `contexts` with the tables'
 `select_context` / `context_filter` / `require_context`, related tables,
 reference links, calendar tables, timelines, matrices and boards —
-mirrors the DSL entity for entity. Inline editing, file export, wizard steps, bulk actions, diagrams and the parts of a page (its
-header, its section navigation, its save bar) are declared in the DSL
-only.
+mirrors the DSL entity for entity. Inline editing, file export, wizard steps, bulk actions, diagrams, a
+section navigation and a save bar are declared in the DSL only.
 
 Every key is drawn or refused. A key that is misspelt, at any depth, or
 that another kind of component draws, is an `AshA2ui.Dynamic.Error` with
@@ -186,6 +185,28 @@ A `document_pane` (`name`, `context`, `source`, `regions`, `label`,
 `description`) shows the document a field of the selected record holds. The
 address parameter that opens it is the host's, so it is no key of a spec.
 
+A `page_header` is the heading of a page over one record, drawn as the DSL's:
+
+```json
+{
+  "resource": "Account",
+  "contexts": [{"name": "account", "resource": "Account", "picker": false}],
+  "components": [{"kind": "detail", "context": "account", "fields": ["state", "opened_on"]}],
+  "page_header": {
+    "context": "account",
+    "title": "name",
+    "eyebrow": "Account",
+    "tags": [{"field": "state", "tone": "state_tone"}],
+    "actions": [{"name": "greet", "run": "greet"}]
+  }
+}
+```
+
+Its breadcrumb and its buttons that are links are the host's, since they go to
+pages of the host. Its buttons run actions, so a spec has them only where the
+host names the surface that has the word on them (`actions_from:`, below);
+without it a `page_header` with `actions` is refused.
+
 A related table's `resource` is an allowlisted name like a context's; its
 fields, query, `context_filter` keys, `source` paths and links resolve
 against that resource, and the related-table rules (read-only, no
@@ -194,6 +215,38 @@ to-one relationship name or `{"surface", "path"}`; `links` names a to-many
 relationship; `link_label` a destination attribute.
 `AshA2ui.Dynamic.spec_schema/1` returns a JSON Schema of the whole spec,
 ready to hand to an LLM as a tool parameter schema.
+
+## The host's word on an action
+
+That an action asks first, is drawn in red, says what it will do, scopes the
+options of its prompt or runs code of the host is the host's statement. A spec
+has no key for `confirm`, `tone`, `effects` or `prompt_options`. The host says
+them where it does for its own pages, and names that surface:
+
+```elixir
+AshA2ui.Dynamic.resolve(spec, allowlist: allowlist, actions_from: MyApp.AccountUI)
+```
+
+The actions the spec offers are then drawn as that surface draws them: the same
+label, tone, question and prompt. A list names several surfaces. The first one
+of the action's resource with an `action` entity for it has the word.
+
+The spec cannot take the word away. Refused, each with its path:
+
+- a `label`, an `icon`, a `prompt_title`, `prompt_fields`, a `visible_when` or a
+  `via` that is not the host's, a second entry for the action, and another label
+  or a tooltip on its button in a page header;
+- other words for what its prompt asks;
+- an action that no named surface offers. The host has said nothing of it, and a
+  plain button would look as if the host had called it harmless;
+- an action in a place that cannot carry what the host says of it. A button in a
+  page header does not ask, so an action with `confirm` belongs in `row_actions`.
+
+A spec may say `refreshes`, which names its own tables. It still writes its
+headings, and chooses which of the offered actions are there. So what must not
+happen belongs in the policies and validations of the action. See
+`AshA2ui.Dynamic.HostActions` and
+[ADR 0054](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0054-the-host-has-the-word-on-an-action-of-a-composed-surface.md).
 
 ## Components that read a source
 

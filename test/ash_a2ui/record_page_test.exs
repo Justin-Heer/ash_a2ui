@@ -18,6 +18,7 @@ defmodule AshA2ui.RecordPageTest do
   alias AshA2ui.ActionHandler
   alias AshA2ui.Gettext.Metadata
   alias AshA2ui.Test.{Dossier, DossierAiAlertUI, DossierPageUI, Messages, SchemaHelper}
+  alias AshA2ui.Test.HostWord.AccountUI
 
   @manager %{id: "m1", role: :manager}
   @clerk %{id: "c1", role: :clerk}
@@ -345,6 +346,16 @@ defmodule AshA2ui.RecordPageTest do
     end
   end
 
+  test "a small word over the title says what kind of record the page is of" do
+    Application.put_env(:ash_a2ui, :catalog, :admin_v1)
+    [message] = AshA2ui.Info.build_surface(AccountUI, authorize?: false)
+    SchemaHelper.assert_valid_agent_message(message, catalogs: SchemaHelper.admin_catalogs())
+
+    components = message["createSurface"]["components"]
+    assert %{"eyebrow" => "Account"} = Enum.find(components, &(&1["component"] == "entityPage"))
+    assert "Account" in (AccountUI |> Metadata.surface_messages() |> Enum.map(&elem(&1, 1)))
+  end
+
   describe "compile-time checks" do
     defp compile(name, body) do
       capture_io(:stderr, fn ->
@@ -374,6 +385,26 @@ defmodule AshA2ui.RecordPageTest do
           end
         )
       end)
+    end
+
+    test "two small words over one title" do
+      body =
+        quote do
+          page_header do
+            context :dossier
+            title :name
+            eyebrow("Dossier")
+          end
+
+          flow_progress do
+            current :two
+            step_eyebrow true
+            flow_step(:one, label: "One")
+            flow_step(:two, label: "Two")
+          end
+        end
+
+      assert compile("TwoEyebrows", body) =~ "in the place of the header's: keep one"
     end
 
     test "a header field that is not a field of the context's record" do

@@ -110,6 +110,7 @@ defmodule AshA2ui.Dynamic.Importer do
     {actions, action_rejections} = action_specs(module, resource, carried)
     {layout, layout_rejections} = layout_spec(module, carried)
     {pane, pane_rejections} = document_pane_spec(module, carried)
+    {header, header_rejections} = page_header_spec(module)
 
     spec =
       %{"resource" => short_name(resource)}
@@ -121,12 +122,14 @@ defmodule AshA2ui.Dynamic.Importer do
       |> put_entities("contexts", context_specs(module))
       |> put_value("layout", layout)
       |> put_value("document_pane", pane)
+      |> put_value("page_header", header)
 
     rejections =
       section_rejections(module) ++
         entity_rejections(module) ++
         layout_rejections ++
         pane_rejections ++
+        header_rejections ++
         component_rejections ++
         layout_receipts ++
         layout_marks ++
@@ -200,6 +203,8 @@ defmodule AshA2ui.Dynamic.Importer do
 
   @elsewhere "has no spec vocabulary — keep it in the declared surface"
 
+  @host_word "keep it in the declared surface, and name that one in `actions_from:`"
+
   # Why, for what a person is likely to look for. Everything else says `@elsewhere`.
   @reasons %{
     {:component, :editable} => "inline cell editing has no spec vocabulary",
@@ -216,10 +221,15 @@ defmodule AshA2ui.Dynamic.Importer do
     {:sections, :counts_source} =>
       "a spec cannot name a module of the host; without it each cell is counted on its own " <>
         "— keep it in the declared surface",
-    {:action, :tone} =>
-      "the host says which actions refuse, remove or stop — keep it in the declared surface",
-    {:action, :effects} =>
-      "the host says what an action will do — keep it in the declared surface",
+    {:action, :confirm} => "the host says which actions ask first — " <> @host_word,
+    {:action, :tone} => "the host says which actions refuse, remove or stop — " <> @host_word,
+    {:action, :effects} => "the host says what an action will do — " <> @host_word,
+    {:action, :prompt_options} =>
+      "the host says which options a prompt has for a record — " <> @host_word,
+    {:header_action, :tone} =>
+      "the host says which actions refuse, remove or stop — " <> @host_word,
+    {:header_action, :href} =>
+      "a button that is a link has no spec vocabulary — keep it in the declared surface",
     {:document_pane, :url_param} =>
       "the address of a page is the host's, so a spec's pane uses its own name"
   }
@@ -235,10 +245,11 @@ defmodule AshA2ui.Dynamic.Importer do
     AshA2ui.Action,
     AshA2ui.Context,
     AshA2ui.Layout,
-    AshA2ui.DocumentPane
+    AshA2ui.DocumentPane,
+    AshA2ui.PageHeader
   ]
 
-  # A page header, a diagram, a save bar: what stands on a declared surface and in no spec.
+  # A step bar, a diagram, a save bar: what stands on a declared surface and in no spec.
   defp entity_rejections(module) do
     [section] = AshA2ui.sections()
     names = Map.new(section.entities, &{&1.target, Atom.to_string(&1.name)})
@@ -732,6 +743,48 @@ defmodule AshA2ui.Dynamic.Importer do
     %{"name" => to_string(layout.name), "columns" => columns}
   end
 
+  # Its links, the breadcrumb and the buttons with an address, are left out and reported.
+  defp page_header_spec(module) do
+    case AshA2ui.Info.page_header(module) do
+      nil ->
+        {nil, []}
+
+      header ->
+        [section] = AshA2ui.sections()
+        definition = Enum.find(section.entities, &(&1.name == :page_header))
+
+        entry =
+          %{"context" => to_string(header.context), "title" => to_string(header.title)}
+          |> put_value("eyebrow", header.eyebrow)
+          |> put_entities("tags", Enum.map(header.tags, &header_item/1))
+          |> put_entities("meta", Enum.map(header.meta, &header_item/1))
+          |> put_entities(
+            "actions",
+            for(%{run: run} = act when not is_nil(run) <- header.actions, do: header_action(act))
+          )
+
+        {entry, left_out(header, definition, "page_header")}
+    end
+  end
+
+  defp header_item(item) do
+    %{"field" => to_string(item.field)}
+    |> put_opt("tone", item.tone)
+    |> put_value("icon", item.icon)
+    |> put_opt("icon_field", item.icon_field)
+    |> put_value("help", item.help)
+    |> put_opt("help_field", item.help_field)
+    |> put_value("help_label", item.help_label)
+  end
+
+  defp header_action(act) do
+    %{"name" => to_string(act.name), "run" => to_string(act.run)}
+    |> put_value("label", act.label)
+    |> put_opt("visible", act.visible)
+    |> put_opt("variant", if(act.variant != :secondary, do: act.variant))
+    |> put_value("title", act.title)
+  end
+
   defp document_pane_spec(module, carried) do
     [section] = AshA2ui.sections()
     definition = Enum.find(section.entities, &(&1.name == :document_pane))
@@ -974,7 +1027,7 @@ defmodule AshA2ui.Dynamic.Importer do
     [section] = AshA2ui.sections()
     definition = Enum.find(section.entities, &(&1.name == :action))
 
-    # The actions a spec-declared component can reach: row actions, the
+    # The actions a spec can reach: row actions, those of the page header, the
     # form's create/update (including primary defaults). An `action` entity
     # reachable ONLY through a rejected feature (inline editing commits
     # through its update_action) would make the spec unresolvable — it is
@@ -983,6 +1036,7 @@ defmodule AshA2ui.Dynamic.Importer do
       components
       |> reachable_from_spec(resource)
       |> Enum.concat(VerifyComponents.field_actions(AshA2ui.Info.fields(module), components))
+      |> Enum.concat(VerifyComponents.header_actions(List.wrap(AshA2ui.Info.page_header(module))))
       |> MapSet.new()
 
     AshA2ui.Info.action_settings(module)

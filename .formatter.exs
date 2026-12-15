@@ -116,6 +116,7 @@ spark_locals_without_parens = [
   expanded: 1,
   export: 0,
   export: 1,
+  eyebrow: 1,
   facet_counts: 1,
   fallback_href: 1,
   fallback_label: 1,

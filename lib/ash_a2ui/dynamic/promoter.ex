@@ -235,6 +235,19 @@ defmodule AshA2ui.Dynamic.Promoter do
     picker: :raw
   ]
 
+  @page_header_options [context: :name, title: :name, eyebrow: :raw]
+
+  @header_item_options [
+    tone: :name,
+    icon: :raw,
+    icon_field: :name,
+    help: :raw,
+    help_field: :name,
+    help_label: :raw
+  ]
+
+  @header_action_options [run: :name, label: :raw, visible: :name, variant: :name, title: :raw]
+
   @doc false
   # The keys that are written out, by the entity they are keys of.
   def vocabulary do
@@ -254,7 +267,11 @@ defmodule AshA2ui.Dynamic.Promoter do
       action: names.(@action_options),
       context: names.(@context_options),
       layout_column: names.(@layout_column_options),
-      document_pane: names.(@document_pane_options)
+      document_pane: names.(@document_pane_options),
+      page_header: names.(@page_header_options),
+      tag: names.(@header_item_options),
+      meta: names.(@header_item_options),
+      header_action: names.(@header_action_options)
     }
   end
 
@@ -275,10 +292,11 @@ defmodule AshA2ui.Dynamic.Promoter do
         Enum.map(Map.get(spec, "contexts", []), &context_block(&1, allowlist)),
         Enum.map(Map.get(spec, "queries", []), &query_block/1),
         Enum.map(Map.get(spec, "components", []), &component_block(&1, allowlist, sources)),
-        Enum.map(Map.get(spec, "fields", []), &field_block/1),
-        Enum.map(Map.get(spec, "actions", []), &action_block/1),
+        spec |> Map.get("fields", []) |> field_blocks(opts[:said]),
+        action_blocks(spec, opts[:said]),
         spec |> Map.get("layout") |> layout_block(),
-        spec |> Map.get("document_pane") |> document_pane_block()
+        spec |> Map.get("document_pane") |> document_pane_block(),
+        spec |> Map.get("page_header") |> page_header_block()
       ]
       |> List.flatten()
       |> Enum.filter(& &1)
@@ -399,6 +417,22 @@ defmodule AshA2ui.Dynamic.Promoter do
     )
   end
 
+  defp page_header_block(nil), do: nil
+
+  defp page_header_block(entry) do
+    parts =
+      for {list, word, key, options} <- [
+            {"tags", "tag", "field", @header_item_options},
+            {"meta", "meta", "field", @header_item_options},
+            {"actions", "header_action", "name", @header_action_options}
+          ],
+          part <- entry[list] || [],
+          do:
+            block("#{word} #{render(:name, Map.fetch!(part, key))}", option_lines(part, options))
+
+    block("page_header", option_lines(entry, @page_header_options) ++ parts)
+  end
+
   defp row_layout_block(nil), do: nil
 
   defp row_layout_block(entry) do
@@ -454,8 +488,43 @@ defmodule AshA2ui.Dynamic.Promoter do
     block(~s(preset :#{Map.fetch!(entry, "name")}), option_lines(entry, @preset_options))
   end
 
+  # Without those that the declared surface has words for, which are written with its own.
+  defp field_blocks(entries, said) do
+    words = for %AshA2ui.Field{name: name} <- said || [], do: to_string(name)
+    for entry <- entries, entry["name"] not in words, do: field_block(entry)
+  end
+
   defp field_block(entry) do
     block("field :#{Map.fetch!(entry, "name")}", option_lines(entry, @field_options))
+  end
+
+  # What the spec says of its actions, or the declared surface that has the word on them
+  # (`AshA2ui.Dynamic.HostActions`), as that surface says it.
+  defp action_blocks(spec, nil), do: Enum.map(Map.get(spec, "actions", []), &action_block/1)
+  defp action_blocks(_spec, said), do: Enum.map(said, &declared_block/1)
+
+  defp declared_block(%target{} = entity) do
+    [section] = AshA2ui.sections()
+    entity_block(entity, Enum.find(section.entities, &(&1.target == target)))
+  end
+
+  # An entity as its DSL: every option that is not at its default.
+  defp entity_block(entity, definition) do
+    args = Enum.map_join(definition.args, ", ", &literal(Map.fetch!(entity, &1)))
+
+    options =
+      for {option, schema} <- definition.schema,
+          option not in definition.args,
+          value = Map.fetch!(entity, option),
+          value != nil and value != Keyword.get(schema, :default),
+          do: "#{option} #{literal(value)}"
+
+    nested =
+      for {list, [nested]} <- definition.entities,
+          part <- List.wrap(Map.fetch!(entity, list)),
+          do: entity_block(part, nested)
+
+    block("#{definition.name} #{args}", options ++ nested)
   end
 
   defp action_block(entry) do
