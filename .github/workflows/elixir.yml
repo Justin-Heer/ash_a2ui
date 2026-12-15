@@ -115,7 +115,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run build
-      # The browser probes in priv/js/probe, on the same tree and Chromium (scripts/probes.sh).
+      # The browser probes in priv/js/probe, on the same tree and Chromium (scripts/probes.sh). The tour probe takes
+      # Driver.js from the tree test/js pins.
+      - run: npm ci --prefix ../test/js
       - run: ../scripts/probes.sh
 
   # Every recorded payload under priv/js/probe/fixtures is what its recorder writes today: a fixture that is not names

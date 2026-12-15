@@ -6,8 +6,9 @@
 #
 # A probe serves the real catalogs from priv/js, with the recorded fixtures, out of a node_modules tree, and drives
 # them with Playwright. The tree is storybook's (cd storybook && npm ci), which has Playwright and the @a2ui runtime
-# the stories use. Chromium is Playwright's own unless $CHROME names another. Each probe gets a port of its own, and
-# whatever it started is stopped when it ends. Screenshots go to $PROBE_SCREENSHOTS (a temporary folder by default).
+# the stories use; the tour probe takes Driver.js from test/js/node_modules (npm ci --prefix test/js). Chromium is
+# Playwright's own unless $CHROME names another. Each probe gets a port of its own, and whatever it started is stopped
+# when it ends. Screenshots go to $PROBE_SCREENSHOTS (a temporary folder by default).
 set -uo pipefail
 
 cd "$(dirname "$0")/.."

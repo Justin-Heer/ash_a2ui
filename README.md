@@ -930,8 +930,8 @@ The JavaScript under `priv/js/` has its own tests (`test/js/`, plain
 
 The browser probes (`priv/js/probe/*_probe.mjs`) draw the real catalogs from recorded payloads in a headless
 Chromium. `scripts/probes.sh` runs them all, or the ones it is given by name (`scripts/probes.sh manifest hub`), with
-the Playwright and `@a2ui` runtime under `storybook/node_modules` (`npm ci --prefix storybook` first); CI runs them in
-the Storybook job.
+the Playwright and `@a2ui` runtime under `storybook/node_modules` (`npm ci --prefix storybook` first, and
+`npm ci --prefix test/js` for the tour's Driver.js); CI runs them in the Storybook job.
 
 The recorded payloads under `priv/js/probe/fixtures/` are written by the recorders beside them
 (`MIX_ENV=test mix run priv/js/probe/record_<name>.exs`). `scripts/recordings-check.sh` runs every recorder and fails
