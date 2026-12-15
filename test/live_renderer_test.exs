@@ -678,6 +678,12 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         {:ok, view, _html} = live(conn, "/live-renderer/query-pubsub")
         assert_push_event(view, "a2ui:messages", %{messages: _initial}, 1_000)
 
+        for name <- ["needle", "hay"] do
+          values = %{"values" => %{"name" => name}}
+          render_hook(view, "a2ui:message", Messages.call("submit_form", "paginated", values))
+          assert_push_event(view, "a2ui:messages", %{messages: _saved})
+        end
+
         envelope =
           Messages.call("query", "paginated", %{"query" => %{"search" => "needle"}, "page" => 1},
             source: "query_apply_button"
@@ -695,16 +701,14 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           %Ash.Notifier.Notification{resource: AshA2ui.Test.Paginated}
         )
 
-        assert_push_event(
-          view,
-          "a2ui:messages",
-          %{messages: [%{"updateDataModel" => %{"path" => "/", "value" => value}}]},
-          1_000
-        )
+        assert_push_event(view, "a2ui:messages", %{messages: messages}, 1_000)
 
         # Without query-state tracking the refresh would rebuild with the
-        # declared defaults and push "search" => "".
-        assert %{"search" => "needle", "page" => 1} = value["query"]
+        # declared defaults, and find every record again.
+        written = Surface.written(messages)
+        assert [%{"name" => "needle"}] = written["records"]
+        # What the person typed is not the refresh's to write.
+        refute is_map_key(written["query"] || %{}, "search")
       end
 
       test "a PubSub refresh re-runs the client's last context state, not unselected", %{
@@ -739,6 +743,47 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         assert opts[:context_state] == %{
                  "owner" => %{"search" => "", "value" => "o-1", "label" => "Ada"}
                }
+      end
+
+      test "a PubSub refresh leaves the form a person has open, on every surface", %{conn: conn} do
+        alias AshA2ui.Test.Desk.Item
+        on_exit(fn -> Ets.stop(Item) end)
+        item = Ash.create!(Item, %{title: "Alpha"}, authorize?: false)
+
+        {:ok, view, _html} = live(conn, "/live-renderer/desk")
+        for _surface <- 1..2, do: assert_push_event(view, "a2ui:messages", %{}, 1_000)
+
+        for surface <- ["desk", "desk_steps"] do
+          edit = Messages.call("start_edit", surface, %{"recordId" => item.id})
+          render_hook(view, "a2ui:message", edit)
+          assert_push_event(view, "a2ui:messages", %{messages: opened})
+          assert Surface.written(opened)["form"]["title"] == "Alpha"
+        end
+
+        Ash.update!(item, %{title: "Omega"}, authorize?: false)
+        Phoenix.PubSub.broadcast(AshA2ui.Test.PubSub, "desk", :changed)
+        assert_push_event(view, "a2ui:messages", %{messages: messages}, 1_000)
+        Enum.each(messages, &SchemaHelper.assert_valid_agent_message/1)
+
+        for surface <- ["desk", "desk_steps"] do
+          written =
+            messages
+            |> Enum.filter(&(&1["updateDataModel"]["surfaceId"] == surface))
+            |> Surface.written()
+
+          assert [%{"title" => "Omega"}] = written["records"]
+          refute is_map_key(written, "form")
+
+          assert written["ui"] == %{
+                   "panel" => %{"latest" => %{"form" => %{"title" => "Omega"}, "select" => %{}}}
+                 }
+        end
+
+        # The record goes: the form on it closes, and the page says why.
+        Ash.destroy!(item, authorize?: false)
+        Phoenix.PubSub.broadcast(AshA2ui.Test.PubSub, "desk", :changed)
+        assert_push_event(view, "a2ui:messages", %{messages: messages}, 1_000)
+        assert Surface.written(messages)["ui"]["panel"]["visible"] == []
       end
 
       test "a board's cell topics re-read the cells a change left and entered", %{conn: conn} do
@@ -779,14 +824,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         Ash.update!(other, %{}, action: :start, tenant: "north", actor: %{id: "ada"})
         @endpoint.broadcast("counted:all", "changed", %{})
 
-        assert_push_event(
-          view,
-          "a2ui:messages",
-          %{messages: [%{"updateDataModel" => %{"path" => "/", "value" => value}}]},
-          1_000
-        )
-
-        assert value["_lane_total_board_doing"] == "2"
+        assert_push_event(view, "a2ui:messages", %{messages: messages}, 1_000)
+        assert Surface.written(messages)["_lane_total_board_doing"] == "2"
       end
 
       test "a cell's refresh keeps the reader's query on that cell", %{conn: conn} do
@@ -834,12 +873,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           %Ash.Notifier.Notification{resource: AshA2ui.Test.ReviewItem}
         )
 
-        assert_push_event(view, "a2ui:messages", %{messages: [message]}, 1_000)
-        SchemaHelper.assert_valid_agent_message(message)
-
-        assert %{"updateDataModel" => %{"path" => "/", "value" => value}} = message
-        assert %{"new_items" => _, "done_items" => _} = value["records"]
-        assert %{"new_items" => %{"page" => 1}} = value["query"]
+        assert_push_event(view, "a2ui:messages", %{messages: messages}, 1_000)
+        Enum.each(messages, &SchemaHelper.assert_valid_agent_message/1)
+        assert %{"new_items" => _, "done_items" => _} = Surface.written(messages)["records"]
       end
     end
 

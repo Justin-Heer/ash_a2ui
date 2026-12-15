@@ -149,6 +149,7 @@ import {
   retagged,
   subscribeActionOutcomes,
   unsubscribeActionOutcomes,
+  watchPromptGone,
 } from "./ash_a2ui_catalog.js";
 
 // The ash_a2ui catalog's id: the admin envelopes are sent as its ashAction.
@@ -784,6 +785,9 @@ const INPUT_OVERRIDE_TAGS = {
   ChoicePicker: "ash-admin-choicepicker",
   DateTimeInput: "ash-admin-datetimeinput",
 };
+
+/** What in a row of a grid can have the focus, in order. */
+const rowControls = (row) => [...row.querySelectorAll("a[href], button, input, [data-am-button], [tabindex]")];
 
 /**
  * The element that has focus inside `element`, whichever DOM it renders
@@ -1829,6 +1833,13 @@ function adminActionSpec(envelope) {
     return {name, context: envelope.context || {}, catalogId: ASH_A2UI_CATALOG_ID};
   }
   return actionSpec(typeof envelope.action === "object" ? envelope.action : envelope);
+}
+
+/** The id of the record that the press `spec` on `row` acts on, or undefined when it names none. */
+function recordIdOf(spec, row) {
+  const ref = spec?.context?.recordId;
+  const id = typeof ref?.["@path"] === "string" ? getByPath(row, ref["@path"]) : undefined;
+  return id === null ? undefined : id;
 }
 
 /**
@@ -4652,6 +4663,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.watchCurrent();
         this.watchSelected();
         bulk.watch(this);
+        this._amHeldFocus = this.heldFocus();
       }
 
       updated(changedProperties) {
@@ -4671,6 +4683,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           this.removeAttribute("data-grid-layout");
         }
         this.syncConfirmDialog();
+        this.followFocus(this._amHeldFocus);
+        this._amHeldFocus = null;
         if (this._amMenuFocusPending !== null && this._amMenuRow === this._amMenuFocusPending) {
           // `a` opened the menu from the row: focus moves to its items.
           const pending = this._amMenuFocusPending;
@@ -4707,6 +4721,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         bulk.unwatch(this);
         this._amResize?.disconnect();
         this._ask?.close();
+        unsubscribeActionOutcomes(this._amPrompt?.gone);
         if (this._confirmEl && this._confirmEl.parentNode) {
           this._confirmEl.parentNode.removeChild(this._confirmEl);
         }
@@ -5955,6 +5970,47 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         });
       }
 
+      rowsLike(row) {
+        return [...this.renderRoot.querySelectorAll(`${row.localName}[data-a2ui-row-id]`)];
+      }
+
+      /** The row that has the focus before an update, and its control that has it. */
+      heldFocus() {
+        const active = focusedIn(this);
+        const row = active?.closest?.("[data-a2ui-row-id]");
+        if (!row) return null;
+        return {
+          row,
+          active,
+          identity: row.dataset.a2uiRowId,
+          action: active.closest("[data-a2ui-action]")?.dataset.a2uiAction,
+          control: rowControls(row).indexOf(active),
+          index: this.rowsLike(row).indexOf(row),
+        };
+      }
+
+      /**
+       * The rows are drawn by place, so a refresh can put another record under
+       * the focus: the focus goes with its record, to the same control. When
+       * the record left the list, the row that is now in its place takes it,
+       * and not one of that row's buttons.
+       */
+      followFocus(held) {
+        if (!held || this._amHandoffFrom) return;
+        if (held.row.isConnected && held.row.dataset.a2uiRowId === held.identity) return;
+        const now = focusedIn(this);
+        if (now && now !== held.active) return;
+        const rows = this.rowsLike(held.row);
+        const row = rows.find((each) => each.dataset.a2uiRowId === held.identity);
+        if (!row) {
+          this.focusRow(Math.min(held.index, rows.length - 1));
+          return;
+        }
+        const named = held.action && row.querySelector(`[data-a2ui-action="${held.action}"] :is([data-am-button], button, a)`);
+        const control = held.active === held.row ? row : named || rowControls(row)[held.control];
+        (control ?? row).focus({preventScroll: true});
+      }
+
       /** The row's actions that are in its menu. */
       overflowActions(row, index) {
         const rowActions = this.controller?.props?.rowActions || [];
@@ -6200,9 +6256,12 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
        * (`prompt`). Nothing is invoked until Confirm. */
       openPrompt(action, index) {
         const rows = this.controller?.props?.rows || [];
+        const recordId = recordIdOf(adminActionSpec(action), rows[index]);
         this._amPrompt = {
           entry: action,
           rowIdentity: this.rowIdentity(rows[index], index),
+          recordId,
+          gone: this.watchGone(rowActionKey(action), recordId),
           busy: false,
           error: "",
           restoreFocus: focusedIn(this) || document.activeElement,
@@ -6213,16 +6272,23 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.requestUpdate();
       }
 
+      /** Closes the prompt when a refresh says that its record is gone (`/prompt/gone/<action>`), and says so. */
+      watchGone(name, recordId) {
+        return watchPromptGone(this.surface?.dataModel, name, recordId, () => this.closePrompt());
+      }
+
       closePrompt() {
         const prompt = this._amPrompt;
         this._amPrompt = null;
+        unsubscribeActionOutcomes(prompt?.gone);
         this.requestUpdate();
         if (prompt?.restoreFocus?.isConnected) prompt.restoreFocus.focus();
       }
 
       /** Confirm: the entry's own invoke envelope (its `values` bind the
-       * prompt state), resolved against the prompt's row — found again by
-       * identity, since a refresh may have moved it. */
+       * prompt state), for the record the prompt was opened on. A refresh may
+       * have moved its row, or taken it out of the list: whether the record
+       * can still be acted on is for the server to say. */
       confirmPrompt() {
         const prompt = this._amPrompt;
         if (!prompt || prompt.busy) return;
@@ -6230,7 +6296,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const index = rows.findIndex(
           (row, rowIndex) => this.rowIdentity(row, rowIndex) === prompt.rowIdentity,
         );
-        if (index === -1) {
+        if (index === -1 && prompt.recordId === undefined) {
           prompt.error = "This record is no longer listed.";
           this.requestUpdate();
           return;
@@ -6240,7 +6306,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         prompt.busy = true;
         prompt.error = "";
         this.markRowActionBusyByIdentity(prompt.entry, prompt.rowIdentity);
-        this.dispatchRowAction(envelope, this.rowBasePath(index));
+        this.dispatchRowAction(envelope, index === -1 ? "/" : this.rowBasePath(index), prompt.recordId);
       }
 
       onPromptKey(event) {
@@ -6388,15 +6454,17 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
 
         if (action.destructive === true) {
           // Destructive actions gate behind the ConfirmDialog; confirming
-          // dispatches this exact envelope unchanged.
+          // dispatches this exact envelope, for the record it was asked about.
+          const row = (this.controller?.props?.rows || [])[index];
           this.pendingConfirm = {
             envelope,
+            recordId: recordIdOf(envelope, row),
             basePath: this.rowBasePath(index),
             label: str(action.label),
             title: str(action.confirmTitle),
             body: str(action.confirmBody),
             cancelLabel: str(action.confirmCancelLabel),
-            rowIdentity: this.rowIdentity((this.controller?.props?.rows || [])[index], index),
+            rowIdentity: this.rowIdentity(row, index),
           };
           this.requestUpdate();
           return;
@@ -6427,9 +6495,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         this.requestUpdate();
       }
 
-      dispatchRowAction(spec, basePath) {
+      /** `recordId` is the record that a dialog was opened on: another row may be at `basePath` since. */
+      dispatchRowAction(spec, basePath, recordId) {
         if (!this.surface || !this.context?.componentModel) return;
-        dispatchActionSpec(this.context, spec, {basePath});
+        const update = recordId === undefined ? undefined : (context) => ({...context, recordId});
+        dispatchActionSpec(this.context, spec, {basePath, update});
       }
 
       /**
@@ -6456,7 +6526,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             this.requestUpdate();
             if (current) {
               this.markRowActionBusyByIdentity({label: current.label}, current.rowIdentity);
-              this.dispatchRowAction(current.envelope, current.basePath);
+              this.dispatchRowAction(current.envelope, current.basePath, current.recordId);
             }
           });
           this._confirmEl.addEventListener("cancel", () => {

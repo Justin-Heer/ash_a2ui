@@ -520,6 +520,82 @@ export function keepPromptEdits(messages, prompts) {
   });
 }
 
+// --- A refresh beside a person at work ----------------------------------------
+//
+// A refresh nobody asked for (`AshA2ui.Refresh`) leaves out what a person
+// holds, so most of keeping it is done by the server. Two things are left to
+// the renderer, which alone knows what the person touched: the values that an
+// open form takes of its record when that changed, and the text typed into
+// cells of a list, which is in the records themselves.
+
+/**
+ * Where a refresh puts what is new in the record of the open edit form:
+ * `{"form": {<field>: value}, "select": {<field>: state}}`, the fields that
+ * are not what the form was opened with. A write of `/ui/panel` (the panel
+ * opens on another record, or closes) removes it.
+ */
+export const LATEST_PATH = "/ui/panel/latest";
+
+// An input that was never filled holds nothing, whichever way that is said.
+const blank = (value) => value === undefined || value === null || value === "";
+
+/**
+ * The fields of an open form that take their new value: those in `latest`
+ * whose value in `form` is still the one the form was `opened` with. A field
+ * the person changed or cleared keeps what they made of it, and so does one
+ * that `held(field)` says they are in.
+ */
+export function fieldsToTake(opened, form, latest, held = () => false) {
+  const same = (a, b) => (blank(a) && blank(b)) || sameValue(a, b);
+  return Object.keys(latest || {}).filter(
+    (field) =>
+      same(form?.[field], opened?.[field]) && !same(form?.[field], latest[field]) && !held(field),
+  );
+}
+
+const RECORDS = /^\/records(\/[^/]+)?$/;
+
+/** The lists of rows in what is at `path`, `/records` or `/records/<table>`: `[[path, rows], ...]`. */
+export function recordLists(path, value) {
+  if (!RECORDS.test(path)) return [];
+  if (Array.isArray(value)) return [[path, value]];
+  if (path !== "/records" || !plainObject(value)) return [];
+  return Object.entries(value).flatMap(([table, rows]) =>
+    Array.isArray(rows) ? [[`/records/${table}`, rows]] : [],
+  );
+}
+
+const byId = (rows) =>
+  new Map((Array.isArray(rows) ? rows : []).filter((row) => row && !blank(row.id)).map((row) => [row.id, row]));
+
+/**
+ * `rows` with what a person typed into their cells and has not saved. The
+ * inputs of `editable` cells are bound to the records themselves, so what was
+ * typed is what differs between the rows as they were `sent` and as they are
+ * now (`current`), by the record's id. A value that the new row masks is
+ * never put back.
+ */
+export function keepCellEdits(rows, sent, current) {
+  const was = byId(sent);
+  const now = byId(current);
+  return rows.map((row) => {
+    const before = was.get(row?.id);
+    const typed = now.get(row?.id);
+    if (!before || !typed) return row;
+    const edits = Object.keys(typed).filter(
+      (field) =>
+        field in row &&
+        row._masked?.[field] === undefined &&
+        !sameValue(typed[field], before[field]) &&
+        !(blank(typed[field]) && blank(before[field])),
+    );
+    if (edits.length === 0) return row;
+    // With what the server said of it when it refused to save it.
+    const said = edits.map((field) => `_error_${field}`).filter((key) => !blank(typed[key]));
+    return {...row, ...Object.fromEntries([...edits, ...said].map((field) => [field, typed[field]]))};
+  });
+}
+
 /**
  * The attribute a renderer puts on a link the surface declared live (admin
  * catalog 3.7: a breadcrumb step's `live`). Its value is the kind:

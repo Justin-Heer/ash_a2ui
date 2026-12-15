@@ -11,11 +11,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Domain: ash_a2ui\n"
 
-#: lib/ash_a2ui/action_handler.ex:3645
+#: lib/ash_a2ui/action_handler.ex:3791
 msgid "%{action} completed."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:3650
+#: lib/ash_a2ui/action_handler.ex:3796
 msgid "%{action} is not available for this record."
 msgstr ""
 
@@ -30,8 +30,8 @@ msgid_plural "%{action}: %{ok} of %{selected} selected records done"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/ash_a2ui/action_handler.ex:3444
-#: lib/ash_a2ui/action_handler.ex:3642
+#: lib/ash_a2ui/action_handler.ex:3590
+#: lib/ash_a2ui/action_handler.ex:3788
 msgid "%{action}: done."
 msgstr ""
 
@@ -147,8 +147,8 @@ msgstr ""
 msgid "%{field} to"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4271
-#: lib/ash_a2ui/action_handler.ex:6090
+#: lib/ash_a2ui/action_handler.ex:4417
+#: lib/ash_a2ui/action_handler.ex:6235
 msgid "%{field}: %{message}"
 msgstr ""
 
@@ -156,8 +156,8 @@ msgstr ""
 msgid "%{first}, %{rest}"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4276
-#: lib/ash_a2ui/action_handler.ex:6279
+#: lib/ash_a2ui/action_handler.ex:4422
+#: lib/ash_a2ui/action_handler.ex:6424
 msgid "%{first}; %{rest}"
 msgstr ""
 
@@ -271,7 +271,7 @@ msgstr ""
 msgid "A reason is withheld. You do not have access to it."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:1440
+#: lib/ash_a2ui/action_handler.ex:1586
 msgid "A world was made, and it cannot be opened."
 msgstr ""
 
@@ -419,13 +419,13 @@ msgstr ""
 msgid "Changes saved."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4625
+#: lib/ash_a2ui/action_handler.ex:4770
 msgid "Chart complete: %{count} row."
 msgid_plural "Chart complete: %{count} rows."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/ash_a2ui/action_handler.ex:1420
+#: lib/ash_a2ui/action_handler.ex:1566
 msgid "Choose a date and a time first."
 msgstr ""
 
@@ -516,7 +516,7 @@ msgstr ""
 msgid "Create %{resource}"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:2285
+#: lib/ash_a2ui/action_handler.ex:2431
 msgid "Created successfully."
 msgstr ""
 
@@ -583,7 +583,7 @@ msgstr ""
 msgid "Edit %{resource}"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:2849
+#: lib/ash_a2ui/action_handler.ex:2995
 msgid "Editing is not available for this record."
 msgstr ""
 
@@ -623,7 +623,7 @@ msgstr ""
 msgid "Export CSV"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4887
+#: lib/ash_a2ui/action_handler.ex:5032
 msgid "Exported %{filename} (%{count} rows)."
 msgid_plural "Exported %{filename} (%{count} rows)."
 msgstr[0] ""
@@ -925,7 +925,7 @@ msgstr ""
 msgid "Nothing is chosen."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4117
+#: lib/ash_a2ui/action_handler.ex:4263
 msgid "Nothing is left in this group."
 msgstr ""
 
@@ -937,7 +937,7 @@ msgstr ""
 msgid "Nothing matches."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:2722
+#: lib/ash_a2ui/action_handler.ex:2868
 msgid "Nothing to save."
 msgstr ""
 
@@ -1134,7 +1134,7 @@ msgstr ""
 msgid "Removed"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4749
+#: lib/ash_a2ui/action_handler.ex:4894
 msgid "Report complete: %{count} row."
 msgid_plural "Report complete: %{count} rows."
 msgstr[0] ""
@@ -1175,7 +1175,7 @@ msgstr ""
 msgid "Save changes"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:5880
+#: lib/ash_a2ui/action_handler.ex:6025
 msgid "Saved."
 msgstr ""
 
@@ -1194,7 +1194,7 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4806
+#: lib/ash_a2ui/action_handler.ex:4951
 msgid "Select at least one column to export."
 msgstr ""
 
@@ -1329,10 +1329,10 @@ msgstr ""
 msgid "That entry is no longer here."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:860
-#: lib/ash_a2ui/action_handler.ex:896
-#: lib/ash_a2ui/action_handler.ex:6199
-#: lib/ash_a2ui/action_handler.ex:6223
+#: lib/ash_a2ui/action_handler.ex:1006
+#: lib/ash_a2ui/action_handler.ex:1042
+#: lib/ash_a2ui/action_handler.ex:6344
+#: lib/ash_a2ui/action_handler.ex:6368
 msgid "The action failed."
 msgstr ""
 
@@ -1352,7 +1352,7 @@ msgstr ""
 msgid "The moments could not be read."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:1436
+#: lib/ash_a2ui/action_handler.ex:1582
 msgid "The new world was made."
 msgstr ""
 
@@ -1364,9 +1364,9 @@ msgstr ""
 msgid "The same"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:1780
-#: lib/ash_a2ui/action_handler.ex:1986
-#: lib/ash_a2ui/action_handler.ex:2071
+#: lib/ash_a2ui/action_handler.ex:1926
+#: lib/ash_a2ui/action_handler.ex:2132
+#: lib/ash_a2ui/action_handler.ex:2217
 msgid "The selected option was not found."
 msgstr ""
 
@@ -1454,7 +1454,7 @@ msgstr ""
 msgid "This document can't be shown here."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:5640
+#: lib/ash_a2ui/action_handler.ex:5785
 #: lib/ash_a2ui/editable_document.ex:738
 msgid "This document is unavailable."
 msgstr ""
@@ -1516,6 +1516,10 @@ msgstr ""
 #: lib/ash_a2ui/receipt.ex:290
 #: lib/ash_a2ui/receipt.ex:598
 msgid "This receipt could not be read."
+msgstr ""
+
+#: lib/ash_a2ui/action_handler.ex:896
+msgid "This record is no longer available, so what was open on it is closed."
 msgstr ""
 
 #: lib/ash_a2ui/receipt.ex:458
@@ -1624,11 +1628,11 @@ msgstr ""
 msgid "Upcoming"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:4997
+#: lib/ash_a2ui/action_handler.ex:5142
 msgid "Updated %{field}."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:2294
+#: lib/ash_a2ui/action_handler.ex:2440
 msgid "Updated successfully."
 msgstr ""
 
@@ -1640,10 +1644,10 @@ msgstr ""
 msgid "Use single keys"
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:5681
-#: lib/ash_a2ui/action_handler.ex:5731
-#: lib/ash_a2ui/action_handler.ex:5739
-#: lib/ash_a2ui/action_handler.ex:6202
+#: lib/ash_a2ui/action_handler.ex:5826
+#: lib/ash_a2ui/action_handler.ex:5876
+#: lib/ash_a2ui/action_handler.ex:5884
+#: lib/ash_a2ui/action_handler.ex:6347
 msgid "Validation failed. Please review the field errors."
 msgstr ""
 
@@ -1746,7 +1750,7 @@ msgstr ""
 msgid "You are looking at the live records."
 msgstr ""
 
-#: lib/ash_a2ui/action_handler.ex:6074
+#: lib/ash_a2ui/action_handler.ex:6219
 msgid "You are not authorized to perform this action."
 msgstr ""
 

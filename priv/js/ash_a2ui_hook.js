@@ -67,6 +67,23 @@
  * the dialog shows. A write of the whole data model while the call is
  * pending (a refresh) resets what the hook compares against.
  *
+ * ## A refresh beside a person at work
+ *
+ * A refresh nobody asked for (`AshA2ui.Refresh`) does not write what a
+ * person holds: the form, an open dialog, filters, files. So there is
+ * nothing to keep for those. The hook does what only the renderer can:
+ *
+ *   - when the record of an open edit form changed, the refresh writes what
+ *     is new beside the form (`/ui/panel/latest`). The fields that the
+ *     person has not touched take it. One that they changed or cleared keeps
+ *     their value, and the save meets the server's own check. The field that
+ *     has the focus takes it when the focus leaves, if it is still untouched;
+ *   - text typed into `editable` cells of a list is in `/records`, which a
+ *     refresh does write: it is put into the new rows, by record id;
+ *   - a list draws its rows by place. When a refresh moves the record whose
+ *     control has the focus, the focus and the caret go with it, so that no
+ *     key is sent to the record that came into its place.
+ *
  * ## Renderer functions
  *
  * A `callRendererFunction` runs a catalog function the agent may call
@@ -208,6 +225,7 @@
 import {
   DOCUMENT_DRAFTS_PATH,
   EDITS_PATH,
+  LATEST_PATH,
   PREVIEW_PATH,
   FEEDBACK_PATH,
   FEEDBACK_TEXT_PATH,
@@ -215,6 +233,8 @@ import {
   ashActionCall,
   createAshFunctionCatalog,
   editedPromptFields,
+  fieldsToTake,
+  keepCellEdits,
   keepDocumentDrafts,
   keepPromptEdits,
   keepUnsavedEdits,
@@ -222,6 +242,7 @@ import {
   panelStateOf,
   pendingFeedback,
   quietAction,
+  recordLists,
   replaceExistingSurfaces,
   rpcError,
   slowFeedback,
@@ -477,6 +498,59 @@ function containsAcrossRoots(ancestor, node) {
   return false;
 }
 
+// --- a refresh beside a person at work ---------------------------------------
+
+// The place of a row in a list of records, and what is under it.
+const ROW_PATH = /^(\/records(?:\/[^/]+)?)\/(\d+)(\/.*)?$/;
+
+const wholeModel = ({path}) => path === "/" || path === "" || path === undefined;
+
+// The element that has the focus, through the shadow roots, and all that it is
+// in, innermost first. Only the document's body when nothing has it.
+function activePath() {
+  if (typeof document === "undefined") return [];
+  let active = document.activeElement;
+  while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement;
+  const path = [];
+  for (let node = active; node && node !== document; node = node.parentNode || node.host) path.push(node);
+  return active === document.body ? [active] : path;
+}
+
+// The field of a form that the person is in, with its surface, or null: the
+// innermost component around the focus that binds one, a list in one, or the
+// search for its choice.
+function fieldInFocus() {
+  for (const {context} of activePath()) {
+    const model = context && context.componentModel;
+    const bound = model && /"@?path":"\/(?:form|select)\/([^"/]+)/.exec(JSON.stringify(model.properties || {}));
+    if (bound) return {surfaceId: context.dataContext.surface.id, field: bound[1]};
+  }
+  return null;
+}
+
+function elementsDeep(root) {
+  const found = [];
+  const visit = (node) => {
+    for (const child of node.children || []) {
+      found.push(child);
+      visit(child);
+    }
+    if (node.shadowRoot) visit(node.shadowRoot);
+  };
+  visit(root);
+  return found;
+}
+
+// Where the caret is in a text input. An input of another type has none, and some throw.
+function caretOf(input) {
+  try {
+    const {selectionStart, selectionEnd, selectionDirection} = input;
+    return typeof selectionStart === "number" ? [selectionStart, selectionEnd, selectionDirection || "none"] : null;
+  } catch {
+    return null;
+  }
+}
+
 // --- zero-jank: record-task panel state --------------------------------------
 
 const PANEL_IDS = ["record_panel", "form_slot", "form"];
@@ -610,6 +684,13 @@ export const AshA2ui = {
     this.onLiveLinkClick = (event) => this.followLiveLink(event);
     this.el.addEventListener("click", this.onLiveLinkClick);
 
+    // A field that a refresh left alone because the person was in it. What
+    // leaving it writes comes first.
+    this.onFieldLeft = () => {
+      if (this.openForms && this.openForms.size > 0) setTimeout(() => this.takeLatest());
+    };
+    this.el.addEventListener("focusout", this.onFieldLeft);
+
     this.start(deps);
 
     mountedHooks.add(this);
@@ -622,6 +703,7 @@ export const AshA2ui = {
     mountedHooks.delete(this);
     if (this.onOpenSurface) window.removeEventListener(OPEN_SURFACE_EVENT, this.onOpenSurface);
     if (this.onLiveLinkClick) this.el.removeEventListener("click", this.onLiveLinkClick);
+    if (this.onFieldLeft) this.el.removeEventListener("focusout", this.onFieldLeft);
 
     if (this.surfaceSubscription && typeof this.surfaceSubscription.unsubscribe === "function") {
       this.surfaceSubscription.unsubscribe();
@@ -668,6 +750,10 @@ export const AshA2ui = {
     // The `prompt` calls not yet answered, by functionCallId: the values
     // their dialog showed when each went out (see "Prompt pre-fill").
     this.pendingPrompts = new Map();
+    // By surface: the form's values as the server last wrote all of them, and
+    // the rows as they were sent, where a cell of them can be typed into.
+    this.openForms = new Map();
+    this.sentRows = new Map();
 
     const ashCatalog = createAshFunctionCatalog(deps.Catalog, {
       ashAction: (args, context) => this.runAshAction(args, context),
@@ -794,18 +880,23 @@ export const AshA2ui = {
       const dataModel = this.surfaceDataModel(id);
       return dataModel ? copyJson(dataModel.get(path)) : null;
     };
-    const batch = keepPromptEdits(
-      keepDocumentDrafts(
-        keepUnsavedEdits(
-          replaceExistingSurfaces(messages, (id) => this.surfaceExists(id)),
-          kept(EDITS_PATH),
-          kept(PREVIEW_PATH),
+    const batch = this.keepCells(
+      keepPromptEdits(
+        keepDocumentDrafts(
+          keepUnsavedEdits(
+            replaceExistingSurfaces(messages, (id) => this.surfaceExists(id)),
+            kept(EDITS_PATH),
+            kept(PREVIEW_PATH),
+          ),
+          kept(DOCUMENT_DRAFTS_PATH),
         ),
-        kept(DOCUMENT_DRAFTS_PATH),
+        this.promptEdits(),
       ),
-      this.promptEdits(),
     );
+    const focused = this.focusedRow();
     const errors = this.apply(batch);
+    this.followForms(batch);
+    if (focused) this.followRow(focused);
     this.showErrors(batch, errors);
     for (const error of errors) this.send(error);
 
@@ -1117,6 +1208,132 @@ export const AshA2ui = {
       prompt.root = dataModel.get("/");
       prompt.values = copyJson(dataModel.get(`/prompt/values/${prompt.action}`));
     }
+  },
+
+  /** Remembers the values each form was opened with, and takes what is new in its record. */
+  followForms(batch) {
+    for (const message of batch) {
+      const created = message && message.createSurface;
+      if (created) this.openForms.set(created.surfaceId, copyJson(created.dataModel?.form) || {});
+      const update = message && message.updateDataModel;
+      if (!update) continue;
+      if (wholeModel(update)) this.openForms.set(update.surfaceId, copyJson(update.value?.form) || {});
+      if (update.path === "/form") this.openForms.set(update.surfaceId, copyJson(update.value) || {});
+    }
+    if (batch.some((message) => message?.updateDataModel?.path === LATEST_PATH)) this.takeLatest();
+  },
+
+  /** Writes what is new in the record of each open form into the fields that the person has not touched. */
+  takeLatest() {
+    if (!this.processor) return;
+    const held = fieldInFocus();
+    for (const [surfaceId, opened] of this.openForms) {
+      const dataModel = this.surfaceDataModel(surfaceId);
+      const latest = dataModel && dataModel.get(LATEST_PATH);
+      if (!latest || typeof latest !== "object") continue;
+      const here = held && held.surfaceId === surfaceId ? held.field : null;
+      const take = fieldsToTake(opened, dataModel.get("/form"), latest.form, (field) => field === here);
+      const writes = take.flatMap((field) => {
+        opened[field] = copyJson(latest.form[field]);
+        const select = latest.select && latest.select[field];
+        // The name of what is chosen, and not the words that the person may be typing to choose another.
+        const label = select && typeof select === "object" ? select.label : undefined;
+        return [
+          [`/form/${field}`, latest.form[field]],
+          ...(label === undefined ? [] : [[`/select/${field}/label`, label]]),
+        ];
+      });
+      if (writes.length === 0) continue;
+      this.apply(
+        writes.map(([path, value]) => ({
+          version: PROTOCOL_VERSION,
+          updateDataModel: {surfaceId, path, value: copyJson(value)},
+        })),
+      );
+    }
+  },
+
+  /**
+   * The rows of a refresh, with what the person typed into their cells. An
+   * answer to the person's own action writes its rows as they are.
+   */
+  keepCells(batch) {
+    const answer = batch.some((message) => respondedCallId(message) !== undefined);
+    return batch.map((message) => {
+      const created = message && message.createSurface;
+      if (created) {
+        // Only a list with cells to type into has anything to keep.
+        if (JSON.stringify(created.components || []).includes('"edit_cell"')) {
+          this.sentRows.set(created.surfaceId, new Map(copyJson(recordLists("/records", created.dataModel?.records))));
+        } else {
+          this.sentRows.delete(created.surfaceId);
+        }
+        return message;
+      }
+      const update = message && message.updateDataModel;
+      const sent = update && this.sentRows.get(update.surfaceId);
+      if (!sent) return message;
+      const whole = wholeModel(update);
+      const lists = whole ? recordLists("/records", update.value?.records) : recordLists(update.path, update.value);
+      if (lists.length === 0) return message;
+
+      const dataModel = this.surfaceDataModel(update.surfaceId);
+      const rows = lists.map(([path, value]) => {
+        const kept = answer || whole || !dataModel ? value : keepCellEdits(value, sent.get(path), dataModel.get(path));
+        sent.set(path, copyJson(value));
+        return [path, kept];
+      });
+      if (whole) return message;
+      const value = Array.isArray(update.value)
+        ? rows[0][1]
+        : {...update.value, ...Object.fromEntries(rows.map(([path, each]) => [path.split("/")[2], each]))};
+      return {...message, updateDataModel: {...update, value}};
+    });
+  },
+
+  /** The control of a list's row that has the focus, and the record it is on, or null. */
+  focusedRow() {
+    if (!this.surfaceEl || !this.surfaceEl.isConnected) return null;
+    const path = activePath();
+    if (!path.includes(this.surfaceEl)) return null;
+    // A dialog is of its record, and stays where it is.
+    if (path.some((node) => node.matches && node.matches("dialog, [role=dialog]"))) return null;
+    const component = path.find((node) => node.context && node.context.dataContext);
+    const place = component && ROW_PATH.exec(component.context.dataContext.path || "");
+    if (!place) return null;
+    const {surface} = component.context.dataContext;
+    const [, list, index, rest = ""] = place;
+    const id = surface.dataModel.get(`${list}/${index}/id`);
+    if (id === undefined || id === null) return null;
+    return {active: path[0], component, surface, list, index: Number(index), rest, id};
+  },
+
+  /** Moves the focus, and the caret, to where the record of `focused` is now. */
+  followRow({active, component, surface, list, index, rest, id}) {
+    const rows = surface.dataModel.get(list);
+    const at = Array.isArray(rows) ? rows.findIndex((row) => row && row.id === id) : -1;
+    if (at === index) return;
+    const caret = caretOf(active);
+    // Until its record's own control is there, a key must not reach another's.
+    active.blur();
+    if (at === -1) return;
+    const modelId = component.context.componentModel.id;
+    const path = `${list}/${at}${rest}`;
+    const find = (tries) => {
+      const there = elementsDeep(this.surfaceEl).find(
+        ({context}) =>
+          context && context.componentModel && context.componentModel.id === modelId && context.dataContext.path === path,
+      );
+      const control = there && queryDeep(there, active.localName);
+      if (!control) {
+        if (tries > 0) requestAnimationFrame(() => find(tries - 1));
+        return;
+      }
+      if (activePath().length > 1) return;
+      control.focus({preventScroll: true});
+      if (caret) control.setSelectionRange(...caret);
+    };
+    Promise.resolve(this.surfaceEl.updateComplete).then(() => find(10));
   },
 
   /** The data model of a surface the processor holds, else null. */

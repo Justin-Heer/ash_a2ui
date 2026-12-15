@@ -236,16 +236,19 @@ defmodule AshA2ui.Dynamic do
   """
   @spec build_surface(Surface.t(), keyword) :: [map]
   def build_surface(%Surface{} = surface, opts \\ []) do
-    AshA2ui.Info.build_surface(surface.dsl_state, verbatim(surface, opts))
+    AshA2ui.Info.build_surface(surface.dsl_state, surface_opts(surface, opts))
   end
 
   @doc """
   Builds a data-only refresh (`updateDataModel`) through
   `AshA2ui.Info.build_data_model/2`. Same options as `build_surface/2`.
+
+  Pushed as it is, it starts the surface again and closes what a person has
+  open. `AshA2ui.Refresh.messages/4` makes of it a refresh that does not.
   """
   @spec build_data_model(Surface.t(), keyword) :: map
   def build_data_model(%Surface{} = surface, opts \\ []) do
-    AshA2ui.Info.build_data_model(surface.dsl_state, verbatim(surface, opts))
+    AshA2ui.Info.build_data_model(surface.dsl_state, surface_opts(surface, opts))
   end
 
   @doc """
@@ -259,16 +262,17 @@ defmodule AshA2ui.Dynamic do
   """
   @spec handle_action(Surface.t(), map, keyword) :: {:ok, [map]} | {:error, [map]}
   def handle_action(%Surface{} = surface, action_message, opts \\ []) do
-    AshA2ui.ActionHandler.handle(surface.dsl_state, action_message, verbatim(surface, opts))
+    AshA2ui.ActionHandler.handle(surface.dsl_state, action_message, surface_opts(surface, opts))
   end
 
+  @doc false
   # The text the spec's author wrote is not in any catalog: the translators
   # return it as written, and still translate every other label and string.
   # A spec imported from a declared surface carries the host's own labels,
   # which its catalog holds: nothing in it is verbatim.
-  defp verbatim(%Surface{imported?: true}, opts), do: opts
+  def surface_opts(%Surface{imported?: true}, opts), do: opts
 
-  defp verbatim(%Surface{spec: spec}, opts),
+  def surface_opts(%Surface{spec: spec}, opts),
     do: Keyword.put(opts, :verbatim, MapSet.new(authored_text(spec)))
 
   # The options whose value is words for a reader, and the maps that hold such words.
