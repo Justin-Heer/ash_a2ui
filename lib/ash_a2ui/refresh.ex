@@ -215,7 +215,7 @@ defmodule AshA2ui.Refresh do
         {written ++ reopened ++ drafts ++ panes, held}
 
       ["query" | path] when is_map(value) ->
-        query(value, path, update["surfaceId"], held)
+        query_outputs(value, path, update["surfaceId"], held)
 
       ["context"] when is_map(value) ->
         context(value, update["surfaceId"], held)
@@ -227,7 +227,9 @@ defmodule AshA2ui.Refresh do
 
   defp owned(message, held), do: {[message], held}
 
-  defp root({"query", %{} = value}, surface_id, held), do: query(value, [], surface_id, held)
+  defp root({"query", %{} = value}, surface_id, held),
+    do: query_outputs(value, [], surface_id, held)
+
   defp root({"context", %{} = value}, surface_id, held), do: context(value, surface_id, held)
 
   defp root({key, value}, surface_id, held),
@@ -286,7 +288,7 @@ defmodule AshA2ui.Refresh do
 
   # One query's state, or the states of the queries of a surface with several
   # tables, by the table's name.
-  defp query(value, path, surface_id, held) do
+  defp query_outputs(value, path, surface_id, held) do
     before = get_path(held.query, path)
     held = %{held | query: put_path(held.query, path, value)}
 
