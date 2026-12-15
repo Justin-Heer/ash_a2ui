@@ -2,8 +2,10 @@
 #
 #     MIX_ENV=test mix run priv/js/probe/record_shell.exs
 
+Code.require_file("recording.exs", __DIR__)
+
 File.write!(
-  "priv/js/probe/fixtures/shell.json",
+  Path.join(AshA2ui.Probe.Recording.dir(), "shell.json"),
   AshA2ui.Test.ShellStates.html()
   |> Map.to_list()
   |> Enum.sort()

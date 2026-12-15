@@ -21,7 +21,7 @@ alias AshA2ui.Probe.Recording
 
 alias AshA2ui.Test.{Appointment, Clinic, Owner, VisitDocumentUI}
 
-out = "priv/js/probe/fixtures"
+out = Recording.dir()
 
 # --- the PDF ---------------------------------------------------------------
 

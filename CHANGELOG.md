@@ -12,6 +12,18 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: the browser probes and the recorded payloads are checked in CI
+
+- `scripts/probes.sh` runs the browser probes in `priv/js/probe` in a headless Chromium, with the Playwright and
+  `@a2ui` runtime in `storybook/node_modules`; the Storybook job runs it. The probes write their import maps from the
+  packages' `exports` (`import_map.mjs`), so a new `@a2ui` layout no longer stops them before they start. Probes that
+  still checked an older table were brought up to it: the row actions after the first two are in the row's "More
+  actions" menu, a modal draws a `role="dialog"` box, a busy action watches `/ui/feedback` alone, a diagram's markers
+  start under their node.
+- `scripts/recordings-check.sh` runs every recorder in `priv/js/probe` and fails when a fixture is not what the library
+  writes today, naming the fixture and its recorder, or when no recorder writes it. A CI job runs it. A recorder
+  writes to `$A2UI_RECORDING_DIR` when it is set.
+
 ### Added: the host's word on an action, and a page header, in composed surfaces
 
 [ADR 0054](docs/adr/0054-the-host-has-the-word-on-an-action-of-a-composed-surface.md).
