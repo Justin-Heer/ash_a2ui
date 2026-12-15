@@ -55,6 +55,13 @@ defmodule AshA2ui.Dynamic.ImportTest do
     end
   end
 
+  # The buttons of a page header are offered where the host names the surface that has the
+  # word on them, as it would for a spec made from its own surface.
+  defp host_word(%{"page_header" => %{"actions" => [_ | _]}}, module, host),
+    do: [actions_from: module] ++ host
+
+  defp host_word(_spec, _module, host), do: host
+
   defp row_keys(component) do
     Enum.filter(
       List.wrap(component.fields) ++
@@ -73,7 +80,7 @@ defmodule AshA2ui.Dynamic.ImportTest do
         {:ok, spec, rejections} = Importer.import(module, Keyword.take(host, [:sources]))
 
         if spec["components"] do
-          case Dynamic.resolve(spec, [surface_id: "s"] ++ host) do
+          case Dynamic.resolve(spec, [surface_id: "s"] ++ host_word(spec, module, host)) do
             {:ok, surface} ->
               differences(module, surface, rejections)
 
@@ -93,6 +100,7 @@ defmodule AshA2ui.Dynamic.ImportTest do
     for {module, host} <- surfaces(),
         {:ok, %{"components" => _} = spec, _rejections} <-
           [Importer.import(module, Keyword.take(host, [:sources]))] do
+      host = host_word(spec, module, host)
       {:ok, surface} = Dynamic.resolve(spec, [surface_id: "s"] ++ host)
       name = Module.concat(__MODULE__, "Promoted#{System.unique_integer([:positive])}")
       {:ok, source} = Dynamic.to_dsl_source(spec, [module: name] ++ host)

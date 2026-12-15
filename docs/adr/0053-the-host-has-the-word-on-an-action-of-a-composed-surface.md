@@ -26,12 +26,16 @@ A spec also had no heading of its own for a page over one record, which a declar
    offered, so a model can correct itself. The named surfaces become the list of the actions that a spec may offer.
 4. **A place that cannot carry the word is refused.** A button in a page header does not ask before it acts, so an action
    with `confirm` cannot be offered there. It would otherwise run at the first press. `row_actions` carries all of it.
-5. **`refreshes` is the spec's and `key` is nobody's.** The first names tables of the page, and the second is one of the
+5. **A page header's buttons need the host's word.** Without `actions_from:` a spec's `page_header` with `actions` is
+   refused: a button there is a way to run an action that a check of a spec's `row_actions` does not see. A header's
+   button says when it is shown with its own `visible`, as in the DSL, so an action's `visible_when` does not keep it
+   out of a header.
+6. **`refreshes` is the spec's and `key` is nobody's.** The first names tables of the page, and the second is one of the
    keys of the host's page. Neither is taken over.
-6. **Without the option nothing changes.**
-7. **A spec has a `page_header`**, resolved into the entity the DSL has: context, title, tags, meta and buttons that run
+7. **Without the option nothing changes**, but for the buttons of a page header (point 5), which are new.
+8. **A spec has a `page_header`**, resolved into the entity the DSL has: context, title, tags, meta and buttons that run
    an action. A breadcrumb and a button that is a link have addresses of the host's pages, so a spec has no key for them.
-8. **`page_header` has an `eyebrow`**, in the DSL and in a spec: the small word over the title, for what kind of record
+9. **`page_header` has an `eyebrow`**, in the DSL and in a spec: the small word over the title, for what kind of record
    the page is of. It is sent as the property that the step of a flow already has, so the catalog does not change. A
    surface has one of the two.
 

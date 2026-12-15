@@ -203,7 +203,9 @@ A `page_header` is the heading of a page over one record, drawn as the DSL's:
 ```
 
 Its breadcrumb and its buttons that are links are the host's, since they go to
-pages of the host.
+pages of the host. Its buttons run actions, so a spec has them only where the
+host names the surface that has the word on them (`actions_from:`, below);
+without it a `page_header` with `actions` is refused.
 
 A related table's `resource` is an allowlisted name like a context's; its
 fields, query, `context_filter` keys, `source` paths and links resolve

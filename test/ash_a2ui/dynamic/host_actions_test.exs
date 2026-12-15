@@ -266,7 +266,7 @@ defmodule AshA2ui.Dynamic.HostActionsTest do
 
     test "by a place where its button does not ask" do
       for {name, what} <- [
-            {"archive", "`confirm`, `visible_when`"},
+            {"archive", "`confirm`"},
             {"refuse", "`prompt_fields`"},
             {"sync", "`via`"}
           ] do

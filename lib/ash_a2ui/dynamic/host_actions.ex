@@ -54,10 +54,11 @@ defmodule AshA2ui.Dynamic.HostActions do
   @typedoc "A module with an `a2ui` section, or several in the order they are asked."
   @type t :: module | [module]
 
-  # What the host can say of an action that its buttons in a place do not carry.
+  # What the host can say of an action that its buttons in a place do not carry. A button of
+  # a page header says when it is shown with its own `visible`, as in the DSL.
   @not_carried %{
     row: [],
-    header: [:confirm, :prompt_fields, :visible_when, :via],
+    header: [:confirm, :prompt_fields, :via],
     field: [:confirm, :effects, :prompt_fields, :visible_when, :via],
     form: [:confirm, :effects, :prompt_fields, :visible_when, :via]
   }
@@ -145,7 +146,11 @@ defmodule AshA2ui.Dynamic.HostActions do
     Enum.find_value(offering, fn %{entities: entities} ->
       action = Enum.find(entities, &match?(%Action{name: ^name}, &1))
       action && {action, entities}
-    end) || if(offering != [], do: {%Action{name: name}, []})
+    end) ||
+      case offering do
+        [%{entities: entities} | _rest] -> {%Action{name: name}, entities}
+        [] -> nil
+      end
   end
 
   # `{path, place, resource, name}` of each button that runs an action.
@@ -255,7 +260,8 @@ defmodule AshA2ui.Dynamic.HostActions do
           error,
           do: error
 
-    of_entries ++ header_words(entities, said) ++ input_words(entities, inputs(words))
+    of_entries ++
+      header_words(entities, said, header_said(words)) ++ input_words(entities, inputs(words))
   end
 
   # A prompt asks in the host's words: one for a reason is not one for a nickname.
@@ -297,12 +303,25 @@ defmodule AshA2ui.Dynamic.HostActions do
         do: Error.new("actions[#{index}].#{option}", hosts(option, action))
   end
 
-  defp header_words(entities, said) do
+  # What the host's own page headers say on the buttons of an action: `{name, option} => [value]`.
+  defp header_said(words) do
+    for {{_resource, name}, {_action, beside}} <- words,
+        %PageHeader{actions: acts} <- beside,
+        %{run: ^name} = act <- acts,
+        option <- [:label, :title],
+        value = Map.fetch!(act, option),
+        is_binary(value),
+        reduce: %{},
+        do: (said -> Map.update(said, {name, option}, [value], &[value | &1]))
+  end
+
+  defp header_words(entities, said, headers) do
     for %PageHeader{actions: acts} <- entities,
         {%{run: run} = act, index} when not is_nil(run) <- Enum.with_index(acts),
         action = said[run],
         option <- [:label, :title],
         value = Map.fetch!(act, option),
+        value not in Map.get(headers, {run, option}, []),
         option == :title or value != action.label,
         do: Error.new("page_header.actions[#{index}].#{option}", hosts(option, action))
   end
@@ -335,8 +354,10 @@ defmodule AshA2ui.Dynamic.HostActions do
     names = Map.new(words, fn {{_resource, name}, _word} -> {name, true} end)
     inputs = inputs(words)
 
+    # An action that has no entity here or there has nothing to be said of it.
     actions =
       for {{_resource, name}, {action, _beside}} <- Enum.sort(words),
+          action != %Action{name: name} or is_map_key(own, name),
           do: %{action | refreshes: own[name], key: nil}
 
     rest =

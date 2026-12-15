@@ -227,7 +227,7 @@ defmodule AshA2ui.Dynamic.Importer do
     {:action, :prompt_options} =>
       "the host says which options a prompt has for a record — " <> @host_word,
     {:header_action, :tone} =>
-      "the host says which actions refuse, remove or stop — keep it in the declared surface",
+      "the host says which actions refuse, remove or stop — " <> @host_word,
     {:header_action, :href} =>
       "a button that is a link has no spec vocabulary — keep it in the declared surface",
     {:document_pane, :url_param} =>

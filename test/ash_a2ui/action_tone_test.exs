@@ -395,7 +395,7 @@ defmodule AshA2ui.ActionToneTest do
              |> Enum.uniq() ==
                [
                  "declared here — the host says which actions refuse, remove or stop — keep it in " <>
-                   "the declared surface"
+                   "the declared surface, and name that one in `actions_from:`"
                ]
     end
   end

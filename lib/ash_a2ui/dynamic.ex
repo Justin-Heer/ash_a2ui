@@ -183,7 +183,8 @@ defmodule AshA2ui.Dynamic do
       `via`, the label and the rest) holds here as it does there, and an
       action that it does not offer is refused. See
       `AshA2ui.Dynamic.HostActions`. Without it (the default) an action has
-      what its spec says, which has no word for these.
+      what its spec says, which has no word for these, and a `page_header`
+      has no buttons: one with `actions` is refused.
     * `:imported?` — `true` for a spec produced by
       `AshA2ui.Dynamic.Importer.import/1`. Its labels are the declared
       surface's own, which the host's catalog translates, so none is shown
@@ -219,6 +220,7 @@ defmodule AshA2ui.Dynamic do
              via_allowlist: opts[:via_allowlist]
            ),
          :ok <- require_component(entities),
+         :ok <- header_actions_need_host(entities, opts[:actions_from]),
          {:ok, entities} <- HostActions.apply(entities, resource, opts[:actions_from]),
          surface_id =
            Keyword.get_lazy(opts, :surface_id, fn -> generate_surface_id(resource) end),
@@ -1972,6 +1974,28 @@ defmodule AshA2ui.Dynamic do
       {:error, [Error.new("components", "the spec must declare at least one component")]}
     end
   end
+
+  # A button of the page header is a way to run an action that a host's check of a
+  # spec's row actions does not see, and it cannot ask first. So it is only offered
+  # where the host has named the surface that has the word on it.
+  defp header_actions_need_host(entities, nil) do
+    case Enum.find(entities, &match?(%AshA2ui.PageHeader{actions: [_ | _]}, &1)) do
+      nil ->
+        :ok
+
+      _header ->
+        {:error,
+         [
+           Error.new(
+             "page_header.actions",
+             "the buttons of a page header are offered only where the host names the " <>
+               "surface that has the word on its actions (`actions_from:`)"
+           )
+         ]}
+    end
+  end
+
+  defp header_actions_need_host(_entities, _from), do: :ok
 
   # The synthetic standalone-style DSL state the shared transformers,
   # verifiers, ResolvedView, Info, and ActionHandler all consume — the same

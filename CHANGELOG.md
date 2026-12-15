@@ -21,7 +21,8 @@ Requires Elixir 1.20 or later.
   say any of it differently, and an action that the named surface does not offer is refused. Without the option nothing
   changes.
 - A spec has a `page_header`: the record's name as the title, a small word over it, tags, meta and buttons that run an
-  action. It is drawn as the DSL's. The importer carries one, without its links.
+  action. It is drawn as the DSL's. Its buttons need `actions_from:`; without it a header with `actions` is refused. The
+  importer carries one, without its links.
 - `eyebrow "Customer"` on the DSL's `page_header` is a small word over the title, for the kind of record.
 - A page header without a `crumb` no longer has a breadcrumb that only says the title again.
 - Fixed: a title with a word longer than its line, as a reference number on a phone, ran out of the page.

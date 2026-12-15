@@ -46,8 +46,8 @@ defmodule AshA2ui.Dynamic.PageHeaderTest do
     }
   end
 
-  defp resolve(spec),
-    do: Dynamic.resolve(spec, allowlist: Dynamic.allowlist([Dossier]), surface_id: "s")
+  defp resolve(spec, opts \\ [actions_from: DossierPageUI]),
+    do: Dynamic.resolve(spec, [allowlist: Dynamic.allowlist([Dossier]), surface_id: "s"] ++ opts)
 
   defp resolve!(spec) do
     assert {:ok, surface} = resolve(spec)
@@ -183,13 +183,21 @@ defmodule AshA2ui.Dynamic.PageHeaderTest do
           do: assert([{^path, _message}] = refused(spec(header)))
     end
 
+    test "with buttons, where the host names no surface that has the word on them" do
+      assert {:error, [error]} = resolve(spec(), [])
+      assert error.path == "page_header.actions"
+      assert error.message =~ "actions_from:"
+
+      # Without buttons it is drawn.
+      assert {:ok, _surface} = resolve(spec(%{"actions" => []}), [])
+    end
+
     test "over what the record does not have, in the words of the DSL" do
       for {header, words} <- [
             {%{"title" => "file"}, "file"},
-            {%{"context" => "nowhere"}, "nowhere"},
+            {%{"context" => "nowhere", "actions" => []}, "nowhere"},
             {%{"tags" => [%{"field" => "create"}]}, ":create is not a public attribute"},
-            {%{"actions" => [%{"name" => "remove", "run" => "destroy"}]},
-             ":destroy is not an update action"}
+            {%{"actions" => [%{"name" => "remove", "run" => "destroy"}]}, "do not offer :destroy"}
           ] do
         text = header |> spec() |> refused() |> inspect()
         assert text =~ "page_header"
