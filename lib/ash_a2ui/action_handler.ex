@@ -750,6 +750,152 @@ defmodule AshA2ui.ActionHandler do
     end
   end
 
+  @doc false
+  # What a refresh that nobody asked for says of the record that a person has
+  # open (`AshA2ui.Refresh`), read again as the actor:
+  #
+  #   `:gone`            it is not there any more, or may not be read or changed
+  #   `{:view, record}`  the View panel's values
+  #   `{:edit, edit}`    `form` and `select` as the form would be filled now, the
+  #                      fields `hidden` from the actor, and the `lock` field
+  #   `:unknown`         the read failed, which says nothing of the record
+  #
+  # `opts` are `AshA2ui.Info.build_data_model/2`'s, the carried `:context_state`
+  # included.
+  @spec refresh_panel(module | Spark.Dsl.t(), String.t(), String.t() | nil, keyword) ::
+          :gone | :unknown | {:view, map} | {:edit, map}
+  def refresh_panel(resource_or_ui_module, mode, record_id, opts) do
+    view = ResolvedView.resolve(resource_or_ui_module, opts)
+    ash_opts = ash_opts(view, opts)
+
+    with {:ok, record} <- panel_record(view, mode, record_id, ash_opts, opts),
+         :ok <- still_open_to(view, mode, record, ash_opts) do
+      if mode == "view",
+        do: {:view, panel_record_values(view, record, ash_opts)},
+        else: {:edit, refreshed_edit(view, record)}
+    else
+      {:error, error} -> if gone?(error), do: :gone, else: :unknown
+      _none -> :gone
+    end
+  rescue
+    World.Refused -> :gone
+  end
+
+  defp panel_record(view, mode, record_id, ash_opts, opts) do
+    cond do
+      ContextForm.context_form?(view) ->
+        ContextForm.fetch(view, ContextRunner.selected(view, opts[:context_state]), ash_opts)
+
+      mode == "view" ->
+        fetch_record(view, record_id, ash_opts, view_loads(view))
+
+      true ->
+        fetch_record(view, record_id, ash_opts, ResolvedView.form_loads(view))
+    end
+  end
+
+  # A context form is open to whoever may read its record, as it is when the
+  # record is chosen.
+  defp still_open_to(%{form_context: context}, _mode, _record, _ash_opts) when context != nil,
+    do: :ok
+
+  defp still_open_to(_view, "view", _record, _ash_opts), do: :ok
+  defp still_open_to(%{update_action: nil}, _mode, _record, _ash_opts), do: :gone
+  defp still_open_to(view, _mode, record, ash_opts), do: authorize_update(view, record, ash_opts)
+
+  defp refreshed_edit(view, record) do
+    {form, select} = form_values(view, record)
+
+    %{
+      # The files a person picked are theirs alone.
+      form: Map.drop(form, Enum.map(view.uploads, fn {name, _upload} -> to_string(name) end)),
+      select: select || %{},
+      hidden: hidden_fields(view, record),
+      lock: lock_fields(view)
+    }
+  end
+
+  defp hidden_fields(view, record) do
+    fields = for field <- form_fields(view), do: {field, field_source(view, field)}
+    nested = for {name, %{relationship: name_of}} <- view.nested_forms, do: {name, [name_of]}
+
+    for {name, source} <- fields ++ nested,
+        Masked.forbidden_source?(record, source),
+        do: to_string(name)
+  end
+
+  defp field_source(view, field) do
+    case view.fields[field] do
+      %{source: [_ | _] = source} -> source
+      _declared -> [field]
+    end
+  end
+
+  # The version that the update action compares (`optimistic_lock/1`). A form
+  # that carries it carries the one it was opened with.
+  defp lock_fields(view) do
+    action = ResourceInfo.action(view.resource, view.update_action)
+
+    for %{change: {Ash.Resource.Change.OptimisticLock, opts}} <-
+          action.changes ++ ResourceInfo.changes(view.resource, :update),
+        do: to_string(opts[:attribute])
+  end
+
+  defp gone?(error) do
+    case error_class(error) do
+      %Ash.Error.Forbidden{} -> true
+      %Ash.Error.Invalid{errors: [_ | _] = errors} -> Enum.all?(errors, &is_struct(&1, NotFound))
+      _other -> false
+    end
+  end
+
+  @doc false
+  # The same for the dialog of a row action's `prompt_fields`, opened on the
+  # record `record_id`: `:gone` also when the action is not offered on it any
+  # more, and else the prompt's fields that are hidden from the actor.
+  @spec refresh_prompt(module | Spark.Dsl.t(), String.t(), String.t(), keyword) ::
+          :gone | :unknown | {:hidden, [String.t()]}
+  def refresh_prompt(resource_or_ui_module, action, record_id, opts) do
+    view = ResolvedView.resolve(resource_or_ui_module, opts)
+    ash_opts = ash_opts(view, opts)
+
+    with {_name, setting} <- Enum.find(view.actions, &(to_string(elem(&1, 0)) == action)),
+         loads = Conditions.condition_loads(view.resource, setting.visible_when),
+         {:ok, record} <- fetch_record(view, record_id, ash_opts, loads),
+         true <- Conditions.visible?(view.resource, setting.visible_when, record) do
+      {:hidden,
+       for(
+         field <- setting.prompt_fields,
+         Masked.masked?(Map.get(record, field)),
+         do: to_string(field)
+       )}
+    else
+      {:error, error} -> if gone?(error), do: :gone, else: :unknown
+      _not_offered -> :gone
+    end
+  rescue
+    World.Refused -> :gone
+  end
+
+  @doc false
+  # The messages that close the panel of a record that is gone, and say so.
+  @spec close_gone_panel(module | Spark.Dsl.t(), keyword) :: [map]
+  def close_gone_panel(resource_or_ui_module, opts) do
+    view = ResolvedView.resolve(resource_or_ui_module, opts)
+    {:ok, closed} = cancel_record_task(%{view: view})
+    said = Experience.feedback("warning", gone_text(resource_or_ui_module, opts))
+
+    Enum.reject(closed, &feedback_write?/1) ++
+      select_clear(view) ++ [update_data_model(view, "/ui/feedback", said)]
+  end
+
+  @doc false
+  def gone_text(resource_or_ui_module, opts) do
+    resource_or_ui_module
+    |> ResolvedView.resolve(opts)
+    |> t(msg("This record is no longer available, so what was open on it is closed."))
+  end
+
   defp run(resource_or_ui_module, name, context, call_id, opts, transport) do
     view = ResolvedView.resolve(resource_or_ui_module, opts)
 
@@ -4412,15 +4558,13 @@ defmodule AshA2ui.ActionHandler do
   # masquerade as edit-minus-save. Same field values the form would have
   # shown (nested-form rows are edit machinery and stay out of the display).
   defp panel_record_population(view, record, ash_opts) do
-    [
-      update_data_model(
-        view,
-        "/ui/panel/record",
-        view
-        |> ResolvedView.record_values(record, form_fields(view), ash_opts)
-        |> ResolvedView.put_marks(view, record, form_fields(view))
-      )
-    ]
+    [update_data_model(view, "/ui/panel/record", panel_record_values(view, record, ash_opts))]
+  end
+
+  defp panel_record_values(view, record, ash_opts) do
+    view
+    |> ResolvedView.record_values(record, form_fields(view), ash_opts)
+    |> ResolvedView.put_marks(view, record, form_fields(view))
   end
 
   # The view task loads the form's relationship loads plus whatever its
@@ -4452,6 +4596,7 @@ defmodule AshA2ui.ActionHandler do
   defp related_list(record, relationship) do
     case Map.get(record, relationship) do
       %Ash.NotLoaded{} -> []
+      %Ash.ForbiddenField{} -> []
       nil -> []
       related when is_list(related) -> related
       related -> [related]

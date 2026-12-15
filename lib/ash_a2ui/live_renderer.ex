@@ -157,8 +157,10 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     (other than its internal refresh timer) as a data-change signal.
     Notifications are debounced: the first one schedules a refresh 150 ms
     out (`Process.send_after/3`) and further notifications coalesce into it. The refresh calls `AshA2ui.Info.build_data_model/2` with the
-    mounted actor/tenant and pushes the resulting `updateDataModel` message
-    (wrapped in a one-element list) as `"a2ui:messages"`.
+    mounted actor/tenant and pushes what the server owns of it as
+    `"a2ui:messages"`, one `updateDataModel` for each path. What the person
+    has open (a form, a dialog, filters they typed) is not among it, and the
+    record that they have open is read again: see `AshA2ui.Refresh`.
 
     For surfaces with a `query`, the LiveView tracks the last `/query` state
     it pushed (from the mount payload and every action follow-up) and passes
@@ -774,6 +776,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
           ash_a2ui_document_present: %{},
           ash_a2ui_pending_calls: %{},
           ash_a2ui_surfaces: %{},
+          ash_a2ui_held: AshA2ui.Refresh.new(),
           ash_a2ui_preview: nil,
           ash_a2ui_page: nil,
           ash_a2ui_page_sent: nil
@@ -837,7 +840,8 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         query_state: nil,
         context_state: nil,
         tree_state: %{},
-        diff_state: %{}
+        diff_state: %{},
+        held: AshA2ui.Refresh.new()
       })
       |> start_async({:ash_a2ui_surface, surface.name}, fn ->
         context =
@@ -1207,6 +1211,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             |> track_query_state([data_model])
             |> track_context_state([data_model])
             |> track_documents(config, [data_model])
+            |> track_held([data_model])
             |> push_messages([data_model])
 
           {:noreply, follow_logs(socket, config, nil, [data_model])}
@@ -1394,7 +1399,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
       socket =
         socket
-        |> update_surface_state(surface.name, &track_states(&1, messages))
+        |> update_surface_state(surface.name, &track_states(&1, messages, message))
         |> push_messages(messages)
         |> follow_logs(config, surface.name, messages)
         |> maybe_patch_as_of(config, outcome, message)
@@ -1442,6 +1447,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             |> track_query_state(messages)
             |> track_context_state(messages)
             |> track_documents(config, messages)
+            |> track_held(messages, message)
             |> push_messages(messages)
             |> follow_logs(config, nil, messages)
             |> maybe_patch_context(config, previous_context)
@@ -1790,6 +1796,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         |> track_query_state(messages)
         |> track_context_state(messages)
         |> track_documents(config, messages)
+        |> track_held(messages)
         |> push_messages(messages)
         |> assign(:ash_a2ui_page_sent, built_page(messages))
         |> run_url_reports(config, messages)
@@ -1805,7 +1812,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     def handle_async(config, {:ash_a2ui_surface, name}, {:ok, messages}, socket) do
       socket =
         update_surface_state(socket, name, fn state ->
-          state |> track_states(messages) |> Map.put(:built?, true)
+          state |> track_states(messages, nil) |> Map.put(:built?, true)
         end)
 
       {:noreply, socket |> push_messages(messages) |> follow_logs(config, name, messages)}
@@ -1818,26 +1825,40 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     @doc false
     def handle_notification(config, message, socket)
 
+    # Nobody on this page asked for it, so it leaves alone what they have open
+    # (`AshA2ui.Refresh`).
     def handle_notification(config, @refresh_message, socket) do
-      messages = refreshed(config, socket.assigns.ash_a2ui_refresh_cells, socket)
+      model = refreshed(config, socket.assigns.ash_a2ui_refresh_cells, socket)
+
+      {messages, held} =
+        AshA2ui.Refresh.messages(
+          config.ui,
+          model,
+          socket.assigns.ash_a2ui_held,
+          refresh_opts(socket)
+        )
 
       socket =
         socket
-        |> assign(ash_a2ui_refresh_scheduled?: false, ash_a2ui_refresh_cells: [])
-        |> track_query_state(messages)
-        |> track_context_state(messages)
-        |> track_documents(config, messages)
+        |> assign(
+          ash_a2ui_refresh_scheduled?: false,
+          ash_a2ui_refresh_cells: [],
+          ash_a2ui_held: held
+        )
+        |> track_query_state(model)
+        |> track_context_state(model)
+        |> track_documents(config, model)
 
-      {socket, surface_models} = refresh_surfaces(config, socket)
+      {socket, surface_models, surface_messages} = refresh_surfaces(config, socket)
 
       socket =
         Enum.reduce(
           surface_models,
-          socket |> push_messages(messages ++ Enum.map(surface_models, &elem(&1, 1))),
+          push_messages(socket, messages ++ surface_messages),
           fn {name, model}, socket -> follow_logs(socket, config, name, [model]) end
         )
 
-      {:noreply, follow_logs(socket, config, nil, messages)}
+      {:noreply, follow_logs(socket, config, nil, model)}
     end
 
     def handle_notification(config, @log_message, socket),
@@ -1903,18 +1924,20 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     # query/context state. One still bootstrapping is skipped: its build is
     # already reading the changed data.
     defp refresh_surfaces(config, socket) do
-      Enum.reduce(config.surfaces, {socket, []}, fn surface, {socket, models} ->
+      Enum.reduce(config.surfaces, {socket, [], []}, fn surface, {socket, models, pushed} ->
         name = surface.name
 
         case socket.assigns.ash_a2ui_surfaces do
           %{^name => %{built?: true} = state} ->
-            model = config.data_model_fn.(surface.ui, state_opts(call_opts(socket), state))
+            opts = state_opts(call_opts(socket), state)
+            model = config.data_model_fn.(surface.ui, opts)
+            {messages, held} = AshA2ui.Refresh.messages(surface.ui, [model], state.held, opts)
 
-            {update_surface_state(socket, surface.name, &track_states(&1, [model])),
-             models ++ [{name, model}]}
+            {update_surface_state(socket, name, &%{track_reads(&1, [model]) | held: held}),
+             models ++ [{name, model}], pushed ++ messages}
 
           _not_built ->
-            {socket, models}
+            {socket, models, pushed}
         end
       end)
     end
@@ -2250,8 +2273,17 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     defp record_document(_record, _key), do: :none
 
-    # An extra surface's tracked query/context state.
-    defp track_states(state, messages) do
+    # What a person has open on the main surface, from what it was sent.
+    defp track_held(socket, messages, call \\ nil),
+      do: update(socket, :ash_a2ui_held, &AshA2ui.Refresh.track(&1, messages, call))
+
+    # The same two of an extra surface.
+    defp track_states(state, messages, call) do
+      state = track_reads(state, messages)
+      %{state | held: AshA2ui.Refresh.track(state.held, messages, call)}
+    end
+
+    defp track_reads(state, messages) do
       %{
         state
         | query_state: fold_query_state(state.query_state, messages),

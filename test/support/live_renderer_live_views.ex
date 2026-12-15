@@ -412,6 +412,18 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       pubsub: [module: AshA2ui.Test.PubSub, topics: ["ash_a2ui_test:paginated"]]
   end
 
+  defmodule AshA2ui.Test.DeskLive do
+    @moduledoc false
+
+    # Real defaults over the desk's shared records, on the page's own surface
+    # and on one beside it, so that a refresh finds a person at work on either.
+    use AshA2ui.LiveRenderer,
+      ui: AshA2ui.Test.Desk.ItemsUI,
+      surfaces: [steps: [ui: AshA2ui.Test.Desk.ItemStepsUI]],
+      actor_fn: fn _socket -> %{id: "ada"} end,
+      pubsub: [module: AshA2ui.Test.PubSub, topics: ["desk"]]
+  end
+
   defmodule AshA2ui.Test.BoardCellsLive do
     @moduledoc false
 

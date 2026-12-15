@@ -189,6 +189,7 @@ defmodule AshA2ui.MixProject do
         ],
         "LiveView Transport": [
           AshA2ui.LiveRenderer,
+          AshA2ui.Refresh,
           AshA2ui.Presence,
           AshA2ui.PresenceBar,
           AshA2ui.Combobox,

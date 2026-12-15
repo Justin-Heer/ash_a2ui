@@ -221,6 +221,37 @@ defmodule AshA2ui.Test.Live.OrdersLive do
   use AshA2ui.LiveRenderer, ui: AshA2ui.Test.Live.OrdersUI
 end
 
+defmodule AshA2ui.Test.Live.OrderFormsUI do
+  @moduledoc false
+
+  use AshA2ui.Standalone
+
+  a2ui do
+    for_resource AshA2ui.Test.Live.Order
+    surface_id "order_forms"
+
+    component :table do
+      fields [:number, :paid]
+      row_actions [:destroy]
+    end
+
+    component :form do
+      fields [:number, :paid]
+      create_action :create
+      update_action :update
+    end
+  end
+end
+
+defmodule AshA2ui.Test.Live.OrderFormsLive do
+  @moduledoc false
+
+  # The page reads its orders again whenever anything is said on "orders".
+  use AshA2ui.LiveRenderer,
+    ui: AshA2ui.Test.Live.OrderFormsUI,
+    pubsub: [module: AshA2ui.Test.PubSub, topics: ["orders"]]
+end
+
 defmodule AshA2ui.Test.Live.Shell do
   @moduledoc "Fixture: a shell that finds an order by its number, and a hold by why it is there."
 
@@ -313,6 +344,7 @@ defmodule AshA2ui.Test.Live.Router do
     pipe_through :browser
     live("/orders", AshA2ui.Test.Live.OrdersLive)
     live("/shell", AshA2ui.Test.Live.ShellLive)
+    live("/order-forms", AshA2ui.Test.Live.OrderFormsLive)
   end
 end
 

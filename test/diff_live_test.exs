@@ -19,7 +19,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
       Enum.find_value(messages, fn
         %{"updateDataModel" => %{"path" => "/diff/comparison", "value" => state}} -> state
-        %{"updateDataModel" => %{"value" => %{"diff" => %{"comparison" => state}}}} -> state
+        %{"updateDataModel" => %{"path" => "/diff", "value" => %{"comparison" => state}}} -> state
         _other -> nil
       end) || next(view)
     end

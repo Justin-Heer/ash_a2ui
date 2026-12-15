@@ -14,7 +14,7 @@ Requires Elixir 1.20 or later.
 
 ### Added: the host's word on an action, and a page header, in composed surfaces
 
-[ADR 0053](docs/adr/0053-the-host-has-the-word-on-an-action-of-a-composed-surface.md).
+[ADR 0054](docs/adr/0054-the-host-has-the-word-on-an-action-of-a-composed-surface.md).
 
 - `AshA2ui.Dynamic.resolve(spec, actions_from: MyApp.CustomerUI)` gives the actions of a composed surface what the named
   surface declares for them: `confirm`, `tone`, `effects`, `prompt_options`, `via`, the label and the rest. A spec cannot
@@ -26,6 +26,20 @@ Requires Elixir 1.20 or later.
 - `eyebrow "Customer"` on the DSL's `page_header` is a small word over the title, for the kind of record.
 - A page header without a `crumb` no longer has a breadcrumb that only says the title again.
 - Fixed: a title with a word longer than its line, as a reference number on a phone, ran out of the page.
+### Fixed: a refresh no longer takes away what a person is doing
+
+- When somebody else wrote a record, the page read itself again and the form that a person had open closed, with what
+  they had typed. A refresh now leaves out what a person holds: the form, its errors and choices, the dialogs of row
+  actions, the controls of a query not yet applied. It is one `updateDataModel` for each path, never the whole data
+  model at `/` (ADR 0053, `AshA2ui.Refresh`).
+- The server still has its say over the record that is open: when it is gone or may no longer be read the form or
+  dialog closes and says why (`/prompt/gone/<action>`), a field that may no longer be read is emptied, and a changed
+  record's values are at `/ui/panel/latest`. The fields the person has not touched take them.
+- A row's dialog is of the record it was opened on, also when a refresh moves the rows. The focus, the caret and what is
+  typed into a cell go with their record.
+- **A host that pushes refreshes itself** keeps an `AshA2ui.Refresh` beside each surface and sends what
+  `AshA2ui.Refresh.messages/4` gives. Pushing the whole data model still works as before. **A test that looked for a
+  refresh at `/`** looks for the paths.
 
 ### Fixed: a detail card says a choice as a table does
 

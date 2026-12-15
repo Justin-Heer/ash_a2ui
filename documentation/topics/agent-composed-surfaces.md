@@ -246,7 +246,7 @@ A spec may say `refreshes`, which names its own tables. It still writes its
 headings, and chooses which of the offered actions are there. So what must not
 happen belongs in the policies and validations of the action. See
 `AshA2ui.Dynamic.HostActions` and
-[ADR 0053](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0053-the-host-has-the-word-on-an-action-of-a-composed-surface.md).
+[ADR 0054](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0054-the-host-has-the-word-on-an-action-of-a-composed-surface.md).
 
 ## Components that read a source
 

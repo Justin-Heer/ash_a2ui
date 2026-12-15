@@ -42,6 +42,8 @@ custom hooks, and tests can rely on them.
 | `/graph/<name>` | One `:graph` component's nodes and edges, for the drawing and as an outline: `{"status", "notices", "counts", "nodes", "edges", "matrix", "outline"}` (`AshA2ui.Graph`) — only on surfaces with `:graph` components | Initial render; every context change (the source is given the selection); every full refresh |
 | `/diff/<name>` | One `:diff` component's comparison: `{"status", "notices", "title", "left", "right", "counts", "id", "fingerprint", "opened", "hunks"}` (`AshA2ui.Diff`) — only on surfaces with `:diff` components | Initial render (`"status" => "none"` while nothing is selected); every change of its context; every full refresh |
 | `/tree/<name>` | One `:tree` component's entries, as far as they are open, and what there is to say about them: `{"status", "notices", "open", "nodes"}` (`AshA2ui.Tree`) — only on surfaces with `:tree` components | Initial render; the `tree` action, which opens or closes an entry; every full refresh, with what `:tree_state` says is open |
+| `/ui/panel/latest` | The record of an open edit form as it is now, where it is not what the form was opened with: `{"form", "select"}`, the fields that changed — never the version an action compares. The AshA2ui hook gives them to the fields the person has not touched | A refresh that finds the record changed (`AshA2ui.Refresh`); gone with the panel |
+| `/prompt/gone/<action>` | `{"recordId", "message"}`: the record that the dialog of a row action is open on is gone, or may no longer be acted on, and why. The dialog closes and says so | A refresh that finds it so (`AshA2ui.Refresh`) |
 | `/ui/wizard` | A stepped form's wizard state: `index`, `steps` (`[{"name","label","state"}]`), the `<step>_visible` sentinels and the `nav` sentinels — only on surfaces whose form declares `step`s | Initial render (step 0); `wizard_next`/`wizard_back`; a failed `submit_form` (jumps to the owning step); reset to step 0 by task open/cancel and a successful `submit_form` |
 | `/export/<name>/columns` | The column-selection booleans of a `column_select` export (`%{<column> => true}`, all checked initially) — only on surfaces with column-selectable `export` blocks | Initial render; toggled client-side by the checkboxes (never rewritten by the server) |
 | `/bulk/<table>/result` | The last bulk run's outcome on a table with `bulk_actions`: `{"ok", "failed", "refused", "skipped", "errors"}` (`errors`: `[{"id", "message"}]`) — only on surfaces with bulk actions | Initial render (all zero); every `bulk_invoke` that passes the allowlist and selection checks |
@@ -132,7 +134,9 @@ reader.
 `null` and carry no `_masked` entry.
 
 Because `updateDataModel` replaces the value at `path`, refreshes are
-whole-region: the list is replaced, not diffed. On multi-table surfaces the
+whole-region: the list is replaced, not diffed. A refresh that nobody asked
+for writes only what the server owns (see "A refresh beside a person at work"
+below). On multi-table surfaces the
 region is one table (`/records/<component_name>`), and `action` entities with
 `refreshes` metadata narrow which regions a successful action rewrites — see
 below and [Multi-Section Surfaces](multi-section-surfaces.md).
@@ -270,6 +274,40 @@ multi-table rules above under its runtime name (`/records/board_open`,
   sentinels; push a full data model when the totals must follow.
 
 Surfaces without boards never carry the key.
+
+## A refresh beside a person at work
+
+A page reads itself again when a record changes (the LiveRenderer's PubSub
+refresh), while a person may be in the middle of something on it. The rule
+(ADR 0053) is:
+
+> A refresh writes what the server owns. What a person holds is written by the
+> answer to what they did, and by nothing else.
+
+What a person holds is `/form`, `/errors`, `/select`, `/prompt`, `/report`,
+`/chart`, `/export`, `/bulk` and `/ui`, the controls of a `/query` (`search`,
+`filters`, `ranges`, `sort`, `preset`, `pageSize`) and the `search` of a
+`/context/<name>`. A refresh is one `updateDataModel` for each other path,
+never one at `/`, so a client keeps all of it without knowing the rule.
+
+The record that is open is read again, as the actor:
+
+| What happened | What the refresh writes |
+|---|---|
+| The record of the View panel changed | `/ui/panel/record` |
+| The record of an edit form changed | `/ui/panel/latest`; `/form` stays the person's |
+| A field may no longer be read | `/form/<field>` (or `/prompt/values/<action>/<field>`) is emptied, also where the person wrote in it |
+| The record is gone, or may no longer be read or changed | The panel closes and empties and `/ui/feedback` says why; `/prompt/gone/<action>` for a row action's dialog |
+
+The AshA2ui hook gives the values at `/ui/panel/latest` to the fields that are
+as they were when the form opened; the one in focus takes its value when the
+person leaves it. A dialog remembers the record it was opened on and sends its
+Confirm for that record, wherever the rows have moved. The focus, its caret and
+what is typed into an editable cell go with their record.
+
+`AshA2ui.Refresh` keeps what the server needs to know for this: the form that
+is open and on which record, the query and context state, the dialogs. A host
+with a transport of its own uses it as its moduledoc shows.
 
 ## `refreshes` — per-action refresh regions
 

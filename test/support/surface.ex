@@ -31,6 +31,25 @@ defmodule AshA2ui.Test.Surface do
   def data_model(surface), do: create(surface)["dataModel"]
 
   @doc """
+  What the `updateDataModel` messages of one surface write, as a data model:
+  `model` with each of them applied, in order.
+  """
+  def written(messages, model \\ %{}) do
+    for(%{"updateDataModel" => update} <- messages, do: update)
+    |> Enum.reduce(model, fn %{"path" => path, "value" => value}, model ->
+      put(model, String.split(path, "/", trim: true), value)
+    end)
+  end
+
+  defp put(_model, [], value), do: value
+  defp put(model, [key], nil), do: Map.delete(model || %{}, key)
+
+  defp put(model, [key | rest], value) do
+    model = model || %{}
+    Map.put(model, key, put(model[key], rest, value))
+  end
+
+  @doc """
   The `ashAction` call of a component's action (or of the action itself) as
   `%{"name" => ..., "context" => ..., "sourceComponentId" => ...}`.
   """

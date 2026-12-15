@@ -53,16 +53,14 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       end
     end
 
-    # Pushes until the named surface is written whole.
+    # What the next refresh of the named surface writes.
     defp refreshed(surface_id) do
       assert_receive {_ref, {:push_event, "a2ui:messages", %{messages: messages}}}, 1_000
+      mine = Enum.filter(messages, &(&1["updateDataModel"]["surfaceId"] == surface_id))
 
-      found =
-        for %{"updateDataModel" => %{"surfaceId" => ^surface_id, "path" => "/"} = update} <-
-              messages,
-            do: update["value"]
-
-      List.last(found) || refreshed(surface_id)
+      if Enum.any?(mine, &(&1["updateDataModel"]["path"] == "/world")),
+        do: Surface.written(mine),
+        else: refreshed(surface_id)
     end
 
     defp send_call(view, name, context, surface \\ "world_baseline"),
