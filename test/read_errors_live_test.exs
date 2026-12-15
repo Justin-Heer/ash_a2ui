@@ -56,13 +56,13 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
           Stock.recover()
           Phoenix.PubSub.broadcast(AshA2ui.Test.PubSub, "stock", :changed)
-          [%{"updateDataModel" => %{"value" => model}}] = sent()
+          model = Surface.written(sent())
           assert [%{"name" => "Anvil"}] = model["records"]["late"]
           assert model["_read_failed_late"] == false
 
           Stock.fail(:late, @broken)
           Phoenix.PubSub.broadcast(AshA2ui.Test.PubSub, "stock", :changed)
-          [%{"updateDataModel" => %{"value" => model}}] = sent()
+          model = Surface.written(sent())
           assert model["records"]["late"] == []
           assert model["_read_failed_late"] == true
 

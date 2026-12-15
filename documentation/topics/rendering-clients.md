@@ -20,8 +20,10 @@ Agent → renderer. A surface is one message:
 | `callRendererFunction` | Ask the renderer to run a function (the CSV export's `downloadFile`) |
 | `agentFunctionResponse` | The answer to a renderer's `callAgentFunction` |
 
-Data-only refreshes are a single `updateDataModel` message
-(`AshA2ui.Info.build_data_model/2`).
+`AshA2ui.Info.build_data_model/2` is the whole data model, in one
+`updateDataModel` at `/`, as for a new page. A refresh while the page is in use
+is one `updateDataModel` per path that the server owns
+(`AshA2ui.Refresh.messages/4`), and never writes what a person holds.
 
 Renderer → agent. The messages the handler accepts, each verbatim:
 
@@ -80,10 +82,12 @@ What it does:
   this one event and is routed through `AshA2ui.ActionHandler.handle/3` with
   the mounted actor; follow-up messages (refreshes, error payloads, and the
   `agentFunctionResponse` last) are pushed back to the hook.
-- **PubSub notifications** — on record changes, it pushes a
-  `AshA2ui.Info.build_data_model/2` refresh, so every mounted client stays
-  live. Rapid notification bursts are debounced; the refresh is
-  whole-data-model in v0 (targeted region refreshes are on the roadmap).
+- **PubSub notifications** — on record changes, it pushes a refresh, so every
+  mounted client stays live. Rapid notification bursts are debounced. The
+  refresh is what `AshA2ui.Refresh.messages/4` makes of
+  `AshA2ui.Info.build_data_model/2`: one `updateDataModel` per path that the
+  server owns, and nothing that a person holds (see "A refresh beside a
+  person at work" in [Data-Model Conventions](data-model-conventions.md)).
 
 All callbacks are `defoverridable`, so you can layer custom behavior on top
 of the generated LiveView when needed.

@@ -57,9 +57,10 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
       JobGraph.put({:ok, update_in(jobs().nodes, &[JobGraph.node("new") | &1])})
       Phoenix.PubSub.broadcast(AshA2ui.Test.PubSub, "job_graph", :changed)
-      model = written(pushed(view), "/")
-      assert "New" in labels(model["graph"]["lineage"])
-      assert model["context"]["job"]["value"] == "load"
+      messages = pushed(view)
+      assert "New" in labels(written(messages, "/graph")["lineage"])
+      # The selection stands, so it is not written again.
+      refute Surface.written(messages)["context"]
     end
   end
 end

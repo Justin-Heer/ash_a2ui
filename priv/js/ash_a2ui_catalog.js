@@ -1764,6 +1764,33 @@ export function unsubscribeActionOutcomes(subscription) {
   }
 }
 
+/**
+ * Runs `close` when a refresh says that the record a prompt was opened on is
+ * gone, or may not be acted on any more (`/prompt/gone/<action>`,
+ * `{recordId, message}`, see `AshA2ui.Refresh`), and shows the message where
+ * an outcome is shown. Returns the subscription, for
+ * `unsubscribeActionOutcomes`.
+ */
+export function watchPromptGone(dataModel, action, recordId, close) {
+  if (!dataModel || typeof action !== "string" || recordId === undefined) return null;
+  return dataModel.subscribe(`/prompt/gone/${action}`, () => {
+    const gone = dataModel.get(`/prompt/gone/${action}`);
+    if (!gone || String(gone.recordId) !== String(recordId)) return;
+    // After the batch that brought it.
+    Promise.resolve().then(() => {
+      close();
+      dataModel.set(FEEDBACK_PATH, {
+        kind: "warning",
+        message: typeof gone.message === "string" ? gone.message : "",
+        code: "",
+        functionCallId: "",
+        result: {},
+        resultText: "",
+      });
+    });
+  });
+}
+
 // --- Prompt Modal -------------------------------------------------------------
 //
 // A row action declaring `prompt_fields` renders, in the basic composition
@@ -1789,6 +1816,13 @@ export function unsubscribeActionOutcomes(subscription) {
 // unchanged, and the emitted tree stays basic catalog: a stock renderer
 // still shows the stock Modal.
 //
+// The dialog is of the record it was opened on, and the Modal is of a place in
+// a list: a refresh can put another record there, or leave nothing. So the
+// dialog remembers its record's id. Confirm is sent for that record. When the
+// Modal leaves the page while its dialog is open, it goes on in the surface
+// itself, with what was typed, the focus and the caret, until it is closed.
+// `/prompt/gone/<action>` closes it (`watchPromptGone`).
+//
 // A bulk action's prompt (the toolbar's Modal) settles the same way on its
 // Confirm, which dispatches `bulk_invoke`: a run that wrote every selected
 // record closes it; a partial run ("4 of 5 done; 1 refused") leaves it
@@ -1796,6 +1830,17 @@ export function unsubscribeActionOutcomes(subscription) {
 
 const PROMPT_ERROR_CLASS = "ash-a2ui-prompt-error";
 const PROMPT_CONFIRM_ACTIONS = Object.freeze(["invoke", "bulk_invoke"]);
+
+// The `<a2ui-surface>` that `element` is drawn in, through the shadow roots.
+function surfaceElementOf(element) {
+  for (let node = element; node; node = node.parentNode ?? node.host) {
+    if (node.localName === "a2ui-surface") return node;
+  }
+  return null;
+}
+
+// Where the id of the record is whose scope `dataContext` is.
+const idPathIn = ({path}) => `${path === "/" ? "" : path}/id`;
 
 function definePromptModalElement(basicCatalog) {
   if (customElements.get(MODAL_TAG)) return true;
@@ -1807,6 +1852,12 @@ function definePromptModalElement(basicCatalog) {
       super();
       this._ashPromptSubscriptions = null;
       this._ashErrorEl = null;
+      // What an open dialog is about, and the control in it that has the focus.
+      this._ashOpened = null;
+      this._ashFocused = null;
+      this.addEventListener("focusin", (event) => {
+        if (this.isOpen) this._ashFocused = event.composedPath()[0];
+      });
       // The content stops a click's propagation (so it does not close the
       // overlay), so the click is seen on the way down.
       this.addEventListener("click", (event) => this.onDialogClick(event), true);
@@ -1814,6 +1865,7 @@ function definePromptModalElement(basicCatalog) {
 
     updated(changed) {
       super.updated?.(changed);
+      if (changed.has("isOpen") && this.isOpen) this.onDialogOpen();
       // Closed by ×, the overlay or a success: the next opening starts clean.
       if (changed.has("isOpen") && !this.isOpen && changed.get("isOpen")) this.onDialogClose();
       // A dialog needs a name, and the Modal has no title prop: its first text is the prompt's title.
@@ -1842,7 +1894,49 @@ function definePromptModalElement(basicCatalog) {
 
     disconnectedCallback() {
       super.disconnectedCallback();
-      this.dropPromptSubscription();
+      if (!this.isOpen || !this._ashOpened) {
+        this.dropPromptSubscription();
+        return;
+      }
+      // Moved, or taken out: it is known once the update that did it is over.
+      Promise.resolve().then(() => this.goOnWithoutRow());
+    }
+
+    onDialogOpen() {
+      const {dataContext, componentModel} = this.context ?? {};
+      const surface = dataContext?.surface;
+      const trigger = surface?.componentsModel?.get(componentModel?.properties?.trigger);
+      const id = surface?.dataModel?.get(idPathIn(dataContext));
+      const recordId = id === null ? undefined : id;
+      unsubscribeActionOutcomes(this._ashOpened?.gone);
+      this._ashOpened = {
+        recordId,
+        surface,
+        page: surfaceElementOf(this),
+        gone: watchPromptGone(surface?.dataModel, componentActionSpec(trigger)?.context?.action, recordId, () => {
+          if (this.isOpen) this.closeModal();
+        }),
+      };
+    }
+
+    goOnWithoutRow() {
+      if (this.isConnected || !this.isOpen) return;
+      const {page, surface} = this._ashOpened;
+      if (!page?.isConnected || page.surface !== surface) {
+        this.onDialogClose();
+        return;
+      }
+      // The renderer has let go of the row, and of what was drawn in its scope: the dialog is drawn from the surface's.
+      const {constructor: ComponentContext, componentModel} = this.context;
+      this.node = undefined;
+      this.context = new ComponentContext(surface, componentModel.id, "/");
+      (page.renderRoot ?? page).append(this);
+      this._ashLoose = true;
+      const focused = this._ashFocused;
+      this.updateComplete.then(() => {
+        const active = document.activeElement;
+        if (focused?.isConnected && (!active || active === document.body)) focused.focus({preventScroll: true});
+      });
     }
 
     dialogContent() {
@@ -1870,11 +1964,32 @@ function definePromptModalElement(basicCatalog) {
       if (!PROMPT_CONFIRM_ACTIONS.includes(componentActionSpec(model)?.name)) return;
       this.showPromptError("");
       this.awaitPromptOutcome();
+      this.confirmForRecord(event, model);
+    }
+
+    // Another record is in the place that the Button's `recordId` binds to: it is sent for the dialog's.
+    confirmForRecord(event, model) {
+      const recordId = this._ashOpened?.recordId;
+      const {dataContext} = this.context;
+      const spec = componentActionSpec(model);
+      if (recordId === undefined || spec.context?.recordId === undefined) return;
+      if (dataContext.surface.dataModel.get(idPathIn(dataContext)) === recordId) return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      dispatchActionSpec(this.context, spec, {
+        sourceComponentId: model.id,
+        basePath: dataContext.path,
+        update: (context) => ({...context, recordId}),
+      });
     }
 
     onDialogClose() {
       this.dropPromptSubscription();
+      unsubscribeActionOutcomes(this._ashOpened?.gone);
       this._ashErrorEl = null;
+      this._ashOpened = null;
+      this._ashFocused = null;
+      if (this._ashLoose) this.remove();
     }
 
     awaitPromptOutcome() {

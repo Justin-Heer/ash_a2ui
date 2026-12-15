@@ -39,7 +39,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
       do: state
 
     defp state(%{"updateDataModel" => %{"path" => "/tree/parts", "value" => state}}), do: state
-    defp state(%{"updateDataModel" => %{"value" => %{"tree" => %{"parts" => state}}}}), do: state
+    defp state(%{"updateDataModel" => %{"path" => "/tree", "value" => %{"parts" => s}}}), do: s
     defp state(_message), do: nil
 
     defp turn(view, path, to, open) do

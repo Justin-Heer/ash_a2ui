@@ -1,6 +1,7 @@
 // The renderer a host runs, built once for every story: the stock basic catalog, the merged catalog over it
 // (createAshA2uiCatalog) and the admin catalog over that (createAshAdminCatalog), each given the same Lit. A story
-// therefore draws what a host draws. The LiveView hook is left out: there is no server here.
+// therefore draws what a host draws. `mountSurface` leaves out the LiveView hook, as there is no server here;
+// `mountHook` has it, for what the hook does with the messages of a server.
 
 import "@a2ui/lit";
 import {A2uiController, A2uiLitElement} from "@a2ui/lit";
@@ -11,6 +12,7 @@ import {ContextProvider} from "@lit/context";
 import {css, html, nothing} from "lit";
 
 import {createAshA2uiCatalog} from "../../priv/js/ash_a2ui_catalog.js";
+import {AshA2ui, configureAshA2ui} from "../../priv/js/ash_a2ui_hook.js";
 import {createAshFunctionCatalog} from "../../priv/js/ash_a2ui_protocol.js";
 import {createAshAdminCatalog} from "../../priv/js/ash_admin_catalog.js";
 
@@ -57,4 +59,45 @@ export function mountSurface(host, messages, {onAction = () => {}, catalogs = [a
   });
   processor.processMessages(messages);
   return {surface: () => surface, feed: (more) => processor.processMessages(more)};
+}
+
+/**
+ * Draws the surface through the LiveView hook, with the story in the server's place. Returns the hook's element;
+ * its `story` has `calls` (the `ashAction` calls that were sent: `{name, context, functionCallId}`), `push(messages)`
+ * (what a server sends on its own), and `answer(messages)` (a recorded answer to the last call).
+ */
+export function mountHook(messages, {onAction = () => {}} = {}) {
+  configureAshA2ui({
+    MessageProcessor,
+    Catalog,
+    catalogs: [ashCatalog, adminCatalog],
+    markdown: {ContextProvider, context: Context.markdown, render: renderMarkdown},
+    actionTimeoutMs: 0,
+  });
+  const calls = [];
+  const hook = Object.create(AshA2ui);
+  hook.el = document.createElement("div");
+  hook.handleEvent = (_event, receive) => {
+    hook.push = (batch) => receive({messages: structuredClone(batch)});
+  };
+  hook.pushEvent = (_event, {callAgentFunction: call}) => {
+    if (!call) return;
+    const {name, context} = call.callFunction.args;
+    calls.push({name, context, functionCallId: call.functionCallId});
+    onAction({name, context});
+  };
+  hook.upload = () => {};
+  hook.mounted();
+  hook.push(messages);
+  hook.el.story = {
+    calls,
+    surface: () => hook.surfaceEl.surface,
+    push: hook.push,
+    // A recorded answer has "call" where the id of the call goes.
+    answer: (batch) =>
+      hook.push(
+        JSON.parse(JSON.stringify(batch), (key, value) => (key === "functionCallId" && value === "call" ? calls.at(-1).functionCallId : value)),
+      ),
+  };
+  return hook.el;
 }

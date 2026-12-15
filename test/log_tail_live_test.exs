@@ -162,7 +162,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
       RunLog.append("7", lines(["b"]))
       @endpoint.broadcast("run_log:whole", "changed", %{})
-      assert texts(pushed(view)["/"]["log_tail"]["output"]) == ["a", "b"]
+      assert texts(pushed(view)["/log_tail"]["output"]) == ["a", "b"]
 
       RunLog.append("7", lines(["c"]))
       :ok = notify("7")
