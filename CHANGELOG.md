@@ -12,6 +12,16 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a header button shows by its action's `visible_when`
+
+- A `header_action` (and an `act` of `pinned_acts`) whose `action` entity declares `visible_when` is offered only
+  while those conditions hold on the record, and `page_action` refuses it otherwise. The button is gated by
+  `_header_action_<name>` as before, so the payload's shape is unchanged.
+- The surface's verifier refused `visible_when` on an action that no table lists in `row_actions` ("visible_when only
+  applies to row actions"). An action that a button of the page header or of the pinned acts runs now counts.
+- So a composed surface's header button, resolved with `actions_from:`, can be shown on a record's state: its spec
+  names no field of the host's, and the host's `action` entity says when the action applies, once for all places.
+
 ### Added: a composed page header takes the host's breadcrumb
 
 - `AshA2ui.Dynamic.resolve/2` takes `crumbs:`, the breadcrumb of the spec's `page_header`: a list of what the DSL's
