@@ -12,6 +12,12 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a page's tab names its surface
+- `AshA2ui.LiveRenderer` assigns `:page_title`, which a root layout's `live_title` shows, to the surface's heading in
+  the reader's language, so a browser tab and its history name the page instead of repeating the application's name.
+  A title the host assigned before `mount/4` is kept, and a `:ui` that is no module of the DSL gets none.
+- `AshA2ui.Experience.surface_title/2` gives that heading for a resource or UI module without resolving the view.
+
 ### Fixed: Back returns to where the person was on the page
 - LiveView puts back a history entry's scroll position right after the page is swapped in, before an A2UI surface has
   drawn its rows, so the page was still short and Back, Forward or a reload left the person at the top. The hook of
