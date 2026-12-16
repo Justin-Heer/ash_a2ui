@@ -4197,7 +4197,8 @@ defmodule AshA2ui do
     A button in the page header. With `href` it is a link to the address a
     field of the record holds (no address, no button). With `run` it runs
     an update action of the record as the person: offered only while
-    `visible` holds and `Ash.can?/3` says the person may run it, re-checked
+    `visible` holds, the `visible_when` of its `action` entity holds on the
+    record and `Ash.can?/3` says the person may run it, re-checked
     on the server when chosen (the `page_action` handler action).
     """,
     examples: [
@@ -5390,11 +5391,17 @@ defmodule AshA2ui do
         type: {:list, :atom},
         default: [],
         doc: """
-        `:detail` components only: fields whose row is left out of the card
-        while the record has no value for them (`nil` or `""`), instead of
-        showing a blank or the field's `empty_text` — "Cancelled by" on an
-        order that was never cancelled. Admin catalog (`fieldDisplay`'s
-        `hideWhenEmpty`); the basic catalog shows the row.
+        Fields that are left out while the record has no value for them
+        (`nil`, `""` or an empty list), instead of showing a blank, a dash or
+        the field's `empty_text`: "Cancelled by" on an order that was never
+        cancelled. On a `:detail` card the field's row is left out
+        (`fieldDisplay`'s `hideWhenEmpty`). On a `:table` (admin catalog
+        3.87, the column's `hideEmpty`) a row drawn as a card or a list row
+        leaves out the field and its caption, and a table's cell stays
+        blank. Not the table's `row_layout` title, and not with `display`
+        `:board`, `:calendar`, `:timeline` or `:matrix`. A field with a mark
+        has something to say without a value, and is never left out. Admin
+        catalog only; the basic catalog shows the field.
         """
       ],
       no_record_text: [

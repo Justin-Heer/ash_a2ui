@@ -14,7 +14,7 @@ Requires Elixir 1.20 or later.
 
 ### Added: a query's presets as tabs, each with its count
 
-Admin catalog 3.86 (`presetTabs`, [ADR 0055](docs/adr/0055-presets-are-tabs-with-their-counts.md)).
+Admin catalog 3.89 (`presetTabs`, [ADR 0055](docs/adr/0055-presets-are-tabs-with-their-counts.md)).
 
 - `preset_counts true` on a query counts the records behind each preset, at `/query/presetCounts/<preset>`. Each
   preset is counted under its own filter or read action, not the chosen one, with the search, ranges, the context scope,
@@ -30,6 +30,87 @@ Admin catalog 3.86 (`presetTabs`, [ADR 0055](docs/adr/0055-presets-are-tabs-with
   picker with counts shows them after each preset.
 - Both need presets, and tabs with `preset_picker false` do not compile.
 - A query without them sends what it did.
+### Added: a page's tab names its surface
+- `AshA2ui.LiveRenderer` assigns `:page_title`, which a root layout's `live_title` shows, to the surface's heading in
+  the reader's language, so a browser tab and its history name the page instead of repeating the application's name.
+  A title the host assigned before `mount/4` is kept, and a `:ui` that is no module of the DSL gets none.
+- `AshA2ui.Experience.surface_title/2` gives that heading for a resource or UI module without resolving the view.
+
+### Fixed: Back returns to where the person was on the page
+- LiveView puts back a history entry's scroll position right after the page is swapped in, before an A2UI surface has
+  drawn its rows, so the page was still short and Back, Forward or a reload left the person at the top. The hook of
+  the page's main surface puts the position back once its first render is on screen, trying for up to three seconds
+  while the page grows, and stops as soon as the person scrolls, clicks or types. Following a link restores nothing.
+
+### Added: a pager in the reader's language (admin catalog 3.88.0)
+
+- The admin catalog's `pagination` drew "Previous", "Next", "Page 3", "Rows per page" and its screen-reader name
+  "Results" in English whatever the reader's language. It now takes `strings`, those words translated with the
+  surface's `l10n` (`page` holds `%{page}`), and the encoder sends them on every pager. A renderer that ignores
+  `strings`, or a word left out, draws the English as before.
+
+### Fixed: a table cell wraps between words, and its row's actions take only their room
+
+- A data grid inside a split view's column split words in their letters ("Certificati" / "on"): the column lets a
+  long token break anywhere, and the table read that as leave to narrow a column below its longest word. A cell now
+  wraps between words, and breaks inside a word only when the word alone is wider than the column.
+- The row's actions column is as wide as its buttons on one line, and no wider; "More actions" goes under them when
+  the table is short of room. The data columns share the rest. The buttons, their order and the menu are unchanged.
+
+### Added: a header button shows by its action's `visible_when`
+
+- A `header_action` (and an `act` of `pinned_acts`) whose `action` entity declares `visible_when` is offered only
+  while those conditions hold on the record, and `page_action` refuses it otherwise. The button is gated by
+  `_header_action_<name>` as before, so the payload's shape is unchanged.
+- The surface's verifier refused `visible_when` on an action that no table lists in `row_actions` ("visible_when only
+  applies to row actions"). An action that a button of the page header or of the pinned acts runs now counts.
+- So a composed surface's header button, resolved with `actions_from:`, can be shown on a record's state: its spec
+  names no field of the host's, and the host's `action` entity says when the action applies, once for all places.
+
+### Added: a composed page header takes the host's breadcrumb
+
+- `AshA2ui.Dynamic.resolve/2` takes `crumbs:`, the breadcrumb of the spec's `page_header`: a list of what the DSL's
+  `crumb` takes (`label`, and any of `href`, `page` and `live`). A spec has no key for it, since its addresses are the
+  host's, so a composed page over one record had no breadcrumb and no way back to the host's own page of the record.
+  The crumbs are drawn as a declared surface's are, and are not part of the spec: `to_dsl_source/2` leaves them out.
+  A crumb of another shape raises an `ArgumentError`. Without the option nothing changes.
+
+### Fixed: a timeline's card has its moment above its title
+
+- With a `row_layout`, a `display :timeline` table put each row's moment in the card's header, beside the title and
+  the badge, so on a narrow screen the title was squeezed to a word a line. The moment now heads the card's body,
+  above the header, and the title keeps the card's width. A calendar's card is unchanged.
+
+### Added: a table leaves out a value that is empty (admin catalog 3.87.0)
+
+- `hide_empty` on a `:table` (it was `:detail` only): the fields it names are left out of a row where the record has
+  no value for them (`nil`, `""` or an empty list). A card or a list row draws neither the caption nor a dash or the
+  field's `empty_text`; a table's cell is blank. The dataGrid column carries `hideEmpty: true`. A reason the row
+  gives for an empty value (3.82) is still drawn, and a field with a mark is never left out. Refused on the row
+  layout's title, with `display :board`, `:calendar`, `:timeline` or `:matrix`, and for a field the table does not
+  show. Composed surfaces take it on a table too. Every other payload is unchanged.
+
+### Fixed: a timeline writes its moments as the page's datetime fields are
+
+- On an admin surface, a `display :timeline` table led each row with `_timeline_when`, the calendar's ISO text
+  (`2026-03-02 09:30`), and drew its datetime fields as they are sent, while the page's other datetime fields are
+  written in the reader's language and time zone. The leading caption is now bound to `_timeline_at` and, with the
+  row's date and datetime fields, says `format: "datetime"` in its `ash_a2ui` metadata, as a list with bulk actions
+  does. The stock renderer writes them alike, and keeps the caption a caption. `_timeline_when` is still sent, and the
+  basic catalog's surface is unchanged.
+
+### Fixed: a value that is not known has one question mark
+
+- A field with a `mark` and a `sign {:calc, name}` drew two question marks where its value was not known: the mark's
+  ("Unknown") and the sign's ("Not known"). Where the mark is unknown and the sign is too, the sign is not drawn, since
+  the mark says it already. A yes or a no is still drawn beside an unknown mark, and a sign that is not known is still
+  drawn beside any other mark. The payload is unchanged.
+
+### Added: how wide a heading of a matrix's column gets (admin catalog 3.86.0)
+
+- `--ash-admin-matrix-header-width`: how wide a heading of a column gets before its words wrap. A theme that sets it
+  narrower lets a matrix whose columns have long headings, such as file names, fit its place without scrolling.
+- Without the token a heading gets as wide as `12rem`, as before.
 
 ### Added: the browser probes and the recorded payloads are checked in CI
 

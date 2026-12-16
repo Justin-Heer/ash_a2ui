@@ -186,7 +186,7 @@ import {defineTapeElement} from "./ash_admin_tape.js";
 import {createReceiptButton, defineReceiptElement, receiptAddress} from "./ash_admin_receipt.js";
 
 // 3.62: the mark of a value. 3.64: how far it was tested, and how far its sources disagree.
-import {GAUGE_KINDS, gaugeEntry, markEntry, signEntry, valueMarks} from "./ash_admin_marks.js";
+import {GAUGE_KINDS, gaugeEntry, markEntry, signEntry, signSaidByMark, valueMarks} from "./ash_admin_marks.js";
 import {meterEntry, valueMeter} from "./ash_admin_meter.js";
 // 3.71: what each source says of a value that they disagree about.
 import {claimsEntry, valueClaims} from "./ash_admin_claims.js";
@@ -214,7 +214,7 @@ import {defineWorldPickerElement} from "./ash_admin_world_picker.js";
 // 3.58: the things of a `:graph` (Cytoscape loaded through deps.loadGraph).
 import {defineGraphElement} from "./ash_admin_graph.js";
 import {bulkSelection} from "./ash_admin_bulk_select.js";
-import {gridLayouts} from "./ash_admin_grid_layouts.js";
+import {gridLayouts, leftOut} from "./ash_admin_grid_layouts.js";
 // 3.57: the two sides of a `:diff`.
 import {defineDiffElement} from "./ash_admin_diff.js";
 import {defineMatrixElement} from "./ash_admin_matrix.js";
@@ -605,6 +605,22 @@ export function choiceSends(props, choice) {
   return choice === "then" || editCount(props?.edits) > 0;
 }
 
+/** The English a pager draws when its payload sends no words. */
+const PAGER_WORDS = {previous: "Previous", next: "Next", page: "Page %{page}", results: "Results", rowsPerPage: "Rows per page"};
+
+/** 3.88: a pager's words, each the payload's (`strings`) when it sends one, else English. */
+export function pagerWords(props) {
+  const strings = props?.strings || {};
+  return Object.fromEntries(
+    Object.entries(PAGER_WORDS).map(([key, english]) => [key, typeof strings[key] === "string" && strings[key] !== "" ? strings[key] : english]),
+  );
+}
+
+/** A page's name, "Page 3" in English, from a pager's words. */
+export function pageWords(words, page) {
+  return words.page.replaceAll("%{page}", String(page));
+}
+
 /**
  * The words of a saveBar's dialog for the fields still waiting: title,
  * message, and the buttons (`thenLabel` only while it is offered).
@@ -655,7 +671,7 @@ import {
 const ADMIN_CATALOG_ID = "https://github.com/lukegalea/ash_a2ui/catalogs/admin/v3";
 
 /** The admin catalog contract version (minor versions are additive). */
-export const ADMIN_CATALOG_VERSION = "3.86.0";
+export const ADMIN_CATALOG_VERSION = "3.89.0";
 
 /**
  * The DOM event a reference-link activation raises when the host passed no
@@ -1133,6 +1149,8 @@ export function buildSchemas(basicCatalog = null) {
           emptyText: Str.optional(),
           // 3.82: what the row says of a value that it does not have, where it says something.
           emptyReason: RecordAny.optional(),
+          // 3.87: the row leaves the column out where its value is empty.
+          hideEmpty: Bool.optional(),
         }),
       ),
       // 1.12: "rows" asks for list rows instead of a grid (display :rows).
@@ -1275,6 +1293,9 @@ export function buildSchemas(basicCatalog = null) {
       // pageSize, page 1) when one is picked.
       pageSizeOptions: ArrayOf(Num).optional(),
       pageSizeAction: bareEvent().optional(),
+      // 3.88: the pager's words in the reader's language ({previous, next,
+      // page, results, rowsPerPage}; `page` holds %{page}). English without.
+      strings: RecordAny.optional(),
       weight: Num.optional(),
     }),
 
@@ -4291,6 +4312,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             border-bottom: var(--am-border-width) solid var(--am-border);
             text-align: left;
             vertical-align: top;
+            /* A cell wraps between words. A page's column may break anywhere (a split view's
+             * does), which a table would read as leave to narrow a column below its longest
+             * word and split "Certification" in its letters. Only a word longer than the
+             * column it was given breaks. */
+            overflow-wrap: break-word;
           }
           .grid-table th[scope="row"] {
             font-weight: var(--am-font-weight-medium);
@@ -4330,6 +4356,17 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           }
           .cell-actions {
             text-align: right;
+          }
+          /* The row's actions take the room their buttons need and no more, so the data columns share the rest.
+           * The buttons in the row stay on one line; "More actions" goes under them when the table is short of
+           * room. */
+          .grid-table td.cell-actions {
+            width: 1%;
+          }
+          .row-buttons {
+            display: inline-flex;
+            flex-wrap: nowrap;
+            gap: var(--am-space-2xs);
           }
           /* Table contract: the row's actions cell is the anchor of the
            * "More actions" menu; the cell positions the open menu. */
@@ -5360,7 +5397,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           >
             ${this.renderBulkBox(row, index, columns, {worded: true})}
             <dl class="card-fields">
-              ${columns.map(
+              ${columns.filter((column) => !leftOut(row, column, getByPath)).map(
                 (column) => html`
                   <div class="card-field">
                     <dt>${str(column.label)}</dt>
@@ -5754,7 +5791,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // 3.76: a yes or a no, in the words of the mark where it has words for it.
         const mark = column.mark ? markEntry(at(column.mark)) : null;
         const sign = column.sign ? signEntry(at(column.sign)) : null;
-        const said = renderSigned(sign, value, {said: Boolean(mark?.sign)});
+        const said = renderSigned(sign, value, {said: signSaidByMark(mark, sign)});
         const how = {...form, signed: Boolean(sign), answer: sign?.sign};
         const marked = !mark ? said : column.markPlace === "beside" ? renderMarkBeside(mark, said, how) : renderMark(mark, said, how);
         return renderGauged(
@@ -5787,6 +5824,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
             >`;
           }
         }
+        // 3.87: a value that is left out where it is empty has no dash in a table's cell either.
+        if (leftOut(row, column, getByPath)) return nothing;
         // 3.82: a value that does not apply says so, where one that is missing has a dash.
         const reason = typeof column.emptyReason?.path === "string" ? str(getByPath(row, column.emptyReason.path)) : "";
         const held = getByPath(row, column.path);
@@ -6227,7 +6266,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const overflow = offered.slice(keep);
         const menuOpen = this._amMenuRow === rowIdentity;
         return html`<div class="row-actions">
-          ${inline.map((action) => this.renderRowAction(action, row, index, {place}))}
+          <span class="row-buttons">${inline.map((action) => this.renderRowAction(action, row, index, {place}))}</span>
           ${overflow.length > 0
             ? html`
                 ${renderActionButton({
@@ -6882,7 +6921,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           // 1.10: with page sizes to pick, the size select stays while there
           // are more records than the smallest size shows.
           if (!this.pageSizeOffered(props)) return nothing;
-          return html`<nav class="pager" aria-label=${str(props.label) || "Results"}>
+          return html`<nav class="pager" aria-label=${str(props.label) || pagerWords(props).results}>
             ${props.rangeText
               ? html`<span class="pager-range">${str(props.rangeText)}</span>`
               : nothing}
@@ -6896,7 +6935,8 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
           props.page === null || props.page === undefined || props.page === ""
             ? NaN
             : Number(props.page);
-        const label = str(props.label) || "Results";
+        const words = pagerWords(props);
+        const label = str(props.label) || words.results;
         const totalPages = this.totalPages(props);
 
         if (Number.isFinite(page) && totalPages > 1) {
@@ -6910,7 +6950,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
               : nothing}
             <span class="pager-status">
               ${Number.isFinite(page)
-                ? html`<span class="pager-current" aria-current="page">Page ${page}</span>`
+                ? html`<span class="pager-current" aria-current="page">${pageWords(words, page)}</span>`
                 : nothing}
               ${props.rangeText
                 ? html`<span class="pager-range">${str(props.rangeText)}</span>`
@@ -6943,10 +6983,11 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
       }
 
       renderTurnButton(previous, enabled, direction) {
+        const words = pagerWords(this.controller?.props);
         return renderActionButton({
           label: previous
-            ? html`<span class="pager-chevron" aria-hidden="true"><span class="am-glyph">‹</span></span> Previous`
-            : html`Next <span class="pager-chevron" aria-hidden="true"><span class="am-glyph">›</span></span>`,
+            ? html`<span class="pager-chevron" aria-hidden="true"><span class="am-glyph">‹</span></span> ${words.previous}`
+            : html`${words.next} <span class="pager-chevron" aria-hidden="true"><span class="am-glyph">›</span></span>`,
           tone: "quiet",
           size: "sm",
           disabled: !enabled,
@@ -6967,7 +7008,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
                     : html`<button
                         type="button"
                         class="pager-chip"
-                        aria-label="Page ${entry}"
+                        aria-label=${pageWords(pagerWords(props), entry)}
                         @click=${() => this.turnPage(entry - page)}
                       >
                         ${entry}
@@ -7008,7 +7049,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         const current = Number(props.pageSize);
         const id = `${this.context?.componentModel?.id || "pagination"}-size`;
         return html`<label class="pager-size" for=${id}>
-          <span>Rows per page</span>
+          <span>${pagerWords(props).rowsPerPage}</span>
           <select
             id=${id}
             class="am-select"
@@ -7684,7 +7725,7 @@ function defineAdminElements(deps, {adminApis, inputSchemas = {}}) {
         // 3.76: its sign, which is that of the value that is stored.
         const mark = drawn("mark") ? markEntry(said("mark", {mark: "unknown"})) : null;
         const sign = declared("sign") && !unsaved && props.sign != null ? signEntry(props.sign) : null;
-        const signed = renderSigned(sign, value, {said: Boolean(mark?.sign)});
+        const signed = renderSigned(sign, value, {said: signSaidByMark(mark, sign)});
         const marked = mark ? renderMark(mark, signed, {signed: Boolean(sign), answer: sign?.sign}) : signed;
         return renderGauged(
           GAUGE_KINDS.filter(drawn).map((kind) => [kind, gaugeEntry(kind, said(kind, {value: null}))]),

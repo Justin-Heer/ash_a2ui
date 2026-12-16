@@ -8,11 +8,14 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.86.0",
+        "version": "3.89.0",
         "changelog": {
+          "3.89.0": "Additive: the presetTabs component, the presets of a query drawn as a row of tabs over its grid in place of the preset picker: one tab for each option, the chosen one marked, the arrow keys, Home and End moving between them as for any tabs. A tab that is chosen writes its value to the query state's preset and sends action, the query event at page 1; a query that applies on change sends no action, its Apply button applies the preset. counts binds the count of records under each preset, {preset: count}, drawn after its label; a preset without one has none. With counts and without tabs the preset picker is a filterPicker that binds the same counts. Sent only for a query that asks for tabs, so every other payload is unchanged. A renderer that does not know the component draws nothing in its place, and has no way to choose a preset. The catalogId is unchanged.",
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.75.0": "Additive: effects on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: the button asks first, in the confirmation dialog, which shows what the act will do to the record. The dialog asks for it when it opens, with an act_effects call that carries the context of the press and its name under of, and is answered with {known: true, effects: [text]} or {known: false, why: text}. Only an empty effects list says that there is nothing more. Any other answer, a failure and no answer are drawn as not known, with unknown. A renderer that ignores it runs the act on press, as before. The catalogId is unchanged.",
-          "3.86.0": "Additive: the presetTabs component, the presets of a query drawn as a row of tabs over its grid in place of the preset picker: one tab for each option, the chosen one marked, the arrow keys, Home and End moving between them as for any tabs. A tab that is chosen writes its value to the query state's preset and sends action, the query event at page 1; a query that applies on change sends no action, its Apply button applies the preset. counts binds the count of records under each preset, {preset: count}, drawn after its label; a preset without one has none. With counts and without tabs the preset picker is a filterPicker that binds the same counts. Sent only for a query that asks for tabs, so every other payload is unchanged. A renderer that does not know the component draws nothing in its place, and has no way to choose a preset. The catalogId is unchanged.",
+          "3.88.0": "Additive: strings on pagination, the pager's words in the reader's language: previous, next, page (with %{page} for the number), results (the pager's name for a screen reader when it has no label) and rowsPerPage. A renderer that ignores it draws its English words as before. The catalogId is unchanged.",
+          "3.87.0": "Additive: hideEmpty on a dataGrid column: a row leaves the column out where its value is empty, with no caption and no dash on a card or a list row, and a blank cell in a table. A reason in emptyReason is still drawn. Sent only for a field a table declares in hide_empty, so every other payload is unchanged. A renderer that ignores it draws the empty value as before. The catalogId is unchanged.",
+          "3.86.0": "Additive: a theme token, --ash-admin-matrix-header-width, for how wide a heading of a column of a matrixGrid gets before its words wrap. Without it a heading gets as wide as 12rem, as before. The payload is unchanged. The catalogId is unchanged.",
           "3.85.0": "Additive: the chosenRecord component, in a detail card whose context may have no record. It draws its child, the fields of the card, while there is a record, and one line in their place while there is none. The line says whether nothing is chosen or what is chosen could not be read, and is announced, as is the name of a record that is chosen. Sent only for a card that asks for it, so every other payload is unchanged. A renderer that does not know the component draws nothing in its place. The catalogId is unchanged.",
           "3.84.0": "Additive: bulkSelect on dataGrid: a checkbox on each row, in every layout, bound to a key of the row, for the bulk actions whose buttons stand over the grid. A renderer that ignores it draws the rows without one, and those buttons answer that no record is selected. Absent, as before. The catalogId is unchanged.",
           "3.83.0": "Additive: hideCorner on matrixGrid: the heading over the headings of the rows is not drawn, and is still their name for assistive technology. Absent, it is drawn as before. The catalogId is unchanged.",
@@ -921,6 +924,10 @@
                 "additionalProperties": false,
                 "description": "Optional (3.82): row-relative binding ({path: \"_empty_<field>\"}) to what the row says of a value that it does not have (\"Does not apply\"). Where the value is empty and the text is not, it is drawn muted in place of the value, in every layout. Absent or empty, the value is missing."
               },
+              "hideEmpty": {
+                "type": "boolean",
+                "description": "Optional (3.87): the row leaves the column out where its value is empty and no emptyReason says why: a card or a list row has no caption and no value for it, and a table's cell is blank. Sent only as true, for a field the table declares in hide_empty and that has no mark."
+              },
               "placement": {
                 "type": "string",
                 "enum": [
@@ -1416,6 +1423,18 @@
         "pageSizeAction": {
           "$ref": "#/$defs/actionEvent",
           "description": "Optional (1.10): the `query` action envelope (page 1) the renderer dispatches with the picked size as the query state's pageSize."
+        },
+        "strings": {
+          "type": "object",
+          "description": "Optional (3.88): the pager's words in the reader's language. previous, next, results and rowsPerPage are text; page holds %{page}, which the renderer replaces with the page's number. A word left out is drawn in English.",
+          "properties": {
+            "previous": {"type": "string"},
+            "next": {"type": "string"},
+            "page": {"type": "string"},
+            "results": {"type": "string"},
+            "rowsPerPage": {"type": "string"}
+          },
+          "additionalProperties": false
         }
       },
       "required": [

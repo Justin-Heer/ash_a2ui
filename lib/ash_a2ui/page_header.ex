@@ -48,7 +48,7 @@ defmodule AshA2ui.PageHeader do
         [item.field, item.tone, item.icon_field, item.help_field]
       end)
 
-    actions = Enum.flat_map(header.actions, &[&1.href, &1.visible])
+    actions = Enum.flat_map(header.actions, &action_fields/1)
 
     Enum.uniq(Enum.reject([header.title | items ++ actions], &is_nil/1))
   end
@@ -59,9 +59,17 @@ defmodule AshA2ui.PageHeader do
 
   def stored_fields(%__MODULE__{} = header) do
     items = Enum.flat_map(header.tags ++ header.meta, &[&1.tone, &1.icon_field])
-    actions = Enum.flat_map(header.actions, &[&1.href, &1.visible])
+    actions = Enum.flat_map(header.actions, &action_fields/1)
     Enum.uniq(Enum.reject(items ++ actions, &is_nil/1))
   end
+
+  @doc """
+  What a button reads of its record: its address, its `visible` field and the fields of
+  the `visible_when` conditions that its action shows under.
+  """
+  @spec action_fields(Action.t()) :: [atom]
+  def action_fields(action),
+    do: Enum.reject([action.href, action.visible | Keyword.keys(action.visible_when)], &is_nil/1)
 
   @doc """
   The header's computed data for `record`: `_header_action_<name>`, for
@@ -79,13 +87,15 @@ defmodule AshA2ui.PageHeader do
 
   @doc """
   Whether a header action that runs an Ash action is offered on `record`:
-  its `visible` field (when declared) is `true`, and `Ash.can?/3` says the
-  actor may run it on that record (`maybe_is: false`: a check that cannot
-  decide is a no).
+  its `visible` field (when declared) is `true`, the `visible_when`
+  conditions of its `action` entity hold on the record, and `Ash.can?/3`
+  says the actor may run it on that record (`maybe_is: false`: a check that
+  cannot decide is a no).
   """
   @spec offered?(Action.t(), struct(), keyword) :: boolean
   def offered?(%Action{run: run} = action, %resource{} = record, opts) do
     visible?(action, record) and
+      AshA2ui.Conditions.visible?(resource, action.visible_when, record) and
       Ash.can?(
         {record, run},
         opts[:actor],

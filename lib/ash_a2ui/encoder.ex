@@ -2175,6 +2175,7 @@ defmodule AshA2ui.Encoder do
       |> put_column_field_action(view, table, field)
       |> put_receipt_action(view, receipts, field, "path", "")
       |> put_mark(marks, field, "path", "")
+      |> put_hide_empty(table, marks, field)
       |> put_gauge_place(layout, field)
       |> put_mark_place(layout, field)
       |> put_masked_binding(view, table.resource, field, %{"path" => "_masked/#{field}"})
@@ -2859,10 +2860,23 @@ defmodule AshA2ui.Encoder do
         "nextVisible" => %{"@path" => "#{query_path}/nextVisible"},
         "rangeText" => %{"@path" => "#{query_path}/_range_text"},
         "previousAction" => admin_page_action(table, -1, view),
-        "nextAction" => admin_page_action(table, 1, view)
+        "nextAction" => admin_page_action(table, 1, view),
+        "strings" => pager_strings(view)
       }
       |> put_page_size_options(table, view)
     ]
+  end
+
+  # Catalog 3.88: the pager's words in the reader's language. The renderer
+  # fills in `%{page}`.
+  defp pager_strings(view) do
+    %{
+      "previous" => t(view, msg("Previous")),
+      "next" => t(view, msg("Next")),
+      "page" => t(view, msg("Page %{page}"), page: "%{page}"),
+      "results" => t(view, msg("Results")),
+      "rowsPerPage" => t(view, msg("Rows per page"))
+    }
   end
 
   # `page_size_options`: the sizes the reader may pick and the envelope the
@@ -3149,6 +3163,14 @@ defmodule AshA2ui.Encoder do
        },
        %{"id" => "#{base}_fields", "component" => "Column", "children" => field_ids}
      ]}
+  end
+
+  # Catalog 3.87: a table's field that is left out of a row while it has no value. A marked
+  # field has something to say without one, its mark, so it is never left out.
+  defp put_hide_empty(column, table, marks, field) do
+    if field in table.component.hide_empty and channels(marks, field) == [],
+      do: Map.put(column, "hideEmpty", true),
+      else: column
   end
 
   # A marked field with no value still has something to say: its mark.
@@ -4431,9 +4453,10 @@ defmodule AshA2ui.Encoder do
   end
 
   # Prepends the row's `_calendar_when` (calendars) or `_timeline_when`
-  # (timelines) Text to the row (the card header under a row_layout, the
-  # content Row otherwise).
-  defp with_calendar_when(components, table, sfx) do
+  # (timelines) Text to the row: the content Row without a row_layout; under
+  # one, a calendar's card header, and a timeline's card body, above the
+  # header, so that its title keeps the width of the card.
+  defp with_calendar_when(components, view, table, sfx) do
     when_path =
       cond do
         AshA2ui.Calendar.calendar?(table) -> "_calendar_when"
@@ -4445,16 +4468,23 @@ defmodule AshA2ui.Encoder do
       when_id = "record_row#{sfx}_when"
 
       host_id =
-        if table.component.row_layout,
-          do: "record_row#{sfx}_header",
-          else: "record_row#{sfx}_content"
+        cond do
+          is_nil(table.component.row_layout) -> "record_row#{sfx}_content"
+          when_path == "_timeline_when" -> "record_row#{sfx}_body"
+          true -> "record_row#{sfx}_header"
+        end
 
-      text = %{
-        "id" => when_id,
-        "component" => "Text",
-        "text" => %{"@path" => when_path},
-        "variant" => "caption"
-      }
+      text =
+        timeline_moment(
+          %{
+            "id" => when_id,
+            "component" => "Text",
+            "text" => %{"@path" => when_path},
+            "variant" => "caption"
+          },
+          view,
+          table
+        )
 
       Enum.map(components, fn
         %{"id" => ^host_id, "children" => children} = host ->
@@ -5403,7 +5433,7 @@ defmodule AshA2ui.Encoder do
     row_components =
       row_components
       |> AshA2ui.Bulk.with_row_checkbox(table, sfx, view.l10n)
-      |> with_calendar_when(table, sfx)
+      |> with_calendar_when(view, table, sfx)
 
     row_components ++
       List.flatten(action_components) ++ context_select_components ++ control_components
@@ -5901,12 +5931,26 @@ defmodule AshA2ui.Encoder do
 
   defp cell_text(field), do: %{"@path" => to_string(field.name)}
 
-  # A moment or a day in a list with bulk actions on an admin surface is written as the
-  # dataGrid writes it. The basic Text has no word for that, so it is said where the
-  # specification lets a vendor add to a component, as a button's tone is: a renderer
-  # that does not read it draws the value as it is sent.
+  # A timeline's moment on an admin surface is written as the page's datetime fields are: the
+  # ISO value, with the format a renderer writes in the reader's language and time zone
+  # (`put_cell_format/4`). Elsewhere it is the calendar's text, which reads as it is sent.
+  defp timeline_moment(text, view, table) do
+    if Experience.admin?(view) and AshA2ui.Timeline.timeline?(table) do
+      text
+      |> Map.put("text", %{"@path" => "_timeline_at"})
+      |> Map.put("@metadata", %{"extensions" => %{"ash_a2ui" => %{"format" => "datetime"}}})
+    else
+      text
+    end
+  end
+
+  # A moment or a day in a list with bulk actions, or on a timeline, on an admin surface is
+  # written as the dataGrid writes it. The basic Text has no word for that, so it is said
+  # where the specification lets a vendor add to a component, as a button's tone is: a
+  # renderer that does not read it draws the value as it is sent.
   defp put_cell_format(text, view, table, field) do
-    if Experience.admin?(view) and AshA2ui.Bulk.enabled?(table) and
+    if Experience.admin?(view) and
+         (AshA2ui.Bulk.enabled?(table) or AshA2ui.Timeline.timeline?(table)) and
          view.fields[field].format != :date and
          display_format(view, table.resource, field) == "datetime" do
       Map.put(text, "@metadata", %{"extensions" => %{"ash_a2ui" => %{"format" => "datetime"}}})
