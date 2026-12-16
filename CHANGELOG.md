@@ -12,6 +12,15 @@ Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF
 
 Requires Elixir 1.20 or later.
 
+### Added: a table leaves out a value that is empty (admin catalog 3.87.0)
+
+- `hide_empty` on a `:table` (it was `:detail` only): the fields it names are left out of a row where the record has
+  no value for them (`nil`, `""` or an empty list). A card or a list row draws neither the caption nor a dash or the
+  field's `empty_text`; a table's cell is blank. The dataGrid column carries `hideEmpty: true`. A reason the row
+  gives for an empty value (3.82) is still drawn, and a field with a mark is never left out. Refused on the row
+  layout's title, with `display :board`, `:calendar`, `:timeline` or `:matrix`, and for a field the table does not
+  show. Composed surfaces take it on a table too. Every other payload is unchanged.
+
 ### Fixed: a timeline writes its moments as the page's datetime fields are
 
 - On an admin surface, a `display :timeline` table led each row with `_timeline_when`, the calendar's ISO text
