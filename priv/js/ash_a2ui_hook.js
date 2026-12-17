@@ -242,6 +242,16 @@ import {
   LATEST_PATH,
   PREVIEW_PATH,
   FEEDBACK_PATH,
+  actionScope,
+  keepCallState,
+  outcomePath,
+  pendingEntry,
+  pendingPath,
+  SEARCH_ACTIONS,
+  searchKey,
+  settledOutcome,
+  staleSearchCalls,
+  withoutStaleWrites,
   FEEDBACK_TEXT_PATH,
   PROTOCOL_VERSION,
   ashActionCall,
@@ -516,6 +526,7 @@ function containsAcrossRoots(ancestor, node) {
 
 // The place of a row in a list of records, and what is under it.
 const ROW_PATH = /^(\/records(?:\/[^/]+)?)\/(\d+)(\/.*)?$/;
+const RECORDS_ROW = /^\/records(\/[^/]+)?\/\d+$/;
 
 const wholeModel = ({path}) => path === "/" || path === "" || path === undefined;
 
@@ -653,7 +664,18 @@ export function addressedSurfaceId(message) {
   return undefined;
 }
 
-// The functionCallId an agentFunctionResponse answers, else undefined.
+// The surface id a batch names, from its first message that carries one.
+function surfaceIdOfBatch(batch) {
+  for (const message of batch || []) {
+    const id =
+      message?.createSurface?.surfaceId ??
+      message?.updateDataModel?.surfaceId ??
+      message?.agentFunctionResponse?.surfaceId;
+    if (id !== undefined) return id;
+  }
+  return null;
+}
+
 function respondedCallId(message) {
   const response = message && message.agentFunctionResponse;
   return response && response.functionCallId !== undefined ? response.functionCallId : undefined;
@@ -822,6 +844,14 @@ export const AshA2ui = {
     // The calls behind `data-a2ui-pending`: sent and not yet settled, whether
     // answered or failed (pendingCalls keeps a timed-out call for routing).
     this.inFlight = new Set();
+    // Every ashAction call in flight, by functionCallId:
+    // {scope, args, surfaceId, quiet}. The scope's pending entry and outcome
+    // are client-only paths the hook writes (catalog 3.86).
+    this.calls = new Map();
+    // The searches whose answers can arrive out of order: each key's newest
+    // call, so a late answer to an older one can have its writes dropped
+    // (catalog 3.86).
+    this.searchSeq = new Map();
     // The `prompt` calls not yet answered, by functionCallId: the values
     // their dialog showed when each went out (see "Prompt pre-fill").
     this.pendingPrompts = new Map();
@@ -955,21 +985,46 @@ export const AshA2ui = {
       const dataModel = this.surfaceDataModel(id);
       return dataModel ? copyJson(dataModel.get(path)) : null;
     };
+    // A search the person has superseded never writes its rows back: its
+    // answer keeps its response (the call settles) and drops its writes.
+    const stale = staleSearchCalls(messages, this.searchSeq, this.calls);
     const batch = this.keepCells(
-      keepPromptEdits(
-        keepDocumentDrafts(
-          keepUnsavedEdits(
-            replaceExistingSurfaces(messages, (id) => this.surfaceExists(id)),
-            kept(EDITS_PATH),
-            kept(PREVIEW_PATH),
+      withoutStaleWrites(
+        keepPromptEdits(
+          keepDocumentDrafts(
+            keepUnsavedEdits(
+              replaceExistingSurfaces(messages, (id) => this.surfaceExists(id)),
+              kept(EDITS_PATH),
+              kept(PREVIEW_PATH),
+            ),
+            kept(DOCUMENT_DRAFTS_PATH),
           ),
-          kept(DOCUMENT_DRAFTS_PATH),
+          this.promptEdits(),
         ),
-        this.promptEdits(),
+        stale,
       ),
     );
+    // Catalog 3.86: a createSurface for a surface the processor already
+    // held is the only remount there is — replaceExistingSurfaces marked it
+    // by dropping a deleteSurface in front.
+    const hadDelete = batch.some((message) => message && message.deleteSurface);
+    this.recordMetrics("push", {
+      surfaceId: surfaceIdOfBatch(batch),
+      bytes: JSON.stringify(batch).length,
+    });
+
+    if (hadDelete) {
+      for (const message of batch) {
+        if (message && message.createSurface) {
+          this.recordMetrics("remount", {surfaceId: message.createSurface.surfaceId});
+          break;
+        }
+      }
+    }
+
     const focused = this.focusedRow();
     const errors = this.apply(batch);
+    this.settleScopedCalls(batch);
     this.followForms(batch);
     if (focused) this.followRow(focused);
     this.showErrors(batch, errors);
@@ -1059,8 +1114,35 @@ export const AshA2ui = {
       );
     }
 
+    const startedAt = Date.now();
     this.pendingCalls.add(functionCallId);
     this.markPending(functionCallId, true);
+    const scope = actionScope(args && args.name, (args && args.context) || {});
+    this.calls.set(functionCallId, {scope, args, surfaceId, quiet});
+    if (args && SEARCH_ACTIONS.includes(args.name)) {
+      this.searchSeq.set(searchKey(args), functionCallId);
+    }
+    if (!quiet && this.processor && this.surfaceExists(surfaceId)) {
+      const surface = this.processor.getSurface(surfaceId);
+      const existing = surface.dataModel.get(pendingPath(scope));
+      // A new call of the scope is a new attempt: what the last one ended with is no longer said.
+      const stale = surface.dataModel.get(outcomePath(scope));
+      this.apply([
+        ...(stale === undefined || stale === null
+          ? []
+          : [{version: PROTOCOL_VERSION, updateDataModel: {surfaceId, path: outcomePath(scope), value: null}}]),
+        {
+          version: PROTOCOL_VERSION,
+          updateDataModel: {
+            surfaceId,
+            path: pendingPath(scope),
+            // A merge: an overlay the catalog wrote before dispatching
+            // (an optimistic row move, catalog 3.86) survives.
+            value: {...(existing || {}), ...pendingEntry(functionCallId, args, args && args.context)},
+          },
+        },
+      ]);
+    }
     if (args && args.name === "prompt") this.watchPrompt(surfaceId, args.context, functionCallId);
 
     let response;
@@ -1083,8 +1165,31 @@ export const AshA2ui = {
       }
     }
 
+    // A row that opens its own page (catalog 3.89): the dispatch was the
+    // server's validation of the link; on acceptance the transport
+    // navigates, as it would for the linked cell's anchor (ADR 0059).
+    if (!response.error && args && args.name === "open_surface" && args.context) {
+      this.openSurface({
+        surface: args.context.surface,
+        recordId: args.context.recordId,
+        query: args.context.query,
+      });
+    }
+
     if (fetches) this.trackFetch(surfaceId, functionCallId, false);
     this.markPending(functionCallId, false);
+    this.recordMetrics("action", {
+      surfaceId,
+      name: args && args.name,
+      durationMs: Date.now() - startedAt,
+      outcome: response.error ? "error" : "ok",
+    });
+
+    // A call that ends without a response (TIMEOUT with no answer,
+    // CANCELLED, a transport failure) has no batch to clear its pending
+    // entry: clear it here. A call the agent answered stays, until its
+    // batch's agentFunctionResponse settles it in processMessages.
+    if (response.error) this.closeScopedCall(functionCallId, surfaceId);
 
     if (this.el && typeof this.el.dispatchEvent === "function") {
       this.el.dispatchEvent(
@@ -1096,6 +1201,95 @@ export const AshA2ui = {
     }
 
     return response.value;
+  },
+
+  /**
+   * Settles every call whose `agentFunctionResponse` is in `batch`: drops
+   * its pending entry and, when the batch's feedback says the call failed,
+   * writes the error under the call's outcome path (catalog 3.86).
+   */
+  settleScopedCalls(batch) {
+    if (!this.processor) return;
+    for (const message of batch || []) {
+      const callId = respondedCallId(message);
+      if (callId === undefined) continue;
+      const record = this.calls.get(callId);
+      if (!record) continue;
+      this.calls.delete(callId);
+      if (record.quiet) continue;
+
+      const outcome = settledOutcome(
+        batch,
+        callId,
+        record.args && record.args.context && record.args.context.recordId,
+      );
+      const writes = [
+        {
+          version: PROTOCOL_VERSION,
+          updateDataModel: {
+            surfaceId: record.surfaceId,
+            path: pendingPath(record.scope),
+            value: null,
+          },
+        },
+      ];
+      if (outcome && this.surfaceExists(record.surfaceId)) {
+        writes.push({
+          version: PROTOCOL_VERSION,
+          updateDataModel: {
+            surfaceId: record.surfaceId,
+            path: outcomePath(record.scope),
+            value: outcome,
+          },
+        });
+      }
+      this.apply(writes);
+    }
+  },
+
+  /**
+   * Instrumentation (catalog 3.86): a ring of the last 200 records and a
+   * bubbling `ash-a2ui:metrics` event per record, exposed as
+   * `el._ashA2uiMetrics` — `push` bytes per applied batch, `action`
+   * duration and outcome per settled call, and `remount` whenever a
+   * createSurface is applied for a surface the processor already held.
+   */
+  recordMetrics(kind, fields) {
+    if (!this.metrics) this.metrics = [];
+    if (kind === "push") this._lastPush = fields.surfaceId;
+    if (kind === "remount") this._lastRemount = fields.surfaceId;
+    const record = {kind, at: Date.now(), ...fields};
+    this.metrics.push(record);
+    if (this.metrics.length > 200) this.metrics.shift();
+
+    if (this.el) {
+      if (typeof this.el.dispatchEvent === "function") {
+        this.el.dispatchEvent(new CustomEvent("ash-a2ui:metrics", {bubbles: true, detail: record}));
+      }
+
+      try {
+        this.el._ashA2uiMetrics = this.metrics;
+      } catch {
+        // A container that accepts no expando carries the ring anyway.
+      }
+    }
+  },
+
+  /** Clears one call's pending entry when it ends without a response. */
+  closeScopedCall(functionCallId, surfaceId) {
+    const record = this.calls.get(functionCallId);
+    if (!record || record.quiet) {
+      this.calls.delete(functionCallId);
+      return;
+    }
+    this.calls.delete(functionCallId);
+    if (!this.processor || !this.surfaceExists(surfaceId)) return;
+    this.apply([
+      {
+        version: PROTOCOL_VERSION,
+        updateDataModel: {surfaceId, path: pendingPath(record.scope), value: null},
+      },
+    ]);
   },
 
   /**
@@ -1367,7 +1561,7 @@ export const AshA2ui = {
    */
   keepCells(batch) {
     const answer = batch.some((message) => respondedCallId(message) !== undefined);
-    return batch.map((message) => {
+    return this.keepCallState(this.rowsAsLists(batch)).map((message) => {
       const created = message && message.createSurface;
       if (created) {
         // Only a list with cells to type into has anything to keep.
@@ -1386,6 +1580,7 @@ export const AshA2ui = {
       if (lists.length === 0) return message;
 
       const dataModel = this.surfaceDataModel(update.surfaceId);
+
       const rows = lists.map(([path, value]) => {
         const kept = answer || whole || !dataModel ? value : keepCellEdits(value, sent.get(path), dataModel.get(path));
         sent.set(path, copyJson(value));
@@ -1397,6 +1592,44 @@ export const AshA2ui = {
         : {...update.value, ...Object.fromEntries(rows.map(([path, each]) => [path.split("/")[2], each]))};
       return {...message, updateDataModel: {...update, value}};
     });
+  },
+
+  /**
+   * A refresh's per-row write (`/records/<i>`) as the write the catalogs read:
+   * the catalogs bind a list as a whole (`/records`), and a write to one of
+   * its rows does not reach that binding. The server keeps its payload small;
+   * here the row is put into the list that is there, and the whole list is
+   * written, in the order the batch gives them. Where there is no surface yet
+   * to take the row, it stays as it is.
+   */
+  rowsAsLists(batch) {
+    const lists = new Map();
+    return batch.map((message) => {
+      const update = message && message.updateDataModel;
+      if (!update || wholeModel(update) || !RECORDS_ROW.test(update.path)) return message;
+      const base = update.path.replace(/\/\d+$/, "");
+      const key = `${update.surfaceId}${base}`;
+      if (!lists.has(key)) {
+        const dataModel = this.surfaceDataModel(update.surfaceId);
+        const current = dataModel ? dataModel.get(base) : undefined;
+        if (!Array.isArray(current)) return message;
+        lists.set(key, current.slice());
+      }
+      const list = lists.get(key);
+      list[Math.min(Number(update.path.match(/(\d+)$/)[1]), list.length)] = copyJson(update.value);
+      return {...message, updateDataModel: {...update, path: base, value: list.slice()}};
+    });
+  },
+
+  /**
+   * A write of the whole model (a refresh that rewrites `/`: a PubSub push, a
+   * change of the address) is not an answer, and must not end the calls that
+   * are out. Their pending entries and the errors they settled with live only
+   * here (catalog 3.86): the server cannot send them, so the write carries
+   * what is there.
+   */
+  keepCallState(batch) {
+    return keepCallState(batch, (surfaceId) => this.surfaceDataModel(surfaceId));
   },
 
   /** The control of a list's row that has the focus, and the record it is on, or null. */

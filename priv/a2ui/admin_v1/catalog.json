@@ -8,8 +8,9 @@
   "metadata": {
     "extensions": {
       "ash_a2ui": {
-        "version": "3.88.0",
+        "version": "3.89.0",
         "changelog": {
+          "3.89.0": "Additive: the client-only /ui/pending and /ui/outcomes paths (a call's pending entry and its settled error — the server learns nothing of them); splitView columns carry preset (retained_inspector) with its context; a rowActions entry may carry optimistic (remove, or set with field and from). A renderer that ignores them draws rows positionally, draws no slot states and no optimistic overlays, as before. The catalogId is unchanged.",
           "3.65.0": "Additive: the matrixGrid component, a matrix whose cells have something beside their text: a mark, an assurance, a disagreement or a receipt. matrix binds the whole grid at /_matrix_<table>. Without those a matrix is drawn with basic components, as before, and its payload is unchanged. The catalogId is unchanged.",
           "3.75.0": "Additive: effects on a button of entityPage's header and of pinnedActs and on a rowActions entry of a dataGrid: the button asks first, in the confirmation dialog, which shows what the act will do to the record. The dialog asks for it when it opens, with an act_effects call that carries the context of the press and its name under of, and is answered with {known: true, effects: [text]} or {known: false, why: text}. Only an empty effects list says that there is nothing more. Any other answer, a failure and no answer are drawn as not known, with unknown. A renderer that ignores it runs the act on press, as before. The catalogId is unchanged.",
           "3.88.0": "Additive: strings on pagination, the pager's words in the reader's language: previous, next, page (with %{page} for the number), results (the pager's name for a screen reader when it has no label) and rowsPerPage. A renderer that ignores it draws its English words as before. The catalogId is unchanged.",
@@ -1088,6 +1089,26 @@
                 "type": "string",
                 "pattern": "^[a-z]$",
                 "description": "Optional (3.78): the letter that presses this button while it is shown and can be pressed. On the row that the focus is in."
+              },
+              "optimistic": {
+                "type": "object",
+                "description": "Optional (3.86): what the browser shows the moment the entry dispatches, before the server answers — the overlay the answer replaces. kind remove takes the row out of its list; kind set moves a copy of the row, carrying field = the value typed into the prompt field from, into the lane whose section value is that value. A failure restores the row and shows why beside it.",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["remove", "set"]
+                  },
+                  "field": {
+                    "type": "string",
+                    "description": "kind set: the field the moved row's copy carries."
+                  },
+                  "from": {
+                    "type": "string",
+                    "description": "kind set: the prompt field the value was typed into."
+                  }
+                },
+                "required": ["kind"],
+                "additionalProperties": false
               },
               "effects": {
                 "type": "object",
@@ -3143,18 +3164,18 @@
       "allowedParents": [
         "entityPage"
       ],
-      "description": "A work surface layout (3.13): the surface's sections side by side in two or three columns, and from 3.50 in one or two rows of them. Columns carry {id, name, label, weight, min, expanded, collapse, childIds} and, when the layout has two rows, row; each column draws exactly the children its childIds name, in the order children holds them (the ids the encoder built for the placed components and picker contexts — no suffix matching). By container width: one column below the medium token (48rem), two from it to the wide token (64rem) — the active one and the expanded one — and all columns at and above the wide token, each row a grid of its own columns, the tracks minmax(min, weight fr), the expanded column's track keeping its weight (columns are never equal; exactly one column is expanded). Below the wide token the element draws a tab strip (one tab per column, roving focus, data-a2ui-tab names it); data-active names the shown column and defaults to the expanded one; nothing is persisted. activateOn binds a context value: when it turns from empty to a value below the wide token, the active column becomes the expanded one and focus moves into that panel. Layout state never reaches the address: selection does, as ctx[<context>].",
+      "description": "A work surface layout (3.13): the surface's sections side by side in two or three columns, and from 3.50 in one or two rows of them. Columns carry {id, name, label, weight, min, expanded, collapse, childIds}, an optional preset with its context (3.86), and, when the layout has two rows, row; each column draws exactly the children its childIds name, in the order children holds them (the ids the encoder built for the placed components and picker contexts — no suffix matching). By container width: one column below the medium token (48rem), two from it to the wide token (64rem) — the active one and the expanded one — and all columns at and above the wide token, each row a grid of its own columns, the tracks minmax(min, weight fr), the expanded column's track keeping its weight (columns are never equal; exactly one column is expanded). Below the wide token the element draws a tab strip (one tab per column, roving focus, data-a2ui-tab names it); data-active names the shown column and defaults to the expanded one; nothing is persisted. activateOn binds a context value: when it turns from empty to a value below the wide token, the active column becomes the expanded one and focus moves into that panel. Layout state never reaches the address: selection does, as ctx[<context>].",
       "properties": {
         "component": {
           "const": "splitView",
           "description": "The component discriminator."
         },
         "columns": {
-          "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds}, an optional row (3.50): 1, the default, or 2, and an optional purpose (3.72): act, evidence or watch, what the column is for. Exactly one expanded; columns are never equal.",
+          "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds}, an optional row (3.50): 1, the default, or 2, an optional purpose (3.72): act, evidence or watch, what the column is for, and an optional preset with its context (3.86): a retained_inspector column keeps its children mounted and its box reserved while the record it will show is read, drawing a loading slot, and names the one context whose selection it shows. Exactly one expanded; columns are never equal.",
           "oneOf": [
             {
               "type": "array",
-              "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds}, an optional row (3.50): 1, the default, or 2, and an optional purpose (3.72): act, evidence or watch, what the column is for. Exactly one expanded; columns are never equal."
+              "description": "The layout's columns in declared order, each {id, name, label, weight, min, expanded, collapse, childIds}, an optional row (3.50): 1, the default, or 2, an optional purpose (3.72): act, evidence or watch, what the column is for, and an optional preset with its context (3.86): a retained_inspector column keeps its children mounted and its box reserved while the record it will show is read, drawing a loading slot, and names the one context whose selection it shows. Exactly one expanded; columns are never equal."
             },
             {
               "$ref": "common_types.json#/$defs/DataBinding"

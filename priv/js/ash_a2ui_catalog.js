@@ -279,7 +279,7 @@ export function dispatchActionSpec(
 function defineChoicePickerElement({A2uiLitElement, A2uiController, ChoicePickerApi, lit}) {
   if (customElements.get(CHOICEPICKER_TAG)) return;
 
-  const {html, css, nothing} = lit;
+  const {html, css, nothing, repeat} = lit;
 
   class AshA2uiChoicePickerElement extends A2uiLitElement {
     /**
@@ -2161,6 +2161,13 @@ function detectPicker(surface, id) {
   };
 }
 
+// `lit/repeat.js` keyed options when the host's Lit ships it; hosts that
+// have not added `repeat` to their `lit` object keep the positional `.map`.
+function keyed(repeat, rows, keyFn, templateFn) {
+  if (typeof repeat !== "function") return rows.map(templateFn);
+  return repeat(rows, keyFn, templateFn);
+}
+
 // A child reference's component id: static children are plain id strings,
 // template children `{id, basePath}` objects.
 function childRefId(child) {
@@ -2215,7 +2222,7 @@ function onSwimlaneBand(element) {
 function defineColumnElement({A2uiLitElement, A2uiController, ColumnApi, lit}) {
   if (customElements.get(COLUMN_TAG)) return;
 
-  const {html, css, nothing} = lit;
+  const {html, css, nothing, repeat} = lit;
 
   const JUSTIFY_MAP = {
     start: "flex-start",
@@ -2786,8 +2793,8 @@ function defineColumnElement({A2uiLitElement, A2uiController, ColumnApi, lit}) {
 
       return html`
         <ul id=${listboxId} role="listbox" class="combobox-popup" @mousedown=${keepFocus}>
-          ${state.options.map(
-            (option, index) => html`
+          ${/* Keyed by value: options keep their elements across searches. */
+            keyed(repeat, state.options, (option) => String(option.value), (option, index) => html`
               <li
                 id="${listboxId}_opt_${index}"
                 class="combobox-option ${index === this.activeIndex ? "active" : ""}"
@@ -2801,8 +2808,7 @@ function defineColumnElement({A2uiLitElement, A2uiController, ColumnApi, lit}) {
               >
                 ${String(option?.label ?? "")}
               </li>
-            `,
-          )}
+            `)}
         </ul>
       `;
     }

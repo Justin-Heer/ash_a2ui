@@ -939,7 +939,17 @@ defmodule AshA2ui do
         decides, `:evidence`, what they decide it by, or `:watch`, what they
         keep an eye on. It sets the emphasis, through tokens whose defaults
         draw the column as one without a purpose. See "The shape of a page" in
-        `AshA2ui.Layout`.
+          `AshA2ui.Layout`.
+        """
+      ],
+      preset: [
+        type: {:one_of, AshA2ui.Layout.presets()},
+        doc: """
+        What the column keeps (admin catalog 3.86): `:retained_inspector` —
+        the column keeps its children mounted and its box reserved while the
+        record it will show is read, drawing a `loading` slot instead of a
+        blank, so opening a record from the list never remounts the pane.
+        It names exactly one `context` and cannot `collapse`.
         """
       ]
     ]
@@ -5350,6 +5360,17 @@ defmodule AshA2ui do
         sectioned tables do not take `select_context`.
         """
       ],
+      row_opens: [
+        type: :atom,
+        doc: """
+        The row click and its primary button follow the row's link for this
+        field (the record's own page) instead of selecting a context or
+        opening View (admin catalog 3.89): the click dispatches the
+        `open_surface` envelope the linked cell already builds, and the
+        transport navigates — no read, no selection. The field must declare a
+        `link`; not with `select_context`.
+        """
+      ],
       hide_when_empty: [
         type: :boolean,
         default: false,
@@ -5591,6 +5612,27 @@ defmodule AshA2ui do
         required: true,
         doc:
           "The Ash action this metadata applies to (a row action, or the form's create/update action; `:fork_world` is the button that makes a new world, see `AshA2ui.World`)."
+      ],
+      optimistic: [
+        type: {:custom, AshA2ui.Action, :cast_optimistic, []},
+        doc: """
+        What the browser shows the moment a row action dispatches (catalog
+        3.86), before the server answers: `:remove` takes the row out of its
+        list; `{:set, field, from: prompt_field}` moves it to the lane whose
+        section value is the typed prompt field's value (a board move), the
+        row carrying `field = value`. Optimism is an overlay keyed by the
+        call: the answer replaces it, and a failure restores the row and
+        shows why beside it (`on_failure`). Row actions only; `confirm
+        :destructive`, `tone :danger`, `prompt_fields` and `via` actions are
+        never optimistic.
+        """
+      ],
+      on_failure: [
+        type: {:in, [:restore]},
+        doc: """
+        Required with `optimistic`: `:restore` drops the overlay when the
+        call fails — the row returns — and the error is shown next to the row.
+        """
       ],
       label: [
         type: :string,
@@ -5881,6 +5923,7 @@ defmodule AshA2ui do
     AshA2ui.Verifiers.VerifyFields,
     AshA2ui.Verifiers.VerifyArguments,
     AshA2ui.Verifiers.VerifyActions,
+    AshA2ui.Verifiers.VerifyActionFeedback,
     AshA2ui.Verifiers.VerifyQueries,
     AshA2ui.Verifiers.VerifySections,
     AshA2ui.Verifiers.VerifyCalendar,
