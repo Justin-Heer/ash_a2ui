@@ -1,4 +1,4 @@
-# 0055. An act asks for what it needs before it is run
+# 0062. An act asks for what it needs before it is run
 
 - Status: proposed
 - Date: 2026-12-14
@@ -31,6 +31,10 @@ the list to do what the page in front of them is about.
 6. **The prompt's inputs are those of the surface's resource.** Only an act on a context of that resource asks. One on
    a context of another resource runs with no input, as before, where a row or bulk action asks for the fields; where
    none does, the fields are asked for by no button and the surface does not compile, as it did not before.
+7. **What the act sends of its record as it was shown (`inputs`) is read when its button is pressed**, as for an act
+   that asks for nothing, and not when the prompt is confirmed. The prompt's call carries them, so the act is checked
+   with them when the prompt opens, and the dialog keeps them for its Confirm. They are the act's own arguments: no
+   value of the prompt replaces one, whether or not the client sent it.
 
 ## Consequences
 

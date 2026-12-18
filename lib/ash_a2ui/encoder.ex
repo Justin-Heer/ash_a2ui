@@ -146,7 +146,7 @@ defmodule AshA2ui.Encoder do
 
   A `header_action` or an `act` of `pinned_acts` whose `run` action
   declares `prompt_fields`, on a context of the surface's resource, carries
-  the same `prompt` (admin catalog 3.86): its inputs are the `Column`
+  the same `prompt` (admin catalog 3.90): its inputs are the `Column`
   `page_header_<act>_prompt` or `pinned_acts_<act>_prompt`, its `open`
   envelope is the `prompt` call with the button's name, its `place` and the
   record of its context, and its `confirm` is the button's own `page_action`
@@ -775,7 +775,10 @@ defmodule AshA2ui.Encoder do
   # navigates on an accepted "open_surface", so without the option every
   # value stays plain Text, as before link Buttons existed.
   defp with_openable_links(view, opts) do
-    if Keyword.get(opts, :link_buttons, false) == true do
+    # A `row_opens` table navigates by declaration: its links are openable
+    # even without the `link_buttons` opt-in, or the click has nowhere to go.
+    if Keyword.get(opts, :link_buttons, false) == true or
+         Enum.any?(view.tables, &(&1.component.row_opens != nil)) do
       annotate_openable_links(view, opts)
     else
       view
@@ -1537,6 +1540,11 @@ defmodule AshA2ui.Encoder do
     }
     |> maybe_put("row", split_row(layout, column))
     |> maybe_put("purpose", column.purpose && to_string(column.purpose))
+    |> maybe_put("preset", column.preset && to_string(column.preset))
+    |> maybe_put(
+      "context",
+      column.preset && length(column.contexts) == 1 && to_string(hd(column.contexts))
+    )
   end
 
   # 3.50: the column's row, on the wire only when the layout has two.
@@ -1713,7 +1721,10 @@ defmodule AshA2ui.Encoder do
   # its `confirm` the act's own `page_action` with the values, which the
   # dialog's Confirm sends. The act's `action` is unchanged, so a renderer that
   # does not know `prompt` sends no values. Its inputs are the component
-  # `<place>_<act>_prompt` (`act_prompt_components/1`).
+  # `<place>_<act>_prompt` (`act_prompt_components/1`). What the act sends of
+  # its record as it was shown (`inputs`) is bound in `open` and in `confirm`
+  # alike: the server checks the act with them when the dialog opens, and the
+  # dialog keeps the ones read then for its Confirm.
   defp put_act_prompt(button, header, act, view, place \\ "page_header")
 
   defp put_act_prompt(%{"action" => envelope} = button, header, act, view, place) do
@@ -1729,6 +1740,7 @@ defmodule AshA2ui.Encoder do
             "prompt" => to_string(act.run),
             "recordId" => envelope["context"]["recordId"]
           }
+          |> maybe_put("inputs", envelope["context"]["inputs"])
           |> put_contexts_binding(view)
 
         values = %{"@path" => "/prompt/values/#{act.run}"}
@@ -1790,6 +1802,7 @@ defmodule AshA2ui.Encoder do
   defp header_action(action, path, view) do
     context =
       %{"action" => to_string(action.name), "recordId" => %{"@path" => "#{path}/id"}}
+      |> maybe_put("inputs", shown_inputs(action, path))
       |> put_contexts_binding(view)
 
     %{
@@ -1804,6 +1817,16 @@ defmodule AshA2ui.Encoder do
     |> put_tone(action.tone)
     |> maybe_put("title", action.title)
     |> maybe_put("key", action.key)
+  end
+
+  # What a button sends of its record as the page shows it (`inputs`): each field is
+  # bound to the record's place in the data model, and read when the button is pressed.
+  defp shown_inputs(%{inputs: []}, _path), do: nil
+
+  defp shown_inputs(%{inputs: inputs}, path) do
+    Map.new(inputs, fn {argument, field} ->
+      {to_string(argument), %{"@path" => "#{path}/#{field}"}}
+    end)
   end
 
   # Catalog 3.5: the `lead true` components, drawn full width under the
@@ -2125,10 +2148,10 @@ defmodule AshA2ui.Encoder do
   end
 
   @doc false
-  # The row click's rowActions entry (the select_context entry, else View
-  # when the surface has a record panel), or nil. Shared with
-  # `AshA2ui.Manifest`, whose primary action reads its label.
-  def row_click(view, table) do
+  # The row click's rowActions entry (the row_opens link, else the
+  # select_context entry, else View when the surface has a record panel), or
+  # nil. Shared with `AshA2ui.Manifest`, whose primary action reads its label.
+  def row_click(view, %{component: %{row_opens: nil}} = table) do
     case select_context_entries(view, table) do
       [entry | _] ->
         entry
@@ -2136,6 +2159,38 @@ defmodule AshA2ui.Encoder do
       [] ->
         if record_controls?(view, table),
           do: admin_row_envelope(t(view, msg("View")), "view_record", table)
+    end
+  end
+
+  # Catalog 3.89: the row follows its own page through the field's link —
+  # the open_surface envelope the linked cell already builds, validated
+  # server-side, no record read. No View control is emitted beside it.
+  def row_click(view, %{component: %{row_opens: field}} = table) do
+    linked = Enum.find(view.tables, &(&1.component == table.component))
+
+    # A `link_url` field has no surface to veto: `row_opens` is the
+    # declaration, and the click follows the server-built href (ADR 0059).
+    url_linked =
+      case Map.get(view.fields, field) do
+        %{link_url: name} when not is_nil(name) -> true
+        _other -> false
+      end
+
+    if url_linked ||
+         (linked && MapSet.member?(Map.get(linked, :openable_links, MapSet.new()), field)) do
+      %{
+        "label" => t(view, msg("Open")),
+        "action" => "open_surface",
+        "context" => %{
+          "field" => to_string(field),
+          "surface" => %{"@path" => "_links/#{field}/surface"},
+          "recordId" => %{"@path" => "_links/#{field}/recordId"}
+        }
+      }
+    else
+      # the link is not openable in this render (vetoed): the plain click
+      component = Map.put(table.component, :row_opens, nil)
+      row_click(view, Map.put(table, :component, component))
     end
   end
 
@@ -2199,6 +2254,19 @@ defmodule AshA2ui.Encoder do
   # standing in for values without one.
   defp primary_action_data(_view, %{component: %{primary_action: nil}}, _record), do: %{}
 
+  # A `row_opens` table's click is "Open", whether or not its link is openable in the
+  # component pass: the data model is encoded from the view without that annotation, so
+  # `row_click/2` would fall back to the plain click here and yield no label, and the row's
+  # button would have no text. (A vetoed link draws no button; its row data goes unread.)
+  defp primary_action_data(
+         view,
+         %{component: %{primary_action: action, row_opens: field}},
+         record
+       )
+       when not is_nil(field) do
+    AshA2ui.PrimaryAction.row_data(action, record, t(view, msg("Open")), view.l10n)
+  end
+
   defp primary_action_data(view, table, record) do
     case row_click(view, table) do
       nil ->
@@ -2241,6 +2309,7 @@ defmodule AshA2ui.Encoder do
       |> put_column_field_action(view, table, field)
       |> put_receipt_action(view, receipts, field, "path", "")
       |> put_mark(marks, field, "path", "")
+      |> put_hide_empty(table, marks, field)
       |> put_gauge_place(layout, field)
       |> put_mark_place(layout, field)
       |> put_masked_binding(view, table.resource, field, %{"path" => "_masked/#{field}"})
@@ -2716,11 +2785,34 @@ defmodule AshA2ui.Encoder do
         |> put_refusal(action, refusals(table, action), view)
         |> put_effects(setting && setting.effects, view)
         |> maybe_put("key", setting && setting.key)
+        |> put_optimistic(setting)
         |> put_admin_prompt(view, table, action, setting, sfx)
       end)
 
-    view_entries ++ select_context_entries(view, table) ++ edit_entries ++ declared_entries
+    view_entries ++ select_entries(view, table) ++ edit_entries ++ declared_entries
   end
+
+  # A `row_opens` table's click is the navigation: no View control beside it.
+  defp select_entries(_view, %{component: %{row_opens: field}})
+       when not is_nil(field),
+       do: []
+
+  defp select_entries(view, table), do: select_context_entries(view, table)
+
+  # Catalog 3.86: an optimistic row action carries what the browser shows
+  # the moment it dispatches — the overlay the answer replaces.
+  defp put_optimistic(entry, %AshA2ui.Action{optimistic: :remove}),
+    do: Map.put(entry, "optimistic", %{"kind" => "remove"})
+
+  defp put_optimistic(entry, %AshA2ui.Action{optimistic: {:set, field, from: prompt}}),
+    do:
+      Map.put(entry, "optimistic", %{
+        "kind" => "set",
+        "field" => to_string(field),
+        "from" => to_string(prompt)
+      })
+
+  defp put_optimistic(entry, _setting), do: entry
 
   defp refusals(table, action) do
     case List.keyfind(Map.get(table, :refusals, []), action, 0) do
@@ -2925,10 +3017,23 @@ defmodule AshA2ui.Encoder do
         "nextVisible" => %{"@path" => "#{query_path}/nextVisible"},
         "rangeText" => %{"@path" => "#{query_path}/_range_text"},
         "previousAction" => admin_page_action(table, -1, view),
-        "nextAction" => admin_page_action(table, 1, view)
+        "nextAction" => admin_page_action(table, 1, view),
+        "strings" => pager_strings(view)
       }
       |> put_page_size_options(table, view)
     ]
+  end
+
+  # Catalog 3.88: the pager's words in the reader's language. The renderer
+  # fills in `%{page}`.
+  defp pager_strings(view) do
+    %{
+      "previous" => t(view, msg("Previous")),
+      "next" => t(view, msg("Next")),
+      "page" => t(view, msg("Page %{page}"), page: "%{page}"),
+      "results" => t(view, msg("Results")),
+      "rowsPerPage" => t(view, msg("Rows per page"))
+    }
   end
 
   # `page_size_options`: the sizes the reader may pick and the envelope the
@@ -3215,6 +3320,14 @@ defmodule AshA2ui.Encoder do
        },
        %{"id" => "#{base}_fields", "component" => "Column", "children" => field_ids}
      ]}
+  end
+
+  # Catalog 3.87: a table's field that is left out of a row while it has no value. A marked
+  # field has something to say without one, its mark, so it is never left out.
+  defp put_hide_empty(column, table, marks, field) do
+    if field in table.component.hide_empty and channels(marks, field) == [],
+      do: Map.put(column, "hideEmpty", true),
+      else: column
   end
 
   # A marked field with no value still has something to say: its mark.
@@ -4494,9 +4607,10 @@ defmodule AshA2ui.Encoder do
   end
 
   # Prepends the row's `_calendar_when` (calendars) or `_timeline_when`
-  # (timelines) Text to the row (the card header under a row_layout, the
-  # content Row otherwise).
-  defp with_calendar_when(components, table, sfx) do
+  # (timelines) Text to the row: the content Row without a row_layout; under
+  # one, a calendar's card header, and a timeline's card body, above the
+  # header, so that its title keeps the width of the card.
+  defp with_calendar_when(components, view, table, sfx) do
     when_path =
       cond do
         AshA2ui.Calendar.calendar?(table) -> "_calendar_when"
@@ -4508,16 +4622,23 @@ defmodule AshA2ui.Encoder do
       when_id = "record_row#{sfx}_when"
 
       host_id =
-        if table.component.row_layout,
-          do: "record_row#{sfx}_header",
-          else: "record_row#{sfx}_content"
+        cond do
+          is_nil(table.component.row_layout) -> "record_row#{sfx}_content"
+          when_path == "_timeline_when" -> "record_row#{sfx}_body"
+          true -> "record_row#{sfx}_header"
+        end
 
-      text = %{
-        "id" => when_id,
-        "component" => "Text",
-        "text" => %{"@path" => when_path},
-        "variant" => "caption"
-      }
+      text =
+        timeline_moment(
+          %{
+            "id" => when_id,
+            "component" => "Text",
+            "text" => %{"@path" => when_path},
+            "variant" => "caption"
+          },
+          view,
+          table
+        )
 
       Enum.map(components, fn
         %{"id" => ^host_id, "children" => children} = host ->
@@ -5386,7 +5507,7 @@ defmodule AshA2ui.Encoder do
     row_components =
       row_components
       |> AshA2ui.Bulk.with_row_checkbox(table, sfx, view.l10n)
-      |> with_calendar_when(table, sfx)
+      |> with_calendar_when(view, table, sfx)
 
     row_components ++
       List.flatten(action_components) ++ context_select_components ++ control_components
@@ -5884,12 +6005,26 @@ defmodule AshA2ui.Encoder do
 
   defp cell_text(field), do: %{"@path" => to_string(field.name)}
 
-  # A moment or a day in a list with bulk actions on an admin surface is written as the
-  # dataGrid writes it. The basic Text has no word for that, so it is said where the
-  # specification lets a vendor add to a component, as a button's tone is: a renderer
-  # that does not read it draws the value as it is sent.
+  # A timeline's moment on an admin surface is written as the page's datetime fields are: the
+  # ISO value, with the format a renderer writes in the reader's language and time zone
+  # (`put_cell_format/4`). Elsewhere it is the calendar's text, which reads as it is sent.
+  defp timeline_moment(text, view, table) do
+    if Experience.admin?(view) and AshA2ui.Timeline.timeline?(table) do
+      text
+      |> Map.put("text", %{"@path" => "_timeline_at"})
+      |> Map.put("@metadata", %{"extensions" => %{"ash_a2ui" => %{"format" => "datetime"}}})
+    else
+      text
+    end
+  end
+
+  # A moment or a day in a list with bulk actions, or on a timeline, on an admin surface is
+  # written as the dataGrid writes it. The basic Text has no word for that, so it is said
+  # where the specification lets a vendor add to a component, as a button's tone is: a
+  # renderer that does not read it draws the value as it is sent.
   defp put_cell_format(text, view, table, field) do
-    if Experience.admin?(view) and AshA2ui.Bulk.enabled?(table) and
+    if Experience.admin?(view) and
+         (AshA2ui.Bulk.enabled?(table) or AshA2ui.Timeline.timeline?(table)) and
          view.fields[field].format != :date and
          display_format(view, table.resource, field) == "datetime" do
       Map.put(text, "@metadata", %{"extensions" => %{"ash_a2ui" => %{"format" => "datetime"}}})
@@ -8676,13 +8811,10 @@ defmodule AshA2ui.Encoder do
   end
 
   defp beside(%{component: component}), do: AshA2ui.Matrix.beside(component)
-  defp beside(_no_table), do: nil
 
   # Catalog 3.39: the row's own address for the table's `row_link`.
   defp row_link_data(%{component: component}, record),
     do: AshA2ui.RowLink.row_data(Map.get(component, :row_link), record)
-
-  defp row_link_data(_table, _record), do: %{}
 
   # Catalog 3.3: the review of each review field a row draws, at the
   # `_review_<field>` its column binds (`nil` for a row with none).

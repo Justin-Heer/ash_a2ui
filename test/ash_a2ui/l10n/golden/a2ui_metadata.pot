@@ -172,6 +172,7 @@ msgstr ""
 #: test/support/bulk_tasks_ui.ex:1
 #: test/support/grouped_bulk_tasks_ui.ex:1
 #: test/support/leave_desk_ui.ex:1
+#: test/support/page_item.ex:69
 #: test/support/referral.ex:1
 #: test/support/review_item.ex:1
 #: test/support/work_surface_ui.ex:1
@@ -391,6 +392,7 @@ msgctxt "one_of:status"
 msgid "Booked"
 msgstr ""
 
+#: test/support/dossier_acts_ui.ex:1
 #: test/support/dossier_described_page_ui.ex:1
 #: test/support/dossier_page_ui.ex:1
 #: test/support/host_word.ex:143
@@ -401,11 +403,13 @@ msgstr ""
 
 #: test/support/editable_words_ui.ex:1
 #: test/support/editable_words_ui.ex:26
+#: test/support/inspect_surface_ui.ex:1
 #: test/support/word_report_ui.ex:48
 #: test/support/work_surface_ui.ex:1
 msgid "Bucket word"
 msgstr ""
 
+#: test/support/inspect_surface_ui.ex:1
 #: test/support/work_surface_ui.ex:1
 msgctxt "one_of:state"
 msgid "Bucketed"
@@ -415,6 +419,7 @@ msgstr ""
 msgid "Budget"
 msgstr ""
 
+#: test/support/page_item.ex:1
 #: test/support/paginated.ex:1
 msgctxt "one_of:category"
 msgid "Bug"
@@ -519,6 +524,7 @@ msgstr ""
 msgid "Catalog"
 msgstr ""
 
+#: test/support/page_item.ex:1
 #: test/support/paginated.ex:1
 msgid "Category"
 msgstr ""
@@ -702,6 +708,7 @@ msgstr ""
 msgid "Clinic id"
 msgstr ""
 
+#: test/support/dossier_acts_ui.ex:1
 #: test/support/dossier_page_ui.ex:1
 #: test/support/dossier_step_bar_ui.ex:1
 #: test/support/host_word.ex:143
@@ -723,6 +730,7 @@ msgstr ""
 #: test/support/links.ex:135
 #: test/support/links.ex:267
 #: test/support/links.ex:333
+#: test/support/page_item.ex:1
 #: test/support/paginated.ex:1
 #: test/support/worlds.ex:368
 #: test/support/worlds.ex:496
@@ -850,6 +858,7 @@ msgstr ""
 
 #: test/support/kitchen_sink.ex:1
 #: test/support/kitchen_sink_v1_ui.ex:1
+#: test/support/page_item.ex:69
 #: test/support/review_item.ex:1
 msgid "Count"
 msgstr ""
@@ -978,6 +987,8 @@ msgstr ""
 #: test/support/host_word.ex:143
 #: test/support/kitchen_sink.ex:1
 #: test/support/kitchen_sink_v1_ui.ex:1
+#: test/support/page_item.ex:1
+#: test/support/page_item.ex:69
 #: test/support/paginated.ex:1
 #: test/support/parcel.ex:229
 #: test/support/post.ex:1
@@ -1040,6 +1051,7 @@ msgstr ""
 
 #: test/support/desk.ex:135
 #: test/support/desk.ex:209
+#: test/support/page_item.ex:69
 #: test/support/review_item.ex:1
 msgctxt "one_of:state"
 msgid "Done"
@@ -1060,6 +1072,7 @@ msgctxt "one_of:status"
 msgid "Done"
 msgstr ""
 
+#: test/support/page_item.ex:69
 #: test/support/review_item.ex:1
 msgid "Done items"
 msgstr ""
@@ -1068,6 +1081,7 @@ msgstr ""
 msgid "Done tasks"
 msgstr ""
 
+#: test/support/dossier_acts_ui.ex:1
 #: test/support/dossier_ai_alert_ui.ex:1
 #: test/support/dossier_described_by_page_ui.ex:1
 #: test/support/dossier_described_page_ui.ex:1
@@ -1265,6 +1279,7 @@ msgid "Export contract"
 msgstr ""
 
 #: test/support/contested_lease.ex:149
+#: test/support/dossier_acts_ui.ex:1
 #: test/support/dossier_described_page_ui.ex:1
 #: test/support/dossier_described_ui.ex:1
 #: test/support/dossier_flow_top_bar_ui.ex:1
@@ -1299,6 +1314,7 @@ msgctxt "one_of:status"
 msgid "Failed"
 msgstr ""
 
+#: test/support/page_item.ex:1
 #: test/support/paginated.ex:1
 msgctxt "one_of:category"
 msgid "Feature"
@@ -1795,6 +1811,7 @@ msgstr ""
 #: test/support/composed_columns_ui.ex:2
 #: test/support/minimal.ex:1
 #: test/support/minimal_ui.ex:1
+#: test/support/rows_table_ui.ex:1
 msgid "Minimal"
 msgstr ""
 
@@ -1819,6 +1836,7 @@ msgstr ""
 #: test/support/composed_columns_ui.ex:2
 #: test/support/contested_lease.ex:149
 #: test/support/diff.ex:98
+#: test/support/dossier_acts_ui.ex:1
 #: test/support/dossier_described_by_page_ui.ex:1
 #: test/support/dossier_described_ui.ex:1
 #: test/support/dossier_flow_top_bar_ui.ex:1
@@ -1864,6 +1882,8 @@ msgstr ""
 #: test/support/minimal.ex:1
 #: test/support/minimal_ui.ex:1
 #: test/support/owner_overview_ui.ex:1
+#: test/support/page_item.ex:1
+#: test/support/page_item.ex:69
 #: test/support/paginated.ex:1
 #: test/support/parcel.ex:229
 #: test/support/parcel.ex:297
@@ -1872,6 +1892,7 @@ msgstr ""
 #: test/support/promotion.ex:1
 #: test/support/record_page_ui.ex:1
 #: test/support/review_item.ex:1
+#: test/support/rows_table_ui.ex:1
 #: test/support/secured_lease.ex:117
 #: test/support/shared_owner_visits_ui.ex:1
 #: test/support/signed_value.ex:59
@@ -1894,12 +1915,15 @@ msgstr ""
 msgid "Name (standalone)"
 msgstr ""
 
+#: test/support/inspect_surface_ui.ex:1
+#: test/support/page_item.ex:69
 #: test/support/review_item.ex:1
 #: test/support/work_surface_ui.ex:1
 msgctxt "one_of:state"
 msgid "New"
 msgstr ""
 
+#: test/support/page_item.ex:69
 #: test/support/review_item.ex:1
 msgid "New items"
 msgstr ""
@@ -2092,6 +2116,7 @@ msgstr ""
 #: test/support/links.ex:333
 #: test/support/live_filters_ui.ex:1
 #: test/support/manifest_task.ex:1
+#: test/support/page_item.ex:1
 #: test/support/paginated.ex:1
 #: test/support/sort_only_ui.ex:1
 #: test/support/tabbed_presets_ui.ex:1
@@ -2211,10 +2236,19 @@ msgstr ""
 msgid "Page"
 msgstr ""
 
+#: test/support/page_item.ex:1
+msgid "Page item"
+msgstr ""
+
+#: test/support/page_item.ex:69
+msgid "Page review item"
+msgstr ""
+
 #: test/support/paginated.ex:1
 msgid "Paginated"
 msgstr ""
 
+#: test/support/inspect_surface_ui.ex:1
 #: test/support/work_surface_ui.ex:1
 msgid "Pair"
 msgstr ""
@@ -2622,6 +2656,7 @@ msgstr ""
 msgid "Rent"
 msgstr ""
 
+#: test/support/dossier_acts_ui.ex:1
 #: test/support/manifest_task.ex:1
 msgid "Reopen"
 msgstr ""
@@ -2912,6 +2947,7 @@ msgctxt "select_context"
 msgid "Select visit"
 msgstr ""
 
+#: test/support/inspect_surface_ui.ex:1
 #: test/support/work_surface_ui.ex:1
 msgctxt "select_context"
 msgid "Select word ctx"
@@ -3121,13 +3157,16 @@ msgstr ""
 
 #: test/support/desk.ex:135
 #: test/support/desk.ex:209
+#: test/support/dossier_acts_ui.ex:1
 #: test/support/dossier_review_ui.ex:1
 #: test/support/host_word.ex:143
+#: test/support/inspect_surface_ui.ex:1
 #: test/support/labelled_report_ui.ex:1
 #: test/support/leave_desk_ui.ex:1
 #: test/support/leave_request_page_ui.ex:1
 #: test/support/leave_requests_ui.ex:1
 #: test/support/leave_requests_ui.ex:65
+#: test/support/page_item.ex:69
 #: test/support/review_item.ex:1
 #: test/support/stock.ex:129
 #: test/support/stock.ex:173
@@ -3193,6 +3232,7 @@ msgstr ""
 #: test/support/marked_value.ex:93
 #: test/support/optional_visits_ui.ex:1
 #: test/support/owner_visits_ui.ex:1
+#: test/support/page_item.ex:1
 #: test/support/paginated.ex:1
 #: test/support/previewed_visits_ui.ex:1
 #: test/support/record_page_ui.ex:1
@@ -3774,6 +3814,7 @@ msgstr ""
 #: test/support/bucket_words_ui.ex:60
 #: test/support/editable_words_ui.ex:1
 #: test/support/editable_words_ui.ex:26
+#: test/support/inspect_surface_ui.ex:1
 #: test/support/labelled_report_ui.ex:1
 #: test/support/word_report_ui.ex:1
 #: test/support/word_report_ui.ex:100
@@ -3784,6 +3825,7 @@ msgstr ""
 msgid "Word"
 msgstr ""
 
+#: test/support/inspect_surface_ui.ex:1
 #: test/support/work_surface_ui.ex:1
 msgid "Word ctx"
 msgstr ""

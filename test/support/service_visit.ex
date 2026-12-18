@@ -1,8 +1,12 @@
 defmodule AshA2ui.Test.ServiceVisit do
   @moduledoc """
-  Fixture resource for an act that asks for input first (admin catalog 3.86): a
+  Fixture resource for an act that asks for input first (admin catalog 3.90): a
   visit that a manager dismisses while it is planned, with a reason (`:dismiss`'s
-  argument) and a note for the next visit (an attribute it accepts).
+  argument) and a note for the next visit (an attribute it accepts). `:sign_off`
+  dismisses it too, and also takes the notes as the page showed them
+  (`shown_notes`, an act's `inputs`): it refuses a visit whose notes changed since
+  (`AshA2ui.Test.ServiceVisit.SignsOffWhatWasShown`), and is not offered where
+  they were shown as "Sealed" (`AshA2ui.Test.ServiceVisit.NotSealed`).
   """
 
   use Ash.Resource,
@@ -43,11 +47,27 @@ defmodule AshA2ui.Test.ServiceVisit do
     update :close do
       accept [:notes]
     end
+
+    update :sign_off do
+      accept [:notes]
+      require_atomic? false
+
+      argument :shown_notes, :string
+      argument :reason, :string, allow_nil?: false, constraints: [min_length: 3]
+
+      change AshA2ui.Test.ServiceVisit.SignsOffWhatWasShown
+      change set_attribute(:state, :dismissed)
+      change set_attribute(:dismiss_reason, arg(:reason))
+    end
   end
 
   policies do
     policy action(:dismiss) do
       authorize_if actor_attribute_equals(:role, :manager)
+    end
+
+    policy action(:sign_off) do
+      authorize_if AshA2ui.Test.ServiceVisit.NotSealed
     end
 
     policy action_type([:read, :create, :update, :destroy]) do
