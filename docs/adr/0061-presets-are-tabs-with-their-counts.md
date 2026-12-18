@@ -1,4 +1,4 @@
-# 0055. A query's presets are tabs, each with its count
+# 0061. A query's presets are tabs, each with its count
 
 - Status: proposed
 - Date: 2026-12-14
@@ -36,7 +36,7 @@ its own.
 
 ## Consequences
 
-- The admin catalog has a component of its own, `presetTabs` (3.86), over the controls of a table it draws as a
+- The admin catalog has a component of its own, `presetTabs` (3.90), over the controls of a table it draws as a
   `dataGrid`. A renderer of an older catalog does not know it and draws nothing in its place, so a host serves the
   scripts of the version that it runs.
 - The basic catalog has no tabs and no counts on a picker, and no function that leaves out a count that is missing. It

@@ -3,7 +3,7 @@ defmodule AshA2ui.QueryPresetCountsTest do
   `preset_counts` counts the records behind each preset, with search,
   filters, the context scope and the actor's policies, each preset under
   its own filter. `preset_display :tabs` draws the presets as tabs under the
-  admin catalog (3.86); the basic catalog keeps the picker, with the count
+  admin catalog (3.90); the basic catalog keeps the picker, with the count
   in each label. The compile-time checks for both.
   """
 

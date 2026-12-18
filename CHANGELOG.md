@@ -8,13 +8,76 @@ This changelog is managed by [git_ops](https://hex.pm/packages/git_ops).
 
 ## Unreleased
 
+### Fixed: a write queued behind another is bound to the event that sent it
+
+- `:task_wrapper` binds a scheduler job when it is pushed, not when its lane frees. A write that
+  waited for the lane started from the message that freed it, whose process held nothing of the
+  event that asked for it, so its spans, correlation id and actor were another's.
+
+### Added: `config :ash_a2ui, :task_wrapper`, to carry a process's context into the renderer's tasks
+
+- Every task the LiveView renderer starts (the surface build, a query, an action, a refresh) now
+  runs the function a host's `:task_wrapper` returns for it (`{Module, :function}` or a 1-arity
+  function, called in the process that starts the task). A host binds its OpenTelemetry context,
+  correlation id or logger metadata there, so a read behind a surface stays a child of the event
+  that asked for it. Without the setting a task runs as before.
+
+### Fixed: a `row_opens` table's manifest names its primary button
+
+- The manifest of a `row_opens` table that declares a `primary_action` carries that action and
+  its `"<table>.primary_action"` anchor, with the click labelled "Open". It asked for the row
+  click on a view without the link-openable annotation, found none, and dropped the button, so a
+  journey that presses it had no anchor to name.
+
+### Fixed: a `row_opens` table's primary button has its label
+
+- The rows of a `row_opens` table that declares a `primary_action` carry
+  `_primary_label` and `_primary_variant`, so the row's button is drawn with its
+  text. The data model is encoded without the link-openable annotation, so the
+  label was derived from a plain click that does not exist there and came out empty.
+
+### Fixed: the named-table address alias on single-table surfaces
+
+- A surface with one table now reads `?q[<table>][<param>]=<value>` as the
+  table's state (ADR 0060), so a host that addresses every surface in the
+  multi-table shape keeps its deep links. The flat form still works, and
+  multi-table addresses are unchanged.
+
+### Added: the responsiveness contract (admin catalog 3.89.0)
+
+- **Scoped pending and outcomes** (ADR 0055): each call's pending entry at
+  `/ui/pending/<scope>`, its settled error at `/ui/outcomes/<scope>`;
+  busy buttons settle on their own call; an error is shown beside its
+  row; searches answer out of order and a superseded search never writes
+  its rows. Client-only paths — the server learns nothing.
+- **The LiveView hands its work to tasks** (ADR 0058): writes in send
+  order, reads beside them and re-run after a write, superseded searches
+  dropped; `handle_async` hook delivery; refreshes and URL-context reads
+  off-process; `defer_surface`/`start_surface/3`; `on_settled`; per-call
+  telemetry.
+- **Optimistic overlays** (ADR 0056): `optimistic :remove` or
+  `{:set, field, from: prompt_field}` with `on_failure :restore` on row
+  actions; the grid overlays and restores at dispatch, verified at
+  compile time.
+- **A retained inspector column** (ADR 0057): `preset
+  :retained_inspector` keeps its pane mounted and reserved through
+  empty/loading/ready, fed by the grid's `ash-a2ui:slot-open`.
+- **Keyed rows and picker options** through lit/repeat; a superseded
+  search settles but never writes; a built extra surface whose selection
+  changed is pushed as one root write; the document pane prefetches its
+  PDF module; instrumentation (`ash-a2ui:metrics`, `el._ashA2uiMetrics`).
+
+### Fixed: a board's lanes that do not fit can be scrolled with the keyboard
+
+When a board's lanes are wider than their frame, the frame that scrolls them is a tab stop (`tabindex="0"`, a group named "Lanes", with a focus ring), so a keyboard user can scroll to the lanes out of view. The frame is measured as the data grid's is: lanes that fit are no tab stop. Before, axe reported `scrollable-region-focusable` on a board whose cards hold nothing that takes focus.
+
 Require ash 3.39.1 and update dependencies so `mix hex.audit` is clean: ash (EEF-CVE-2026-126333, EEF-CVE-2026-135701, EEF-CVE-2026-137159, EEF-CVE-2026-140867) and EEF-CVE-2026-126334, EEF-CVE-2026-128361, EEF-CVE-2026-129344 and EEF-CVE-2026-140436.
 
 Requires Elixir 1.20 or later.
 
 ### Added: a query's presets as tabs, each with its count
 
-Admin catalog 3.89 (`presetTabs`, [ADR 0055](docs/adr/0055-presets-are-tabs-with-their-counts.md)).
+Admin catalog 3.90 (`presetTabs`, [ADR 0061](docs/adr/0061-presets-are-tabs-with-their-counts.md)).
 
 - `preset_counts true` on a query counts the records behind each preset, at `/query/presetCounts/<preset>`. Each
   preset is counted under its own filter or read action, not the chosen one, with the search, ranges, the context scope,
@@ -30,6 +93,27 @@ Admin catalog 3.89 (`presetTabs`, [ADR 0055](docs/adr/0055-presets-are-tabs-with
   picker with counts shows them after each preset.
 - Both need presets, and tabs with `preset_picker false` do not compile.
 - A query without them sends what it did.
+
+### Changed: a refusal of what an act sent has no field label
+- When an act's action refuses a value the act sent of its record (`inputs`), the page
+  says the refusal in the action's words alone, without "<Label>: " before it. The
+  person typed nothing there, and the label named no field of the page. Errors on other
+  fields that the action shows no input for keep their label.
+
+### Added: an act sends what the page showed of its record
+- `inputs argument: :field` on a `header_action` or an `act` of `pinned_acts` sends arguments of its `run` action, each
+  from a public field of the record as the page shows it. An action that binds what the person saw, such as an
+  approval over a digest, can then refuse a record that changed since it was shown, in its own words. The button is
+  offered by `Ash.can?/3` with those arguments read from the record. Only declared arguments are sent, a value the
+  client leaves out is not sent, and `inputs` on a link, an argument the action does not take and a field the
+  record does not have do not compile.
+
+### Added: a field override may label a field of a context's record
+- A `field` override may name a public attribute, calculation or aggregate of the resource a `context` reads, as it
+  already may of a related table's. A surface whose `for_resource` is the rows it acts on (so their `row_actions`
+  are dispatched against them) can then still label the `:detail` cards and page header that show the record its
+  context reads. A name that no resource of the surface has is still refused.
+
 ### Added: a page's tab names its surface
 - `AshA2ui.LiveRenderer` assigns `:page_title`, which a root layout's `live_title` shows, to the surface's heading in
   the reader's language, so a browser tab and its history name the page instead of repeating the application's name.

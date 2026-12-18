@@ -1,4 +1,4 @@
-// Admin catalog 3.86: the presetTabs element. What it draws of the bound
+// Admin catalog 3.90: the presetTabs element. What it draws of the bound
 // preset and counts, the keys of tabs, and what a chosen tab sends. How it
 // looks is in storybook/stories/components/preset_tabs.stories.js.
 

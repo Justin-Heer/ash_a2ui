@@ -153,7 +153,7 @@ option of a query without `default_preset` has no count either. Beside the
 counts, `"presetLabels"` holds each preset's label with its count after it,
 or the plain label where there is none (`"Open (12)"`, `"Mine"`).
 
-`preset_display :tabs` (admin catalog 3.86) draws the presets as a
+`preset_display :tabs` (admin catalog 3.90) draws the presets as a
 `presetTabs` component (`query_preset_tabs`) over the controls, in place of
 the picker. It binds `/query/preset` and the counts, and carries the query
 event at page 1: a chosen tab writes its preset and sends that event, as

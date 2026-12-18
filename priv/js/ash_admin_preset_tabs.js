@@ -1,5 +1,5 @@
 /**
- * The presets of a query drawn as tabs (3.86, `preset_display :tabs`): one tab for each option of the preset picker,
+ * The presets of a query drawn as tabs (3.90, `preset_display :tabs`): one tab for each option of the preset picker,
  * the chosen one marked, each with its count where the query counts its presets (`preset_counts`).
  *
  *   label    the name of the tablist

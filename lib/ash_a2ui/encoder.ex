@@ -768,7 +768,10 @@ defmodule AshA2ui.Encoder do
   # navigates on an accepted "open_surface", so without the option every
   # value stays plain Text, as before link Buttons existed.
   defp with_openable_links(view, opts) do
-    if Keyword.get(opts, :link_buttons, false) == true do
+    # A `row_opens` table navigates by declaration: its links are openable
+    # even without the `link_buttons` opt-in, or the click has nowhere to go.
+    if Keyword.get(opts, :link_buttons, false) == true or
+         Enum.any?(view.tables, &(&1.component.row_opens != nil)) do
       annotate_openable_links(view, opts)
     else
       view
@@ -1529,6 +1532,11 @@ defmodule AshA2ui.Encoder do
     }
     |> maybe_put("row", split_row(layout, column))
     |> maybe_put("purpose", column.purpose && to_string(column.purpose))
+    |> maybe_put("preset", column.preset && to_string(column.preset))
+    |> maybe_put(
+      "context",
+      column.preset && length(column.contexts) == 1 && to_string(hd(column.contexts))
+    )
   end
 
   # 3.50: the column's row, on the wire only when the layout has two.
@@ -1720,6 +1728,7 @@ defmodule AshA2ui.Encoder do
   defp header_action(action, path, view) do
     context =
       %{"action" => to_string(action.name), "recordId" => %{"@path" => "#{path}/id"}}
+      |> maybe_put("inputs", shown_inputs(action, path))
       |> put_contexts_binding(view)
 
     %{
@@ -1734,6 +1743,16 @@ defmodule AshA2ui.Encoder do
     |> put_tone(action.tone)
     |> maybe_put("title", action.title)
     |> maybe_put("key", action.key)
+  end
+
+  # What a button sends of its record as the page shows it (`inputs`): each field is
+  # bound to the record's place in the data model, and read when the button is pressed.
+  defp shown_inputs(%{inputs: []}, _path), do: nil
+
+  defp shown_inputs(%{inputs: inputs}, path) do
+    Map.new(inputs, fn {argument, field} ->
+      {to_string(argument), %{"@path" => "#{path}/#{field}"}}
+    end)
   end
 
   # Catalog 3.5: the `lead true` components, drawn full width under the
@@ -2059,10 +2078,10 @@ defmodule AshA2ui.Encoder do
   end
 
   @doc false
-  # The row click's rowActions entry (the select_context entry, else View
-  # when the surface has a record panel), or nil. Shared with
-  # `AshA2ui.Manifest`, whose primary action reads its label.
-  def row_click(view, table) do
+  # The row click's rowActions entry (the row_opens link, else the
+  # select_context entry, else View when the surface has a record panel), or
+  # nil. Shared with `AshA2ui.Manifest`, whose primary action reads its label.
+  def row_click(view, %{component: %{row_opens: nil}} = table) do
     case select_context_entries(view, table) do
       [entry | _] ->
         entry
@@ -2070,6 +2089,38 @@ defmodule AshA2ui.Encoder do
       [] ->
         if record_controls?(view, table),
           do: admin_row_envelope(t(view, msg("View")), "view_record", table)
+    end
+  end
+
+  # Catalog 3.89: the row follows its own page through the field's link —
+  # the open_surface envelope the linked cell already builds, validated
+  # server-side, no record read. No View control is emitted beside it.
+  def row_click(view, %{component: %{row_opens: field}} = table) do
+    linked = Enum.find(view.tables, &(&1.component == table.component))
+
+    # A `link_url` field has no surface to veto: `row_opens` is the
+    # declaration, and the click follows the server-built href (ADR 0059).
+    url_linked =
+      case Map.get(view.fields, field) do
+        %{link_url: name} when not is_nil(name) -> true
+        _other -> false
+      end
+
+    if url_linked ||
+         (linked && MapSet.member?(Map.get(linked, :openable_links, MapSet.new()), field)) do
+      %{
+        "label" => t(view, msg("Open")),
+        "action" => "open_surface",
+        "context" => %{
+          "field" => to_string(field),
+          "surface" => %{"@path" => "_links/#{field}/surface"},
+          "recordId" => %{"@path" => "_links/#{field}/recordId"}
+        }
+      }
+    else
+      # the link is not openable in this render (vetoed): the plain click
+      component = Map.put(table.component, :row_opens, nil)
+      row_click(view, Map.put(table, :component, component))
     end
   end
 
@@ -2132,6 +2183,19 @@ defmodule AshA2ui.Encoder do
   # row (see `AshA2ui.PrimaryAction.row_data/3`), the row click's own label
   # standing in for values without one.
   defp primary_action_data(_view, %{component: %{primary_action: nil}}, _record), do: %{}
+
+  # A `row_opens` table's click is "Open", whether or not its link is openable in the
+  # component pass: the data model is encoded from the view without that annotation, so
+  # `row_click/2` would fall back to the plain click here and yield no label, and the row's
+  # button would have no text. (A vetoed link draws no button; its row data goes unread.)
+  defp primary_action_data(
+         view,
+         %{component: %{primary_action: action, row_opens: field}},
+         record
+       )
+       when not is_nil(field) do
+    AshA2ui.PrimaryAction.row_data(action, record, t(view, msg("Open")), view.l10n)
+  end
 
   defp primary_action_data(view, table, record) do
     case row_click(view, table) do
@@ -2651,11 +2715,34 @@ defmodule AshA2ui.Encoder do
         |> put_refusal(action, refusals(table, action), view)
         |> put_effects(setting && setting.effects, view)
         |> maybe_put("key", setting && setting.key)
+        |> put_optimistic(setting)
         |> put_admin_prompt(view, table, action, setting, sfx)
       end)
 
-    view_entries ++ select_context_entries(view, table) ++ edit_entries ++ declared_entries
+    view_entries ++ select_entries(view, table) ++ edit_entries ++ declared_entries
   end
+
+  # A `row_opens` table's click is the navigation: no View control beside it.
+  defp select_entries(_view, %{component: %{row_opens: field}})
+       when not is_nil(field),
+       do: []
+
+  defp select_entries(view, table), do: select_context_entries(view, table)
+
+  # Catalog 3.86: an optimistic row action carries what the browser shows
+  # the moment it dispatches — the overlay the answer replaces.
+  defp put_optimistic(entry, %AshA2ui.Action{optimistic: :remove}),
+    do: Map.put(entry, "optimistic", %{"kind" => "remove"})
+
+  defp put_optimistic(entry, %AshA2ui.Action{optimistic: {:set, field, from: prompt}}),
+    do:
+      Map.put(entry, "optimistic", %{
+        "kind" => "set",
+        "field" => to_string(field),
+        "from" => to_string(prompt)
+      })
+
+  defp put_optimistic(entry, _setting), do: entry
 
   defp refusals(table, action) do
     case List.keyfind(Map.get(table, :refusals, []), action, 0) do
@@ -5071,7 +5158,7 @@ defmodule AshA2ui.Encoder do
     do: %{option | "label" => %{"@path" => "#{table.query_path}/presetLabels/#{value}"}}
 
   @doc false
-  # Admin catalog 3.86: whether `preset_display :tabs` draws the presets of
+  # Admin catalog 3.90: whether `preset_display :tabs` draws the presets of
   # `table` as a row of tabs over its grid, in place of the picker in the
   # controls: under the admin catalog, on a table it draws as a `dataGrid`
   # (a board, a timeline or a table drawn with basic components keeps the
@@ -8737,13 +8824,10 @@ defmodule AshA2ui.Encoder do
   end
 
   defp beside(%{component: component}), do: AshA2ui.Matrix.beside(component)
-  defp beside(_no_table), do: nil
 
   # Catalog 3.39: the row's own address for the table's `row_link`.
   defp row_link_data(%{component: component}, record),
     do: AshA2ui.RowLink.row_data(Map.get(component, :row_link), record)
-
-  defp row_link_data(_table, _record), do: %{}
 
   # Catalog 3.3: the review of each review field a row draws, at the
   # `_review_<field>` its column binds (`nil` for a row with none).

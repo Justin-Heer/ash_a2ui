@@ -81,7 +81,7 @@ end
   leaves the picker out when the page selects presets itself (tabs linking
   to `?q[preset]=...`); the presets still apply.
 - **Presets as tabs, with counts.** `preset_display :tabs` draws the
-  presets as a row of tabs over the table (admin catalog 3.86,
+  presets as a row of tabs over the table (admin catalog 3.90,
   `presetTabs`) instead of the "View" picker: a chosen tab sends the same
   `query` action with `preset`, at page 1 (on an `apply_on_change` query
   with a controls card, the hidden Apply button sends it, once). The
