@@ -8,6 +8,13 @@ This changelog is managed by [git_ops](https://hex.pm/packages/git_ops).
 
 ## Unreleased
 
+### Fixed: a read that finishes after a newer one of its surface no longer overrides it
+
+- Reads run beside each other, so the older of two can finish last. Its answer was applied after
+  the newer one's, and its URL write-back put the address back to what the person had left (an
+  Archived tab clicked, then All at once: the page ended on Archived). A read is now superseded
+  when a newer read of its surface was already delivered, not only when one is still out.
+
 ### Fixed: a write queued behind another is bound to the event that sent it
 
 - `:task_wrapper` binds a scheduler job when it is pushed, not when its lane frees. A write that
@@ -77,7 +84,7 @@ Requires Elixir 1.20 or later.
 
 ### Added: an act asks for what it needs first
 
-[ADR 0062](docs/adr/0062-an-act-asks-for-what-it-needs.md). Admin catalog 3.90.0.
+[ADR 0062](docs/adr/0062-an-act-asks-for-what-it-needs.md). Admin catalog 3.91.0.
 
 - A `header_action` or an `act` of `pinned_acts` whose action declares `prompt_fields` on its `action` entity asks for
   them before it runs, as a row action does: a reason to dismiss a visit, from the bar beside the list. Its button opens
@@ -114,6 +121,25 @@ Requires Elixir 1.20 or later.
 
 - A button of `pinned_acts` stayed busy after its action's outcome, so it could be pressed once per page. It is free
   again as soon as the outcome comes, as a button of the page header is.
+
+### Added: a query's presets as tabs, each with its count
+
+Admin catalog 3.90 (`presetTabs`, [ADR 0061](docs/adr/0061-presets-are-tabs-with-their-counts.md)).
+
+- `preset_counts true` on a query counts the records behind each preset, at `/query/presetCounts/<preset>`. Each
+  preset is counted under its own filter or read action, not the chosen one, with the search, ranges, the context scope,
+  a calendar's window and every filter, as the reader. A preset that moves a calendar's window (`calendar_anchor`) is
+  counted in the window it would show. The counts are read again whenever the records are. A preset that cannot be
+  counted has no count, and "All" has none. One count for each preset; the chosen one's is the read's total.
+- `preset_display :tabs` draws the presets as tabs over the table, in place of the "View" picker, each with its count.
+  A chosen tab reads its records at page 1, as Apply does, once also on a query that applies on change. The tabs work
+  with the keyboard as tabs do: the arrow keys, Home and End move between them, and Enter or Space chooses one. The
+  manifest lists each tab as an anchor, found by `data-a2ui-preset`.
+- The basic catalog keeps the picker, and with `preset_counts` each label ends in its count ("Open (12)"), from
+  `/query/presetLabels/<preset>`. A preset without a count keeps its plain label ("Open"). Under the admin catalog a
+  picker with counts shows them after each preset.
+- Both need presets, and tabs with `preset_picker false` do not compile.
+- A query without them sends what it did.
 
 ### Changed: a refusal of what an act sent has no field label
 - When an act's action refuses a value the act sent of its record (`inputs`), the page

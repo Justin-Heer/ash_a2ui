@@ -1131,7 +1131,7 @@ end
   message in its own `handle_event("a2ui:message", ...)`. A pinned (`as_of`)
   surface offers none.
 - A `header_action` whose `run` action needs input asks for it first
-  (admin catalog 3.90): declare `prompt_fields` on that action's `action`
+  (admin catalog 3.91): declare `prompt_fields` on that action's `action`
   entity, as for a row action. The button opens the grid's prompt dialog,
   pre-filled from the header's record (`prompt` with `"place" =>
   "page_header"`), and Confirm sends the button's `prompt.confirm`: its
@@ -1907,7 +1907,7 @@ cell_receipt {:calc, :outcome_receipt}    # needs a :receipt component
   page: this one covers neither the last row nor the control that has the focus.
 
   An act whose action declares `prompt_fields` (on its `action` entity) asks for them first, in the dialog a row's
-  prompt opens, filled from the record of its context (admin catalog 3.90). Confirm runs it on that record with the
+  prompt opens, filled from the record of its context (admin catalog 3.91). Confirm runs it on that record with the
   values; a record chosen while the dialog is open does not change which one. The prompt is the act's confirmation, so
   its action has no `effects`. Only an act on a context of the surface's resource asks. The basic catalog draws no bar.
 

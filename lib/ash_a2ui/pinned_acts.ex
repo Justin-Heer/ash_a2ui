@@ -35,7 +35,7 @@ defmodule AshA2ui.PinnedActs do
   `pinned_acts` only where the page is long.
 
   An act whose action declares `prompt_fields` on its `action` entity asks for
-  them first (admin catalog 3.90, `AshA2ui.PageHeader.prompt/3`), in the prompt a
+  them first (admin catalog 3.91, `AshA2ui.PageHeader.prompt/3`), in the prompt a
   row action opens, filled from the record of its context; Confirm runs the
   action on it with the values.
 

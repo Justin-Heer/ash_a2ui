@@ -276,7 +276,7 @@ rules, and
 [ADR 0040](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0040-acts-that-stay-in-view-name-their-record.md)
 the reasons.
 
-An act whose action declares `prompt_fields` on its `action` entity asks for them first (catalog 3.90), in the dialog a
+An act whose action declares `prompt_fields` on its `action` entity asks for them first (catalog 3.91), in the dialog a
 row action's prompt opens, filled from the chosen record: "Dismiss" asks for the reason, then dismisses that visit. See
 "Acts that ask first" in the actions topic, and
 [ADR 0062](https://github.com/lukegalea/ash_a2ui/blob/main/docs/adr/0062-an-act-asks-for-what-it-needs.md).

@@ -67,4 +67,5 @@ A record is `proposed` until a human merges the pull request that adds it.
 | [0058](0058-the-liveview-hands-its-work-to-tasks-and-keeps-the-order.md) | The LiveView hands its work to tasks and keeps the order | proposed |
 | [0059](0059-a-row-may-open-its-own-page-through-a-link-with-no-read.md) | A row may open its own page through a link, with no read | proposed |
 | [0060](0060-an-address-naming-a-single-table-may-wrap-its-query-in-the-tables-name.md) | An address naming a single table may wrap its query in the table's name | proposed |
+| [0061](0061-presets-are-tabs-with-their-counts.md) | A query's presets are tabs, each with its count | proposed |
 | [0062](0062-an-act-asks-for-what-it-needs.md) | An act asks for what it needs before it is run | proposed |

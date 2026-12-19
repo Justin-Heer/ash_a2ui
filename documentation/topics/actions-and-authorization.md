@@ -202,7 +202,7 @@ is safe because only one Modal is open at a time.
 ### Acts that ask first
 
 A `header_action` or an `act` of `pinned_acts` that `run`s an action with
-`prompt_fields` asks for them as a row does (admin catalog 3.90). Nothing
+`prompt_fields` asks for them as a row does (admin catalog 3.91). Nothing
 is declared on the button: the fields are the `action` entity's.
 
 ```elixir

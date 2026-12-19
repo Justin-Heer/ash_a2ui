@@ -1,4 +1,4 @@
-// Admin catalog 3.90: a button of the page header or of the pinned acts whose
+// Admin catalog 3.91: a button of the page header or of the pinned acts whose
 // action declares prompt_fields opens the grid's prompt dialog. Opening it
 // sends `prompt` with the button's name, its place and the record; Confirm
 // sends the button's own page_action with the values, on the record the

@@ -180,7 +180,7 @@ defmodule AshA2ui.PageHeader do
   @doc """
   The `action` entity whose `prompt_fields` the button `action` of `header` (a
   page header or the `AshA2ui.PinnedActs` of a page) asks for before it runs
-  (admin catalog 3.90), or `nil`. A prompt's inputs are those of the surface's
+  (admin catalog 3.91), or `nil`. A prompt's inputs are those of the surface's
   resource, so only an act on a context of that resource asks: any other runs
   with no input, as before.
   """

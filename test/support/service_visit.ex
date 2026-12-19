@@ -1,6 +1,6 @@
 defmodule AshA2ui.Test.ServiceVisit do
   @moduledoc """
-  Fixture resource for an act that asks for input first (admin catalog 3.90): a
+  Fixture resource for an act that asks for input first (admin catalog 3.91): a
   visit that a manager dismisses while it is planned, with a reason (`:dismiss`'s
   argument) and a note for the next visit (an attribute it accepts). `:sign_off`
   dismisses it too, and also takes the notes as the page showed them

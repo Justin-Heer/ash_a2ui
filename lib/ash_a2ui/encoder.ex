@@ -54,7 +54,10 @@ defmodule AshA2ui.Encoder do
       omitted when the query has no `search_fields`), a preset `ChoicePicker`
       (`query_preset_picker`, bound to `/query/preset`, only when the query
       declares presets — options are the preset names, preceded by an
-      `"All"`/`""` option unless a `default_preset` is declared), one
+      `"All"`/`""` option unless a `default_preset` is declared; with
+      `preset_counts` each preset's label binds
+      `/query/presetLabels/<preset>`, "Open (12)", or "Open" without a
+      count), one
       `ChoicePicker` per declared filter not in `hidden_filters`
       (`query_filter_<name>`, bound to `/query/filters/<name>`, with an
       `"All"` option first) and a
@@ -146,7 +149,7 @@ defmodule AshA2ui.Encoder do
 
   A `header_action` or an `act` of `pinned_acts` whose `run` action
   declares `prompt_fields`, on a context of the surface's resource, carries
-  the same `prompt` (admin catalog 3.90): its inputs are the `Column`
+  the same `prompt` (admin catalog 3.91): its inputs are the `Column`
   `page_header_<act>_prompt` or `pinned_acts_<act>_prompt`, its `open`
   envelope is the `prompt` call with the button's name, its `place` and the
   record of its context, and its `confirm` is the button's own `page_action`
@@ -290,7 +293,7 @@ defmodule AshA2ui.Encoder do
 
   # The admin catalog's own components (priv/a2ui/admin_v1/catalog.json).
   # Every other component the encoder emits is a basic-catalog component.
-  @admin_components ~w(actionBar alertBanner calendarView chart chosenRecord confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination pinnedActs receiptDrawer recordPanel saveBar shortcutSheet splitView statusBanner stepBar timeScrubber treeView worldPicker)
+  @admin_components ~w(actionBar alertBanner calendarView chart chosenRecord confirmDialog dataGrid diffView documentPane documentViewer editableDocument emptyState entityPage fieldDisplay fileUpload filterPicker flowProgress formSection graphView liveDiagram logTail matrixGrid pagination pinnedActs presetTabs receiptDrawer recordPanel saveBar shortcutSheet splitView statusBanner stepBar timeScrubber treeView worldPicker)
 
   @numeric_types [Ash.Type.Integer, Ash.Type.Decimal, Ash.Type.Float]
 
@@ -2024,13 +2027,17 @@ defmodule AshA2ui.Encoder do
 
   defp admin_table_subtree(view, table, sfx, _options) do
     if admin_core_table?(table) do
-      {query_control_components(view, table, sfx) ++
+      tabs? = preset_tabs?(view, table)
+
+      {preset_tabs_components(view, table, sfx, tabs?) ++
+         query_control_components(view, table, sfx, tabs?) ++
          create_button_components(view, table, sfx) ++
          bulk_toolbar_components(view, table, sfx) ++
          admin_calendar_components(view, table, sfx) ++
          admin_data_grid_components(view, table, sfx) ++
          table_export_components(view, table, sfx),
-       ((query_controls?(table) && ["query#{sfx}_controls"]) || []) ++
+       child_if(tabs?, "query#{sfx}_preset_tabs") ++
+         child_if(query_controls?(table, tabs?), "query#{sfx}_controls") ++
          create_button_ids(view, table, sfx) ++
          child_if(AshA2ui.Bulk.enabled?(table), AshA2ui.Bulk.toolbar_id(sfx)) ++
          [admin_collection_id(table, sfx)] ++ child_if(table.export, "export#{sfx}_controls")}
@@ -4445,12 +4452,15 @@ defmodule AshA2ui.Encoder do
 
   # Tables and lanes show query controls only when there is something to
   # control: a query used for page size or default sort alone adds no Card
-  # (it would hold nothing but Apply).
-  defp query_controls?(%{query: nil}), do: false
+  # (it would hold nothing but Apply). Presets drawn as tabs (`tabs?`) stand
+  # outside the controls, so they leave nothing in them.
+  defp query_controls?(table, tabs? \\ false)
 
-  defp query_controls?(%{query: query}) do
-    query.search_fields != [] or preset_picker?(query) or filter_pickers(query) != [] or
-      query.range_filters != []
+  defp query_controls?(%{query: nil}, _tabs?), do: false
+
+  defp query_controls?(%{query: query}, tabs?) do
+    query.search_fields != [] or (preset_picker?(query) and not tabs?) or
+      filter_pickers(query) != [] or query.range_filters != []
   end
 
   # --- calendars (display :calendar) ---
@@ -5100,14 +5110,21 @@ defmodule AshA2ui.Encoder do
   # The search/preset/filter/range controls plus the Apply button — the
   # query section MINUS pagination (the admin emission composes its own
   # semantic pagination, so it consumes this variant directly).
-  defp query_control_components(view, table, sfx) do
-    if query_controls?(table), do: query_control_card(view, table, sfx), else: []
+  defp query_control_components(view, table, sfx, tabs? \\ false) do
+    if query_controls?(table, tabs?),
+      do: query_control_card(view, table, sfx, tabs?),
+      else: []
   end
 
-  defp query_control_card(view, table, sfx) do
+  defp query_control_card(view, table, sfx, tabs?) do
     query = table.query
     search = (query.search_fields != [] && [search_input(view, table, sfx)]) || []
-    presets = (preset_picker?(query) && [preset_picker(view, query, table, sfx)]) || []
+
+    presets =
+      if preset_picker?(query) and not tabs?,
+        do: [preset_picker(view, query, table, sfx)],
+        else: []
+
     filters = Enum.flat_map(filter_pickers(query), &filter_picker(view, table, &1, sfx))
     ranges = Enum.flat_map(query.range_filters, &range_inputs(view, table, &1, sfx))
 
@@ -5168,26 +5185,99 @@ defmodule AshA2ui.Encoder do
   defp preset_picker?(query), do: query.presets != [] and query.preset_picker != false
 
   defp preset_picker(view, query, table, sfx) do
-    preset_options =
-      Enum.map(
-        query.presets,
-        &%{"label" => Label.resolve(view.l10n, nil, &1.name), "value" => to_string(&1.name)}
-      )
+    options = preset_options(view, query)
 
-    options =
-      if query.default_preset do
-        preset_options
-      else
-        [%{"label" => t(view, msg("All")), "value" => ""} | preset_options]
-      end
-
-    %{
+    picker = %{
       "id" => "query#{sfx}_preset_picker",
       "component" => "ChoicePicker",
       "label" => t(view, msg("View")),
       "variant" => "mutuallyExclusive",
       "value" => %{"@path" => "#{table.query_path}/preset"},
       "options" => options
+    }
+
+    case {query.preset_counts, Experience.admin?(view)} do
+      {false, _admin?} ->
+        picker
+
+      # The admin filterPicker draws a count after each option it has one for.
+      {true, true} ->
+        Map.merge(picker, %{"component" => "filterPicker", "counts" => preset_counts(table)})
+
+      # The basic ChoicePicker has no counts: each preset's label is the one
+      # the runner writes, with the count only where there is one.
+      {true, false} ->
+        %{picker | "options" => Enum.map(options, &counted_option(&1, table))}
+    end
+  end
+
+  defp preset_options(view, query) do
+    preset_options =
+      Enum.map(
+        query.presets,
+        &%{"label" => AshA2ui.Query.preset_label(&1, view.l10n), "value" => to_string(&1.name)}
+      )
+
+    if query.default_preset do
+      preset_options
+    else
+      [%{"label" => t(view, msg("All")), "value" => ""} | preset_options]
+    end
+  end
+
+  defp preset_counts(table), do: %{"@path" => "#{table.query_path}/presetCounts"}
+
+  # "Open (12)", or "Open" while the preset has no count: the query state's
+  # `presetLabels`. "All" has no count.
+  defp counted_option(%{"value" => ""} = option, _table), do: option
+
+  defp counted_option(%{"value" => value} = option, table),
+    do: %{option | "label" => %{"@path" => "#{table.query_path}/presetLabels/#{value}"}}
+
+  @doc false
+  # Admin catalog 3.90: whether `preset_display :tabs` draws the presets of
+  # `table` as a row of tabs over its grid, in place of the picker in the
+  # controls: under the admin catalog, on a table it draws as a `dataGrid`
+  # (a board, a timeline or a table drawn with basic components keeps the
+  # picker). The manifest asks it too.
+  @spec preset_tabs?(ResolvedView.t(), ResolvedView.table()) :: boolean
+  def preset_tabs?(view, %{query: %{preset_display: :tabs}, component: component} = table),
+    do: component.display != :board and Experience.admin?(view) and admin_core_table?(table)
+
+  def preset_tabs?(_view, _table), do: false
+
+  # The options are the picker's. A chosen tab is written to `/query/preset`
+  # and sends `action`, the Apply envelope (page 1), with it. On a query that
+  # applies on change and has a controls card, its hidden Apply button
+  # already sends that envelope when the preset changes, so the tabs have no
+  # `action` and only write the preset. With `preset_counts`, `counts` binds
+  # each preset's count.
+  defp preset_tabs_components(_view, _table, _sfx, false), do: []
+
+  defp preset_tabs_components(view, table, sfx, true) do
+    query = table.query
+    applied_on_change? = query.apply_on_change and query_controls?(table, true)
+
+    [
+      %{
+        "id" => "query#{sfx}_preset_tabs",
+        "component" => "presetTabs",
+        "label" => t(view, msg("View")),
+        "options" => preset_options(view, query),
+        "value" => %{"@path" => "#{table.query_path}/preset"}
+      }
+      |> maybe_put("action", if(not applied_on_change?, do: preset_tabs_action(view, table)))
+      |> maybe_put("counts", if(query.preset_counts, do: preset_counts(table)))
+    ]
+  end
+
+  defp preset_tabs_action(view, table) do
+    %{
+      "name" => "query",
+      "context" =>
+        %{"query" => %{"@path" => table.query_path}, "page" => 1}
+        |> Map.put("component", to_string(table.name))
+        |> put_contexts_binding(view)
     }
   end
 

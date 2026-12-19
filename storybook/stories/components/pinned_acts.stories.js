@@ -209,7 +209,7 @@ export const AsksFirst = {
   },
 };
 
-/** An act whose action asks for values first (3.90) opens the grid's prompt dialog, and runs nothing until Confirm. */
+/** An act whose action asks for values first (3.91) opens the grid's prompt dialog, and runs nothing until Confirm. */
 export const AsksForValues = {
   args: {
     ...args,
